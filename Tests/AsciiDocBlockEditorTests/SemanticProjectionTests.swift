@@ -282,6 +282,117 @@ struct SemanticProjectionTests {
         #expect(document.blockKind(at: 1) == .paragraph)
         #expect(projection.attributedString.string.contains("Body paragraph."))
     }
+
+    @Test
+    func documentMetadataAttributesAuthorsAndXADRevisionsRoundTrip() throws {
+        var document = AsciiDocEditorDocument(asciiDoc: "= Research Log\n\nBody text.")
+        document.addAuthor(fullname: "Jane Doe", email: "jane@example.com")
+        document.addRevision(number: "1.0", date: "2026-01-15", remark: "Initial draft")
+        document.addRevision(number: "1.1", date: "2026-02-01", remark: "Added census notes")
+        document.setAttribute("parish", value: "St. Mary")
+        document.setAttribute("toc", value: "")
+
+        let source = document.asciiDocSource()
+        #expect(source.contains("= Research Log"))
+        #expect(source.contains("Jane Doe <jane@example.com>"))
+        #expect(source.contains("v1.0, 2026-01-15: Initial draft"))
+        #expect(source.contains("v1.1, 2026-02-01: Added census notes"))
+        #expect(source.contains(":parish: St. Mary"))
+        #expect(source.contains(":toc:"))
+        #expect(document.documentAttributes.first(where: { $0.key == "parish" })?.value == "St. Mary")
+        #expect(document.revisions.count == 2)
+        #expect(document.authors.count == 1)
+
+        document.removeAttribute("parish")
+        #expect(document.documentAttributes.contains(where: { $0.key == "parish" }) == false)
+
+        // In-place updates for custom attributes, authors, and revisions
+        document.setAttribute("archive", value: "National")
+        document.renameAttribute(from: "archive", to: "repository", value: "Parish Archive")
+        #expect(document.documentAttributes.contains(where: { $0.key == "archive" }) == false)
+        #expect(document.documentAttributes.first(where: { $0.key == "repository" })?.value == "Parish Archive")
+
+        document.updateAuthor(at: 0, fullname: "Jane Smith", email: "jsmith@example.com")
+        #expect(document.authors[0].fullname == "Jane Smith")
+        #expect(document.authors[0].address == "jsmith@example.com")
+
+        document.updateRevision(at: 1, number: "1.2", date: "2026-03-01", remark: "Verified census")
+        #expect(document.revisions[1].number == "1.2")
+        #expect(document.revisions[1].remark == "Verified census")
+
+        // Automatic attributes cannot be manually overwritten or removed
+        #expect(AsciiDocEditorDocument.isAutomaticAttribute("doctitle"))
+        #expect(AsciiDocEditorDocument.isAutomaticAttribute("author"))
+        #expect(AsciiDocEditorDocument.isAutomaticAttribute("author_2"))
+        #expect(AsciiDocEditorDocument.isAutomaticAttribute("revnumber"))
+        #expect(AsciiDocEditorDocument.isAutomaticAttribute("docdate"))
+        #expect(!AsciiDocEditorDocument.isAutomaticAttribute("repository"))
+
+        document.setAttribute("doctitle", value: "Hacked")
+        document.removeAttribute("doctitle")
+        #expect(document.documentAttributes.first(where: { $0.key == "doctitle" })?.value == "Research Log")
+
+        let updatedSource = document.asciiDocSource()
+        #expect(updatedSource.contains("Jane Smith <jsmith@example.com>"))
+        #expect(updatedSource.contains("v1.2, 2026-03-01: Verified census"))
+        #expect(updatedSource.contains(":repository: Parish Archive"))
+        #expect(!updatedSource.contains(":doctitle:"))
+        #expect(!updatedSource.contains(":revnumber:"))
+    }
+
+    @Test
+    func captionsOnTablesImagesAndListingsProjectAndSerialize() throws {
+        var document = AsciiDocEditorDocument(asciiDoc: "Intro")
+        let imageSelection = document.insertImageBlock(target: "media/abc123.png", alt: "Parish map", caption: "Figure 1: Parish Map", after: 0)
+        #expect(document.blockKind(at: imageSelection.field.blockIndex) == .image)
+        #expect(document.supportsCaption(at: imageSelection.field.blockIndex))
+        #expect(document.blockTitle(at: imageSelection.field.blockIndex) == "Figure 1: Parish Map")
+
+        let tableSelection = document.insertBlock(kind: .table, after: imageSelection.field.blockIndex)
+        document.setBlockTitle("Census Summary", at: tableSelection.field.blockIndex)
+        #expect(document.blockTitle(at: tableSelection.field.blockIndex) == "Census Summary")
+
+        let listingSelection = document.insertBlock(kind: .listing, after: tableSelection.field.blockIndex)
+        document.setBlockTitle("SQL Query", at: listingSelection.field.blockIndex)
+
+        let source = document.asciiDocSource()
+        #expect(source.contains(".Figure 1: Parish Map\nimage::media/abc123.png[Parish map]"))
+        #expect(source.contains(".Census Summary\n"))
+        #expect(source.contains(".SQL Query\n"))
+
+        let projection = AdocSemanticProjectionBuilder.make(document: document)
+        #expect(projection.attributedString.string.contains("Figure 1: Parish Map"))
+        #expect(projection.attributedString.string.contains("Census Summary"))
+        #expect(projection.attributedString.string.contains("SQL Query"))
+    }
+
+    @Test
+    func inlineAttributeReferenceInsertsAndProjectsAsStyledPill() throws {
+        var document = AsciiDocEditorDocument(asciiDoc: ":parish: St. Mary\n\nRecords from parish.")
+        let selection = AsciiDocEditorSelection(
+            field: .init(blockIndex: 0, path: "text"),
+            range: NSRange(location: 13, length: 6)
+        )
+        let updated = document.insertAttributeReference("parish", at: selection)
+        #expect(updated.range.location == 21)
+        #expect(document.text(for: .init(blockIndex: 0, path: "text")) == "Records from {parish}.")
+
+        let projection = AdocSemanticProjectionBuilder.make(document: document)
+        let rendered = projection.attributedString
+        let pillRange = (rendered.string as NSString).range(of: "{parish}")
+        #expect(pillRange.location != NSNotFound)
+        let attrs = rendered.attributes(at: pillRange.location, effectiveRange: nil)
+        #expect(attrs[.backgroundColor] != nil)
+    }
+
+    @Test
+    func xadDirectiveBlockInsertsAndSerializes() throws {
+        var document = AsciiDocEditorDocument(asciiDoc: "Paragraph")
+        let selection = document.insertBlock(kind: .xadDirective, after: 0)
+        #expect(document.blockKind(at: selection.field.blockIndex) == .xadDirective)
+        let source = document.asciiDocSource()
+        #expect(source.contains("xad::layout["))
+    }
 }
 
 private extension AdocBlock {

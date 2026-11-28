@@ -31,7 +31,10 @@ struct AdocSemanticTextProjection {
 }
 
 enum AdocSemanticProjectionBuilder {
-    static func make(document: AsciiDocEditorDocument) -> AdocSemanticTextProjection {
+    static func make(
+        document: AsciiDocEditorDocument,
+        resolveImageURL: ((String) -> URL?)? = nil
+    ) -> AdocSemanticTextProjection {
         let result = NSMutableAttributedString(string: "")
         var fields: [AdocProjectedField] = []
 
@@ -50,6 +53,7 @@ enum AdocSemanticProjectionBuilder {
             appendBlock(
                 document: document,
                 blockIndex: blockIndex,
+                resolveImageURL: resolveImageURL,
                 to: result,
                 fields: &fields
             )
@@ -68,9 +72,13 @@ enum AdocSemanticProjectionBuilder {
     private static func appendBlock(
         document: AsciiDocEditorDocument,
         blockIndex: Int,
+        resolveImageURL: ((String) -> URL?)?,
         to result: NSMutableAttributedString,
         fields: inout [AdocProjectedField]
     ) {
+        if let caption = document.blockTitle(at: blockIndex), !caption.isEmpty {
+            appendGenerated("\(caption)\n", style: .label, to: result)
+        }
         let kind = document.blockKind(at: blockIndex)
         switch kind {
         case .heading:
@@ -88,7 +96,8 @@ enum AdocSemanticProjectionBuilder {
             appendPrimaryText(document: document, blockIndex: blockIndex, style: .verse, to: result, fields: &fields)
 
         case .equation:
-            appendGenerated("Equation\n", style: .label, to: result)
+            let notation = document.mathKind(at: blockIndex) == .asciimath ? "AsciiMath" : "LaTeX"
+            appendGenerated("Equation (\(notation))\n", style: .label, to: result)
             appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
 
         case .admonition:
@@ -118,9 +127,53 @@ enum AdocSemanticProjectionBuilder {
         case .table:
             appendTable(document: document, blockIndex: blockIndex, to: result, fields: &fields)
 
+        case .image:
+            appendImage(document: document, blockIndex: blockIndex, resolveImageURL: resolveImageURL, to: result, fields: &fields)
+
+        case .xadDirective:
+            if case .blockMacro(let macro) = document.blocks[blockIndex] {
+                appendGenerated("\(macro.name.uppercased())  ", style: .label, to: result)
+            } else {
+                appendGenerated("XAD  ", style: .label, to: result)
+            }
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
+
         case .none:
             appendGenerated("Unsupported block", style: .label, to: result)
         }
+    }
+
+    private static func appendImage(
+        document: AsciiDocEditorDocument,
+        blockIndex: Int,
+        resolveImageURL: ((String) -> URL?)?,
+        to result: NSMutableAttributedString,
+        fields: inout [AdocProjectedField]
+    ) {
+        let target = document.text(for: .init(blockIndex: blockIndex, path: "text")) ?? ""
+        #if canImport(AppKit)
+        if !target.isEmpty,
+           let url = resolveImageURL?(target),
+           let image = NSImage(contentsOf: url) {
+            let maxWidth: CGFloat = 460
+            let naturalSize = image.size
+            if naturalSize.width > 0 && naturalSize.height > 0 {
+                let scale = min(1, maxWidth / naturalSize.width)
+                let attachment = NSTextAttachment()
+                attachment.image = image
+                attachment.bounds = CGRect(
+                    x: 0,
+                    y: 0,
+                    width: naturalSize.width * scale,
+                    height: naturalSize.height * scale
+                )
+                result.append(NSAttributedString(attachment: attachment))
+                appendSeparator(to: result, count: 1)
+            }
+        }
+        #endif
+        appendGenerated("IMAGE  ", style: .label, to: result)
+        appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
     }
 
     private static func appendPrimaryText(
@@ -153,8 +206,46 @@ enum AdocSemanticProjectionBuilder {
         let location = result.length
         let projected = NSMutableAttributedString(string: "")
         appendInlineNodes(semanticText.inlines, baseStyle: style, to: projected)
+        applyAttributePillStyling(to: projected, attributes: document.ism.attributes)
         result.append(projected)
         fields.append(AdocProjectedField(key: key, range: NSRange(location: location, length: projected.length)))
+    }
+
+    private static let attributeRefRegex = try? NSRegularExpression(pattern: #"\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}"#)
+
+    private static func applyAttributePillStyling(
+        to attributed: NSMutableAttributedString,
+        attributes: [String: String?]
+    ) {
+        guard let regex = attributeRefRegex else { return }
+        let fullText = attributed.string
+        let fullRange = NSRange(location: 0, length: (fullText as NSString).length)
+        for match in regex.matches(in: fullText, range: fullRange) {
+            let tokenRange = match.range(at: 0)
+            let nameRange = match.range(at: 1)
+            let attrName = (fullText as NSString).substring(with: nameRange)
+            let isDefined = attributes[attrName] != nil
+            let resolvedValue = (attributes[attrName] ?? nil) ?? ""
+
+            #if canImport(AppKit)
+            let tintColor = isDefined ? NSColor.controlAccentColor : NSColor.systemOrange
+            attributed.addAttributes([
+                .backgroundColor: tintColor.withAlphaComponent(0.16),
+                .foregroundColor: tintColor,
+                .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .medium),
+                .toolTip: isDefined
+                    ? "Attribute {\(attrName)} = \(resolvedValue.isEmpty ? "(defined)" : resolvedValue)"
+                    : "Undefined attribute {\(attrName)}"
+            ], range: tokenRange)
+            #elseif canImport(UIKit)
+            let tintColor = isDefined ? UIColor.tintColor : UIColor.systemOrange
+            attributed.addAttributes([
+                .backgroundColor: tintColor.withAlphaComponent(0.16),
+                .foregroundColor: tintColor,
+                .font: UIFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+            ], range: tokenRange)
+            #endif
+        }
     }
 
     private static func appendInlineNodes(

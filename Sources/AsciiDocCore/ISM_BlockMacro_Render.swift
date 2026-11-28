@@ -5,10 +5,18 @@
 
 extension AdocBlockMacro: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        // e.g. include::target[]
-        // or image::target[attrs]
+        if let t = title?.plain, !t.isEmpty {
+            out += ".\(t)\n"
+        }
         let t = target ?? ""
-        // TODO: render attributes
-        out += "\(name)::\(t)[]\n\n"
+        let attrParts = attributes.keys.sorted().compactMap { key -> String? in
+            guard let val = attributes[key] else { return nil }
+            if key == "alt" && attributes.count == 1 {
+                return val
+            }
+            return "\(key)=\"\(val)\""
+        }
+        let attrString = attrParts.joined(separator: ",")
+        out += "\(name)::\(t)[\(attrString)]\n\n"
     }
 }

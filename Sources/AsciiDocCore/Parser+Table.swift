@@ -154,10 +154,13 @@ extension AdocParser {
                 it.consume()
 
             default:
-                // Unexpected structural token inside table → stop table here,
-                // let caller handle the token.
-                closeTok = nil
-                break
+                // Any other token inside a delimited table belongs to the raw table body
+                // until the matching closing table boundary is encountered.
+                let line = it.rawLineText(of: t)
+                rows.append(line)
+                firstBodyTok = firstBodyTok ?? t
+                lastBodyTok = t
+                it.consume()
             }
 
             if closeTok != nil {
@@ -199,19 +202,19 @@ extension AdocParser {
         let columnAlignments = meta?.attributes["cols"]
             .flatMap { parseColumnAlignments($0) }
 
-        var table = AdocTable(
+        let table = AdocTable(
             format: format,
             separator: separator,
             styleChar: styleChar,
             rows: rows,
+            headerRowCount: headerRowCount,
+            columnAlignments: columnAlignments,
             id: nil,
             title: nil,
             reftext: nil,
             meta: .init(),
             span: span
         )
-        table.headerRowCount = headerRowCount
-        table.columnAlignments = columnAlignments
         return table
     }
 
@@ -250,10 +253,11 @@ extension AdocParser {
                 token = String(token[token.index(after: star)...])
             }
 
-            guard let alignChar = token.first else { continue }
-            guard let alignment = alignmentFromSpecifier(alignChar) else { continue }
-            for _ in 0..<repeatCount {
-                alignments.append(alignment)
+            let alignment = token.first.flatMap(alignmentFromSpecifier) ?? .left
+            if token.first.flatMap(alignmentFromSpecifier) != nil || Int(token) != nil || part.contains("*") {
+                for _ in 0..<repeatCount {
+                    alignments.append(alignment)
+                }
             }
         }
 

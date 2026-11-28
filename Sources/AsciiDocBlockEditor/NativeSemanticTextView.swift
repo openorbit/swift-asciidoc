@@ -15,6 +15,7 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
 
     public var onDocumentChange: ((AsciiDocEditorDocument) -> Void)?
     public var onSelectionChange: ((AsciiDocEditorSelection?) -> Void)?
+    public var imageHooks = AsciiDocImageStoreHooks()
 
     private var projection = AdocSemanticProjectionBuilder.make(document: .init())
     private var isApplyingProjection = false
@@ -74,7 +75,10 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
             }
         }
 
-        projection = AdocSemanticProjectionBuilder.make(document: editorDocument)
+        projection = AdocSemanticProjectionBuilder.make(
+            document: editorDocument,
+            resolveImageURL: imageHooks.resolveImageURL
+        )
         isApplyingProjection = true
         textStorage?.setAttributedString(projection.attributedString)
         isApplyingProjection = false
@@ -82,6 +86,52 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
         if let targetSelection {
             applySelection(targetSelection)
         }
+    }
+
+    public override func paste(_ sender: Any?) {
+        if handleImagePasteIfAvailable() {
+            return
+        }
+        super.paste(sender)
+    }
+
+    private func handleImagePasteIfAvailable() -> Bool {
+        guard let storeImage = imageHooks.storeImage else { return false }
+        let pasteboard = NSPasteboard.general
+
+        var imageData: Data?
+        var suggestedName = "pasted-image.png"
+
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           let imageURL = urls.first(where: { NSImage(contentsOf: $0) != nil }),
+           let data = try? Data(contentsOf: imageURL) {
+            imageData = data
+            suggestedName = imageURL.lastPathComponent
+        } else if let png = pasteboard.data(forType: .png) {
+            imageData = png
+            suggestedName = "pasted-image.png"
+        } else if let tiff = pasteboard.data(forType: .tiff),
+                  let bitmap = NSBitmapImageRep(data: tiff),
+                  let png = bitmap.representation(using: .png, properties: [:]) {
+            imageData = png
+            suggestedName = "pasted-image.png"
+        }
+
+        guard let data = imageData,
+              let storedTarget = try? storeImage(data, suggestedName) else {
+            return false
+        }
+
+        let currentBlockIndex = projection.field(containing: selectedRange())?.key.blockIndex
+        let newSelection = editorDocument.insertImageBlock(
+            target: storedTarget,
+            alt: suggestedName,
+            after: currentBlockIndex
+        )
+        rebuildProjection(selection: newSelection)
+        onDocumentChange?(editorDocument)
+        onSelectionChange?(newSelection)
+        return true
     }
 
     public func applySelection(_ selection: AsciiDocEditorSelection) {
@@ -182,6 +232,7 @@ public final class AsciiDocUITextEditorView: UITextView, UITextViewDelegate {
 
     public var onDocumentChange: ((AsciiDocEditorDocument) -> Void)?
     public var onSelectionChange: ((AsciiDocEditorSelection?) -> Void)?
+    public var imageHooks = AsciiDocImageStoreHooks()
 
     private var projection = AdocSemanticProjectionBuilder.make(document: .init())
     private var isApplyingProjection = false
@@ -235,7 +286,10 @@ public final class AsciiDocUITextEditorView: UITextView, UITextViewDelegate {
             }
         }
 
-        projection = AdocSemanticProjectionBuilder.make(document: editorDocument)
+        projection = AdocSemanticProjectionBuilder.make(
+            document: editorDocument,
+            resolveImageURL: imageHooks.resolveImageURL
+        )
         isApplyingProjection = true
         attributedText = projection.attributedString
         isApplyingProjection = false

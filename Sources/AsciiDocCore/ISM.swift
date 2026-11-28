@@ -651,12 +651,38 @@ public struct AdocAuthor: Sendable, Equatable {
     public var middlename: String?
     public var lastname: String?
     public var address: String?
+
+    public init(
+        fullname: String? = nil,
+        initials: String? = nil,
+        firstname: String? = nil,
+        middlename: String? = nil,
+        lastname: String? = nil,
+        address: String? = nil
+    ) {
+        self.fullname = fullname
+        self.initials = initials
+        self.firstname = firstname
+        self.middlename = middlename
+        self.lastname = lastname
+        self.address = address
+    }
 }
 
 public struct AdocRevision: Sendable, Equatable {
     public var number: String?
     public var date: String?
     public var remark: String?
+
+    public init(
+        number: String? = nil,
+        date: String? = nil,
+        remark: String? = nil
+    ) {
+        self.number = number
+        self.date = date
+        self.remark = remark
+    }
 }
 
 public struct AdocHeader: Sendable, Equatable {
@@ -800,8 +826,58 @@ public extension AdocRenderable {
 
 extension AdocDocument: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
+        var wroteHeader = false
         if let t = header?.title?.plain, !t.isEmpty {
-            out += "= \(t)\n\n"
+            out += "= \(t)\n"
+            wroteHeader = true
+        }
+        if let authors = header?.authors, !authors.isEmpty {
+            let formatted = authors.compactMap { author -> String? in
+                let name = author.fullname?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let email = author.address?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard !name.isEmpty else { return nil }
+                return email.isEmpty ? name : "\(name) <\(email)>"
+            }.joined(separator: "; ")
+            if !formatted.isEmpty {
+                out += "\(formatted)\n"
+                wroteHeader = true
+            }
+        }
+        if let revisions = header?.revisions, !revisions.isEmpty {
+            for rev in revisions {
+                var line = ""
+                if let num = rev.number?.trimmingCharacters(in: .whitespacesAndNewlines), !num.isEmpty {
+                    line += num.hasPrefix("v") ? num : "v\(num)"
+                }
+                if let date = rev.date?.trimmingCharacters(in: .whitespacesAndNewlines), !date.isEmpty {
+                    line += line.isEmpty ? date : ", \(date)"
+                }
+                if let remark = rev.remark?.trimmingCharacters(in: .whitespacesAndNewlines), !remark.isEmpty {
+                    line += line.isEmpty ? ": \(remark)" : ": \(remark)"
+                }
+                if !line.isEmpty {
+                    out += "\(line)\n"
+                    wroteHeader = true
+                }
+            }
+        }
+        let headerDerivedAttributes: Set<String> = [
+            "doctitle", "author", "authors", "firstname", "middlename",
+            "lastname", "authorinitials", "email", "revnumber", "revdate", "revremark"
+        ]
+        let sortedAttributes = attributes.keys.sorted()
+        for key in sortedAttributes {
+            let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedKey.isEmpty, !headerDerivedAttributes.contains(trimmedKey.lowercased()) else { continue }
+            if let value = attributes[key] ?? nil, !value.isEmpty {
+                out += ":\(trimmedKey): \(value)\n"
+            } else {
+                out += ":\(trimmedKey):\n"
+            }
+            wroteHeader = true
+        }
+        if wroteHeader {
+            out += "\n"
         }
         for b in blocks { b.renderAsAsciiDoc(into: &out) }
     }
@@ -933,26 +1009,47 @@ extension AdocOpen: AdocRenderable {
 
 extension AdocAdmonition: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        out += "<<admonition>>\n\n"
+        if let t = title?.plain, !t.isEmpty { out += ".\(t)\n" }
+        out += "[\(kind ?? "NOTE")]\n====\n"
+        for block in blocks { block.renderAsAsciiDoc(into: &out) }
+        out += "====\n\n"
     }
 }
 
 
 extension AdocVerse: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        out += "<<verse>>\n\n"
+        if let t = title?.plain, !t.isEmpty { out += ".\(t)\n" }
+        out += "[verse]\n____\n"
+        if let text = text?.plain {
+            out += text + "\n"
+        }
+        out += "____\n\n"
     }
 }
 
 extension AdocLiteralBlock: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        out += "<<literal>>\n\n"
+        if let t = title?.plain, !t.isEmpty { out += ".\(t)\n" }
+        out += "....\n" + text.plain + "\n....\n\n"
     }
 }
 extension AdocTable: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        // Basic rendering: delimiters + raw rows
-        // TODO: Render ID/Title/Attributes if not handled by caller (currently ISM rendering is minimal)
+        if let title = title?.plain, !title.isEmpty {
+            out += ".\(title)\n"
+        }
+        if let alignments = columnAlignments, !alignments.isEmpty,
+           alignments.contains(where: { $0 != .left }) {
+            let spec = alignments.map { align -> String in
+                switch align {
+                case .left: "<"
+                case .center: "^"
+                case .right: ">"
+                }
+            }.joined(separator: ",")
+            out += "[cols=\"\(spec)\"]\n"
+        }
         let delim = String(styleChar) + "===\n"
         out += delim
         for (idx, row) in rawRows.enumerated() {
@@ -1147,16 +1244,114 @@ public extension AdocTable {
     }
 
     private func parseRawRows(_ rawRows: [String]) -> [AdocTableRow] {
-        groupedRowStrings(rawRows).enumerated().map { index, rowString in
-            let cells: [AdocTableCell]
-            switch format {
-            case .psv:
-                cells = parsePSVRow(rowString, separator: separator)
-            case .csv, .tsv, .dsv:
-                cells = parseDelimitedRow(rowString, separator: separator)
+        switch format {
+        case .psv:
+            return parsePSVRawRows(rawRows)
+        case .csv, .tsv, .dsv:
+            return groupedRowStrings(rawRows).enumerated().map { index, rowString in
+                let cells = parseDelimitedRow(rowString, separator: separator)
+                return AdocTableRow(cells: cells, isHeader: index < headerRowCount)
             }
-            return AdocTableRow(cells: cells, isHeader: index < headerRowCount)
         }
+    }
+
+    private func parsePSVRawRows(_ rawRows: [String]) -> [AdocTableRow] {
+        var declaredColumnCount = columnAlignments?.count ?? 0
+        var rows: [AdocTableRow] = []
+        var pendingCells: [AdocTableCell] = []
+        var pendingSpan = 0
+        // Tracks remaining rows occupied by active rowspans per column slot.
+        var activeRowSpans: [Int] = []
+
+        func occupiedSpanInCurrentRow() -> Int {
+            activeRowSpans.reduce(0) { $0 + ($1 > 0 ? 1 : 0) }
+        }
+
+        func advanceRowSpans(for rowCells: [AdocTableCell]) {
+            var next: [Int] = activeRowSpans.map { max(0, $0 - 1) }
+            var col = 0
+            for cell in rowCells {
+                while col < next.count && next[col] > 0 {
+                    col += 1
+                }
+                let span = max(1, cell.columnSpan)
+                let remaining = max(0, cell.rowSpan - 1)
+                for offset in 0..<span {
+                    let slot = col + offset
+                    if slot >= next.count {
+                        next.append(remaining)
+                    } else {
+                        next[slot] = max(next[slot], remaining)
+                    }
+                }
+                col += span
+            }
+            activeRowSpans = next
+        }
+
+        func flushPendingRow() {
+            guard !pendingCells.isEmpty else { return }
+            let rowIndex = rows.count
+            rows.append(AdocTableRow(cells: pendingCells, isHeader: rowIndex < headerRowCount))
+            advanceRowSpans(for: pendingCells)
+            pendingCells.removeAll(keepingCapacity: true)
+            pendingSpan = 0
+        }
+
+        for line in rawRows {
+            if line.isEmpty {
+                flushPendingRow()
+                continue
+            }
+
+            let lineCells = parsePSVRow(line, separator: separator)
+            if lineCells.isEmpty {
+                // Continuation text belonging to the previous cell (no separator on this line).
+                if !pendingCells.isEmpty {
+                    let lastIndex = pendingCells.count - 1
+                    let existing = pendingCells[lastIndex].text
+                    let trimmedLine = line.trimmingCharacters(in: .whitespaces)
+                    pendingCells[lastIndex].text = existing.isEmpty ? trimmedLine : "\(existing)\n\(trimmedLine)"
+                } else if !rows.isEmpty, !rows[rows.count - 1].cells.isEmpty {
+                    let rowIdx = rows.count - 1
+                    let cellIdx = rows[rowIdx].cells.count - 1
+                    let existing = rows[rowIdx].cells[cellIdx].text
+                    let trimmedLine = line.trimmingCharacters(in: .whitespaces)
+                    rows[rowIdx].cells[cellIdx].text = existing.isEmpty ? trimmedLine : "\(existing)\n\(trimmedLine)"
+                }
+                continue
+            }
+
+            let lineSpan = lineCells.reduce(0) { $0 + max(1, $1.columnSpan) }
+            if declaredColumnCount == 0 && rows.isEmpty && pendingCells.isEmpty {
+                declaredColumnCount = lineSpan
+            }
+
+            let targetColumns = declaredColumnCount
+            let availableInRow = max(1, targetColumns - occupiedSpanInCurrentRow())
+
+            // If this line already contains a full row of cells, flush any incomplete prior row first
+            // and emit this line as its own row.
+            if targetColumns > 0 && lineSpan >= availableInRow {
+                flushPendingRow()
+                let rowIndex = rows.count
+                rows.append(AdocTableRow(cells: lineCells, isHeader: rowIndex < headerRowCount))
+                advanceRowSpans(for: lineCells)
+                continue
+            }
+
+            for cell in lineCells {
+                pendingCells.append(cell)
+                pendingSpan += max(1, cell.columnSpan)
+                let currentAvailable = max(1, targetColumns - occupiedSpanInCurrentRow())
+                if targetColumns > 0 && pendingSpan >= currentAvailable {
+                    flushPendingRow()
+                }
+            }
+        }
+
+        flushPendingRow()
+        return rows
     }
 
     private func groupedRowStrings(_ rawRows: [String]) -> [String] {

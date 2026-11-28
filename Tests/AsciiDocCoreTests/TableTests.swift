@@ -397,6 +397,34 @@ struct TableTests {
         }
 
         @Test
+        func psv_table_header_blank_line_followed_by_consecutive_body_rows() {
+            let input = """
+            [cols="<,^,>"]
+            |===
+            | Name | Year | Place
+
+            | Anna | 1842 | Uppsala
+            | Erik | 1845 | Stockholm
+            |===
+            """
+
+            let doc = AdocParser().parse(text: input)
+            guard case let .table(table) = doc.blocks.first else {
+                Issue.record("Expected table block")
+                return
+            }
+
+            #expect(table.headerRowCount == 1)
+            #expect(table.rows.count == 3)
+            #expect(table.cells == [
+                ["Name", "Year", "Place"],
+                ["Anna", "1842", "Uppsala"],
+                ["Erik", "1845", "Stockholm"]
+            ])
+            #expect(table.columnAlignments == [.left, .center, .right])
+        }
+
+        @Test
         func psv_table_multiline_rows() {
             let input = """
             |===

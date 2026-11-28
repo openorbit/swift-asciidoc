@@ -225,7 +225,7 @@
           {% for row in block.headerRows %}
             <tr>
               {% for cell in row %}
-                <th{% if cell.colSpan > 1 %} colspan="{{ cell.colSpan }}"{% endif %}{% if cell.rowSpan > 1 %} rowspan="{{ cell.rowSpan }}"{% endif %}{% if cell.align %} style="text-align: {{ cell.align }}"{% endif %}>{{ cell.text }}</th>
+                <th{% if cell.colSpan > 1 %} colspan="{{ cell.colSpan }}"{% endif %}{% if cell.rowSpan > 1 %} rowspan="{{ cell.rowSpan }}"{% endif %}{% if cell.align or cell.valign %} style="{% if cell.align %}text-align: {{ cell.align }};{% endif %}{% if cell.valign %}vertical-align: {{ cell.valign }};{% endif %}"{% endif %}>{{ cell.text }}</th>
               {% endfor %}
             </tr>
           {% endfor %}
@@ -236,9 +236,9 @@
           <tr>
             {% for cell in row %}
               {% if cell.isHeader %}
-                <th{% if cell.colSpan > 1 %} colspan="{{ cell.colSpan }}"{% endif %}{% if cell.rowSpan > 1 %} rowspan="{{ cell.rowSpan }}"{% endif %}{% if cell.align %} style="text-align: {{ cell.align }}"{% endif %}>{{ cell.text }}</th>
+                <th{% if cell.colSpan > 1 %} colspan="{{ cell.colSpan }}"{% endif %}{% if cell.rowSpan > 1 %} rowspan="{{ cell.rowSpan }}"{% endif %}{% if cell.align or cell.valign %} style="{% if cell.align %}text-align: {{ cell.align }};{% endif %}{% if cell.valign %}vertical-align: {{ cell.valign }};{% endif %}"{% endif %}>{{ cell.text }}</th>
               {% else %}
-                <td{% if cell.colSpan > 1 %} colspan="{{ cell.colSpan }}"{% endif %}{% if cell.rowSpan > 1 %} rowspan="{{ cell.rowSpan }}"{% endif %}{% if cell.align %} style="text-align: {{ cell.align }}"{% endif %}>{{ cell.text }}</td>
+                <td{% if cell.colSpan > 1 %} colspan="{{ cell.colSpan }}"{% endif %}{% if cell.rowSpan > 1 %} rowspan="{{ cell.rowSpan }}"{% endif %}{% if cell.align or cell.valign %} style="{% if cell.align %}text-align: {{ cell.align }};{% endif %}{% if cell.valign %}vertical-align: {{ cell.valign }};{% endif %}"{% endif %}>{{ cell.text }}</td>
               {% endif %}
             {% endfor %}
           </tr>

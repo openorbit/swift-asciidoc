@@ -6,6 +6,19 @@
 import AsciiDocCore
 import Foundation
 
+public struct AsciiDocImageStoreHooks {
+    public var storeImage: ((Data, String) throws -> String)?
+    public var resolveImageURL: ((String) -> URL?)?
+
+    public init(
+        storeImage: ((Data, String) throws -> String)? = nil,
+        resolveImageURL: ((String) -> URL?)? = nil
+    ) {
+        self.storeImage = storeImage
+        self.resolveImageURL = resolveImageURL
+    }
+}
+
 public struct AsciiDocEditorDocument: Equatable, Sendable {
     public var ism: AdocDocument
 
@@ -58,12 +71,325 @@ public struct AsciiDocEditorDocument: Equatable, Sendable {
         case .math: return .equation
         case .table: return .table
         case .admonition, .quote, .example, .sidebar, .open: return .admonition
-        case .blockMacro: return nil
+        case .blockMacro(let macro):
+            return macro.name.lowercased() == "image" ? .image : .xadDirective
         }
+    }
+
+    private static let automaticAttributeNames: Set<String> = [
+        // Header-derived
+        "doctitle", "author", "authors", "firstname", "middlename", "lastname",
+        "authorinitials", "email", "revnumber", "revdate", "revremark",
+        // Environment / built-in
+        "docdate", "doctime", "docdatetime", "docyear",
+        "localdate", "localtime", "localdatetime", "localyear",
+        "docfile", "docdir", "docname", "docfilesuffix", "outfilesuffix",
+        "backend", "basebackend", "asciidoctor", "asciidoctor-version",
+        "safe-mode-name", "safe-mode-level",
+        // Character replacement intrinsics
+        "sp", "nbsp", "zwsp", "wj", "apos", "quot", "lsquo", "rsquo",
+        "ldquo", "rdquo", "deg", "plus", "brvbar", "vbar", "amp", "lt", "gt",
+        "startsb", "endsb", "caret", "asterisk", "tilde", "backslash", "backtick",
+        "two-colons", "two-semicolons", "cpp", "pp", "empty", "blank"
+    ]
+
+    public static func isAutomaticAttribute(_ key: String) -> Bool {
+        let lower = key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if automaticAttributeNames.contains(lower) {
+            return true
+        }
+        let indexedPrefixes = ["author_", "firstname_", "middlename_", "lastname_", "authorinitials_", "email_"]
+        for prefix in indexedPrefixes where lower.hasPrefix(prefix) {
+            let suffix = lower.dropFirst(prefix.count)
+            if !suffix.isEmpty && suffix.allSatisfy(\.isNumber) {
+                return true
+            }
+        }
+        return false
+    }
+
+    public var documentAttributes: [(key: String, value: String)] {
+        ism.attributes.keys.sorted().map { key in
+            (key: key, value: (ism.attributes[key] ?? nil) ?? "")
+        }
+    }
+
+    public mutating func setAttribute(_ key: String, value: String) {
+        let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty, !Self.isAutomaticAttribute(trimmedKey) else { return }
+        ism.attributes[trimmedKey] = value
+    }
+
+    public mutating func renameAttribute(from oldKey: String, to newKey: String, value: String) {
+        let trimmedOld = oldKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNew = newKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedOld.isEmpty, !trimmedNew.isEmpty,
+              !Self.isAutomaticAttribute(trimmedOld),
+              !Self.isAutomaticAttribute(trimmedNew) else { return }
+        if trimmedOld != trimmedNew {
+            ism.attributes.removeValue(forKey: trimmedOld)
+        }
+        ism.attributes[trimmedNew] = value
+    }
+
+    public mutating func removeAttribute(_ key: String) {
+        guard !Self.isAutomaticAttribute(key) else { return }
+        ism.attributes.removeValue(forKey: key)
+    }
+
+    public var authors: [AdocAuthor] {
+        ism.header?.authors ?? []
+    }
+
+    public mutating func addAuthor(fullname: String, email: String? = nil) {
+        let trimmed = fullname.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if ism.header == nil { ism.header = AdocHeader() }
+        var list = ism.header?.authors ?? []
+        let cleanEmail = email?.trimmingCharacters(in: .whitespacesAndNewlines)
+        list.append(AdocAuthor(fullname: trimmed, address: (cleanEmail?.isEmpty ?? true) ? nil : cleanEmail))
+        ism.header?.authors = list
+        syncDerivedAuthorAttributes()
+    }
+
+    public mutating func updateAuthor(at index: Int, fullname: String, email: String? = nil) {
+        guard var list = ism.header?.authors, list.indices.contains(index) else { return }
+        let trimmed = fullname.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanEmail = email?.trimmingCharacters(in: .whitespacesAndNewlines)
+        list[index] = AdocAuthor(
+            fullname: trimmed.isEmpty ? nil : trimmed,
+            address: (cleanEmail?.isEmpty ?? true) ? nil : cleanEmail
+        )
+        ism.header?.authors = list
+        syncDerivedAuthorAttributes()
+    }
+
+    public mutating func removeAuthor(at index: Int) {
+        guard var list = ism.header?.authors, list.indices.contains(index) else { return }
+        list.remove(at: index)
+        ism.header?.authors = list.isEmpty ? nil : list
+        syncDerivedAuthorAttributes()
+    }
+
+    private mutating func syncDerivedAuthorAttributes() {
+        let list = ism.header?.authors ?? []
+        let names = list.compactMap { $0.fullname?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if names.isEmpty {
+            ism.attributes.removeValue(forKey: "author")
+            ism.attributes.removeValue(forKey: "authors")
+            ism.attributes.removeValue(forKey: "email")
+        } else {
+            ism.attributes["authors"] = names.joined(separator: "; ")
+            ism.attributes["author"] = names[0]
+            if let email = list.first?.address, !email.isEmpty {
+                ism.attributes["email"] = email
+            } else {
+                ism.attributes.removeValue(forKey: "email")
+            }
+        }
+    }
+
+    public var revisions: [AdocRevision] {
+        ism.header?.revisions ?? []
+    }
+
+    public mutating func addRevision(number: String, date: String, remark: String) {
+        let cleanNum = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanDate = date.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanRemark = remark.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanNum.isEmpty || !cleanDate.isEmpty || !cleanRemark.isEmpty else { return }
+        if ism.header == nil { ism.header = AdocHeader() }
+        var list = ism.header?.revisions ?? []
+        list.append(AdocRevision(
+            number: cleanNum.isEmpty ? nil : cleanNum,
+            date: cleanDate.isEmpty ? nil : cleanDate,
+            remark: cleanRemark.isEmpty ? nil : cleanRemark
+        ))
+        ism.header?.revisions = list
+        syncDerivedRevisionAttributes()
+    }
+
+    public mutating func updateRevision(at index: Int, number: String, date: String, remark: String) {
+        guard var list = ism.header?.revisions, list.indices.contains(index) else { return }
+        let cleanNum = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanDate = date.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanRemark = remark.trimmingCharacters(in: .whitespacesAndNewlines)
+        list[index] = AdocRevision(
+            number: cleanNum.isEmpty ? nil : cleanNum,
+            date: cleanDate.isEmpty ? nil : cleanDate,
+            remark: cleanRemark.isEmpty ? nil : cleanRemark
+        )
+        ism.header?.revisions = list
+        syncDerivedRevisionAttributes()
+    }
+
+    public mutating func removeRevision(at index: Int) {
+        guard var list = ism.header?.revisions, list.indices.contains(index) else { return }
+        list.remove(at: index)
+        ism.header?.revisions = list.isEmpty ? nil : list
+        syncDerivedRevisionAttributes()
+    }
+
+    private mutating func syncDerivedRevisionAttributes() {
+        if let latest = ism.header?.revisions?.last {
+            if let num = latest.number, !num.isEmpty {
+                ism.attributes["revnumber"] = num
+            } else {
+                ism.attributes.removeValue(forKey: "revnumber")
+            }
+            if let date = latest.date, !date.isEmpty {
+                ism.attributes["revdate"] = date
+            } else {
+                ism.attributes.removeValue(forKey: "revdate")
+            }
+            if let remark = latest.remark, !remark.isEmpty {
+                ism.attributes["revremark"] = remark
+            } else {
+                ism.attributes.removeValue(forKey: "revremark")
+            }
+        } else {
+            ism.attributes.removeValue(forKey: "revnumber")
+            ism.attributes.removeValue(forKey: "revdate")
+            ism.attributes.removeValue(forKey: "revremark")
+        }
+    }
+
+    public func blockTitle(at index: Int) -> String? {
+        guard blocks.indices.contains(index) else { return nil }
+        switch blocks[index] {
+        case .table(let b): return b.title?.plain
+        case .listing(let b): return b.title?.plain
+        case .literalBlock(let b): return b.title?.plain
+        case .math(let b): return b.title?.plain
+        case .admonition(let b): return b.title?.plain
+        case .quote(let b): return b.title?.plain
+        case .verse(let b): return b.title?.plain
+        case .example(let b): return b.title?.plain
+        case .sidebar(let b): return b.title?.plain
+        case .open(let b): return b.title?.plain
+        case .blockMacro(let b): return b.title?.plain
+        default: return nil
+        }
+    }
+
+    public func supportsCaption(at index: Int) -> Bool {
+        guard blocks.indices.contains(index) else { return false }
+        switch blocks[index] {
+        case .table, .listing, .literalBlock, .math, .admonition, .quote, .verse, .example, .sidebar, .open, .blockMacro:
+            return true
+        default:
+            return false
+        }
+    }
+
+    public mutating func setBlockTitle(_ title: String?, at index: Int) {
+        guard ism.blocks.indices.contains(index) else { return }
+        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let adocTitle = (trimmed?.isEmpty ?? true) ? nil : AdocText(plain: trimmed!)
+        switch ism.blocks[index] {
+        case .table(var b): b.title = adocTitle; ism.blocks[index] = .table(b)
+        case .listing(var b): b.title = adocTitle; ism.blocks[index] = .listing(b)
+        case .literalBlock(var b): b.title = adocTitle; ism.blocks[index] = .literalBlock(b)
+        case .math(var b): b.title = adocTitle; ism.blocks[index] = .math(b)
+        case .admonition(var b): b.title = adocTitle; ism.blocks[index] = .admonition(b)
+        case .quote(var b): b.title = adocTitle; ism.blocks[index] = .quote(b)
+        case .verse(var b): b.title = adocTitle; ism.blocks[index] = .verse(b)
+        case .example(var b): b.title = adocTitle; ism.blocks[index] = .example(b)
+        case .sidebar(var b): b.title = adocTitle; ism.blocks[index] = .sidebar(b)
+        case .open(var b): b.title = adocTitle; ism.blocks[index] = .open(b)
+        case .blockMacro(var b): b.title = adocTitle; ism.blocks[index] = .blockMacro(b)
+        default: break
+        }
+    }
+
+    @discardableResult
+    public mutating func insertImageBlock(
+        target: String,
+        alt: String = "",
+        caption: String? = nil,
+        after index: Int?
+    ) -> AsciiDocEditorSelection {
+        let insertionIndex: Int
+        if let index, ism.blocks.indices.contains(index) {
+            insertionIndex = index + 1
+        } else {
+            insertionIndex = ism.blocks.count
+        }
+        var attrs: [String: String] = [:]
+        if !alt.isEmpty { attrs["alt"] = alt }
+        let trimmedCaption = caption?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let macro = AdocBlockMacro(
+            name: "image",
+            target: target,
+            attributes: attrs,
+            title: (trimmedCaption?.isEmpty ?? true) ? nil : AdocText(plain: trimmedCaption!)
+        )
+        ism.blocks.insert(.blockMacro(macro), at: insertionIndex)
+        return AsciiDocEditorSelection(
+            field: AsciiDocEditorFieldKey(blockIndex: insertionIndex, path: "text"),
+            range: NSRange(location: 0, length: 0)
+        )
+    }
+
+    @discardableResult
+    public mutating func insertAttributeReference(
+        _ name: String,
+        at selection: AsciiDocEditorSelection
+    ) -> AsciiDocEditorSelection {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty else { return selection }
+        let token = "{\(cleanName)}"
+        if replaceSemanticText(for: selection.field, in: selection.range, with: token) {
+            return AsciiDocEditorSelection(
+                field: selection.field,
+                range: NSRange(location: selection.range.location + (token as NSString).length, length: 0)
+            )
+        }
+        if let current = text(for: selection.field) {
+            let ns = current as NSString
+            let safeLoc = min(max(0, selection.range.location), ns.length)
+            let safeLen = min(max(0, selection.range.length), ns.length - safeLoc)
+            let updated = ns.replacingCharacters(in: NSRange(location: safeLoc, length: safeLen), with: token)
+            updateText(updated, for: selection.field)
+            return AsciiDocEditorSelection(
+                field: selection.field,
+                range: NSRange(location: safeLoc + (token as NSString).length, length: 0)
+            )
+        }
+        return selection
     }
 
     public mutating func appendBlock(kind: AsciiDocEditorBlockKind) {
         ism.blocks.append(kind.makeBlock())
+    }
+
+    @discardableResult
+    public mutating func insertBlock(
+        kind: AsciiDocEditorBlockKind,
+        after index: Int?
+    ) -> AsciiDocEditorSelection {
+        let insertionIndex: Int
+        if let index, ism.blocks.indices.contains(index) {
+            insertionIndex = index + 1
+        } else {
+            insertionIndex = ism.blocks.count
+        }
+        ism.blocks.insert(kind.makeBlock(), at: insertionIndex)
+        let initialPath: String
+        switch kind {
+        case .orderedList, .unorderedList:
+            initialPath = "item:0"
+        case .descriptionList:
+            initialPath = "term:0:value"
+        case .table:
+            initialPath = "cell:0:0"
+        default:
+            initialPath = "text"
+        }
+        return AsciiDocEditorSelection(
+            field: AsciiDocEditorFieldKey(blockIndex: insertionIndex, path: initialPath),
+            range: NSRange(location: 0, length: 0)
+        )
     }
 
     public mutating func removeBlock(at index: Int) {
@@ -180,9 +506,48 @@ public struct AsciiDocEditorDocument: Equatable, Sendable {
         ism.blocks[index].appendTableRow()
     }
 
+    public mutating func removeTableRow(at index: Int, rowIndex: Int? = nil) {
+        guard ism.blocks.indices.contains(index) else { return }
+        ism.blocks[index].removeTableRow(rowIndex: rowIndex)
+    }
+
     public mutating func appendTableColumn(at index: Int) {
         guard ism.blocks.indices.contains(index) else { return }
         ism.blocks[index].appendTableColumn()
+    }
+
+    public mutating func removeTableColumn(at index: Int, columnIndex: Int? = nil) {
+        guard ism.blocks.indices.contains(index) else { return }
+        ism.blocks[index].removeTableColumn(columnIndex: columnIndex)
+    }
+
+    public func tableHasHeaderRow(at index: Int) -> Bool {
+        guard ism.blocks.indices.contains(index),
+              case .table(let table) = ism.blocks[index] else { return false }
+        return table.headerRowCount > 0
+    }
+
+    public mutating func toggleTableHeaderRow(at index: Int) {
+        guard ism.blocks.indices.contains(index),
+              case .table(var table) = ism.blocks[index] else { return }
+        table.headerRowCount = table.headerRowCount > 0 ? 0 : 1
+        for rowIdx in table.rows.indices {
+            table.rows[rowIdx].isHeader = rowIdx < table.headerRowCount
+        }
+        ism.blocks[index] = .table(table)
+    }
+
+    public func mathKind(at index: Int) -> AdocMathKind? {
+        guard ism.blocks.indices.contains(index),
+              case .math(let math) = ism.blocks[index] else { return nil }
+        return math.kind
+    }
+
+    public mutating func setMathKind(_ kind: AdocMathKind, at index: Int) {
+        guard ism.blocks.indices.contains(index),
+              case .math(var math) = ism.blocks[index] else { return }
+        math.kind = kind
+        ism.blocks[index] = .math(math)
     }
 
     public func canTransformBlock(at index: Int, to kind: AsciiDocEditorBlockKind) -> Bool {
@@ -305,7 +670,7 @@ public struct AsciiDocEditorDocument: Equatable, Sendable {
               let kind = blockKind(at: key.blockIndex) else { return nil }
 
         switch kind {
-        case .listing, .verse, .equation, .table:
+        case .listing, .verse, .equation, .table, .image, .xadDirective:
             guard let current = text(for: key) else { return nil }
             let updated = (current as NSString).replacingCharacters(in: localRange, with: normalized)
             if semanticText(for: key) != nil {
@@ -731,6 +1096,8 @@ public enum AsciiDocEditorBlockKind: String, CaseIterable, Identifiable, Sendabl
     case equation
     case table
     case admonition
+    case image
+    case xadDirective
 
     public var id: String { rawValue }
 
@@ -746,6 +1113,8 @@ public enum AsciiDocEditorBlockKind: String, CaseIterable, Identifiable, Sendabl
         case .equation: return "Equation"
         case .table: return "Table"
         case .admonition: return "Admonition"
+        case .image: return "Image"
+        case .xadDirective: return "XAD Directive"
         }
     }
 
@@ -793,6 +1162,10 @@ public enum AsciiDocEditorBlockKind: String, CaseIterable, Identifiable, Sendabl
                 kind: "note",
                 blocks: [.paragraph(AdocParagraph(text: AdocText(plain: "Capture structured notes here.")))]
             ))
+        case .image:
+            return .blockMacro(AdocBlockMacro(name: "image", target: "", attributes: ["alt": "Image"]))
+        case .xadDirective:
+            return .blockMacro(AdocBlockMacro(name: "xad", target: "layout", attributes: [:]))
         }
     }
 }
@@ -911,6 +1284,8 @@ private extension AdocBlock {
             return verse.text?.plain ?? ""
         case .math(let math) where path == "text":
             return math.body
+        case .blockMacro(let macro) where path == "text":
+            return macro.target ?? ""
         case .admonition(let admonition) where path == "text":
             return admonition.blocks.firstParagraphText
         case .quote(let quote) where path == "text":
@@ -968,6 +1343,9 @@ private extension AdocBlock {
         case .math(var math) where path == "text":
             math.body = text
             self = .math(math)
+        case .blockMacro(var macro) where path == "text":
+            macro.target = text
+            self = .blockMacro(macro)
         case .admonition(var admonition) where path == "text":
             admonition.blocks = [.paragraph(AdocParagraph(text: AdocText(plain: text)))]
             self = .admonition(admonition)
@@ -1090,6 +1468,16 @@ private extension AdocBlock {
         self = .table(table)
     }
 
+    mutating func removeTableRow(rowIndex: Int?) {
+        guard case .table(var table) = self, table.rows.count > 1 else { return }
+        let target = rowIndex.flatMap { table.rows.indices.contains($0) ? $0 : nil } ?? (table.rows.count - 1)
+        table.rows.remove(at: target)
+        if table.headerRowCount > table.rows.count {
+            table.headerRowCount = table.rows.count
+        }
+        self = .table(table)
+    }
+
     mutating func appendTableColumn() {
         guard case .table(var table) = self else { return }
         if table.rows.isEmpty {
@@ -1098,6 +1486,18 @@ private extension AdocBlock {
             for index in table.rows.indices {
                 table.rows[index].cells.append(AdocTableCell(text: ""))
             }
+        }
+        self = .table(table)
+    }
+
+    mutating func removeTableColumn(columnIndex: Int?) {
+        guard case .table(var table) = self,
+              let firstRow = table.rows.first, firstRow.cells.count > 1 else { return }
+        for index in table.rows.indices {
+            guard table.rows[index].cells.count > 1 else { continue }
+            let target = columnIndex.flatMap { table.rows[index].cells.indices.contains($0) ? $0 : nil }
+                ?? (table.rows[index].cells.count - 1)
+            table.rows[index].cells.remove(at: target)
         }
         self = .table(table)
     }
@@ -1112,7 +1512,7 @@ private extension AdocBlock {
             default:
                 return false
             }
-        case .descriptionList, .equation, .table:
+        case .descriptionList, .equation, .table, .image, .xadDirective:
             return false
         }
     }
@@ -1207,7 +1607,7 @@ private extension AdocBlock {
                 kind: .unordered(marker: "*"),
                 items: items.isEmpty ? [AdocListItem(marker: "*", principal: resolvedText)] : items
             ))
-        case .descriptionList, .equation, .table:
+        case .descriptionList, .equation, .table, .image, .xadDirective:
             return
         }
     }
