@@ -72,6 +72,26 @@ extension AdocText {
         return combined
     }
 
+    @discardableResult
+    mutating func insertInlineNode(
+        _ node: AdocInline,
+        in range: NSRange,
+        appendTrailingSpace: Bool = true
+    ) -> Int {
+        let (before, after) = splittingVisibleText(at: range)
+        var insertedNodes: [AdocInline] = [node]
+        var addedLength = (node.visibleText as NSString).length
+        let needsSpace = appendTrailingSpace && (after.visibleText.isEmpty || !after.visibleText.hasPrefix(" "))
+        if needsSpace {
+            insertedNodes.append(.text(" ", span: nil))
+            addedLength += 1
+        }
+        var middle = AdocText(inlines: insertedNodes, span: nil)
+        middle.plain = insertedNodes.map(\.asciiDocSource).joined()
+        self = before.appending(middle).appending(after)
+        return addedLength
+    }
+
     fileprivate static func replacing(
         in nodes: [AdocInline],
         range: NSRange,
@@ -194,6 +214,14 @@ extension AdocInline {
             return replacingChildren(children, range: range, replacement: replacement) {
                 .footnote(content: $0, ref: ref, id: id, span: nil)
             }
+        case .inlineMacro(let name, let target, let body, _):
+            let currentVisible = !body.isEmpty ? body : (target ?? name)
+            guard NSMaxRange(range) <= (currentVisible as NSString).length else { return nil }
+            let updatedBody = (currentVisible as NSString).replacingCharacters(in: range, with: replacement)
+            if updatedBody.isEmpty {
+                return .text("", span: nil)
+            }
+            return .inlineMacro(name: name, target: target, body: updatedBody, span: nil)
         default:
             return nil
         }

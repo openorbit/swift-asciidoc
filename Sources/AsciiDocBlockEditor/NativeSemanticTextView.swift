@@ -16,6 +16,7 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
     public var onDocumentChange: ((AsciiDocEditorDocument) -> Void)?
     public var onSelectionChange: ((AsciiDocEditorSelection?) -> Void)?
     public var imageHooks = AsciiDocImageStoreHooks()
+    public var referenceHooks = AsciiDocReferenceHooks()
 
     private var projection = AdocSemanticProjectionBuilder.make(document: .init())
     private var isApplyingProjection = false
@@ -56,6 +57,7 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
         textContainerInset = NSSize(width: 24, height: 20)
         textContainer?.widthTracksTextView = true
         textContainer?.lineFragmentPadding = 0
+        linkTextAttributes = [.cursor: NSCursor.pointingHand]
         rebuildProjection()
     }
 
@@ -77,7 +79,8 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
 
         projection = AdocSemanticProjectionBuilder.make(
             document: editorDocument,
-            resolveImageURL: imageHooks.resolveImageURL
+            resolveImageURL: imageHooks.resolveImageURL,
+            referenceHooks: referenceHooks
         )
         isApplyingProjection = true
         textStorage?.setAttributedString(projection.attributedString)
@@ -199,6 +202,26 @@ public final class AsciiDocNSTextEditorView: NSTextView, NSTextViewDelegate {
         return false
     }
 
+    public func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        let url: URL?
+        if let linkURL = link as? URL {
+            url = linkURL
+        } else if let linkString = link as? String {
+            url = URL(string: linkString)
+        } else {
+            url = nil
+        }
+
+        if let url, url.scheme == AdocSemanticProjectionBuilder.referenceURLScheme,
+           let macroName = url.host, !macroName.isEmpty {
+            let rawPath = url.path
+            let target = rawPath.hasPrefix("/") ? String(rawPath.dropFirst()) : rawPath
+            referenceHooks.openReference?(macroName, target)
+            return true
+        }
+        return false
+    }
+
     public func textViewDidChangeSelection(_ notification: Notification) {
         guard !isApplyingProjection else { return }
         let nativeRange = selectedRange()
@@ -233,6 +256,7 @@ public final class AsciiDocUITextEditorView: UITextView, UITextViewDelegate {
     public var onDocumentChange: ((AsciiDocEditorDocument) -> Void)?
     public var onSelectionChange: ((AsciiDocEditorSelection?) -> Void)?
     public var imageHooks = AsciiDocImageStoreHooks()
+    public var referenceHooks = AsciiDocReferenceHooks()
 
     private var projection = AdocSemanticProjectionBuilder.make(document: .init())
     private var isApplyingProjection = false
@@ -288,7 +312,8 @@ public final class AsciiDocUITextEditorView: UITextView, UITextViewDelegate {
 
         projection = AdocSemanticProjectionBuilder.make(
             document: editorDocument,
-            resolveImageURL: imageHooks.resolveImageURL
+            resolveImageURL: imageHooks.resolveImageURL,
+            referenceHooks: referenceHooks
         )
         isApplyingProjection = true
         attributedText = projection.attributedString

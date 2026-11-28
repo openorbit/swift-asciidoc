@@ -285,40 +285,40 @@ struct SemanticProjectionTests {
 
     @Test
     func documentMetadataAttributesAuthorsAndXADRevisionsRoundTrip() throws {
-        var document = AsciiDocEditorDocument(asciiDoc: "= Research Log\n\nBody text.")
+        var document = AsciiDocEditorDocument(asciiDoc: "= Technical Spec\n\nBody text.")
         document.addAuthor(fullname: "Jane Doe", email: "jane@example.com")
         document.addRevision(number: "1.0", date: "2026-01-15", remark: "Initial draft")
-        document.addRevision(number: "1.1", date: "2026-02-01", remark: "Added census notes")
-        document.setAttribute("parish", value: "St. Mary")
+        document.addRevision(number: "1.1", date: "2026-02-01", remark: "Added overview")
+        document.setAttribute("product", value: "AcmeKit")
         document.setAttribute("toc", value: "")
 
         let source = document.asciiDocSource()
-        #expect(source.contains("= Research Log"))
+        #expect(source.contains("= Technical Spec"))
         #expect(source.contains("Jane Doe <jane@example.com>"))
         #expect(source.contains("v1.0, 2026-01-15: Initial draft"))
-        #expect(source.contains("v1.1, 2026-02-01: Added census notes"))
-        #expect(source.contains(":parish: St. Mary"))
+        #expect(source.contains("v1.1, 2026-02-01: Added overview"))
+        #expect(source.contains(":product: AcmeKit"))
         #expect(source.contains(":toc:"))
-        #expect(document.documentAttributes.first(where: { $0.key == "parish" })?.value == "St. Mary")
+        #expect(document.documentAttributes.first(where: { $0.key == "product" })?.value == "AcmeKit")
         #expect(document.revisions.count == 2)
         #expect(document.authors.count == 1)
 
-        document.removeAttribute("parish")
-        #expect(document.documentAttributes.contains(where: { $0.key == "parish" }) == false)
+        document.removeAttribute("product")
+        #expect(document.documentAttributes.contains(where: { $0.key == "product" }) == false)
 
         // In-place updates for custom attributes, authors, and revisions
-        document.setAttribute("archive", value: "National")
-        document.renameAttribute(from: "archive", to: "repository", value: "Parish Archive")
-        #expect(document.documentAttributes.contains(where: { $0.key == "archive" }) == false)
-        #expect(document.documentAttributes.first(where: { $0.key == "repository" })?.value == "Parish Archive")
+        document.setAttribute("module", value: "Core")
+        document.renameAttribute(from: "module", to: "component", value: "Engine")
+        #expect(document.documentAttributes.contains(where: { $0.key == "module" }) == false)
+        #expect(document.documentAttributes.first(where: { $0.key == "component" })?.value == "Engine")
 
         document.updateAuthor(at: 0, fullname: "Jane Smith", email: "jsmith@example.com")
         #expect(document.authors[0].fullname == "Jane Smith")
         #expect(document.authors[0].address == "jsmith@example.com")
 
-        document.updateRevision(at: 1, number: "1.2", date: "2026-03-01", remark: "Verified census")
+        document.updateRevision(at: 1, number: "1.2", date: "2026-03-01", remark: "Updated examples")
         #expect(document.revisions[1].number == "1.2")
-        #expect(document.revisions[1].remark == "Verified census")
+        #expect(document.revisions[1].remark == "Updated examples")
 
         // Automatic attributes cannot be manually overwritten or removed
         #expect(AsciiDocEditorDocument.isAutomaticAttribute("doctitle"))
@@ -326,16 +326,16 @@ struct SemanticProjectionTests {
         #expect(AsciiDocEditorDocument.isAutomaticAttribute("author_2"))
         #expect(AsciiDocEditorDocument.isAutomaticAttribute("revnumber"))
         #expect(AsciiDocEditorDocument.isAutomaticAttribute("docdate"))
-        #expect(!AsciiDocEditorDocument.isAutomaticAttribute("repository"))
+        #expect(!AsciiDocEditorDocument.isAutomaticAttribute("component"))
 
-        document.setAttribute("doctitle", value: "Hacked")
+        document.setAttribute("doctitle", value: "Overridden")
         document.removeAttribute("doctitle")
-        #expect(document.documentAttributes.first(where: { $0.key == "doctitle" })?.value == "Research Log")
+        #expect(document.documentAttributes.first(where: { $0.key == "doctitle" })?.value == "Technical Spec")
 
         let updatedSource = document.asciiDocSource()
         #expect(updatedSource.contains("Jane Smith <jsmith@example.com>"))
-        #expect(updatedSource.contains("v1.2, 2026-03-01: Verified census"))
-        #expect(updatedSource.contains(":repository: Parish Archive"))
+        #expect(updatedSource.contains("v1.2, 2026-03-01: Updated examples"))
+        #expect(updatedSource.contains(":component: Engine"))
         #expect(!updatedSource.contains(":doctitle:"))
         #expect(!updatedSource.contains(":revnumber:"))
     }
@@ -343,43 +343,43 @@ struct SemanticProjectionTests {
     @Test
     func captionsOnTablesImagesAndListingsProjectAndSerialize() throws {
         var document = AsciiDocEditorDocument(asciiDoc: "Intro")
-        let imageSelection = document.insertImageBlock(target: "media/abc123.png", alt: "Parish map", caption: "Figure 1: Parish Map", after: 0)
+        let imageSelection = document.insertImageBlock(target: "media/abc123.png", alt: "System diagram", caption: "Figure 1: Architecture", after: 0)
         #expect(document.blockKind(at: imageSelection.field.blockIndex) == .image)
         #expect(document.supportsCaption(at: imageSelection.field.blockIndex))
-        #expect(document.blockTitle(at: imageSelection.field.blockIndex) == "Figure 1: Parish Map")
+        #expect(document.blockTitle(at: imageSelection.field.blockIndex) == "Figure 1: Architecture")
 
         let tableSelection = document.insertBlock(kind: .table, after: imageSelection.field.blockIndex)
-        document.setBlockTitle("Census Summary", at: tableSelection.field.blockIndex)
-        #expect(document.blockTitle(at: tableSelection.field.blockIndex) == "Census Summary")
+        document.setBlockTitle("Metrics Summary", at: tableSelection.field.blockIndex)
+        #expect(document.blockTitle(at: tableSelection.field.blockIndex) == "Metrics Summary")
 
         let listingSelection = document.insertBlock(kind: .listing, after: tableSelection.field.blockIndex)
-        document.setBlockTitle("SQL Query", at: listingSelection.field.blockIndex)
+        document.setBlockTitle("Example Query", at: listingSelection.field.blockIndex)
 
         let source = document.asciiDocSource()
-        #expect(source.contains(".Figure 1: Parish Map\nimage::media/abc123.png[Parish map]"))
-        #expect(source.contains(".Census Summary\n"))
-        #expect(source.contains(".SQL Query\n"))
+        #expect(source.contains(".Figure 1: Architecture\nimage::media/abc123.png[System diagram]"))
+        #expect(source.contains(".Metrics Summary\n"))
+        #expect(source.contains(".Example Query\n"))
 
         let projection = AdocSemanticProjectionBuilder.make(document: document)
-        #expect(projection.attributedString.string.contains("Figure 1: Parish Map"))
-        #expect(projection.attributedString.string.contains("Census Summary"))
-        #expect(projection.attributedString.string.contains("SQL Query"))
+        #expect(projection.attributedString.string.contains("Figure 1: Architecture"))
+        #expect(projection.attributedString.string.contains("Metrics Summary"))
+        #expect(projection.attributedString.string.contains("Example Query"))
     }
 
     @Test
     func inlineAttributeReferenceInsertsAndProjectsAsStyledPill() throws {
-        var document = AsciiDocEditorDocument(asciiDoc: ":parish: St. Mary\n\nRecords from parish.")
+        var document = AsciiDocEditorDocument(asciiDoc: ":product: AcmeKit\n\nBuilt with product.")
         let selection = AsciiDocEditorSelection(
             field: .init(blockIndex: 0, path: "text"),
-            range: NSRange(location: 13, length: 6)
+            range: NSRange(location: 11, length: 7)
         )
-        let updated = document.insertAttributeReference("parish", at: selection)
-        #expect(updated.range.location == 21)
-        #expect(document.text(for: .init(blockIndex: 0, path: "text")) == "Records from {parish}.")
+        let updated = document.insertAttributeReference("product", at: selection)
+        #expect(updated.range.location == 20)
+        #expect(document.text(for: .init(blockIndex: 0, path: "text")) == "Built with {product}.")
 
         let projection = AdocSemanticProjectionBuilder.make(document: document)
         let rendered = projection.attributedString
-        let pillRange = (rendered.string as NSString).range(of: "{parish}")
+        let pillRange = (rendered.string as NSString).range(of: "{product}")
         #expect(pillRange.location != NSNotFound)
         let attrs = rendered.attributes(at: pillRange.location, effectiveRange: nil)
         #expect(attrs[.backgroundColor] != nil)
@@ -392,6 +392,50 @@ struct SemanticProjectionTests {
         #expect(document.blockKind(at: selection.field.blockIndex) == .xadDirective)
         let source = document.asciiDocSource()
         #expect(source.contains("xad::layout["))
+    }
+
+    @Test
+    func inlineEntityReferencesInsertProjectAsClickablePillsAndRoundTrip() throws {
+        var document = AsciiDocEditorDocument(asciiDoc: "See  for details.")
+        let selection = AsciiDocEditorSelection(
+            field: .init(blockIndex: 0, path: "text"),
+            range: NSRange(location: 4, length: 0)
+        )
+        let afterRef = document.insertInlineReference(
+            macroName: "item",
+            target: "42",
+            label: "Alpha Spec",
+            at: selection
+        )
+        #expect(afterRef.range.location == 14)
+
+        let source = document.asciiDocSource()
+        #expect(source.contains("item:42[Alpha Spec]"))
+
+        // Reparse from AsciiDoc and verify semantic pill projection
+        let reparsed = AsciiDocEditorDocument(asciiDoc: source)
+        let hooks = AsciiDocReferenceHooks(
+            categories: [
+                .init(id: "item", displayName: "Item", systemImage: "doc", tint: .blue),
+                .init(id: "ref", displayName: "Reference", systemImage: "link", tint: .orange)
+            ],
+            resolveReference: { name, target in
+                if name == "item", target == "42" {
+                    return .init(categoryID: "item", target: "42", label: "Alpha Spec", subtitle: "ID-42")
+                }
+                return nil
+            }
+        )
+        let projection = AdocSemanticProjectionBuilder.make(document: reparsed, referenceHooks: hooks)
+        let rendered = projection.attributedString
+        let pillRange = (rendered.string as NSString).range(of: "Alpha Spec")
+        #expect(pillRange.location != NSNotFound)
+        let attrs = rendered.attributes(at: pillRange.location, effectiveRange: nil)
+        #expect(attrs[.backgroundColor] != nil)
+        let linkURL = attrs[.link] as? URL
+        #expect(linkURL?.scheme == "adocref")
+        #expect(linkURL?.host == "item")
+        #expect(linkURL?.path == "/42")
     }
 }
 

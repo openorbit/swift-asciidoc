@@ -15,8 +15,10 @@ import SwiftUI
 public struct AsciiDocEditorView: View {
     @Binding private var document: AsciiDocEditorDocument
     private let imageHooks: AsciiDocImageStoreHooks
+    private let referenceHooks: AsciiDocReferenceHooks
     @State private var selection: AsciiDocEditorSelection?
     @State private var isShowingProperties = false
+    @State private var isShowingReferencePicker = false
     @State private var isShowingCaptionPopover = false
     @State private var captionDraft = ""
     @State private var isShowingCustomAttributePrompt = false
@@ -24,10 +26,12 @@ public struct AsciiDocEditorView: View {
 
     public init(
         document: Binding<AsciiDocEditorDocument>,
-        imageHooks: AsciiDocImageStoreHooks = .init()
+        imageHooks: AsciiDocImageStoreHooks = .init(),
+        referenceHooks: AsciiDocReferenceHooks = .init()
     ) {
         _document = document
         self.imageHooks = imageHooks
+        self.referenceHooks = referenceHooks
     }
 
     public var body: some View {
@@ -37,7 +41,8 @@ public struct AsciiDocEditorView: View {
             PlatformSemanticTextView(
                 document: $document,
                 selection: $selection,
-                imageHooks: imageHooks
+                imageHooks: imageHooks,
+                referenceHooks: referenceHooks
             )
         }
         .background(.background)
@@ -46,11 +51,23 @@ public struct AsciiDocEditorView: View {
                 isShowingProperties = false
             }
         }
+        .sheet(isPresented: $isShowingReferencePicker) {
+            ReferencePickerSheet(
+                referenceHooks: referenceHooks,
+                onSelect: { item in
+                    insertReference(item)
+                    isShowingReferencePicker = false
+                },
+                onCancel: {
+                    isShowingReferencePicker = false
+                }
+            )
+        }
         .sheet(isPresented: $isShowingCustomAttributePrompt) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Insert Attribute Reference")
                     .font(.headline)
-                TextField("Attribute name (e.g. parish, author)", text: $customAttributeName)
+                TextField("Attribute name (e.g. product, version)", text: $customAttributeName)
                     .textFieldStyle(.roundedBorder)
                 HStack {
                     Spacer()
@@ -132,6 +149,16 @@ public struct AsciiDocEditorView: View {
                 }
                 .disabled(selection == nil)
                 .help("Insert an inline attribute pill")
+
+                if !referenceHooks.categories.isEmpty {
+                    Button {
+                        isShowingReferencePicker = true
+                    } label: {
+                        Label("Reference", systemImage: "link.badge.plus")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Insert an inline reference")
+                }
 
                 Button {
                     isShowingProperties = true
@@ -368,23 +395,45 @@ public struct AsciiDocEditorView: View {
         let updatedSelection = document.setBlockStyle(kind, headingLevel: headingLevel, at: selection)
         self.selection = updatedSelection
     }
+
+    private func insertReference(_ item: AsciiDocReferenceItem) {
+        let targetSelection: AsciiDocEditorSelection
+        if let selection {
+            targetSelection = selection
+        } else if let lastIndex = document.blocks.indices.last {
+            let key = AsciiDocEditorFieldKey(blockIndex: lastIndex, path: "text")
+            let length = (document.text(for: key) as NSString?)?.length ?? 0
+            targetSelection = AsciiDocEditorSelection(field: key, range: NSRange(location: length, length: 0))
+        } else {
+            targetSelection = document.insertBlock(kind: .paragraph, after: nil)
+        }
+        self.selection = document.insertInlineReference(
+            macroName: item.categoryID,
+            target: item.target,
+            label: item.label,
+            at: targetSelection
+        )
+    }
 }
 
 /// Compatibility name retained for the existing product and demo app.
 public struct AsciiDocBlockEditor: View {
     @Binding private var document: AsciiDocEditorDocument
     private let imageHooks: AsciiDocImageStoreHooks
+    private let referenceHooks: AsciiDocReferenceHooks
 
     public init(
         document: Binding<AsciiDocEditorDocument>,
-        imageHooks: AsciiDocImageStoreHooks = .init()
+        imageHooks: AsciiDocImageStoreHooks = .init(),
+        referenceHooks: AsciiDocReferenceHooks = .init()
     ) {
         _document = document
         self.imageHooks = imageHooks
+        self.referenceHooks = referenceHooks
     }
 
     public var body: some View {
-        AsciiDocEditorView(document: $document, imageHooks: imageHooks)
+        AsciiDocEditorView(document: $document, imageHooks: imageHooks, referenceHooks: referenceHooks)
     }
 }
 
@@ -715,6 +764,124 @@ private struct EditableAttributeRow: View {
     }
 }
 
+private struct ReferencePickerSheet: View {
+    let referenceHooks: AsciiDocReferenceHooks
+    let onSelect: (AsciiDocReferenceItem) -> Void
+    let onCancel: () -> Void
+
+    @State private var selectedCategoryID: String? = nil
+    @State private var searchQuery = ""
+
+    private var filteredItems: [AsciiDocReferenceItem] {
+        referenceHooks.searchReferences?(selectedCategoryID, searchQuery) ?? []
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Insert Internal Reference")
+                    .font(.headline)
+                Spacer()
+                Button("Cancel", action: onCancel)
+            }
+
+            HStack(spacing: 6) {
+                categoryFilterButton(title: "All", systemImage: "square.grid.2x2", id: nil, tint: .accent)
+                ForEach(referenceHooks.categories) { category in
+                    categoryFilterButton(
+                        title: category.displayName,
+                        systemImage: category.systemImage,
+                        id: category.id,
+                        tint: category.tint
+                    )
+                }
+            }
+
+            TextField("Search by name, title, or identifier…", text: $searchQuery)
+                .textFieldStyle(.roundedBorder)
+
+            List {
+                if filteredItems.isEmpty {
+                    Text("No matching items.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(filteredItems) { item in
+                        let category = referenceHooks.category(for: item.categoryID)
+                        Button {
+                            onSelect(item)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: category?.systemImage ?? "link")
+                                    .foregroundStyle(color(for: category?.tint ?? .accent))
+                                    .frame(width: 18)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.label)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(.primary)
+                                    if let subtitle = item.subtitle, !subtitle.isEmpty {
+                                        Text(subtitle)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                if let category {
+                                    Text(category.displayName)
+                                        .font(.caption2.weight(.medium))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(color(for: category.tint).opacity(0.14), in: Capsule())
+                                        .foregroundStyle(color(for: category.tint))
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 520, minHeight: 420)
+    }
+
+    private func categoryFilterButton(
+        title: String,
+        systemImage: String,
+        id: String?,
+        tint: AsciiDocReferenceTint
+    ) -> some View {
+        let isSelected = selectedCategoryID == id
+        let chipColor = color(for: tint)
+        return Button {
+            selectedCategoryID = id
+        } label: {
+            Label(title, systemImage: systemImage)
+                .font(.caption.weight(isSelected ? .semibold : .regular))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    isSelected ? chipColor.opacity(0.18) : Color.secondary.opacity(0.08),
+                    in: Capsule()
+                )
+                .foregroundStyle(isSelected ? chipColor : .primary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func color(for tint: AsciiDocReferenceTint) -> Color {
+        switch tint {
+        case .accent: .accentColor
+        case .blue: .blue
+        case .purple: .purple
+        case .green: .green
+        case .orange: .orange
+        case .teal: .teal
+        }
+    }
+}
+
 #if os(macOS)
 import AppKit
 
@@ -722,10 +889,12 @@ private struct PlatformSemanticTextView: NSViewRepresentable {
     @Binding var document: AsciiDocEditorDocument
     @Binding var selection: AsciiDocEditorSelection?
     let imageHooks: AsciiDocImageStoreHooks
+    let referenceHooks: AsciiDocReferenceHooks
 
     func makeNSView(context: Context) -> NSScrollView {
         let textView = AsciiDocNSTextEditorView(textKit2Frame: .zero)
         textView.imageHooks = imageHooks
+        textView.referenceHooks = referenceHooks
         textView.editorDocument = document
         textView.onDocumentChange = { updated in
             document = updated
@@ -745,6 +914,7 @@ private struct PlatformSemanticTextView: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = scrollView.documentView as? AsciiDocNSTextEditorView else { return }
         textView.imageHooks = imageHooks
+        textView.referenceHooks = referenceHooks
         textView.onDocumentChange = { updated in
             document = updated
         }
@@ -765,10 +935,12 @@ private struct PlatformSemanticTextView: UIViewRepresentable {
     @Binding var document: AsciiDocEditorDocument
     @Binding var selection: AsciiDocEditorSelection?
     let imageHooks: AsciiDocImageStoreHooks
+    let referenceHooks: AsciiDocReferenceHooks
 
     func makeUIView(context: Context) -> AsciiDocUITextEditorView {
         let textView = AsciiDocUITextEditorView(textKit2Frame: .zero)
         textView.imageHooks = imageHooks
+        textView.referenceHooks = referenceHooks
         textView.editorDocument = document
         textView.onDocumentChange = { updated in
             document = updated
@@ -778,6 +950,8 @@ private struct PlatformSemanticTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ textView: AsciiDocUITextEditorView, context: Context) {
+        textView.imageHooks = imageHooks
+        textView.referenceHooks = referenceHooks
         textView.onDocumentChange = { updated in
             document = updated
         }

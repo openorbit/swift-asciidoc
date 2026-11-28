@@ -19,6 +19,83 @@ public struct AsciiDocImageStoreHooks {
     }
 }
 
+public enum AsciiDocReferenceTint: String, Equatable, Hashable, Sendable {
+    case accent
+    case blue
+    case purple
+    case green
+    case orange
+    case teal
+}
+
+public struct AsciiDocReferenceCategory: Identifiable, Equatable, Hashable, Sendable {
+    /// AsciiDoc inline macro name (e.g. `"item"`, `"doc"`, `"ref"`).
+    public let id: String
+    public let displayName: String
+    public let systemImage: String
+    public let tint: AsciiDocReferenceTint
+
+    public init(
+        id: String,
+        displayName: String,
+        systemImage: String,
+        tint: AsciiDocReferenceTint = .accent
+    ) {
+        self.id = id
+        self.displayName = displayName
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+}
+
+public struct AsciiDocReferenceItem: Identifiable, Equatable, Hashable, Sendable {
+    public let categoryID: String
+    public let target: String
+    public let label: String
+    public let subtitle: String?
+    public let detail: String?
+
+    public var id: String { "\(categoryID):\(target)" }
+
+    public init(
+        categoryID: String,
+        target: String,
+        label: String,
+        subtitle: String? = nil,
+        detail: String? = nil
+    ) {
+        self.categoryID = categoryID
+        self.target = target
+        self.label = label
+        self.subtitle = subtitle
+        self.detail = detail
+    }
+}
+
+public struct AsciiDocReferenceHooks {
+    public var categories: [AsciiDocReferenceCategory]
+    public var searchReferences: ((String?, String) -> [AsciiDocReferenceItem])?
+    public var resolveReference: ((String, String) -> AsciiDocReferenceItem?)?
+    public var openReference: ((String, String) -> Void)?
+
+    public init(
+        categories: [AsciiDocReferenceCategory] = [],
+        searchReferences: ((String?, String) -> [AsciiDocReferenceItem])? = nil,
+        resolveReference: ((String, String) -> AsciiDocReferenceItem?)? = nil,
+        openReference: ((String, String) -> Void)? = nil
+    ) {
+        self.categories = categories
+        self.searchReferences = searchReferences
+        self.resolveReference = resolveReference
+        self.openReference = openReference
+    }
+
+    public func category(for macroName: String) -> AsciiDocReferenceCategory? {
+        let lower = macroName.lowercased()
+        return categories.first(where: { $0.id.lowercased() == lower })
+    }
+}
+
 public struct AsciiDocEditorDocument: Equatable, Sendable {
     public var ism: AdocDocument
 
@@ -354,6 +431,57 @@ public struct AsciiDocEditorDocument: Equatable, Sendable {
             return AsciiDocEditorSelection(
                 field: selection.field,
                 range: NSRange(location: safeLoc + (token as NSString).length, length: 0)
+            )
+        }
+        return selection
+    }
+
+    @discardableResult
+    public mutating func insertInlineReference(
+        macroName: String,
+        target: String,
+        label: String,
+        at selection: AsciiDocEditorSelection
+    ) -> AsciiDocEditorSelection {
+        let cleanName = macroName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTarget = target.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanLabel = label.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "[", with: "(")
+            .replacingOccurrences(of: "]", with: ")")
+        guard !cleanName.isEmpty, !cleanTarget.isEmpty else { return selection }
+        let displayLabel = cleanLabel.isEmpty ? cleanTarget : cleanLabel
+        let node = AdocInline.inlineMacro(
+            name: cleanName,
+            target: cleanTarget,
+            body: displayLabel,
+            span: nil
+        )
+
+        if var text = semanticText(for: selection.field) {
+            let added = text.insertInlineNode(node, in: selection.range, appendTrailingSpace: true)
+            if selection.field.blockIndex == -1, selection.field.path == "title" {
+                if ism.header == nil { ism.header = AdocHeader() }
+                ism.header?.title = text
+            } else if ism.blocks.indices.contains(selection.field.blockIndex) {
+                ism.blocks[selection.field.blockIndex].setSemanticText(text, for: selection.field.path)
+            }
+            return AsciiDocEditorSelection(
+                field: selection.field,
+                range: NSRange(location: selection.range.location + added, length: 0)
+            )
+        }
+
+        // Fallback for non-semantic fields
+        let rawToken = "\(cleanName):\(cleanTarget)[\(displayLabel)]"
+        if let current = text(for: selection.field) {
+            let ns = current as NSString
+            let safeLoc = min(max(0, selection.range.location), ns.length)
+            let safeLen = min(max(0, selection.range.length), ns.length - safeLoc)
+            let updated = ns.replacingCharacters(in: NSRange(location: safeLoc, length: safeLen), with: rawToken)
+            updateText(updated, for: selection.field)
+            return AsciiDocEditorSelection(
+                field: selection.field,
+                range: NSRange(location: safeLoc + (rawToken as NSString).length, length: 0)
             )
         }
         return selection

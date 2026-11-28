@@ -31,9 +31,12 @@ struct AdocSemanticTextProjection {
 }
 
 enum AdocSemanticProjectionBuilder {
+    static let referenceURLScheme = "adocref"
+
     static func make(
         document: AsciiDocEditorDocument,
-        resolveImageURL: ((String) -> URL?)? = nil
+        resolveImageURL: ((String) -> URL?)? = nil,
+        referenceHooks: AsciiDocReferenceHooks = .init()
     ) -> AdocSemanticTextProjection {
         let result = NSMutableAttributedString(string: "")
         var fields: [AdocProjectedField] = []
@@ -43,6 +46,7 @@ enum AdocSemanticProjectionBuilder {
                 document: document,
                 key: .init(blockIndex: -1, path: "title"),
                 style: .title,
+                referenceHooks: referenceHooks,
                 to: result,
                 fields: &fields
             )
@@ -54,6 +58,7 @@ enum AdocSemanticProjectionBuilder {
                 document: document,
                 blockIndex: blockIndex,
                 resolveImageURL: resolveImageURL,
+                referenceHooks: referenceHooks,
                 to: result,
                 fields: &fields
             )
@@ -73,6 +78,7 @@ enum AdocSemanticProjectionBuilder {
         document: AsciiDocEditorDocument,
         blockIndex: Int,
         resolveImageURL: ((String) -> URL?)?,
+        referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString,
         fields: inout [AdocProjectedField]
     ) {
@@ -84,26 +90,26 @@ enum AdocSemanticProjectionBuilder {
         case .heading:
             let level = document.headingLevel(at: blockIndex) ?? 1
             let key = AsciiDocEditorFieldKey(blockIndex: blockIndex, path: "text")
-            appendSemanticField(document: document, key: key, style: .heading(level), to: result, fields: &fields)
+            appendSemanticField(document: document, key: key, style: .heading(level), referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .paragraph:
-            appendPrimaryText(document: document, blockIndex: blockIndex, style: .body, to: result, fields: &fields)
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .body, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .listing:
-            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .verse:
-            appendPrimaryText(document: document, blockIndex: blockIndex, style: .verse, to: result, fields: &fields)
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .verse, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .equation:
             let notation = document.mathKind(at: blockIndex) == .asciimath ? "AsciiMath" : "LaTeX"
             appendGenerated("Equation (\(notation))\n", style: .label, to: result)
-            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .admonition:
             let label = document.admonitionKind(at: blockIndex)?.title.uppercased() ?? "NOTE"
             appendGenerated("\(label)  ", style: .label, to: result)
-            appendPrimaryText(document: document, blockIndex: blockIndex, style: .body, to: result, fields: &fields)
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .body, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .unorderedList, .orderedList:
             for itemIndex in 0..<document.itemCount(at: blockIndex) {
@@ -111,7 +117,7 @@ enum AdocSemanticProjectionBuilder {
                 let marker = kind == .orderedList ? "\(itemIndex + 1).\t" : "•\t"
                 appendGenerated(marker, style: .listMarker, to: result)
                 let key = AsciiDocEditorFieldKey(blockIndex: blockIndex, path: "item:\(itemIndex)")
-                appendSemanticField(document: document, key: key, style: .body, to: result, fields: &fields)
+                appendSemanticField(document: document, key: key, style: .body, referenceHooks: referenceHooks, to: result, fields: &fields)
             }
 
         case .descriptionList:
@@ -119,16 +125,16 @@ enum AdocSemanticProjectionBuilder {
                 if itemIndex > 0 { appendSeparator(to: result, count: 1) }
                 let term = AsciiDocEditorFieldKey(blockIndex: blockIndex, path: "term:\(itemIndex):value")
                 let definition = AsciiDocEditorFieldKey(blockIndex: blockIndex, path: "definition:\(itemIndex):value")
-                appendSemanticField(document: document, key: term, style: .term, to: result, fields: &fields)
+                appendSemanticField(document: document, key: term, style: .term, referenceHooks: referenceHooks, to: result, fields: &fields)
                 appendGenerated("\t", style: .body, to: result)
-                appendSemanticField(document: document, key: definition, style: .body, to: result, fields: &fields)
+                appendSemanticField(document: document, key: definition, style: .body, referenceHooks: referenceHooks, to: result, fields: &fields)
             }
 
         case .table:
             appendTable(document: document, blockIndex: blockIndex, to: result, fields: &fields)
 
         case .image:
-            appendImage(document: document, blockIndex: blockIndex, resolveImageURL: resolveImageURL, to: result, fields: &fields)
+            appendImage(document: document, blockIndex: blockIndex, resolveImageURL: resolveImageURL, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .xadDirective:
             if case .blockMacro(let macro) = document.blocks[blockIndex] {
@@ -136,7 +142,7 @@ enum AdocSemanticProjectionBuilder {
             } else {
                 appendGenerated("XAD  ", style: .label, to: result)
             }
-            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
+            appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, referenceHooks: referenceHooks, to: result, fields: &fields)
 
         case .none:
             appendGenerated("Unsupported block", style: .label, to: result)
@@ -147,6 +153,7 @@ enum AdocSemanticProjectionBuilder {
         document: AsciiDocEditorDocument,
         blockIndex: Int,
         resolveImageURL: ((String) -> URL?)?,
+        referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString,
         fields: inout [AdocProjectedField]
     ) {
@@ -173,19 +180,20 @@ enum AdocSemanticProjectionBuilder {
         }
         #endif
         appendGenerated("IMAGE  ", style: .label, to: result)
-        appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, to: result, fields: &fields)
+        appendPrimaryText(document: document, blockIndex: blockIndex, style: .code, referenceHooks: referenceHooks, to: result, fields: &fields)
     }
 
     private static func appendPrimaryText(
         document: AsciiDocEditorDocument,
         blockIndex: Int,
         style: ProjectionStyle,
+        referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString,
         fields: inout [AdocProjectedField]
     ) {
         let key = AsciiDocEditorFieldKey(blockIndex: blockIndex, path: "text")
         if document.semanticText(for: key) != nil {
-            appendSemanticField(document: document, key: key, style: style, to: result, fields: &fields)
+            appendSemanticField(document: document, key: key, style: style, referenceHooks: referenceHooks, to: result, fields: &fields)
         } else {
             appendField(document.text(for: key) ?? "", key: key, style: style, to: result, fields: &fields)
         }
@@ -195,6 +203,7 @@ enum AdocSemanticProjectionBuilder {
         document: AsciiDocEditorDocument,
         key: AsciiDocEditorFieldKey,
         style: ProjectionStyle,
+        referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString,
         fields: inout [AdocProjectedField]
     ) {
@@ -205,7 +214,7 @@ enum AdocSemanticProjectionBuilder {
 
         let location = result.length
         let projected = NSMutableAttributedString(string: "")
-        appendInlineNodes(semanticText.inlines, baseStyle: style, to: projected)
+        appendInlineNodes(semanticText.inlines, baseStyle: style, referenceHooks: referenceHooks, to: projected)
         applyAttributePillStyling(to: projected, attributes: document.ism.attributes)
         result.append(projected)
         fields.append(AdocProjectedField(key: key, range: NSRange(location: location, length: projected.length)))
@@ -251,6 +260,7 @@ enum AdocSemanticProjectionBuilder {
     private static func appendInlineNodes(
         _ nodes: [AdocInline],
         baseStyle: ProjectionStyle,
+        referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString
     ) {
         for node in nodes {
@@ -260,28 +270,29 @@ enum AdocSemanticProjectionBuilder {
                 result.append(NSAttributedString(string: value, attributes: baseStyle.attributes))
             case .strong(let children, _), .emphasis(let children, _), .mono(let children, _),
                  .mark(let children, _), .superscript(let children, _), .subscript(let children, _):
-                appendInlineNodes(children, baseStyle: baseStyle, to: result)
+                appendInlineNodes(children, baseStyle: baseStyle, referenceHooks: referenceHooks, to: result)
             case .link(_, let children, _), .xref(_, let children, _):
-                appendInlineNodes(children, baseStyle: baseStyle, to: result)
+                appendInlineNodes(children, baseStyle: baseStyle, referenceHooks: referenceHooks, to: result)
             case .math(_, let body, _, _):
                 result.append(NSAttributedString(string: body, attributes: ProjectionStyle.code.attributes))
             case .inlineMacro(let name, let target, let body, _):
                 let visible = !body.isEmpty ? body : (target ?? name)
                 result.append(NSAttributedString(string: visible, attributes: baseStyle.attributes))
             case .footnote(let children, _, _, _):
-                appendInlineNodes(children, baseStyle: baseStyle, to: result)
+                appendInlineNodes(children, baseStyle: baseStyle, referenceHooks: referenceHooks, to: result)
             case .indexTerm(let terms, let visible, _):
                 if visible { result.append(NSAttributedString(string: terms.first ?? "", attributes: baseStyle.attributes)) }
             }
 
             let range = NSRange(location: start, length: result.length - start)
-            applyInlineDecoration(for: node, range: range, to: result)
+            applyInlineDecoration(for: node, range: range, referenceHooks: referenceHooks, to: result)
         }
     }
 
     private static func applyInlineDecoration(
         for node: AdocInline,
         range: NSRange,
+        referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString
     ) {
         guard range.length > 0 else { return }
@@ -302,6 +313,15 @@ enum AdocSemanticProjectionBuilder {
             result.addAttribute(.link, value: target, range: range)
         case .xref(let target, _, _):
             result.addAttribute(.link, value: target.raw, range: range)
+        case .inlineMacro(let name, let target, let body, _):
+            applyInlineReferencePillDecoration(
+                macroName: name,
+                target: target ?? "",
+                body: body,
+                range: range,
+                referenceHooks: referenceHooks,
+                to: result
+            )
         case .superscript:
             result.addAttribute(.baselineOffset, value: 4, range: range)
         case .subscript:
@@ -309,6 +329,81 @@ enum AdocSemanticProjectionBuilder {
         default:
             break
         }
+    }
+
+    private static func applyInlineReferencePillDecoration(
+        macroName: String,
+        target: String,
+        body: String,
+        range: NSRange,
+        referenceHooks: AsciiDocReferenceHooks,
+        to result: NSMutableAttributedString
+    ) {
+        guard let category = referenceHooks.category(for: macroName) else { return }
+        let resolved = referenceHooks.resolveReference?(macroName, target)
+        let isUnresolved = referenceHooks.resolveReference != nil && resolved == nil
+
+        var components = URLComponents()
+        components.scheme = referenceURLScheme
+        components.host = macroName.lowercased()
+        components.path = "/" + target
+        let linkURL = components.url
+
+        #if canImport(AppKit)
+        let tintColor: NSColor
+        if isUnresolved {
+            tintColor = .systemRed
+        } else {
+            switch category.tint {
+            case .accent: tintColor = .controlAccentColor
+            case .blue: tintColor = .systemBlue
+            case .purple: tintColor = .systemPurple
+            case .green: tintColor = .systemGreen
+            case .orange: tintColor = .systemOrange
+            case .teal: tintColor = .systemTeal
+            }
+        }
+        var attrs: [NSAttributedString.Key: Any] = [
+            .backgroundColor: tintColor.withAlphaComponent(0.16),
+            .foregroundColor: tintColor,
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .underlineColor: tintColor.withAlphaComponent(0.45)
+        ]
+        if let linkURL {
+            attrs[.link] = linkURL
+        }
+        if isUnresolved {
+            attrs[.toolTip] = "Unresolved \(category.displayName) reference (\(target))"
+        } else {
+            let label = resolved?.label ?? (body.isEmpty ? target : body)
+            let subtitle = resolved?.subtitle.map { " · \($0)" } ?? ""
+            let detail = resolved?.detail.map { "\n\($0)" } ?? ""
+            attrs[.toolTip] = "\(category.displayName): \(label)\(subtitle)\(detail)\nClick to open"
+        }
+        result.addAttributes(attrs, range: range)
+        #elseif canImport(UIKit)
+        let tintColor: UIColor
+        if isUnresolved {
+            tintColor = .systemRed
+        } else {
+            switch category.tint {
+            case .accent: tintColor = .tintColor
+            case .blue: tintColor = .systemBlue
+            case .purple: tintColor = .systemPurple
+            case .green: tintColor = .systemGreen
+            case .orange: tintColor = .systemOrange
+            case .teal: tintColor = .systemTeal
+            }
+        }
+        var attrs: [NSAttributedString.Key: Any] = [
+            .backgroundColor: tintColor.withAlphaComponent(0.16),
+            .foregroundColor: tintColor
+        ]
+        if let linkURL {
+            attrs[.link] = linkURL
+        }
+        result.addAttributes(attrs, range: range)
+        #endif
     }
 
     private enum FontTrait { case bold, italic }
