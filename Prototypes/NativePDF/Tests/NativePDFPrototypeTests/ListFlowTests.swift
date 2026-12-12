@@ -108,7 +108,7 @@ struct ListFlowTests {
     func unsupportedListFeaturesFailExplicitly() {
         #expect(throws: PrototypeError.self) { try makeBlocks("[loweralpha]\n. First.") }
         #expect(throws: PrototypeError.self) { try makeBlocks("<1> Callout.") }
-        #expect(throws: PrototypeError.self) { try makeBlocks("* Principal.\n+\nimage::unsupported.png[]") }
+        #expect(throws: PrototypeError.self) { try makeBlocks("* Principal.\n+\n____\nUnsupported quote.\n____") }
     }
 
     @Test

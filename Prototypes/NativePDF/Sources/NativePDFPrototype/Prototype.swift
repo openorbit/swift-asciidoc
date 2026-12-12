@@ -9,6 +9,7 @@ public struct PrototypeResult {
     public let columnSpecimenPages: Int
     public let listSpecimenPages: Int
     public let verbatimSpecimenPages: Int
+    public let imageSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
     public let multiScalarClusters: Int
@@ -21,6 +22,7 @@ struct PrototypeReport: Codable {
     let columnLayout: PageLayout
     let listLayout: PageLayout
     let verbatimLayout: PageLayout
+    let imageLayout: PageLayout
     let probes: [TextEvidence]
     let limitations: [String]
 }
@@ -30,10 +32,11 @@ public enum NativePDFSpike {
         let fonts = try FontCatalog()
         let specimen = try input ?? resource("specimen", extension: "adoc")
         let source = try String(contentsOf: specimen, encoding: .utf8)
-        let document = AdocParser().parse(text: source, xadOptions: .init(enabled: true))
+        let document = AdocParser().parse(text: source, preprocessorOptions: .init(sourceURL: specimen), xadOptions: .init(enabled: true))
         let blocks = try SemanticFlow.blocks(from: document)
         let geometry = try PageGeometry.resolve(document, columns: columns, columnGap: columnGap)
-        let layout = try Paginator(fonts: fonts).layout(blocks, geometry: geometry)
+        let primaryImages = try blocks.contains { $0.kind == .image } ? ImageCatalog(document: document, sourceURL: specimen) : nil
+        let layout = try Paginator(fonts: fonts, imageCatalog: primaryImages).layout(blocks, geometry: geometry)
         let columnFonts = try FontCatalog()
         let columnSource = try String(contentsOf: resource("column-specimen", extension: "adoc"), encoding: .utf8)
         let columnDocument = AdocParser().parse(text: columnSource, xadOptions: .init(enabled: true))
@@ -49,29 +52,39 @@ public enum NativePDFSpike {
         let verbatimDocument = AdocParser().parse(text: verbatimSource, xadOptions: .init(enabled: true))
         let verbatimGeometry = try PageGeometry.resolve(verbatimDocument, columns: 2, columnGap: 24)
         let verbatimLayout = try Paginator(fonts: verbatimFonts).layout(SemanticFlow.blocks(from: verbatimDocument), geometry: verbatimGeometry)
+        let imageFonts = try FontCatalog()
+        let imageURL = try resource("image-specimen", extension: "adoc")
+        let imageSource = try String(contentsOf: imageURL, encoding: .utf8)
+        let imageDocument = AdocParser().parse(text: imageSource, xadOptions: .init(enabled: true))
+        let imageCatalog = try ImageCatalog(document: imageDocument, sourceURL: imageURL)
+        let imageGeometry = try PageGeometry.resolve(imageDocument, columns: 2, columnGap: 24)
+        let imageLayout = try Paginator(fonts: imageFonts, imageCatalog: imageCatalog)
+            .layout(SemanticFlow.blocks(from: imageDocument), geometry: imageGeometry)
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        try render(layout, fonts: fonts).write(to: outputDirectory.appendingPathComponent("native-specimen.pdf"))
+        try render(layout, fonts: fonts, images: primaryImages).write(to: outputDirectory.appendingPathComponent("native-specimen.pdf"))
         try render(columnLayout, fonts: columnFonts).write(to: outputDirectory.appendingPathComponent("native-columns.pdf"))
         try render(listLayout, fonts: listFonts).write(to: outputDirectory.appendingPathComponent("native-lists.pdf"))
         try render(verbatimLayout, fonts: verbatimFonts).write(to: outputDirectory.appendingPathComponent("native-verbatim.pdf"))
+        try render(imageLayout, fonts: imageFonts, images: imageCatalog).write(to: outputDirectory.appendingPathComponent("native-images.pdf"))
         let probeFonts = try FontCatalog()
         try renderProbes(probes, fonts: probeFonts).write(to: outputDirectory.appendingPathComponent("typography-probes.pdf"))
-        let report = PrototypeReport(swiftPDFRevision: "2f97c8a967a478141a7005258c6c8e9f2e2b4876",
+        let report = PrototypeReport(swiftPDFRevision: "65c34394e8acd3e77539ea9a54cb20a2c8e798df",
             fontRevision: "ffebf8c1ee449e544955a7e813c54f9b73848eac", layout: layout, columnLayout: columnLayout,
-            listLayout: listLayout, verbatimLayout: verbatimLayout, probes: probes,
+            listLayout: listLayout, verbatimLayout: verbatimLayout, imageLayout: imageLayout, probes: probes,
             limitations: [
                 "Research spike: headings, paragraphs, lists, listings, literal blocks, and regular/bold/italic/monospace runs; no highlighting or line numbering.",
                 "Uses the fork's positioned glyph runs and ActualText extraction support.",
-                "Default XAD page-master geometry and sequential columns only; no layout DSL, balancing, duplex, tables, notes, images, bidi, or accessibility support yet."
+                "PNG/JPEG block images only; no SVG, inline images, remote images, EXIF orientation, or tagged structure. No layout DSL, balancing, duplex, tables, notes, or bidi yet."
             ])
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         try encoder.encode(report).write(to: outputDirectory.appendingPathComponent("metrics.json"))
         let mismatches = probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count
         return PrototypeResult(pages: layout.pageCount, columnSpecimenPages: columnLayout.pageCount,
-            listSpecimenPages: listLayout.pageCount, verbatimSpecimenPages: verbatimLayout.pageCount, outputDirectory: outputDirectory,
+            listSpecimenPages: listLayout.pageCount, verbatimSpecimenPages: verbatimLayout.pageCount,
+            imageSpecimenPages: imageLayout.pageCount, outputDirectory: outputDirectory,
             widthMismatches: mismatches, multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }
 
@@ -85,7 +98,10 @@ public enum NativePDFSpike {
     private static let ink = PDFColor.rgb(red: 0.12, green: 0.16, blue: 0.19)
     private static let teal = PDFColor.rgb(red: 0.10, green: 0.35, blue: 0.38)
 
-    private static func render(_ layout: PageLayout, fonts: FontCatalog) -> Data {
+    private static func render(_ layout: PageLayout, fonts: FontCatalog, images: ImageCatalog? = nil) throws -> Data {
+        guard layout.images.allSatisfy({ images?.raster(for: $0.assetKey) != nil }) else {
+            throw PrototypeError.unsupported("Missing decoded image during PDF emission.")
+        }
         let pdf = PDFDocument(metadata: .init(title: "Native AsciiDoc PDF specimen", author: "AsciiDoc-Swift",
             subject: "Semantic text, embedded fonts, wrapping and pagination spike"))
         pdf.useFlateCompression()
@@ -109,6 +125,10 @@ public enum NativePDFSpike {
                         let x = layout.columnX(column) - layout.columnGap / 2
                         context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: layout.bottom)))
                     }
+                }
+                for image in layout.images where image.page == number {
+                    context.draw(images!.raster(for: image.assetKey)!,
+                        in: .init(x: image.x, y: layout.height - image.top - image.height, width: image.width, height: image.height))
                 }
                 for fragment in layout.verbatimFragments where fragment.page == number {
                     let rect = Rectangle(x: fragment.x, y: layout.height - fragment.top - fragment.height,

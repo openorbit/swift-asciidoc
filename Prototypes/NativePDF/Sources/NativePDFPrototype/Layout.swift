@@ -9,14 +9,14 @@ struct StyledRun: Equatable, Codable, Sendable {
 }
 
 enum BlockKind: String, Codable, Equatable {
-    case title, heading, paragraph, caption, listing, literal, pageBreak, columnBreak
-    var size: Double { switch self { case .title: 25; case .heading: 14.5; case .paragraph: 11.2; case .caption: 10; case .listing, .literal: 9.2; default: 0 } }
-    var leading: Double { switch self { case .title: 33; case .heading: 22; case .paragraph: 17; case .caption: 15; case .listing, .literal: 14; default: 0 } }
+    case title, heading, paragraph, caption, listing, literal, image, pageBreak, columnBreak
+    var size: Double { switch self { case .title: 25; case .heading: 14.5; case .paragraph: 11.2; case .caption, .image: 10; case .listing, .literal: 9.2; default: 0 } }
+    var leading: Double { switch self { case .title: 33; case .heading: 22; case .paragraph: 17; case .caption, .image: 15; case .listing, .literal: 14; default: 0 } }
     var isBreak: Bool { self == .pageBreak || self == .columnBreak }
     var isVerbatim: Bool { self == .listing || self == .literal }
     var isHeading: Bool { self == .title || self == .heading || self == .caption }
-    var before: Double { self == .heading ? 16 : isVerbatim ? 6 : self == .caption ? 4 : 0 }
-    var after: Double { self == .title ? 18 : self == .heading ? 7 : self == .caption ? 5 : isVerbatim ? 12 : 10 }
+    var before: Double { self == .heading ? 16 : isVerbatim ? 6 : self == .caption ? 4 : self == .image ? 8 : 0 }
+    var after: Double { self == .title ? 18 : self == .heading ? 7 : self == .caption ? 5 : isVerbatim || self == .image ? 12 : 10 }
 }
 
 struct FlowBlock {
@@ -29,6 +29,7 @@ struct FlowBlock {
     var keepWithNext: Bool = false
     var spacingAfter: Double? = nil
     var language: String? = nil
+    var image: ImageRequest? = nil
     var after: Double { spacingAfter ?? kind.after }
 }
 
@@ -78,7 +79,9 @@ struct PageLayout: Codable {
     var lines: [PositionedLine]
     var verbatimFragments: [VerbatimFragment] = []
     var verbatimSources: [VerbatimSource] = []
-    var pageCount: Int { (lines.map(\.page).max() ?? -1) + 1 }
+    var images: [PositionedImage] = []
+    var imageAssets: [ImageAssetRecord] = []
+    var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
     func columnX(_ column: Int) -> Double { left + Double(column) * (columnWidth + columnGap) }
@@ -161,6 +164,10 @@ enum SemanticFlow {
                     try appendVerbatim(.listing, text: listing.text.plain, title: listing.title, meta: listing.meta, path: path, itemID: itemID)
                 case .literalBlock(let literal):
                     try appendVerbatim(.literal, text: literal.text.plain, title: literal.title, meta: literal.meta, path: path, itemID: itemID)
+                case .blockMacro(let macro) where macro.name == "image":
+                    result.append(.init(id: result.count, kind: .image,
+                        runs: try runs(macro.title?.inlines ?? [], style: .italic),
+                        listPath: path, listItemID: itemID, image: try ImageRequest(macro)))
                 case .open(let open) where !path.isEmpty:
                     guard open.title == nil, open.meta.attributes.isEmpty, open.meta.options.isEmpty else {
                         throw PrototypeError.unsupported("Styled open blocks inside list items are outside this prototype.")
@@ -273,6 +280,7 @@ struct LineBreaker {
 
 struct Paginator {
     let fonts: FontCatalog
+    var imageCatalog: ImageCatalog? = nil
 
     func layout(_ blocks: [FlowBlock], geometry: PageGeometry = .init()) throws -> PageLayout {
         try geometry.validate()
@@ -302,6 +310,33 @@ struct Paginator {
             }
             return try breaker.wrap(block.runs, size: block.kind.size, width: width).map { PreparedLine(runs: $0) }
         }
+        let capacity = output.height - output.bottom - output.top
+        var measuredImages: [Int: MeasuredImage] = [:]
+        for index in blocks.indices where blocks[index].kind == .image {
+            guard let imageCatalog, let request = blocks[index].image else {
+                throw PrototypeError.unsupported("Image layout requires a document source directory.")
+            }
+            // Reserve preceding heading/short-parent keeps before fitting a tall
+            // image. The complete figure and caption can then move as one unit.
+            var prefix: [Int] = []
+            var previous = index - 1
+            while previous >= 0 {
+                let block = blocks[previous]
+                guard !block.kind.isBreak, !prepared[previous].isEmpty,
+                      block.kind.isHeading || (block.keepWithNext && prepared[previous].count <= 2) else { break }
+                prefix.append(previous)
+                previous -= 1
+            }
+            var reserved = 0.0
+            for (offset, prior) in prefix.reversed().enumerated() {
+                reserved += Double(prepared[prior].count) * blocks[prior].kind.leading + blocks[prior].after
+                if offset > 0 { reserved += blocks[prior].kind.before }
+            }
+            if !prefix.isEmpty { reserved += blocks[index].kind.before }
+            measuredImages[index] = try imageCatalog.fit(request,
+                width: output.columnWidth - indents[index], maximumHeight: capacity - reserved,
+                captionHeight: Double(prepared[index].count) * blocks[index].kind.leading)
+        }
         // Compute keeps backwards so a short parent can stay with the start of
         // a nested list or continuation, without keeping an entire long item.
         var minimums = Array(repeating: 0.0, count: blocks.count)
@@ -309,6 +344,11 @@ struct Paginator {
         for index in blocks.indices.reversed() {
             let block = blocks[index]
             if block.kind.isBreak { nextContent = nil; continue }
+            if let image = measuredImages[index] {
+                minimums[index] = image.totalHeight
+                nextContent = index
+                continue
+            }
             guard !prepared[index].isEmpty else { continue }
             let keep = block.kind.isHeading || (block.keepWithNext && prepared[index].count <= 2)
             let count = keep ? prepared[index].count : min(2, prepared[index].count)
@@ -322,7 +362,6 @@ struct Paginator {
         var column = 0
         var y = output.top
         let end = output.height - output.bottom
-        let capacity = end - output.top
         func advanceRegion() {
             column += 1
             if column == output.columns { column = 0; page += 1 }
@@ -337,14 +376,50 @@ struct Paginator {
                 if y > output.top { advanceRegion() }
                 continue
             }
+            if let image = measuredImages[blockIndex], let request = block.image {
+                guard image.totalHeight <= capacity + 0.00001 else { throw PrototypeError.invalidPageGeometry }
+                let before = y > output.top ? block.kind.before : 0
+                if y > output.top, y + before + image.totalHeight > end + 0.00001 { advanceRegion() }
+                if y > output.top { y += block.kind.before }
+                let regionX = output.columnX(column) + indents[blockIndex]
+                let regionWidth = output.columnWidth - indents[blockIndex]
+                func alignedX(_ width: Double) -> Double {
+                    switch request.alignment {
+                    case .left: regionX
+                    case .center: regionX + (regionWidth - width) / 2
+                    case .right: regionX + regionWidth - width
+                    }
+                }
+                let captionTop = image.captionHeight > 0 ? y + image.height + 6 : nil
+                output.images.append(.init(blockID: block.id, assetKey: image.assetKey, page: page, column: column,
+                    x: alignedX(image.width), top: y, width: image.width, height: image.height,
+                    regionX: regionX, regionWidth: regionWidth, captionTop: captionTop,
+                    captionHeight: image.captionHeight, alignment: request.alignment, alt: request.alt,
+                    listItemID: block.listItemID, listDepth: block.listPath.count))
+                if let captionTop {
+                    for (offset, line) in prepared[blockIndex].enumerated() {
+                        let width = fonts.width(line.runs, size: block.kind.size)
+                        let x = alignedX(width)
+                        let indent = x - output.columnX(column)
+                        output.lines.append(.init(blockID: block.id, kind: .image, page: page, column: column,
+                            x: x, baseline: captionTop + Double(offset) * block.kind.leading + block.kind.size,
+                            size: block.kind.size, leading: block.kind.leading, width: width, indent: indent,
+                            availableWidth: output.columnWidth - indent, rightInset: 0,
+                            sourceLine: nil, sourceFragment: nil, listID: block.listPath.last?.id,
+                            listItemID: block.listItemID, listDepth: block.listPath.count, marker: nil, runs: line.runs))
+                    }
+                }
+                y += image.totalHeight + block.after
+                continue
+            }
             let lines = prepared[blockIndex]
             guard !lines.isEmpty else { continue }
             let minimum = minimums[blockIndex]
-            guard minimum <= capacity else {
+            guard minimum <= capacity + 0.00001 else {
                 throw PrototypeError.unsupported("Block keep group is taller than a column.")
             }
             let before = y > output.top ? block.kind.before : 0
-            if y > output.top, y + before + minimum > end { advanceRegion() }
+            if y > output.top, y + before + minimum > end + 0.00001 { advanceRegion() }
             if y > output.top { y += block.kind.before }
             var index = 0
             while index < lines.count {
@@ -390,7 +465,8 @@ struct Paginator {
             }
             y += block.after
         }
-        guard !output.lines.isEmpty else { throw PrototypeError.unsupported("Document has no renderable text.") }
+        guard !output.lines.isEmpty || !output.images.isEmpty else { throw PrototypeError.unsupported("Document has no renderable content.") }
+        output.imageAssets = imageCatalog?.records ?? []
         return output
     }
 }

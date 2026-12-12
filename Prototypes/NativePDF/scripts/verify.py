@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import unicodedata
 import xml.etree.ElementTree as ET
 
@@ -63,7 +64,7 @@ def verify_flow(pdf, layout):
         blocks[line["blockID"]].append(line)
         if line.get("listItemID") is not None:
             items[line["listItemID"]].append(line)
-            if line["kind"] not in ("listing", "literal"):
+            if line["kind"] not in ("listing", "literal", "image"):
                 list_indents[line["listID"]].add(line["indent"])
         if not text.strip():
             continue  # Empty verbatim rows still participate in fragment checks.
@@ -143,6 +144,110 @@ def verify_verbatim(layout):
             "blank_source_lines": blank, "source_whitespace_preserved": True}
 
 
+def fingerprint(data):
+    value = 0xcbf29ce484222325
+    for byte in data:
+        value = ((value ^ byte) * 0x100000001b3) & 0xffffffffffffffff
+    return format(value, "x")
+
+
+def read_pnm(path):
+    data = path.read_bytes()
+    position = 0
+    def token():
+        nonlocal position
+        while data[position] in b" \t\r\n" or data[position] == 35:
+            if data[position] == 35:
+                position = data.index(b"\n", position)
+            else:
+                position += 1
+        start = position
+        while data[position] not in b" \t\r\n":
+            position += 1
+        return data[start:position]
+    magic, width, height, maximum = token(), int(token()), int(token()), int(token())
+    assert magic in (b"P5", b"P6") and maximum == 255
+    position += 2 if data[position:position + 2] == b"\r\n" else 1
+    samples = data[position:]
+    channels = 3 if magic == b"P6" else 1
+    assert len(samples) == width * height * channels
+    return width, height, channels, samples
+
+
+def verify_images(directory, layout):
+    pdf = directory / "native-images.pdf"
+    assets = {asset["key"]: asset for asset in layout["imageAssets"]}
+    placements = layout["images"]
+    assert len(assets) == 5 and len(placements) == 7
+    for image in placements:
+        asset = assets[image["assetKey"]]
+        assert abs(image["width"] / image["height"] - asset["pixelWidth"] / asset["pixelHeight"]) < 0.000001
+        assert image["regionX"] - 0.00001 <= image["x"]
+        assert image["x"] + image["width"] <= image["regionX"] + image["regionWidth"] + 0.00001
+        offset = {"left": 0, "center": (image["regionWidth"] - image["width"]) / 2,
+                  "right": image["regionWidth"] - image["width"]}[image["alignment"]]
+        assert abs(image["x"] - image["regionX"] - offset) < 0.00001
+        assert layout["top"] <= image["top"]
+        assert image["top"] + image["height"] + (6 + image["captionHeight"] if image["captionHeight"] else 0) <= layout["height"] - layout["bottom"] + 0.00001
+        captions = [line for line in layout["lines"] if line["blockID"] == image["blockID"]]
+        assert all(line["page"] == image["page"] and line["column"] == image["column"] for line in captions)
+        for index, line in enumerate(captions):
+            assert abs(line["baseline"] - image["captionTop"] - index * line["leading"] - line["size"]) < 0.00001
+        expected = json.loads((Path(asset["sourcePath"]).parent / "expected-pixels.json").read_text())[Path(asset["sourcePath"]).name]
+        assert asset["dataFingerprint"] == expected["dataFingerprint"], "Decoded image colors differ from the independent source fixture"
+        assert asset.get("maskFingerprint") == expected.get("maskFingerprint")
+    rows = [line.split() for line in command("pdfimages", "-list", str(pdf)).splitlines()[2:] if line.strip()]
+    objects = {}
+    cursor = 0
+    with tempfile.TemporaryDirectory(prefix="native-image-check-") as temporary:
+        prefix = Path(temporary) / "samples"
+        command("pdfimages", "-j", str(pdf), str(prefix))
+        def extracted(row):
+            files = list(prefix.parent.glob(f"samples-{int(row[1]):03d}.*"))
+            assert len(files) == 1
+            return files[0]
+        for image in placements:
+            row = rows[cursor]
+            asset = assets[image["assetKey"]]
+            assert row[2] == "image" and int(row[0]) == image["page"] + 1
+            assert (int(row[3]), int(row[4])) == (asset["pixelWidth"], asset["pixelHeight"])
+            assert abs(float(row[12]) - asset["pixelWidth"] * 72 / image["width"]) <= 1
+            assert abs(float(row[13]) - asset["pixelHeight"] * 72 / image["height"]) <= 1
+            object_id = (int(row[10]), int(row[11]))
+            assert objects.setdefault(asset["key"], object_id) == object_id, "Repeated images were not reused"
+            file = extracted(row)
+            if asset["format"] == "jpeg":
+                assert file.suffix == ".jpg" and fingerprint(file.read_bytes()) == asset["dataFingerprint"]
+            else:
+                width, height, channels, samples = read_pnm(file)
+                assert channels == 3 and fingerprint(samples) == asset["dataFingerprint"], "Embedded PNG pixels changed"
+            cursor += 1
+            if asset.get("maskFingerprint"):
+                mask = rows[cursor]
+                assert mask[2] == "smask"
+                width, height, channels, samples = read_pnm(extracted(mask))
+                assert (width, height) == (asset["pixelWidth"], asset["pixelHeight"])
+                if channels == 3:
+                    assert samples[::3] == samples[1::3] == samples[2::3]
+                    samples = samples[::3]
+                assert fingerprint(samples) == asset["maskFingerprint"], "Embedded alpha mask changed"
+                cursor += 1
+        assert cursor == len(rows)
+        assert len(set(objects.values())) == len(assets), "Distinct images reused one PDF object"
+        xml = Path(temporary) / "geometry"
+        command("pdftohtml", "-xml", "-hidden", "-zoom", "1", "-q", str(pdf), str(xml))
+        painted = [(int(page.attrib["number"]) - 1, image)
+                   for page in ET.parse(xml.with_suffix(".xml")).getroot().findall("page") for image in page.findall("image")]
+        assert len(painted) == len(placements)
+        for expected, (page, actual) in zip(placements, painted):
+            assert page == expected["page"]
+            for name, attribute in [("x", "left"), ("top", "top"), ("width", "width"), ("height", "height")]:
+                assert abs(float(actual.attrib[attribute]) - expected[name]) <= 1.1, "Image placement differs in the PDF"
+    return {"placements": len(placements), "unique_images": len(assets),
+            "alpha_placements": sum(assets[image["assetKey"]].get("maskFingerprint") is not None for image in placements),
+            "pixels_masks_and_jpeg_bytes_preserved": True, "image_positions_match_pdf": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -150,6 +255,8 @@ def verify(directory):
     lists = verify_flow(directory / "native-lists.pdf", metrics["listLayout"])
     code = verify_flow(directory / "native-verbatim.pdf", metrics["verbatimLayout"])
     code.update(verify_verbatim(metrics["verbatimLayout"]))
+    images = verify_flow(directory / "native-images.pdf", metrics["imageLayout"])
+    images.update(verify_images(directory, metrics["imageLayout"]))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -198,7 +305,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

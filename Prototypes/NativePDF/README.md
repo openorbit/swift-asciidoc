@@ -2,21 +2,23 @@
 
 An isolated feasibility spike for `AdocDocument` -> styled runs -> measured lines
 -> paginated pages -> PDF. It does not add a native engine or a new dependency to
-the production package. The ordinary CLI and its external converters are unchanged.
+the production package. The core parser also retains positional block-image
+alt/width/height attributes; generic macro flag semantics remain covered by tests.
 
 The supported subset is document titles, section headings, paragraphs, listings
-and literal blocks with captions, nested
+and literal blocks with captions, local PNG/JPEG block images, nested
 plain bulleted and decimal numbered lists with continuation paragraphs,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, tables,
-images, footnotes, hyphenation, justification, bidi, font fallback,
+footnotes, hyphenation, justification, bidi, font fallback,
 navigation, and accessibility remain outside this spike.
 
 ## Run
 
 Requires Swift 6.3+, HarfBuzz with subsetting support, libpng, zlib, and pkg-config.
-Poppler (`pdfinfo`, `pdffonts`, `pdftotext`, `pdftoppm`) supplies independent checks.
+Poppler (`pdfinfo`, `pdffonts`, `pdftotext`, `pdftoppm`, `pdfimages`, `pdftohtml`)
+supplies independent checks.
 
 ```sh
 # macOS
@@ -43,9 +45,11 @@ The default output is `output/pdf/native-pdf-prototype/`:
   multi-paragraph items, numbering restarts, and items crossing region boundaries.
 - `native-verbatim.pdf`: a two-page specimen with a long source listing, aligned
   literal data, captions, and code attached to a list item.
+- `native-images.pdf`: a two-page specimen with distinct/reused PNGs, a JPEG,
+  transparency, a tall figure, and an image attached to a list item.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all four layouts' page/column positions, verbatim sources and
-  fragment geometry, and independent HarfBuzz evidence.
+- `metrics.json`: all five layouts' page/column positions, image asset/placement
+  records, verbatim sources and fragments, and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
 ```sh
@@ -53,6 +57,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-specimen.pdf
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-columns.pdf /tmp/native-columns
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /tmp/native-lists
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-verbatim.pdf /tmp/native-verbatim
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-images.pdf /tmp/native-images
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
 
@@ -191,11 +196,64 @@ listing crosses a page boundary, and its literal block also crosses a region.
 Callout lists, custom substitution requests, highlighting, and line-numbering
 options remain unsupported and fail explicitly.
 
+## Block images
+
+`image::target[alt,width,height]` accepts positional or named `alt`, `width`,
+`height`, and `align` attributes. Quoted positional alt text can contain commas
+and equals signs. A block title supplies the caption below the image.
+
+```asciidoc
+= Example
+:imagesdir: Images
+
+.An example figure
+image::pipeline-a.png[Teal bars,width=50%,align=center]
+```
+
+Relative targets resolve from the source document's directory and its
+`imagesdir`; absolute file paths also work. Targets and directory names can
+contain spaces. The prototype loads local files only. Missing files, unsupported
+formats/options, invalid dimensions, and remote targets fail explicitly.
+
+Bare dimensions and `px` use 96 pixels per inch (0.75 points per pixel). Physical
+lengths accept `pt`, `mm`, `cm`, and `in`; percentages are accepted for width and
+refer to the current region, including any list inset. Width and height are
+bounding dimensions: fitting always preserves aspect ratio and also respects
+the available page-body height. Natural size is the pixel dimensions at 96 dpi,
+with no default upscaling. Explicit dimensions can upscale within the region.
+
+Alignment is left, center (default), or right. Captions wrap to the region width
+and follow the same alignment. Image/caption groups are indivisible. A tall
+image is fitted after reserving caption space and preceding heading/short-parent
+keeps, so the complete group can move into a fresh region. Images attached to
+list items use the item's narrower region. Image-only pages count correctly
+even when they contain no caption text.
+
+PNG samples up to 8 bits are decoded to RGB with a soft mask for transparency.
+16-bit PNGs are explicitly rejected: their color-conversion path has not been
+validated for this prototype. JPEG bytes are embedded directly. Color profiles
+and EXIF orientation are not managed; use prepared, upright RGB assets. SVG,
+PDF, inline images, image links, remote loading, and tagged alternative text
+remain outside the subset. Alt strings are retained in placement metrics.
+
+Decoded assets are cached and repeated placements share PDF image objects.
+The pinned fork fixes resource identity to cover all image samples, encoding
+metadata, and alpha data. The two PNG charts deliberately share their initial
+pixels but remain distinct; the repeated chart and badge reuse their objects.
+
+`pdfimages` verifies embedded RGB samples, JPEG bytes, alpha masks, dimensions,
+and resource reuse. Expected fixture pixels come independently from ImageMagick
+at fixture-generation time. `pdftohtml` verifies the actual painted positions
+and dimensions, while text geometry checks verify captions. The test tools do
+not require ImageMagick: fixtures and their expected fingerprints are bundled.
+Rebuilding fixtures with `scripts/make-image-fixtures.py` requires ImageMagick 7.
+
 ## Baseline findings and fork results
 
-On macOS, 37 swift-testing tests pass, including parameterized geometry, lists,
-verbatim flow, and shaping cases. Poppler verifies all four two-page specimens and
-four embedded, subset fonts with ToUnicode maps in each. All nine rendered pages were visually
+On macOS, 47 prototype swift-testing tests and all 213 core parser tests pass.
+The fork's suite also passes its image-identity regressions. Poppler verifies
+all five two-page specimens and four embedded, subset fonts with ToUnicode maps
+in each. All eleven rendered pages were visually
 inspected. The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
 
@@ -233,10 +291,10 @@ work. Linux and Windows execution remain unverified.
 ## Provenance and licenses
 
 - [swift-pdf](https://github.com/lorrden/swift-pdf) is pinned to commit
-  `2f97c8a967a478141a7005258c6c8e9f2e2b4876`, under its MIT license. This fork of
+  `65c34394e8acd3e77539ea9a54cb20a2c8e798df`, under its MIT license. This fork of
   [tripleclabs/swift-pdf](https://github.com/tripleclabs/swift-pdf) starts at
   `4c31650b77366a61cc6c63815d5a0efacc8c8f11` and adds the font-emission fix above
-  plus logical text scopes for multi-run drawing.
+  plus logical text scopes for multi-run drawing and complete image identity.
   It is fetched by this prototype package only, without a local override.
 - Specimen fonts are unmodified Noto Serif Regular/Bold/Italic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),
@@ -247,3 +305,8 @@ work. Linux and Windows execution remain unverified.
   are in `Sources/NativePDFPrototype/Resources/Fonts/LICENSE` and `SHA256SUMS`.
 - Prototype code follows the repository's Apache-2.0 license. HarfBuzz is a system
   library and is not vendored here.
+- The image fixtures are original diagrams generated by
+  `scripts/make-image-fixtures.py` under the repository's Apache-2.0 license.
+  Their README and SHA256SUMS are in `Resources/Images` beneath the prototype
+  source target. Labels use the bundled OFL font. The negative 16-bit fixture
+  checks the explicit format boundary.

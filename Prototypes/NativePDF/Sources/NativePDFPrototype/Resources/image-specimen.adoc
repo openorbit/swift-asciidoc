@@ -1,0 +1,39 @@
+= Images in the flow
+:imagesdir: Images
+:page.masters: {"default":{"size":"A4","margins":{"top":"22mm","right":"18mm","bottom":"20mm","left":"18mm"},"duplex":false}}
+
+Figures occupy the same bounded flow as text. This specimen combines *distinct PNG figures*, _captions_, `JPEG` data, transparency, and image reuse. Paths are relative to the document and its images directory.
+
+.Figure A: a teal series
+image::pipeline-a.png[Teal bars,width=100%]
+
+.Figure B: a different series
+image::pipeline-b.png[Orange bars,width=100%]
+
+These figures have equal dimensions and identical initial pixels. Their later samples differ, so the PDF must keep them as separate resources.
+
+.The first figure reused at half width
+image::pipeline-a.png[Reused teal bars,width=50%,align=right]
+
+.JPEG bytes embedded directly
+image::pipeline.jpg[JPEG bars,width=80%]
+
+.A transparent PNG at a physical size
+image::badge.png[Transparent badge,width=64pt,align=left]
+
+The small badge retains its alpha mask. It has no painted rectangular background. A repeated reference can share the same image object while using a different size and position.
+
+== A tall figure
+
+.Portrait fitted to the region
+image::portrait.png[Vertical pipeline]
+
+* An image can belong to a list item.
++
+.The same badge in the item region
+image::badge.png[Badge inside a list,width=60%]
++
+This paragraph returns to the item's text edge. The image and caption fit the narrower region rather than extending into its marker gutter.
+* The next sibling receives its own marker.
+
+Ordinary prose after the list returns to the full column width. Every figure keeps its aspect ratio, stays within the page body, and travels with its caption when another region is needed.

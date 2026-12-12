@@ -7,7 +7,7 @@ let package = Package(
     products: [.executable(name: "native-pdf-prototype", targets: ["NativePDFPrototypeCLI"])],
     dependencies: [
         .package(name: "AsciiDoc-Swift", path: "../.."),
-        .package(url: "https://github.com/lorrden/swift-pdf.git", revision: "2f97c8a967a478141a7005258c6c8e9f2e2b4876")
+        .package(url: "https://github.com/lorrden/swift-pdf.git", revision: "65c34394e8acd3e77539ea9a54cb20a2c8e798df")
     ],
     targets: [
         .systemLibrary(name: "CHarfBuzzProbe", pkgConfig: "harfbuzz-subset",

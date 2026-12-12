@@ -70,7 +70,7 @@ struct PrototypeTests {
 
     @Test
     func unsupportedBlocksFailInsteadOfDisappearing() throws {
-        #expect(throws: PrototypeError.self) { try makeBlocks("image::missing.png[]") }
+        #expect(throws: PrototypeError.self) { try makeBlocks("term:: Unsupported description list.") }
     }
 
     @Test
