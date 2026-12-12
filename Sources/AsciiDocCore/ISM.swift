@@ -202,6 +202,24 @@ public struct AdocSection: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        level: Int,
+        title: AdocText,
+        blocks: [AdocBlock] = [],
+        id: String? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.level = level
+        self.title = title
+        self.blocks = blocks
+        self.id = id
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocParagraph: Sendable, Equatable {
@@ -237,6 +255,24 @@ public struct AdocListing: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        text: AdocText,
+        delimiter: String? = "----",
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.text = text
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public enum AdocListKind: Sendable, Equatable {
@@ -254,6 +290,26 @@ public struct AdocListItem: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        marker: String,
+        principal: AdocText,
+        blocks: [AdocBlock] = [],
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.marker = marker
+        self.principal = principal
+        self.blocks = blocks
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocList: Sendable, Equatable {
@@ -264,6 +320,24 @@ public struct AdocList: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        kind: AdocListKind,
+        items: [AdocListItem],
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.kind = kind
+        self.items = items
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocDListItem: Sendable, Equatable {
@@ -281,6 +355,26 @@ public struct AdocDListItem: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        term: AdocText,
+        principal: AdocText? = nil,
+        blocks: [AdocBlock] = [],
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.term = term
+        self.principal = principal
+        self.blocks = blocks
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocDList: Sendable, Equatable {
@@ -291,6 +385,24 @@ public struct AdocDList: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        marker: String = "::",
+        items: [AdocDListItem],
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.marker = marker
+        self.items = items
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocDiscreteHeading: Sendable, Equatable {
@@ -300,6 +412,22 @@ public struct AdocDiscreteHeading: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        level: Int,
+        title: AdocText,
+        id: String? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.level = level
+        self.title = title
+        self.id = id
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocSidebar: Sendable, Equatable {
@@ -310,6 +438,24 @@ public struct AdocSidebar: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        blocks: [AdocBlock],
+        delimiter: String? = "****",
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.blocks = blocks
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocExample: Sendable, Equatable {
@@ -320,6 +466,24 @@ public struct AdocExample: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        blocks: [AdocBlock],
+        delimiter: String? = "====",
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.blocks = blocks
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocQuote: Sendable, Equatable {
@@ -332,6 +496,28 @@ public struct AdocQuote: Sendable, Equatable {
     public var citetitle: AdocText?      // Optional work title line
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        blocks: [AdocBlock],
+        delimiter: String? = "____",
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        attribution: AdocText? = nil,
+        citetitle: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.blocks = blocks
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.attribution = attribution
+        self.citetitle = citetitle
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocOpen: Sendable, Equatable {
@@ -342,6 +528,24 @@ public struct AdocOpen: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        blocks: [AdocBlock],
+        delimiter: String? = "--",
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.blocks = blocks
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocAdmonition: Sendable, Equatable {
@@ -353,6 +557,26 @@ public struct AdocAdmonition: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        kind: String? = nil,
+        blocks: [AdocBlock],
+        delimiter: String? = "====",
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.kind = kind
+        self.blocks = blocks
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocVerse: Sendable, Equatable {
@@ -366,6 +590,30 @@ public struct AdocVerse: Sendable, Equatable {
     public var citetitle: AdocText?      // Optional work title line
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        text: AdocText? = nil,
+        blocks: [AdocBlock] = [],
+        delimiter: String? = nil,
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        attribution: AdocText? = nil,
+        citetitle: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.text = text
+        self.blocks = blocks
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.attribution = attribution
+        self.citetitle = citetitle
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocLiteralBlock: Sendable, Equatable {
@@ -376,6 +624,24 @@ public struct AdocLiteralBlock: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        text: AdocText,
+        delimiter: String? = nil,
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.text = text
+        self.delimiter = delimiter
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public struct AdocAuthor: Sendable, Equatable {
@@ -385,12 +651,38 @@ public struct AdocAuthor: Sendable, Equatable {
     public var middlename: String?
     public var lastname: String?
     public var address: String?
+
+    public init(
+        fullname: String? = nil,
+        initials: String? = nil,
+        firstname: String? = nil,
+        middlename: String? = nil,
+        lastname: String? = nil,
+        address: String? = nil
+    ) {
+        self.fullname = fullname
+        self.initials = initials
+        self.firstname = firstname
+        self.middlename = middlename
+        self.lastname = lastname
+        self.address = address
+    }
 }
 
 public struct AdocRevision: Sendable, Equatable {
     public var number: String?
     public var date: String?
     public var remark: String?
+
+    public init(
+        number: String? = nil,
+        date: String? = nil,
+        remark: String? = nil
+    ) {
+        self.number = number
+        self.date = date
+        self.remark = remark
+    }
 }
 
 public struct AdocHeader: Sendable, Equatable {
@@ -399,6 +691,17 @@ public struct AdocHeader: Sendable, Equatable {
     public var revisions: [AdocRevision]? // XAD: multiple revision lines
     public var location: AdocLocation? // ISM-native location
 
+    public init(
+        title: AdocText? = nil,
+        authors: [AdocAuthor]? = nil,
+        revisions: [AdocRevision]? = nil,
+        location: AdocLocation? = nil
+    ) {
+        self.title = title
+        self.authors = authors
+        self.revisions = revisions
+        self.location = location
+    }
 }
 
 public struct AdocWarning: Sendable, Equatable {
@@ -485,6 +788,26 @@ public struct AdocMathBlock: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        kind: AdocMathKind,
+        body: String,
+        display: Bool = true,
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.kind = kind
+        self.body = body
+        self.display = display
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+    }
 }
 
 public protocol AdocRenderable {
@@ -503,8 +826,58 @@ public extension AdocRenderable {
 
 extension AdocDocument: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
+        var wroteHeader = false
         if let t = header?.title?.plain, !t.isEmpty {
-            out += "= \(t)\n\n"
+            out += "= \(t)\n"
+            wroteHeader = true
+        }
+        if let authors = header?.authors, !authors.isEmpty {
+            let formatted = authors.compactMap { author -> String? in
+                let name = author.fullname?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let email = author.address?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard !name.isEmpty else { return nil }
+                return email.isEmpty ? name : "\(name) <\(email)>"
+            }.joined(separator: "; ")
+            if !formatted.isEmpty {
+                out += "\(formatted)\n"
+                wroteHeader = true
+            }
+        }
+        if let revisions = header?.revisions, !revisions.isEmpty {
+            for rev in revisions {
+                var line = ""
+                if let num = rev.number?.trimmingCharacters(in: .whitespacesAndNewlines), !num.isEmpty {
+                    line += num.hasPrefix("v") ? num : "v\(num)"
+                }
+                if let date = rev.date?.trimmingCharacters(in: .whitespacesAndNewlines), !date.isEmpty {
+                    line += line.isEmpty ? date : ", \(date)"
+                }
+                if let remark = rev.remark?.trimmingCharacters(in: .whitespacesAndNewlines), !remark.isEmpty {
+                    line += line.isEmpty ? ": \(remark)" : ": \(remark)"
+                }
+                if !line.isEmpty {
+                    out += "\(line)\n"
+                    wroteHeader = true
+                }
+            }
+        }
+        let headerDerivedAttributes: Set<String> = [
+            "doctitle", "author", "authors", "firstname", "middlename",
+            "lastname", "authorinitials", "email", "revnumber", "revdate", "revremark"
+        ]
+        let sortedAttributes = attributes.keys.sorted()
+        for key in sortedAttributes {
+            let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedKey.isEmpty, !headerDerivedAttributes.contains(trimmedKey.lowercased()) else { continue }
+            if let value = attributes[key] ?? nil, !value.isEmpty {
+                out += ":\(trimmedKey): \(value)\n"
+            } else {
+                out += ":\(trimmedKey):\n"
+            }
+            wroteHeader = true
+        }
+        if wroteHeader {
+            out += "\n"
         }
         for b in blocks { b.renderAsAsciiDoc(into: &out) }
     }
@@ -636,29 +1009,50 @@ extension AdocOpen: AdocRenderable {
 
 extension AdocAdmonition: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        out += "<<admonition>>\n\n"
+        if let t = title?.plain, !t.isEmpty { out += ".\(t)\n" }
+        out += "[\(kind ?? "NOTE")]\n====\n"
+        for block in blocks { block.renderAsAsciiDoc(into: &out) }
+        out += "====\n\n"
     }
 }
 
 
 extension AdocVerse: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        out += "<<verse>>\n\n"
+        if let t = title?.plain, !t.isEmpty { out += ".\(t)\n" }
+        out += "[verse]\n____\n"
+        if let text = text?.plain {
+            out += text + "\n"
+        }
+        out += "____\n\n"
     }
 }
 
 extension AdocLiteralBlock: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        out += "<<literal>>\n\n"
+        if let t = title?.plain, !t.isEmpty { out += ".\(t)\n" }
+        out += "....\n" + text.plain + "\n....\n\n"
     }
 }
 extension AdocTable: AdocRenderable {
     public func renderAsAsciiDoc(into out: inout String) {
-        // Basic rendering: delimiters + raw rows
-        // TODO: Render ID/Title/Attributes if not handled by caller (currently ISM rendering is minimal)
+        if let title = title?.plain, !title.isEmpty {
+            out += ".\(title)\n"
+        }
+        if let alignments = columnAlignments, !alignments.isEmpty,
+           alignments.contains(where: { $0 != .left }) {
+            let spec = alignments.map { align -> String in
+                switch align {
+                case .left: "<"
+                case .center: "^"
+                case .right: ">"
+                }
+            }.joined(separator: ",")
+            out += "[cols=\"\(spec)\"]\n"
+        }
         let delim = String(styleChar) + "===\n"
         out += delim
-        for (idx, row) in rows.enumerated() {
+        for (idx, row) in rawRows.enumerated() {
              out += row + "\n"
              if headerRowCount > 0, idx + 1 == headerRowCount {
                  out += "\n"
@@ -708,15 +1102,45 @@ public struct AdocTableCell: Sendable, Equatable {
     public var verticalAlignment: AdocTableVerticalAlignment?
     public var style: AdocTableCellStyle
     public var rawSpecifier: String?
+
+    public init(
+        text: String,
+        columnSpan: Int = 1,
+        rowSpan: Int = 1,
+        horizontalAlignment: AdocTableColumnAlignment? = nil,
+        verticalAlignment: AdocTableVerticalAlignment? = nil,
+        style: AdocTableCellStyle = .data,
+        rawSpecifier: String? = nil
+    ) {
+        self.text = text
+        self.columnSpan = columnSpan
+        self.rowSpan = rowSpan
+        self.horizontalAlignment = horizontalAlignment
+        self.verticalAlignment = verticalAlignment
+        self.style = style
+        self.rawSpecifier = rawSpecifier
+    }
+}
+
+public struct AdocTableRow: Sendable, Equatable {
+    public var cells: [AdocTableCell]
+    public var isHeader: Bool
+
+    public init(cells: [AdocTableCell], isHeader: Bool = false) {
+        self.cells = cells
+        self.isHeader = isHeader
+    }
 }
 
 public struct AdocTable: Sendable, Equatable {
     public var format: AdocTableFormat
     public var separator: Character       // actual delimiter character
     public var styleChar: Character       // char used in the fence (| , : ;)
-    public var rows: [String]             // raw table lines (blank separators removed)
+    public var rows: [AdocTableRow]
 
-    public var headerRowCount: Int = 0
+    public var headerRowCount: Int = 0 {
+        didSet { synchronizeHeaderRows() }
+    }
     public var columnAlignments: [AdocTableColumnAlignment]? = nil
 
     public var id: String?
@@ -724,6 +1148,69 @@ public struct AdocTable: Sendable, Equatable {
     public var reftext: AdocText?
     public var meta: AdocBlockMeta = .init()
     public var span: AdocRange?
+
+    public init(
+        format: AdocTableFormat = .psv,
+        separator: Character = "|",
+        styleChar: Character = "|",
+        rows: [AdocTableRow],
+        headerRowCount: Int = 0,
+        columnAlignments: [AdocTableColumnAlignment]? = nil,
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.format = format
+        self.separator = separator
+        self.styleChar = styleChar
+        self.rows = rows
+        self.headerRowCount = headerRowCount
+        self.columnAlignments = columnAlignments
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+        synchronizeHeaderRows()
+    }
+
+    /// Compatibility/import initializer for raw AsciiDoc table body lines.
+    /// The raw representation is immediately parsed into structured rows.
+    public init(
+        format: AdocTableFormat = .psv,
+        separator: Character = "|",
+        styleChar: Character = "|",
+        rows rawRows: [String],
+        headerRowCount: Int = 0,
+        columnAlignments: [AdocTableColumnAlignment]? = nil,
+        id: String? = nil,
+        title: AdocText? = nil,
+        reftext: AdocText? = nil,
+        meta: AdocBlockMeta = .init(),
+        span: AdocRange? = nil
+    ) {
+        self.format = format
+        self.separator = separator
+        self.styleChar = styleChar
+        self.rows = []
+        self.headerRowCount = headerRowCount
+        self.columnAlignments = columnAlignments
+        self.id = id
+        self.title = title
+        self.reftext = reftext
+        self.meta = meta
+        self.span = span
+        self.rows = parseRawRows(rawRows)
+        synchronizeHeaderRows()
+    }
+
+    private mutating func synchronizeHeaderRows() {
+        for index in rows.indices {
+            rows[index].isHeader = index < headerRowCount
+        }
+    }
 }
 
 
@@ -736,22 +1223,138 @@ public extension AdocTable {
     ///         empty cell is dropped so `| A | B` → ["A", "B"].
     ///  - CSV / TSV / DSV: naive split on separator (no quoting yet).
     var cells: [[String]] {
-        parsedRows.map { $0.map(\.text) }
+        rows.map { $0.cells.map(\.text) }
     }
 
-    /// Structured cell rows including span/style metadata.
+    /// Compatibility projection of structured cell rows.
     var parsedRows: [[AdocTableCell]] {
-        groupedRowStrings().map { rowString in
+        rows.map(\.cells)
+    }
+
+    /// Canonical AsciiDoc body lines generated from the structured rows.
+    var rawRows: [String] {
+        rows.map { row in
             switch format {
             case .psv:
-                return parsePSVRow(rowString, separator: separator)
+                return serializePSVRow(row.cells, separator: separator)
             case .csv, .tsv, .dsv:
-                return parseDelimitedRow(rowString, separator: separator)
+                return row.cells.map(\.text).joined(separator: String(separator))
             }
         }
     }
 
-    private func groupedRowStrings() -> [String] {
+    private func parseRawRows(_ rawRows: [String]) -> [AdocTableRow] {
+        switch format {
+        case .psv:
+            return parsePSVRawRows(rawRows)
+        case .csv, .tsv, .dsv:
+            return groupedRowStrings(rawRows).enumerated().map { index, rowString in
+                let cells = parseDelimitedRow(rowString, separator: separator)
+                return AdocTableRow(cells: cells, isHeader: index < headerRowCount)
+            }
+        }
+    }
+
+    private func parsePSVRawRows(_ rawRows: [String]) -> [AdocTableRow] {
+        var declaredColumnCount = columnAlignments?.count ?? 0
+        var rows: [AdocTableRow] = []
+        var pendingCells: [AdocTableCell] = []
+        var pendingSpan = 0
+        // Tracks remaining rows occupied by active rowspans per column slot.
+        var activeRowSpans: [Int] = []
+
+        func occupiedSpanInCurrentRow() -> Int {
+            activeRowSpans.reduce(0) { $0 + ($1 > 0 ? 1 : 0) }
+        }
+
+        func advanceRowSpans(for rowCells: [AdocTableCell]) {
+            var next: [Int] = activeRowSpans.map { max(0, $0 - 1) }
+            var col = 0
+            for cell in rowCells {
+                while col < next.count && next[col] > 0 {
+                    col += 1
+                }
+                let span = max(1, cell.columnSpan)
+                let remaining = max(0, cell.rowSpan - 1)
+                for offset in 0..<span {
+                    let slot = col + offset
+                    if slot >= next.count {
+                        next.append(remaining)
+                    } else {
+                        next[slot] = max(next[slot], remaining)
+                    }
+                }
+                col += span
+            }
+            activeRowSpans = next
+        }
+
+        func flushPendingRow() {
+            guard !pendingCells.isEmpty else { return }
+            let rowIndex = rows.count
+            rows.append(AdocTableRow(cells: pendingCells, isHeader: rowIndex < headerRowCount))
+            advanceRowSpans(for: pendingCells)
+            pendingCells.removeAll(keepingCapacity: true)
+            pendingSpan = 0
+        }
+
+        for line in rawRows {
+            if line.isEmpty {
+                flushPendingRow()
+                continue
+            }
+
+            let lineCells = parsePSVRow(line, separator: separator)
+            if lineCells.isEmpty {
+                // Continuation text belonging to the previous cell (no separator on this line).
+                if !pendingCells.isEmpty {
+                    let lastIndex = pendingCells.count - 1
+                    let existing = pendingCells[lastIndex].text
+                    let trimmedLine = line.trimmingCharacters(in: .whitespaces)
+                    pendingCells[lastIndex].text = existing.isEmpty ? trimmedLine : "\(existing)\n\(trimmedLine)"
+                } else if !rows.isEmpty, !rows[rows.count - 1].cells.isEmpty {
+                    let rowIdx = rows.count - 1
+                    let cellIdx = rows[rowIdx].cells.count - 1
+                    let existing = rows[rowIdx].cells[cellIdx].text
+                    let trimmedLine = line.trimmingCharacters(in: .whitespaces)
+                    rows[rowIdx].cells[cellIdx].text = existing.isEmpty ? trimmedLine : "\(existing)\n\(trimmedLine)"
+                }
+                continue
+            }
+
+            let lineSpan = lineCells.reduce(0) { $0 + max(1, $1.columnSpan) }
+            if declaredColumnCount == 0 && rows.isEmpty && pendingCells.isEmpty {
+                declaredColumnCount = lineSpan
+            }
+
+            let targetColumns = declaredColumnCount
+            let availableInRow = max(1, targetColumns - occupiedSpanInCurrentRow())
+
+            // If this line already contains a full row of cells, flush any incomplete prior row first
+            // and emit this line as its own row.
+            if targetColumns > 0 && lineSpan >= availableInRow {
+                flushPendingRow()
+                let rowIndex = rows.count
+                rows.append(AdocTableRow(cells: lineCells, isHeader: rowIndex < headerRowCount))
+                advanceRowSpans(for: lineCells)
+                continue
+            }
+
+            for cell in lineCells {
+                pendingCells.append(cell)
+                pendingSpan += max(1, cell.columnSpan)
+                let currentAvailable = max(1, targetColumns - occupiedSpanInCurrentRow())
+                if targetColumns > 0 && pendingSpan >= currentAvailable {
+                    flushPendingRow()
+                }
+            }
+        }
+
+        flushPendingRow()
+        return rows
+    }
+
+    private func groupedRowStrings(_ rawRows: [String]) -> [String] {
         var grouped: [String] = []
         var buffer: [String] = []
         var rowCanSpanMultipleLines = false
@@ -763,7 +1366,7 @@ public extension AdocTable {
             rowCanSpanMultipleLines = false
         }
 
-        for line in rows {
+        for line in rawRows {
             if line.isEmpty {
                 flush()
                 rowCanSpanMultipleLines = true
@@ -777,6 +1380,23 @@ public extension AdocTable {
 
         flush()
         return grouped
+    }
+
+    private func serializePSVRow(_ cells: [AdocTableCell], separator: Character) -> String {
+        cells.reduce(into: String()) { output, cell in
+            if let specifier = cell.rawSpecifier, !specifier.isEmpty {
+                output += specifier
+            }
+            output.append(separator)
+            output.append(" ")
+            for character in cell.text {
+                if character == separator || character == "\\" {
+                    output.append("\\")
+                }
+                output.append(character)
+            }
+            output.append(" ")
+        }
     }
 
     /// PSV splitting with `\` escaping the separator and `\` itself.

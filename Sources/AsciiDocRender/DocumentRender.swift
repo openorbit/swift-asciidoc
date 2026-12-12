@@ -390,8 +390,8 @@ public final class DocumentRenderer {
             let headerCount = min(t.headerRowCount, structuredRows.count)
             let headerRows = Array(structuredRows.prefix(headerCount))
             let bodyRows = Array(structuredRows.dropFirst(headerCount))
-            let headerRowCtx = renderTableRows(headerRows, defaultHeader: true, context: context)
-            let bodyRowCtx = renderTableRows(bodyRows, defaultHeader: false, context: context)
+            let headerRowCtx = renderTableRows(headerRows, defaultHeader: true, columnAlignments: t.columnAlignments, context: context)
+            let bodyRowCtx = renderTableRows(bodyRows, defaultHeader: false, columnAlignments: t.columnAlignments, context: context)
 
             let widestRow = rows.reduce(0) { max($0, $1.count) }
             let inferredColumnCount = max(widestRow, 1)
@@ -1067,12 +1067,33 @@ public final class DocumentRenderer {
         }
     }
 
-    private func renderTableRows(_ rows: [[AdocTableCell]], defaultHeader: Bool, context: InlineContext) -> [[ [String: Any] ]] {
+    private func renderTableRows(
+        _ rows: [[AdocTableCell]],
+        defaultHeader: Bool,
+        columnAlignments: [AdocTableColumnAlignment]? = nil,
+        context: InlineContext
+    ) -> [[ [String: Any] ]] {
         rows.map { row in
-            row.map { cell in
+            var colOffset = 0
+            return row.map { cell in
                 let inlines = parseInlines(cell.text, baseSpan: nil)
-                let renderedContent = renderInlines(inlines, context: context)
-                
+                let baseRendered = renderInlines(inlines, context: context)
+                let renderedContent: String
+                switch cell.style {
+                case .strong:
+                    renderedContent = "<strong>\(baseRendered)</strong>"
+                case .emphasis:
+                    renderedContent = "<em>\(baseRendered)</em>"
+                case .monospace, .literal:
+                    renderedContent = "<code>\(baseRendered)</code>"
+                default:
+                    renderedContent = baseRendered
+                }
+
+                let effectiveAlign = cell.horizontalAlignment
+                    ?? (columnAlignments.flatMap { colOffset < $0.count ? $0[colOffset] : nil })
+                colOffset += max(1, cell.columnSpan)
+
                 var ctx: [String: Any] = [
                     "text": renderedContent, // Now contains rendered HTML/XML
                     "colSpan": cell.columnSpan,
@@ -1080,7 +1101,7 @@ public final class DocumentRenderer {
                     "style": renderTableCellStyle(cell.style),
                     "isHeader": defaultHeader || cell.style == .header
                 ]
-                if let align = cell.horizontalAlignment {
+                if let align = effectiveAlign {
                     ctx["align"] = align.cssValue
                 }
                 if let valign = cell.verticalAlignment {
