@@ -64,7 +64,7 @@ def verify_flow(pdf, layout):
         blocks[line["blockID"]].append(line)
         if line.get("listItemID") is not None:
             items[line["listItemID"]].append(line)
-            if line["kind"] not in ("listing", "literal", "image"):
+            if line["kind"] not in ("listing", "literal", "image", "table"):
                 list_indents[line["listID"]].add(line["indent"])
         if not text.strip():
             continue  # Empty verbatim rows still participate in fragment checks.
@@ -98,7 +98,7 @@ def verify_flow(pdf, layout):
         fragments = defaultdict(list)
         for line in lines:
             fragments[(line["page"], line["column"])].append(line)
-        if len(fragments) > 1:
+        if lines[0]["kind"] != "table" and len(fragments) > 1:
             assert all(len(fragment) >= 2 for fragment in fragments.values()), "Single-line paragraph fragment at a region boundary"
     return {"pages": pages, "embedded_fonts": len(embedded), "positioned_lines": len(layout["lines"]),
             "used_regions": len({(line["page"], line["column"]) for line in layout["lines"]}),
@@ -248,6 +248,67 @@ def verify_images(directory, layout):
             "pixels_masks_and_jpeg_bytes_preserved": True, "image_positions_match_pdf": True}
 
 
+def verify_tables(layout):
+    sources = layout["tableSources"]
+    assert len(sources) == 3
+    repeated = 0
+    wrapped = 0
+    def normalized(text):
+        return " ".join(text.split())
+    for source in sources:
+        rows = [row for row in layout["tableRows"] if row["blockID"] == source["blockID"]]
+        primary = [row for row in rows if not row["repeatedHeader"]]
+        assert [row["sourceRow"] for row in primary] == list(range(len(source["rows"])))
+        regions = defaultdict(list)
+        for row in rows:
+            regions[(row["page"], row["column"])].append(row)
+            assert layout["top"] <= row["top"]
+            assert row["top"] + row["height"] <= layout["height"] - layout["bottom"] + 0.00001
+            assert row["isHeader"] == (row["sourceRow"] < source["headerRowCount"])
+            assert not row["repeatedHeader"] or row["isHeader"]
+            repeated += row["repeatedHeader"]
+            assert len(row["cells"]) == len(source["weights"])
+            x = row["x"]
+            for index, cell in enumerate(row["cells"]):
+                assert abs(cell["x"] - x) < 0.00001
+                assert abs(cell["width"] / row["width"] - source["weights"][index] / sum(source["weights"])) < 0.00001
+                lines = [layout["lines"][number] for number in cell["lineIndices"]]
+                assert lines
+                wrapped += len(lines) > 1 and not row["repeatedHeader"]
+                # A line breaker may split an oversized word at a grapheme.
+                actual = "".join("".join(run["text"] for run in line["runs"]) for line in lines)
+                expected = source["rows"][row["sourceRow"]][index]
+                assert "".join(actual.split()) == "".join(expected.split()), "Table cell source text changed"
+                spare_height = row["height"] - 12 - len(lines) * 15
+                shift_y = {"top": 0, "middle": spare_height / 2, "bottom": spare_height}[cell["verticalAlignment"]]
+                for offset, line in enumerate(lines):
+                    assert line["kind"] == "table" and line["blockID"] == source["blockID"]
+                    assert line["page"] == row["page"] and line["column"] == row["column"]
+                    assert abs(line["baseline"] - row["top"] - 6 - shift_y - offset * 15 - 10) < 0.00001
+                    spare = cell["width"] - 12 - line["width"]
+                    shift = {"left": 0, "center": spare / 2, "right": spare}[cell["alignment"]]
+                    assert abs(line["x"] - cell["x"] - 6 - shift) < 0.00001
+                    assert line["x"] >= cell["x"] + 6 - 0.00001
+                    assert line["x"] + line["width"] <= cell["x"] + cell["width"] - 6 + 0.00001
+                x += cell["width"]
+            assert abs(x - row["x"] - row["width"]) < 0.00001
+        for number, group in enumerate(regions.values()):
+            headers = source["headerRowCount"]
+            assert [row["sourceRow"] for row in group[:headers]] == list(range(headers))
+            assert all(row["repeatedHeader"] == (number > 0) for row in group[:headers])
+            assert len(group) > headers or headers == len(source["rows"]), "Orphan table header"
+            for previous, following in zip(group, group[1:]):
+                assert abs(previous["top"] + previous["height"] - following["top"]) < 0.00001
+        captions = [line for line in layout["lines"] if line["blockID"] == source["blockID"] - 1 and line["kind"] == "caption"]
+        if captions:
+            assert all(line["page"] == rows[0]["page"] and line["column"] == rows[0]["column"] for line in captions)
+    assert repeated >= 2 and wrapped > 0
+    return {"tables": len(sources), "data_rows": sum(len(source["rows"]) - source["headerRowCount"] for source in sources),
+            "repeated_header_rows": repeated, "wrapped_cells": wrapped,
+            "atomic_rows_and_header_groups": True, "source_cells_preserved": True,
+            "cell_padding_and_alignment_checked": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -257,6 +318,8 @@ def verify(directory):
     code.update(verify_verbatim(metrics["verbatimLayout"]))
     images = verify_flow(directory / "native-images.pdf", metrics["imageLayout"])
     images.update(verify_images(directory, metrics["imageLayout"]))
+    tables = verify_flow(directory / "native-tables.pdf", metrics["tableLayout"])
+    tables.update(verify_tables(metrics["tableLayout"]))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -305,7 +368,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

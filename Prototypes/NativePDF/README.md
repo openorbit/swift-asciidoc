@@ -6,11 +6,11 @@ the production package. The core parser also retains positional block-image
 alt/width/height attributes; generic macro flag semantics remain covered by tests.
 
 The supported subset is document titles, section headings, paragraphs, listings
-and literal blocks with captions, local PNG/JPEG block images, nested
+and literal blocks with captions, local PNG/JPEG block images, rectangular tables, nested
 plain bulleted and decimal numbered lists with continuation paragraphs,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
-explicitly. Layout programs, named regions, duplex, column balancing, tables,
+explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
 footnotes, hyphenation, justification, bidi, font fallback,
 navigation, and accessibility remain outside this spike.
 
@@ -47,8 +47,10 @@ The default output is `output/pdf/native-pdf-prototype/`:
   literal data, captions, and code attached to a list item.
 - `native-images.pdf`: a two-page specimen with distinct/reused PNGs, a JPEG,
   transparency, a tall figure, and an image attached to a list item.
+- `native-tables.pdf`: a two-page specimen with a ledger crossing columns and a
+  page boundary, repeated headers, cell alignment, and a table inside a list item.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all five layouts' page/column positions, image asset/placement
+- `metrics.json`: all six layouts' page/column positions, image asset/placement
   records, verbatim sources and fragments, and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
@@ -58,6 +60,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-columns.pdf 
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /tmp/native-lists
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-verbatim.pdf /tmp/native-verbatim
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-images.pdf /tmp/native-images
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-tables.pdf /tmp/native-tables
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
 
@@ -248,12 +251,66 @@ and dimensions, while text geometry checks verify captions. The test tools do
 not require ImageMagick: fixtures and their expected fingerprints are bundled.
 Rebuilding fixtures with `scripts/make-image-fixtures.py` requires ImageMagick 7.
 
+## Tables
+
+Structured `AdocTable` rows become a measured rectangular grid in the current
+region, including any list inset. All columns together fill that width. The
+`cols` subset accepts positive integer proportions with optional `<`, `^`, or
+`>` alignment, plus repetition such as `3*` or `2*^1`. Without `cols`, columns
+have equal widths and use the AST's column alignments where present.
+
+```asciidoc
+.A small ledger
+[cols="1,3,>1",options="header"]
+|===
+| Step | Evidence | Count
+| 01 | *Measure* before painting. | 12
+| 02 | Keep the row together. | 7
+|===
+```
+
+Each cell has six points of padding and uses ten point text with fifteen point
+leading. Cell text wraps at its own available width with the same grapheme-safe
+line breaker as prose. Data, header, strong, emphasis, and monospace cell styles
+are supported. Data cells parse inline styles; monospace cells retain literal
+inline-looking characters while using prose whitespace handling. Combined font
+styles retain the prototype's explicit rejection. Empty cells still occupy one
+line. Cell overrides and column defaults support left/center/right alignment;
+cell overrides also support top/middle/bottom vertical alignment.
+
+The row height comes from its tallest cell. Rows remain indivisible. A row that
+cannot fit after the repeated headers moves to the next column or page; a row
+and header group taller than a fresh region fail explicitly. All leading header
+rows repeat together at every continuation, shaded and bold by default. A
+header group stays with at least one data row, except in a header-only table.
+Captions appear once above the table and keep with the first header/data group,
+as do preceding headings and short list principals. Table continuations do not
+repeat the caption. Ordinary prose resumes at its original text edge.
+
+The renderer accepts the structured rows supplied by the core parser, including
+its current PSV/CSV/TSV/DSV parsing semantics. It does not repair malformed input
+or add CSV quoting semantics. Ragged grids, row/column spans, nested AsciiDoc or
+passthrough cells, literal cells, footer rows, custom widths/borders/backgrounds,
+and unsupported `cols` styles/options fail explicitly. Row splitting, automatic
+content-based column widths, tagged table structure, and table accessibility
+remain future work.
+
+`tableSources` records source cell text after inline interpretation, column
+weights, and header counts. `tableRows` records each primary or repeated row,
+its cell geometry, alignment, and indices into positioned text lines. The
+verifier checks source cells in order, intact rows, repeated header groups,
+caption keeps, padding, alignment, and proportional widths. Poppler independently
+checks painted text positions, extraction order, and column boundaries. The
+bundled ledger crosses a page boundary; smaller tables exercise list insets and
+vertical alignment. Unit tests also cover multiple header rows, empty/header-only
+tables, unsupported cells, and unfit rows.
+
 ## Baseline findings and fork results
 
-On macOS, 47 prototype swift-testing tests and all 213 core parser tests pass.
+On macOS, 57 prototype swift-testing tests and all 213 core parser tests pass.
 The fork's suite also passes its image-identity regressions. Poppler verifies
-all five two-page specimens and four embedded, subset fonts with ToUnicode maps
-in each. All eleven rendered pages were visually
+all six two-page specimens and four embedded, subset fonts with ToUnicode maps
+in each. All thirteen rendered pages were visually
 inspected. The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
 

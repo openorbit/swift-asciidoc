@@ -9,14 +9,14 @@ struct StyledRun: Equatable, Codable, Sendable {
 }
 
 enum BlockKind: String, Codable, Equatable {
-    case title, heading, paragraph, caption, listing, literal, image, pageBreak, columnBreak
-    var size: Double { switch self { case .title: 25; case .heading: 14.5; case .paragraph: 11.2; case .caption, .image: 10; case .listing, .literal: 9.2; default: 0 } }
-    var leading: Double { switch self { case .title: 33; case .heading: 22; case .paragraph: 17; case .caption, .image: 15; case .listing, .literal: 14; default: 0 } }
+    case title, heading, paragraph, caption, listing, literal, image, table, pageBreak, columnBreak
+    var size: Double { switch self { case .title: 25; case .heading: 14.5; case .paragraph: 11.2; case .caption, .image, .table: 10; case .listing, .literal: 9.2; default: 0 } }
+    var leading: Double { switch self { case .title: 33; case .heading: 22; case .paragraph: 17; case .caption, .image, .table: 15; case .listing, .literal: 14; default: 0 } }
     var isBreak: Bool { self == .pageBreak || self == .columnBreak }
     var isVerbatim: Bool { self == .listing || self == .literal }
     var isHeading: Bool { self == .title || self == .heading || self == .caption }
-    var before: Double { self == .heading ? 16 : isVerbatim ? 6 : self == .caption ? 4 : self == .image ? 8 : 0 }
-    var after: Double { self == .title ? 18 : self == .heading ? 7 : self == .caption ? 5 : isVerbatim || self == .image ? 12 : 10 }
+    var before: Double { self == .heading ? 16 : isVerbatim || self == .table ? 6 : self == .caption ? 4 : self == .image ? 8 : 0 }
+    var after: Double { self == .title ? 18 : self == .heading ? 7 : self == .caption ? 5 : isVerbatim || self == .image || self == .table ? 12 : 10 }
 }
 
 struct FlowBlock {
@@ -30,6 +30,7 @@ struct FlowBlock {
     var spacingAfter: Double? = nil
     var language: String? = nil
     var image: ImageRequest? = nil
+    var table: TableRequest? = nil
     var after: Double { spacingAfter ?? kind.after }
 }
 
@@ -81,6 +82,8 @@ struct PageLayout: Codable {
     var verbatimSources: [VerbatimSource] = []
     var images: [PositionedImage] = []
     var imageAssets: [ImageAssetRecord] = []
+    var tableRows: [PositionedTableRow] = []
+    var tableSources: [TableSource] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
@@ -168,6 +171,11 @@ enum SemanticFlow {
                     result.append(.init(id: result.count, kind: .image,
                         runs: try runs(macro.title?.inlines ?? [], style: .italic),
                         listPath: path, listItemID: itemID, image: try ImageRequest(macro)))
+                case .table(let table):
+                    let request = try TableRequest(table)
+                    if let title = table.title { try append(.caption, title.inlines, path: path, itemID: itemID) }
+                    result.append(.init(id: result.count, kind: .table, runs: [],
+                        listPath: path, listItemID: itemID, table: request))
                 case .open(let open) where !path.isEmpty:
                     guard open.title == nil, open.meta.attributes.isEmpty, open.meta.options.isEmpty else {
                         throw PrototypeError.unsupported("Styled open blocks inside list items are outside this prototype.")
@@ -188,7 +196,7 @@ enum SemanticFlow {
         return result
     }
 
-    private static func runs(_ nodes: [AdocInline], style: FontStyle) throws -> [StyledRun] {
+    static func runs(_ nodes: [AdocInline], style: FontStyle) throws -> [StyledRun] {
         func restyled(_ children: [AdocInline], as next: FontStyle) throws -> [StyledRun] {
             guard style == .regular || style == next else {
                 throw PrototypeError.unsupported("Combined inline font styles are outside this spike.")
@@ -297,7 +305,7 @@ struct Paginator {
         }
         let indents = blocks.map { $0.listPath.reduce(0.0) { $0 + gutters[$1.id]! } }
         let prepared = try blocks.enumerated().map { index, block -> [PreparedLine] in
-            if block.kind.isBreak { return [] }
+            if block.kind.isBreak || block.kind == .table { return [] }
             let padding = block.kind.isVerbatim ? VerbatimBreaker.padding : 0
             let width = output.columnWidth - indents[index] - 2 * padding
             guard width >= 24 else { throw PrototypeError.unsupported("Block indentation and padding leave no usable text region.") }
@@ -311,6 +319,13 @@ struct Paginator {
             return try breaker.wrap(block.runs, size: block.kind.size, width: width).map { PreparedLine(runs: $0) }
         }
         let capacity = output.height - output.bottom - output.top
+        var measuredTables: [Int: MeasuredTable] = [:]
+        for index in blocks.indices where blocks[index].kind == .table {
+            guard let request = blocks[index].table else { throw PrototypeError.unsupported("Missing table data.") }
+            let table = try request.measure(fonts: fonts, width: output.columnWidth - indents[index], capacity: capacity)
+            measuredTables[index] = table
+            output.tableSources.append(table.source(blockID: blocks[index].id))
+        }
         var measuredImages: [Int: MeasuredImage] = [:]
         for index in blocks.indices where blocks[index].kind == .image {
             guard let imageCatalog, let request = blocks[index].image else {
@@ -344,6 +359,11 @@ struct Paginator {
         for index in blocks.indices.reversed() {
             let block = blocks[index]
             if block.kind.isBreak { nextContent = nil; continue }
+            if let table = measuredTables[index] {
+                minimums[index] = table.minimumHeight
+                nextContent = index
+                continue
+            }
             if let image = measuredImages[index] {
                 minimums[index] = image.totalHeight
                 nextContent = index
@@ -374,6 +394,64 @@ struct Paginator {
             }
             if block.kind == .columnBreak {
                 if y > output.top { advanceRegion() }
+                continue
+            }
+            if let table = measuredTables[blockIndex] {
+                let before = y > output.top ? block.kind.before : 0
+                if y > output.top, y + before + table.minimumHeight > end + 0.00001 { advanceRegion() }
+                if y > output.top { y += block.kind.before }
+                func placeRow(_ index: Int, repeated: Bool = false) {
+                    let row = table.rows[index]
+                    let regionX = output.columnX(column) + indents[blockIndex]
+                    var x = regionX
+                    var cells: [PositionedTableCell] = []
+                    for (cellIndex, cell) in row.cells.enumerated() {
+                        let width = table.widths[cellIndex]
+                        let contentHeight = Double(cell.lines.count) * BlockKind.table.leading
+                        let extraHeight = row.height - 2 * TableRequest.padding - contentHeight
+                        let verticalOffset: Double = switch cell.verticalAlignment {
+                        case .top: 0
+                        case .middle: extraHeight / 2
+                        case .bottom: extraHeight
+                        }
+                        var lineIndices: [Int] = []
+                        for (offset, runs) in cell.lines.enumerated() {
+                            let textWidth = fonts.width(runs, size: BlockKind.table.size)
+                            let spare = width - 2 * TableRequest.padding - textWidth
+                            let shift: Double = switch cell.alignment {
+                            case .left: 0
+                            case .center: spare / 2
+                            case .right: spare
+                            }
+                            let lineX = x + TableRequest.padding + shift
+                            let indent = lineX - output.columnX(column)
+                            let available = width - 2 * TableRequest.padding - shift
+                            lineIndices.append(output.lines.count)
+                            output.lines.append(.init(blockID: block.id, kind: .table, page: page, column: column,
+                                x: lineX, baseline: y + TableRequest.padding + verticalOffset + Double(offset) * BlockKind.table.leading + BlockKind.table.size,
+                                size: BlockKind.table.size, leading: BlockKind.table.leading, width: textWidth,
+                                indent: indent, availableWidth: available, rightInset: output.columnWidth - indent - available,
+                                sourceLine: nil, sourceFragment: nil, listID: block.listPath.last?.id,
+                                listItemID: block.listItemID, listDepth: block.listPath.count, marker: nil, runs: runs))
+                        }
+                        cells.append(.init(x: x, width: width, alignment: cell.alignment.rawValue,
+                            verticalAlignment: cell.verticalAlignment.rawValue, lineIndices: lineIndices))
+                        x += width
+                    }
+                    output.tableRows.append(.init(blockID: block.id, sourceRow: index, page: page, column: column,
+                        x: regionX, top: y, width: table.widths.reduce(0, +), height: row.height,
+                        isHeader: index < table.headerRowCount, repeatedHeader: repeated, cells: cells))
+                    y += row.height
+                }
+                for index in 0..<table.headerRowCount { placeRow(index) }
+                for index in table.headerRowCount..<table.rows.count {
+                    if y + table.rows[index].height > end + 0.00001 {
+                        advanceRegion()
+                        for header in 0..<table.headerRowCount { placeRow(header, repeated: true) }
+                    }
+                    placeRow(index)
+                }
+                y += block.after
                 continue
             }
             if let image = measuredImages[blockIndex], let request = block.image {

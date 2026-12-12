@@ -131,7 +131,9 @@ link:Prototypes/NativePDF/README.md[The isolated native PDF prototype] consumes
 XAD default page-master geometry, columns, nested lists with continuation
 paragraphs, whitespace-preserving listings and literal blocks, and pagination
 with `swift-pdf`. Local PNG/JPEG block images fit the current region and retain
-their captions, aspect ratios, transparency, and resource reuse.
+their captions, aspect ratios, transparency, and resource reuse. Rectangular
+tables support proportional columns, wrapped cells, alignment, captions, and
+headers repeated across columns and pages.
 It includes reproducible typography and text
 extraction probes, with baseline findings and fixes in the pinned fork documented
 alongside the results. Run it as a separate Swift package; it is not a production CLI engine.

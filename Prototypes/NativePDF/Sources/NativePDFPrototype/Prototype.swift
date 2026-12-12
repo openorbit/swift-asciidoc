@@ -10,6 +10,7 @@ public struct PrototypeResult {
     public let listSpecimenPages: Int
     public let verbatimSpecimenPages: Int
     public let imageSpecimenPages: Int
+    public let tableSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
     public let multiScalarClusters: Int
@@ -23,6 +24,7 @@ struct PrototypeReport: Codable {
     let listLayout: PageLayout
     let verbatimLayout: PageLayout
     let imageLayout: PageLayout
+    let tableLayout: PageLayout
     let probes: [TextEvidence]
     let limitations: [String]
 }
@@ -60,6 +62,11 @@ public enum NativePDFSpike {
         let imageGeometry = try PageGeometry.resolve(imageDocument, columns: 2, columnGap: 24)
         let imageLayout = try Paginator(fonts: imageFonts, imageCatalog: imageCatalog)
             .layout(SemanticFlow.blocks(from: imageDocument), geometry: imageGeometry)
+        let tableFonts = try FontCatalog()
+        let tableSource = try String(contentsOf: resource("table-specimen", extension: "adoc"), encoding: .utf8)
+        let tableDocument = AdocParser().parse(text: tableSource, xadOptions: .init(enabled: true))
+        let tableLayout = try Paginator(fonts: tableFonts).layout(SemanticFlow.blocks(from: tableDocument),
+            geometry: PageGeometry.resolve(tableDocument, columns: 2, columnGap: 24))
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
@@ -68,15 +75,16 @@ public enum NativePDFSpike {
         try render(listLayout, fonts: listFonts).write(to: outputDirectory.appendingPathComponent("native-lists.pdf"))
         try render(verbatimLayout, fonts: verbatimFonts).write(to: outputDirectory.appendingPathComponent("native-verbatim.pdf"))
         try render(imageLayout, fonts: imageFonts, images: imageCatalog).write(to: outputDirectory.appendingPathComponent("native-images.pdf"))
+        try render(tableLayout, fonts: tableFonts).write(to: outputDirectory.appendingPathComponent("native-tables.pdf"))
         let probeFonts = try FontCatalog()
         try renderProbes(probes, fonts: probeFonts).write(to: outputDirectory.appendingPathComponent("typography-probes.pdf"))
         let report = PrototypeReport(swiftPDFRevision: "65c34394e8acd3e77539ea9a54cb20a2c8e798df",
             fontRevision: "ffebf8c1ee449e544955a7e813c54f9b73848eac", layout: layout, columnLayout: columnLayout,
-            listLayout: listLayout, verbatimLayout: verbatimLayout, imageLayout: imageLayout, probes: probes,
+            listLayout: listLayout, verbatimLayout: verbatimLayout, imageLayout: imageLayout, tableLayout: tableLayout, probes: probes,
             limitations: [
-                "Research spike: headings, paragraphs, lists, listings, literal blocks, and regular/bold/italic/monospace runs; no highlighting or line numbering.",
+                "Research spike: headings, paragraphs, lists, listings, literal blocks, rectangular tables, and regular/bold/italic/monospace runs; no highlighting or line numbering.",
                 "Uses the fork's positioned glyph runs and ActualText extraction support.",
-                "PNG/JPEG block images only; no SVG, inline images, remote images, EXIF orientation, or tagged structure. No layout DSL, balancing, duplex, tables, notes, or bidi yet."
+                "PNG/JPEG block images only; no SVG, inline images, remote images, EXIF orientation, or tagged structure. Rectangular tables only; no spans, nested cell blocks, or split rows. No layout DSL, balancing, duplex, notes, or bidi yet."
             ])
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -84,7 +92,7 @@ public enum NativePDFSpike {
         let mismatches = probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count
         return PrototypeResult(pages: layout.pageCount, columnSpecimenPages: columnLayout.pageCount,
             listSpecimenPages: listLayout.pageCount, verbatimSpecimenPages: verbatimLayout.pageCount,
-            imageSpecimenPages: imageLayout.pageCount, outputDirectory: outputDirectory,
+            imageSpecimenPages: imageLayout.pageCount, tableSpecimenPages: tableLayout.pageCount, outputDirectory: outputDirectory,
             widthMismatches: mismatches, multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }
 
@@ -129,6 +137,17 @@ public enum NativePDFSpike {
                 for image in layout.images where image.page == number {
                     context.draw(images!.raster(for: image.assetKey)!,
                         in: .init(x: image.x, y: layout.height - image.top - image.height, width: image.width, height: image.height))
+                }
+                for row in layout.tableRows where row.page == number {
+                    for cell in row.cells {
+                        let rect = Rectangle(x: cell.x, y: layout.height - row.top - row.height,
+                            width: cell.width, height: row.height)
+                        context.setFillColor(row.isHeader ? .rgb(red: 0.90, green: 0.95, blue: 0.95) : .white)
+                        context.fill(.rect(rect))
+                        context.setStrokeColor(.gray(0.78))
+                        context.setLineWidth(0.4)
+                        context.stroke(.rect(rect))
+                    }
                 }
                 for fragment in layout.verbatimFragments where fragment.page == number {
                     let rect = Rectangle(x: fragment.x, y: layout.height - fragment.top - fragment.height,
