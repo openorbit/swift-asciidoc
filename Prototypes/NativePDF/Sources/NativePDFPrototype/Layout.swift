@@ -21,6 +21,23 @@ struct FlowBlock {
     let id: Int
     let kind: BlockKind
     let runs: [StyledRun]
+    var listPath: [ListLevel] = []
+    var listItemID: Int? = nil
+    var marker: String? = nil
+    var keepWithNext: Bool = false
+    var spacingAfter: Double? = nil
+    var after: Double { spacingAfter ?? kind.after }
+}
+
+struct ListLevel {
+    let id: Int
+    let markers: [String]
+}
+
+struct PositionedMarker: Codable {
+    let text: String
+    let x: Double
+    let width: Double
 }
 
 struct PositionedLine: Codable {
@@ -32,6 +49,12 @@ struct PositionedLine: Codable {
     let size: Double
     let leading: Double
     let width: Double
+    let indent: Double
+    let availableWidth: Double
+    let listID: Int?
+    let listItemID: Int?
+    let listDepth: Int
+    let marker: PositionedMarker?
     let runs: [StyledRun]
     var text: String { runs.map(\.text).joined() }
 }
@@ -55,24 +78,73 @@ struct PageLayout: Codable {
 enum SemanticFlow {
     static func blocks(from document: AdocDocument) throws -> [FlowBlock] {
         var result: [FlowBlock] = []
-        func append(_ kind: BlockKind, _ inlines: [AdocInline]) throws {
+        var nextListID = 0
+        func append(_ kind: BlockKind, _ inlines: [AdocInline], path: [ListLevel] = [], itemID: Int? = nil) throws {
             result.append(FlowBlock(id: result.count, kind: kind,
-                runs: try runs(inlines, style: kind == .paragraph ? .regular : .bold)))
+                runs: try runs(inlines, style: kind == .paragraph ? .regular : .bold),
+                listPath: path, listItemID: itemID, spacingAfter: path.isEmpty ? nil : 8))
         }
-        func visit(_ blocks: [AdocBlock]) throws {
+        func visitList(_ list: AdocList, path: [ListLevel]) throws {
+            guard !list.items.isEmpty, list.title == nil, list.meta.options.isEmpty,
+                  Set(list.meta.attributes.keys).isSubset(of: ["start", "style", "1"]) else {
+                throw PrototypeError.unsupported("List titles and custom list options are outside this prototype.")
+            }
+            let style = list.meta.attributes["style"] ?? list.meta.attributes["1"]
+            guard style == nil || style == "arabic" else {
+                throw PrototypeError.unsupported("Only decimal numbering is supported for ordered lists.")
+            }
+            let markers: [String]
+            switch list.kind {
+            case .unordered:
+                guard list.meta.attributes["start"] == nil, style == nil else {
+                    throw PrototypeError.unsupported("Unordered lists do not take a numbering style or start value.")
+                }
+                markers = Array(repeating: "•", count: list.items.count)
+            case .ordered:
+                let rawStart = list.meta.attributes["start"] ?? "1"
+                guard let start = Int(rawStart), start >= 1, start <= Int.max - (list.items.count - 1) else {
+                    throw PrototypeError.unsupported("List start must be a positive, representable integer.")
+                }
+                markers = list.items.indices.map { "\(start + $0)." }
+            case .callout: throw PrototypeError.unsupported("Callout lists are outside this prototype.")
+            }
+            let level = ListLevel(id: nextListID, markers: markers)
+            nextListID += 1
+            let itemPath = path + [level]
+            for (index, item) in list.items.enumerated() {
+                guard !item.principal.plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      item.title == nil else {
+                    throw PrototypeError.unsupported("List items need a nonempty principal and no separate title.")
+                }
+                let itemID = result.count
+                try append(.paragraph, item.principal.inlines, path: itemPath, itemID: itemID)
+                result[itemID].marker = markers[index]
+                result[itemID].keepWithNext = !item.blocks.isEmpty
+                result[itemID].spacingAfter = 4
+                try visit(item.blocks, path: itemPath, itemID: itemID)
+            }
+            if let last = result.indices.last { result[last].spacingAfter = max(result[last].after, 10) }
+        }
+        func visit(_ blocks: [AdocBlock], path: [ListLevel] = [], itemID: Int? = nil) throws {
             for block in blocks {
                 switch block {
                 case .section(let section):
-                    try append(.heading, section.title.inlines)
-                    try visit(section.blocks)
-                case .paragraph(let paragraph): try append(.paragraph, paragraph.text.inlines)
+                    try append(.heading, section.title.inlines, path: path, itemID: itemID)
+                    try visit(section.blocks, path: path, itemID: itemID)
+                case .paragraph(let paragraph): try append(.paragraph, paragraph.text.inlines, path: path, itemID: itemID)
+                case .list(let list): try visitList(list, path: path)
+                case .open(let open) where !path.isEmpty:
+                    guard open.title == nil, open.meta.attributes.isEmpty, open.meta.options.isEmpty else {
+                        throw PrototypeError.unsupported("Styled open blocks inside list items are outside this prototype.")
+                    }
+                    try visit(open.blocks, path: path, itemID: itemID)
                 case .blockMacro(let macro) where macro.name == "pagebreak" || macro.name == "columnbreak":
                     guard macro.target?.isEmpty ?? true, macro.attributes.isEmpty, macro.meta.attributes.isEmpty else {
                         throw PrototypeError.unsupported("Break macros take no target or attributes.")
                     }
                     result.append(.init(id: result.count,
                         kind: macro.name == "pagebreak" ? .pageBreak : .columnBreak, runs: []))
-                default: throw PrototypeError.unsupported("This spike supports headings, paragraphs, and break macros only.")
+                default: throw PrototypeError.unsupported("This spike supports headings, paragraphs, lists, and break macros only.")
                 }
             }
         }
@@ -180,8 +252,35 @@ struct Paginator {
             left: geometry.left, right: geometry.right, top: geometry.top, bottom: geometry.bottom,
             columns: geometry.columns, columnGap: geometry.columnGap, lines: [])
         let breaker = LineBreaker(fonts: fonts)
-        let prepared = try blocks.map { block in
-            block.kind.isBreak ? [] : try breaker.wrap(block.runs, size: block.kind.size, width: output.columnWidth)
+        var gutters: [Int: Double] = [:]
+        for block in blocks {
+            for level in block.listPath where gutters[level.id] == nil {
+                let widest = level.markers.map { fonts[.regular].pdf.width(of: $0, size: BlockKind.paragraph.size) }.max() ?? 0
+                gutters[level.id] = max(14, widest) + 8
+            }
+        }
+        let indents = blocks.map { $0.listPath.reduce(0.0) { $0 + gutters[$1.id]! } }
+        let prepared = try blocks.enumerated().map { index, block -> [[StyledRun]] in
+            if block.kind.isBreak { return [] }
+            let width = output.columnWidth - indents[index]
+            guard width >= 24 else { throw PrototypeError.unsupported("Nested list indentation leaves no usable text region.") }
+            return try breaker.wrap(block.runs, size: block.kind.size, width: width)
+        }
+        // Compute keeps backwards so a short parent can stay with the start of
+        // a nested list or continuation, without keeping an entire long item.
+        var minimums = Array(repeating: 0.0, count: blocks.count)
+        var nextContent: Int?
+        for index in blocks.indices.reversed() {
+            let block = blocks[index]
+            if block.kind.isBreak { nextContent = nil; continue }
+            guard !prepared[index].isEmpty else { continue }
+            let keep = block.kind != .paragraph || (block.keepWithNext && prepared[index].count <= 2)
+            let count = keep ? prepared[index].count : min(2, prepared[index].count)
+            minimums[index] = Double(count) * block.kind.leading
+            if keep, let next = nextContent {
+                minimums[index] += block.after + blocks[next].kind.before + minimums[next]
+            }
+            nextContent = index
         }
         var page = 0
         var column = 0
@@ -204,26 +303,9 @@ struct Paginator {
             }
             let lines = prepared[blockIndex]
             guard !lines.isEmpty else { continue }
-            var minimum = Double(min(2, lines.count)) * block.kind.leading
-            if block.kind != .paragraph {
-                // Keep a heading chain together with the first two lines of
-                // following prose. Explicit breaks take precedence over keeps.
-                minimum = Double(lines.count) * block.kind.leading
-                var previous = block
-                for next in blocks.indices.dropFirst(blockIndex + 1) {
-                    if blocks[next].kind.isBreak { break }
-                    guard !prepared[next].isEmpty else { continue }
-                    minimum += previous.kind.after + blocks[next].kind.before
-                    if blocks[next].kind == .paragraph {
-                        minimum += Double(min(2, prepared[next].count)) * blocks[next].kind.leading
-                        break
-                    }
-                    minimum += Double(prepared[next].count) * blocks[next].kind.leading
-                    previous = blocks[next]
-                }
-                guard minimum <= capacity else {
-                    throw PrototypeError.unsupported("Heading keep group is taller than a column.")
-                }
+            let minimum = minimums[blockIndex]
+            guard minimum <= capacity else {
+                throw PrototypeError.unsupported("Block keep group is taller than a column.")
             }
             let before = y > output.top ? block.kind.before : 0
             if y > output.top, y + before + minimum > end { advanceRegion() }
@@ -238,17 +320,26 @@ struct Paginator {
                     if remaining - fit == 1 { fit -= 1 }
                 }
                 let take = min(fit, remaining)
-                for line in lines[index..<(index + take)] {
+                for (offset, line) in lines[index..<(index + take)].enumerated() {
+                    let x = output.columnX(column) + indents[blockIndex]
+                    var marker: PositionedMarker?
+                    if index == 0, offset == 0, let text = block.marker {
+                        let width = fonts[.regular].pdf.width(of: text, size: block.kind.size)
+                        marker = .init(text: text, x: x - 8 - width, width: width)
+                    }
                     output.lines.append(PositionedLine(blockID: block.id, page: page, column: column,
-                        x: output.columnX(column), baseline: y + block.kind.size,
+                        x: x, baseline: y + block.kind.size,
                         size: block.kind.size, leading: block.kind.leading,
-                        width: fonts.width(line, size: block.kind.size), runs: line))
+                        width: fonts.width(line, size: block.kind.size), indent: indents[blockIndex],
+                        availableWidth: output.columnWidth - indents[blockIndex],
+                        listID: block.listPath.last?.id, listItemID: block.listItemID,
+                        listDepth: block.listPath.count, marker: marker, runs: line))
                     y += block.kind.leading
                 }
                 index += take
                 if index < lines.count { advanceRegion() }
             }
-            y += block.kind.after
+            y += block.after
         }
         guard !output.lines.isEmpty else { throw PrototypeError.unsupported("Document has no renderable text.") }
         return output

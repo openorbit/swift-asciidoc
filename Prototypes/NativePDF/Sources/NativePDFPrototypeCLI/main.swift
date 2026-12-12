@@ -32,6 +32,7 @@ struct PrototypeCommand {
         let result = try NativePDFSpike.run(outputDirectory: output, input: input, columns: columns, columnGap: gap)
         print("Pages: \(result.pages)")
         print("Column specimen pages: \(result.columnSpecimenPages)")
+        print("List specimen pages: \(result.listSpecimenPages)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")

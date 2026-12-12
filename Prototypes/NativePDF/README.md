@@ -4,11 +4,12 @@ An isolated feasibility spike for `AdocDocument` -> styled runs -> measured line
 -> paginated pages -> PDF. It does not add a native engine or a new dependency to
 the production package. The ordinary CLI and its external converters are unchanged.
 
-The supported subset is document titles, section headings, paragraphs,
+The supported subset is document titles, section headings, paragraphs, nested
+plain bulleted and decimal numbered lists with continuation paragraphs,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, tables,
-lists, images, footnotes, hyphenation, justification, bidi, font fallback,
+images, footnotes, hyphenation, justification, bidi, font fallback,
 navigation, and accessibility remain outside this spike.
 
 ## Run
@@ -37,13 +38,16 @@ The default output is `output/pdf/native-pdf-prototype/`:
 - `native-specimen.pdf`: a two-page semantic-flow specimen with four embedded fonts.
 - `native-columns.pdf`: a two-page A5 specimen using two columns, explicit breaks,
   and natural continuation into the fourth region.
+- `native-lists.pdf`: a two-page mixed-content specimen with three list levels,
+  multi-paragraph items, numbering restarts, and items crossing region boundaries.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: both layouts' page/column positions and independent HarfBuzz evidence.
+- `metrics.json`: all three layouts' page/column positions and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
 ```sh
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-specimen.pdf /tmp/native-specimen
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-columns.pdf /tmp/native-columns
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /tmp/native-lists
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
 
@@ -97,11 +101,55 @@ dimensions, font embedding, body text staying within columns, and every source
 line's extraction in flow order. Its two-page assertions apply to these fixtures,
 not arbitrary custom input.
 
+## List layout
+
+Lists are lowered from `AdocList` and `AdocListItem`, including nested children
+and attached continuation paragraphs. Each list reserves a gutter based on its
+widest marker, with an eight point gap before the text. Wrapped lines and later
+paragraphs share that text edge. Each nested list measures a new gutter inside
+its parent's region. The remaining width is used for wrapping, and excessive
+indentation fails explicitly.
+
+```asciidoc
+[start=8]
+. A numbered item with *emphasis*.
++
+A continuation paragraph belonging to the same item.
+** A nested bullet.
+** Another nested bullet.
+. The next numbered sibling.
+```
+
+Numbering is decimal, starts at one for each list, and accepts a positive
+`start` attribute. Bullets use the embedded font's U+2022 glyph. A marker is
+painted on its item's first line only. Long principals and continuation
+paragraphs can span regions; short principals keep with the start of their
+children. Unstyled open blocks attached to items can contain multiple paragraphs.
+Leaving a list restores the surrounding text region's full width.
+
+List titles, alternate numbering styles, callouts, and unsupported child blocks
+fail explicitly. Definition lists and task lists remain outside this subset;
+the current core list parser does not preserve task-checkbox state.
+
+The verifier checks every marker's first-line association, each sibling list's
+stable indent, and the painted marker/text bounds against Poppler's PDF geometry.
+It also verifies that all source lines and markers extract in flow order, and
+that split paragraphs retain at least two lines per region. The specimen spans
+all four regions; a long item crosses a page boundary with one marker.
+
+The fork's `withActualText` API groups a marker and its first styled text line
+into one logical PDF span. Poppler preserves this order. A manual macOS PDFKit
+check found that `PDFDocument.string` still groups some right-aligned numbers
+into a separate column (for example `8. 9. 10. 11.` before their text), despite
+these spans. `pdfkit-list-extraction.txt` records that result. Source strings are
+preserved, but PDFKit's reading order is not reliable for this specimen. Tagged
+PDF structure and broader reader interoperability remain future work.
+
 ## Baseline findings and fork results
 
-On macOS, eighteen swift-testing tests pass, including parameterized geometry and
-shaping cases. Poppler verifies both two-page specimens and four embedded, subset
-fonts with ToUnicode maps in each. All five rendered pages were visually
+On macOS, 27 swift-testing tests pass, including parameterized geometry, lists,
+and shaping cases. Poppler verifies all three two-page specimens and four embedded,
+subset fonts with ToUnicode maps in each. All seven rendered pages were visually
 inspected. The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
 
@@ -139,9 +187,10 @@ work. Linux and Windows execution remain unverified.
 ## Provenance and licenses
 
 - [swift-pdf](https://github.com/lorrden/swift-pdf) is pinned to commit
-  `a766814ca15c76f0484f20ea5ecd3b23442504ea`, under its MIT license. This fork of
+  `2f97c8a967a478141a7005258c6c8e9f2e2b4876`, under its MIT license. This fork of
   [tripleclabs/swift-pdf](https://github.com/tripleclabs/swift-pdf) starts at
-  `4c31650b77366a61cc6c63815d5a0efacc8c8f11` and adds the font-emission fix above.
+  `4c31650b77366a61cc6c63815d5a0efacc8c8f11` and adds the font-emission fix above
+  plus logical text scopes for multi-run drawing.
   It is fetched by this prototype package only, without a local override.
 - Specimen fonts are unmodified Noto Serif Regular/Bold/Italic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),

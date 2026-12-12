@@ -128,7 +128,8 @@ and the remaining renderers continue.
 
 link:Prototypes/NativePDF/README.md[The isolated native PDF prototype] consumes
 `AdocDocument` directly and exercises embedded fonts, inline styles, word wrapping,
-XAD default page-master geometry, columns, and pagination with `swift-pdf`.
+XAD default page-master geometry, columns, nested lists with continuation
+paragraphs, and pagination with `swift-pdf`.
 It includes reproducible typography and text
 extraction probes, with baseline findings and fixes in the pinned fork documented
 alongside the results. Run it as a separate Swift package; it is not a production CLI engine.

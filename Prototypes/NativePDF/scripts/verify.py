@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check embedding, geometry, exact extraction, and independently shaped glyph positions."""
 import json
+from collections import defaultdict
 from pathlib import Path
 import re
 import subprocess
@@ -27,16 +28,22 @@ def verify_flow(pdf, layout):
     cursors = [0] * pages
     for line in layout["lines"]:
         assert 0 <= line["column"] < layout["columns"]
-        assert abs(line["x"] - column_x(line["column"])) < 0.00001
-        assert line["width"] <= width + 0.001
+        assert abs(line["x"] - column_x(line["column"]) - line["indent"]) < 0.00001
+        assert abs(line["availableWidth"] + line["indent"] - width) < 0.00001
+        assert line["width"] <= line["availableWidth"] + 0.001
         assert layout["top"] <= line["baseline"] < layout["height"] - layout["bottom"]
         expected = " ".join("".join(run["text"] for run in line["runs"]).split())
+        if marker := line.get("marker"):
+            assert abs(marker["x"] + marker["width"] + 8 - line["x"]) < 0.00001
+            assert marker["x"] >= column_x(line["column"]) - 0.00001
+            expected = marker["text"] + " " + expected
         found = extracted[line["page"]].find(expected, cursors[line["page"]])
         assert found >= 0, f"Source line missing or out of order in {pdf}: {expected!r}"
         cursors[line["page"]] = found + len(expected)
     ns = {"h": "http://www.w3.org/1999/xhtml"}
     bbox = ET.fromstring(command("pdftotext", "-bbox-layout", str(pdf), "-"))
-    for page in bbox.findall(".//h:page", ns):
+    pdf_pages = bbox.findall(".//h:page", ns)
+    for page in pdf_pages:
         assert abs(float(page.attrib["width"]) - layout["width"]) < 0.001
         assert abs(float(page.attrib["height"]) - layout["height"]) < 0.001
         for word in page.findall(".//h:word", ns):
@@ -47,8 +54,49 @@ def verify_flow(pdf, layout):
             if layout["top"] - 2 <= y_min and y_max <= layout["height"] - layout["bottom"] + 2:
                 assert any(column_x(column) - 0.25 <= x_min and x_max <= column_x(column) + width + 0.25
                            for column in range(layout["columns"])), f"Body text crosses a column boundary: {word.attrib}"
+    items = defaultdict(list)
+    blocks = defaultdict(list)
+    list_indents = defaultdict(set)
+    for line in layout["lines"]:
+        words = pdf_pages[line["page"]].findall(".//h:word", ns)
+        text = "".join(run["text"] for run in line["runs"])
+        first_word = text.split()[0]
+        marker = line.get("marker")
+        first_x = marker["x"] if marker else line["x"]
+        if marker:
+            first_word = marker["text"]
+        starts = [word for word in words if ("".join(word.itertext()).split() or [None])[0] == first_word
+                  and abs(float(word.attrib["xMin"]) - first_x) < 0.05
+                  and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
+        assert len(starts) == 1, f"Painted text edge differs from the hanging indent in {pdf}: {first_word!r}"
+        blocks[line["blockID"]].append(line)
+        if line.get("listItemID") is not None:
+            items[line["listItemID"]].append(line)
+            list_indents[line["listID"]].add(line["indent"])
+        if marker := line.get("marker"):
+            # A marker and its first text line share one ActualText span. Its
+            # left and right bounds confirm the painted marker and text edge.
+            expected = marker["text"] + " " + text
+            matches = [word for word in words if "".join(word.itertext()) == expected
+                       and abs(float(word.attrib["xMin"]) - marker["x"]) < 0.05
+                       and abs(float(word.attrib["xMax"]) - line["x"] - line["width"]) < 0.05
+                       and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
+            assert len(matches) == 1, f"Marker missing or misplaced in {pdf}: {marker}"
+    assert all(len(indents) == 1 for indents in list_indents.values()), "Sibling hanging indents differ"
+    for lines in items.values():
+        assert lines[0].get("marker") is not None, "Marker detached from the start of its item"
+        assert sum(line.get("marker") is not None for line in lines) == 1, "Repeated or missing item marker"
+    for lines in blocks.values():
+        fragments = defaultdict(list)
+        for line in lines:
+            fragments[(line["page"], line["column"])].append(line)
+        if len(fragments) > 1:
+            assert all(len(fragment) >= 2 for fragment in fragments.values()), "Single-line paragraph fragment at a region boundary"
     return {"pages": pages, "embedded_fonts": len(embedded), "positioned_lines": len(layout["lines"]),
             "used_regions": len({(line["page"], line["column"]) for line in layout["lines"]}),
+            "list_items": len(items), "max_list_depth": max(line["listDepth"] for line in layout["lines"]),
+            "items_crossing_regions": sum(len({(line["page"], line["column"]) for line in lines}) > 1 for lines in items.values()),
+            "text_edges_match_pdf": True,
             "source_lines_preserved_in_order": True}
 
 
@@ -56,7 +104,9 @@ def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
     columns = verify_flow(directory / "native-columns.pdf", metrics["columnLayout"])
+    lists = verify_flow(directory / "native-lists.pdf", metrics["listLayout"])
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
+    assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
     probes = directory / "typography-probes.pdf"
     ns = {"h": "http://www.w3.org/1999/xhtml"}
     text = command("pdftotext", "-raw", str(probes), "-")
@@ -102,7 +152,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns,
+    report = {"specimen": specimen, "columns": columns, "lists": lists,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))
