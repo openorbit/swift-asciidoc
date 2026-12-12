@@ -37,6 +37,7 @@ struct PrototypeCommand {
         print("Image specimen pages: \(result.imageSpecimenPages)")
         print("Table specimen pages: \(result.tableSpecimenPages)")
         print("Styled specimen pages: \(result.styledSpecimenPages)")
+        print("Navigation specimen pages: \(result.navigationSpecimenPages)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")

@@ -1,0 +1,163 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import AsciiDocCore
+
+struct LinkTarget: Equatable, Codable, Sendable {
+    enum Kind: String, Codable, Sendable { case uri, internalID }
+    let kind: Kind
+    let value: String
+
+    static func local(_ raw: String) throws -> Self {
+        let id = raw.hasPrefix("#") ? String(raw.dropFirst()) : raw
+        guard !id.isEmpty, !id.contains(where: { ":/#".contains($0) }), !id.hasSuffix(".adoc") else {
+            throw NativePDFError.unsupported("Only local explicit block IDs are supported in cross-references: \(raw)")
+        }
+        return .init(kind: .internalID, value: id)
+    }
+
+    static func link(_ raw: String) throws -> Self {
+        if raw.hasPrefix("#") { return try local(raw) }
+        guard !raw.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }),
+              let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+              ["http", "https", "mailto"].contains(scheme),
+              scheme == "mailto" ? !url.path.isEmpty : !(url.host ?? "").isEmpty else {
+            throw NativePDFError.unsupported("Links need an absolute HTTP(S)/mailto URI or #local-id: \(raw)")
+        }
+        return .init(kind: .uri, value: url.absoluteString)
+    }
+}
+
+struct BlockReference {
+    let id: String
+    let label: String
+}
+
+extension AdocBlock {
+    var nativeReference: BlockReference? {
+        func reference(_ id: String?, _ meta: AdocBlockMeta, title: AdocText?, reftext: AdocText?) -> BlockReference? {
+            guard let id = id ?? meta.id else { return nil }
+            let label = (reftext ?? meta.reftext ?? title)?.inlines.plainText() ?? id
+            return .init(id: id, label: label.isEmpty ? id : label)
+        }
+        switch self {
+        case .section(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .paragraph(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .listing(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .literalBlock(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .list(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .table(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .blockMacro(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .open(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        default: return nil
+        }
+    }
+}
+
+struct PositionedDestination: Codable {
+    let id: String
+    let label: String
+    let blockID: Int
+    let page: Int
+    let column: Int
+    let x: Double
+    let top: Double
+}
+
+struct PositionedBookmark: Codable {
+    let title: String
+    let level: Int
+    let parent: Int?
+    let page: Int
+    let column: Int
+    let x: Double
+    let top: Double
+}
+
+struct PositionedLink: Codable {
+    let target: LinkTarget
+    let page: Int
+    let column: Int
+    let x: Double
+    let top: Double
+    var width: Double
+    var height: Double
+    var text: String
+}
+
+enum NavigationResolver {
+    static func labels(_ blocks: [FlowBlock]) throws -> [String: String] {
+        var result: [String: String] = [:]
+        for reference in blocks.flatMap(\.references) {
+            guard !reference.id.isEmpty, result[reference.id] == nil else {
+                throw NativePDFError.unsupported("Duplicate or empty block ID: \(reference.id)")
+            }
+            result[reference.id] = reference.label
+        }
+        return result
+    }
+
+    static func resolve(_ runs: [StyledRun], labels: [String: String]) throws -> [StyledRun] {
+        try runs.map { run in
+            guard let target = run.link, target.kind == .internalID else { return run }
+            guard let label = labels[target.value] else { throw NativePDFError.unsupported("Unresolved local reference: \(target.value)") }
+            var run = run
+            if run.text.isEmpty { run.text = label }
+            return run
+        }
+    }
+
+    static func position(_ blocks: [FlowBlock], layout: inout PageLayout, fonts: FontCatalog) throws {
+        struct Start { let page: Int; let column: Int; let x: Double; let top: Double }
+        func start(_ id: Int) -> Start? {
+            var values = layout.lines.filter { $0.blockID == id }.map { line in
+                let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: line.size) }.max() ?? line.size
+                return Start(page: line.page, column: line.column, x: line.marker?.x ?? line.x,
+                    top: max(0, line.baseline - ascent))
+            }
+            values += layout.images.filter { $0.blockID == id }.map { .init(page: $0.page, column: $0.column, x: $0.x, top: $0.top) }
+            values += layout.tableRows.filter { $0.blockID == id }.map { .init(page: $0.page, column: $0.column, x: $0.x, top: $0.top) }
+            return values.min { ($0.page, $0.column, $0.top) < ($1.page, $1.column, $1.top) }
+        }
+        var bookmarkStack: [Int] = []
+        for block in blocks where !block.references.isEmpty || block.bookmarkLevel != nil {
+            guard let first = start(block.id) else {
+                throw NativePDFError.unsupported("An anchored block or section has no rendered destination.")
+            }
+            for reference in block.references {
+                layout.destinations.append(.init(id: reference.id, label: reference.label, blockID: block.id,
+                    page: first.page, column: first.column, x: first.x, top: first.top))
+            }
+            if let level = block.bookmarkLevel {
+                while let last = bookmarkStack.last, layout.bookmarks[last].level >= level { bookmarkStack.removeLast() }
+                let title = block.runs.map(\.text).joined().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                guard !title.isEmpty else { throw NativePDFError.unsupported("Section bookmarks need a nonempty title.") }
+                layout.bookmarks.append(.init(title: title, level: level, parent: bookmarkStack.last,
+                    page: first.page, column: first.column, x: first.x, top: first.top))
+                bookmarkStack.append(layout.bookmarks.count - 1)
+            }
+        }
+        for line in layout.lines {
+            var x = line.x
+            var previous: Int?
+            for run in line.runs {
+                let font = fonts[run.style].pdf
+                let width = font.width(of: run.text, size: line.size)
+                defer { x += width }
+                guard let target = run.link, width > 0 else { previous = nil; continue }
+                let top = max(0, line.baseline - font.ascent(forSize: line.size))
+                let bottom = min(layout.height, line.baseline + font.descent(forSize: line.size))
+                if let index = previous, layout.links[index].target == target,
+                   abs(layout.links[index].top - top) < 0.00001,
+                   abs(layout.links[index].height - (bottom - top)) < 0.00001 {
+                    layout.links[index].width += width
+                    layout.links[index].text += run.text
+                } else {
+                    layout.links.append(.init(target: target, page: line.page, column: line.column,
+                        x: x, top: top, width: width, height: bottom - top, text: run.text))
+                    previous = layout.links.count - 1
+                }
+            }
+        }
+    }
+}

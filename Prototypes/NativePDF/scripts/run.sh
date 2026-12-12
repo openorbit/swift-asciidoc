@@ -11,4 +11,4 @@ fi
 swift run --package-path "${PACKAGE_DIR}" native-pdf-prototype "${OUTPUT_DIR}"
 swift run --package-path "${PACKAGE_DIR}" asciidoc-native-pdf \
   "${PACKAGE_DIR}/Sources/NativePDFSpecimens/Resources/styled-specimen.adoc" "${OUTPUT_DIR}/native-document.pdf"
-python3 "${SCRIPT_DIR}/verify.py" "${OUTPUT_DIR}"
+uv run --no-project --with pypdf==7.3.1 python3 "${SCRIPT_DIR}/verify.py" "${OUTPUT_DIR}"

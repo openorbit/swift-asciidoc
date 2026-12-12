@@ -6,6 +6,7 @@ import AsciiDocCore
 struct StyledRun: Equatable, Codable, Sendable {
     var text: String
     var style: FontStyle
+    var link: LinkTarget? = nil
 }
 
 enum BlockKind: String, Codable, Equatable {
@@ -19,7 +20,7 @@ enum BlockKind: String, Codable, Equatable {
 struct FlowBlock {
     let id: Int
     let kind: BlockKind
-    let runs: [StyledRun]
+    var runs: [StyledRun]
     var listPath: [ListLevel] = []
     var listItemID: Int? = nil
     var marker: String? = nil
@@ -28,6 +29,8 @@ struct FlowBlock {
     var language: String? = nil
     var image: ImageRequest? = nil
     var table: TableRequest? = nil
+    var references: [BlockReference] = []
+    var bookmarkLevel: Int? = nil
 }
 
 struct ListLevel {
@@ -80,6 +83,9 @@ struct PageLayout: Codable {
     var imageAssets: [ImageAssetRecord] = []
     var tableRows: [PositionedTableRow] = []
     var tableSources: [TableSource] = []
+    var destinations: [PositionedDestination] = []
+    var bookmarks: [PositionedBookmark] = []
+    var links: [PositionedLink] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
@@ -110,7 +116,7 @@ enum SemanticFlow {
             result.append(.init(id: result.count, kind: kind, runs: [.init(text: text, style: .code)],
                 listPath: path, listItemID: itemID, language: meta.attributes["language"] ?? meta.attributes["2"] ?? meta.attributes["target"]))
         }
-        func visitList(_ list: AdocList, path: [ListLevel]) throws {
+        func visitList(_ list: AdocList, path: [ListLevel], sectionDepth: Int) throws {
             guard !list.items.isEmpty, list.title == nil, list.meta.options.isEmpty,
                   Set(list.meta.attributes.keys).isSubset(of: ["start", "style", "1"]) else {
                 throw NativePDFError.unsupported("List titles and custom list options are outside this renderer.")
@@ -144,21 +150,26 @@ enum SemanticFlow {
                 }
                 let itemID = result.count
                 try append(.paragraph, item.principal.inlines, path: itemPath, itemID: itemID)
+                if let id = item.id ?? item.meta.id {
+                    result[itemID].references.append(.init(id: id, label: (item.reftext ?? item.meta.reftext)?.inlines.plainText() ?? id))
+                }
                 result[itemID].marker = markers[index]
                 result[itemID].keepWithNext = !item.blocks.isEmpty
                 result[itemID].spacingAfter = style.listPrincipalSpacing
-                try visit(item.blocks, path: itemPath, itemID: itemID)
+                try visit(item.blocks, path: itemPath, itemID: itemID, sectionDepth: sectionDepth)
             }
             if let last = result.indices.last { result[last].spacingAfter = max(result[last].spacingAfter ?? style[result[last].kind].spaceAfter, style.listSpacingAfter) }
         }
-        func visit(_ blocks: [AdocBlock], path: [ListLevel] = [], itemID: Int? = nil) throws {
+        func visit(_ blocks: [AdocBlock], path: [ListLevel] = [], itemID: Int? = nil, sectionDepth: Int = 1) throws {
             for block in blocks {
+                let first = result.count
                 switch block {
                 case .section(let section):
                     try append(.heading, section.title.inlines, path: path, itemID: itemID)
-                    try visit(section.blocks, path: path, itemID: itemID)
+                    result[first].bookmarkLevel = sectionDepth
+                    try visit(section.blocks, path: path, itemID: itemID, sectionDepth: sectionDepth + 1)
                 case .paragraph(let paragraph): try append(.paragraph, paragraph.text.inlines, path: path, itemID: itemID)
-                case .list(let list): try visitList(list, path: path)
+                case .list(let list): try visitList(list, path: path, sectionDepth: sectionDepth)
                 case .listing(let listing):
                     try appendVerbatim(.listing, text: listing.text.plain, title: listing.title, meta: listing.meta, path: path, itemID: itemID)
                 case .literalBlock(let literal):
@@ -176,7 +187,7 @@ enum SemanticFlow {
                     guard open.title == nil, open.meta.attributes.isEmpty, open.meta.options.isEmpty else {
                         throw NativePDFError.unsupported("Styled open blocks inside list items are outside this renderer.")
                     }
-                    try visit(open.blocks, path: path, itemID: itemID)
+                    try visit(open.blocks, path: path, itemID: itemID, sectionDepth: sectionDepth)
                 case .blockMacro(let macro) where macro.name == "pagebreak" || macro.name == "columnbreak":
                     guard macro.target?.isEmpty ?? true, macro.attributes.isEmpty, macro.meta.attributes.isEmpty else {
                         throw NativePDFError.unsupported("Break macros take no target or attributes.")
@@ -185,10 +196,18 @@ enum SemanticFlow {
                         kind: macro.name == "pagebreak" ? .pageBreak : .columnBreak, runs: []))
                 default: throw NativePDFError.unsupported("Unsupported block in the native PDF renderer.")
                 }
+                if let reference = block.nativeReference {
+                    guard first < result.count, !result[first].kind.isBreak else {
+                        throw NativePDFError.unsupported("An anchored block has no rendered destination.")
+                    }
+                    result[first].references.append(reference)
+                }
             }
         }
         if let title = document.header?.title { try append(.title, title.inlines) }
         try visit(document.blocks)
+        let labels = try NavigationResolver.labels(result)
+        for index in result.indices { result[index].runs = try NavigationResolver.resolve(result[index].runs, labels: labels) }
         return result
     }
 
@@ -205,6 +224,23 @@ enum SemanticFlow {
             case .strong(let children, _): return try restyled(children, as: .bold)
             case .emphasis(let children, _): return try restyled(children, as: .italic)
             case .mono(let children, _): return try restyled(children, as: .code)
+            case .inlineMacro(let name, let target, let body, let span) where ["http", "https", "mailto"].contains(name):
+                return try runs([.link(target: name + ":" + (target ?? ""),
+                    text: AdocText(plain: body).inlines, span: span)], style: style)
+            case .link(let target, let text, _):
+                let link = try LinkTarget.link(target)
+                let values = text.isEmpty ? [StyledRun(text: target, style: style)] : try runs(text, style: style)
+                return try values.map { run in
+                    guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
+                    var run = run; run.link = link; return run
+                }
+            case .xref(let target, let text, _):
+                let link = try LinkTarget.local(target.raw)
+                let values = text.isEmpty ? [StyledRun(text: "", style: style)] : try runs(text, style: style)
+                return try values.map { run in
+                    guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
+                    var run = run; run.link = link; return run
+                }
             default: throw NativePDFError.unsupported("Unsupported inline node in native PDF renderer: \(node)")
             }
         }
@@ -225,9 +261,9 @@ struct LineBreaker {
                 let value = character == "\t" ? "    " : String(character)
                 if !newline, let last = tokens.indices.last, !tokens[last].newline,
                    tokens[last].whitespace == whitespace {
-                    Self.append(.init(text: value, style: run.style), to: &tokens[last].runs)
+                    Self.append(.init(text: value, style: run.style, link: run.link), to: &tokens[last].runs)
                 } else {
-                    tokens.append(([.init(text: value, style: run.style)], whitespace, newline))
+                    tokens.append(([.init(text: value, style: run.style, link: run.link)], whitespace, newline))
                 }
             }
         }
@@ -255,7 +291,7 @@ struct LineBreaker {
                     } else {
                         for run in token.runs {
                             for character in run.text {
-                                let fragment = StyledRun(text: String(character), style: run.style)
+                                let fragment = StyledRun(text: String(character), style: run.style, link: run.link)
                                 let candidate = merged(line, [fragment])
                                 if fonts.width(candidate, size: size) > width {
                                     guard !line.isEmpty else { throw NativePDFError.cannotFitGrapheme(fragment.text) }
@@ -277,7 +313,7 @@ struct LineBreaker {
     }
 
     private static func append(_ run: StyledRun, to runs: inout [StyledRun]) {
-        if let last = runs.indices.last, runs[last].style == run.style { runs[last].text += run.text }
+        if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link { runs[last].text += run.text }
         else { runs.append(run) }
     }
 }
@@ -317,11 +353,12 @@ struct Paginator {
             }
             return try breaker.wrap(block.runs, size: style[block.kind].size, width: width).map { PreparedLine(runs: $0) }
         }
+        let labels = try NavigationResolver.labels(blocks)
         let capacity = output.height - output.bottom - output.top
         var measuredTables: [Int: MeasuredTable] = [:]
         for index in blocks.indices where blocks[index].kind == .table {
             guard let request = blocks[index].table else { throw NativePDFError.unsupported("Missing table data.") }
-            let table = try request.measure(fonts: fonts, width: output.columnWidth - indents[index], capacity: capacity, style: style)
+            let table = try request.measure(fonts: fonts, width: output.columnWidth - indents[index], capacity: capacity, style: style, references: labels)
             measuredTables[index] = table
             output.tableSources.append(table.source(blockID: blocks[index].id))
         }
@@ -552,6 +589,7 @@ struct Paginator {
         }
         guard !output.lines.isEmpty || !output.images.isEmpty else { throw NativePDFError.unsupported("Document has no renderable content.") }
         output.imageAssets = imageCatalog?.records ?? []
+        try NavigationResolver.position(blocks, layout: &output, fonts: fonts)
         return output
     }
 }

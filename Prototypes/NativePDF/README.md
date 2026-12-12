@@ -15,12 +15,13 @@ content, and the independent shaping probe target is not a library dependency.
 
 The supported subset is document titles, section headings, paragraphs, listings
 and literal blocks with captions, local PNG/JPEG block images, rectangular tables, nested
-plain bulleted and decimal numbered lists with continuation paragraphs,
+plain bulleted and decimal numbered lists with continuation paragraphs, clickable
+links, local cross-references, nested section bookmarks,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
-footnotes, hyphenation, justification, bidi, font fallback,
-navigation, and accessibility remain outside the supported subset.
+footnotes, hyphenation, justification, bidi, font fallback, and
+tagged PDF accessibility remain outside the supported subset.
 
 ## Document API and CLI
 
@@ -130,12 +131,14 @@ combine with the document master. The full XAD layout DSL remains future work.
 ## Run
 
 Requires Swift 6.3+, HarfBuzz with subsetting support, libpng, zlib, and pkg-config.
+The regression script also requires `uv` and runs the pinned `pypdf==7.3.1`
+validator in an isolated environment (downloaded on the first run).
 Poppler (`pdfinfo`, `pdffonts`, `pdftotext`, `pdftoppm`, `pdfimages`, `pdftohtml`)
 supplies independent checks.
 
 ```sh
 # macOS
-brew install harfbuzz libpng pkg-config poppler
+brew install harfbuzz libpng pkg-config poppler uv
 
 # Debian / Ubuntu
 apt-get install libharfbuzz-dev libpng-dev zlib1g-dev pkg-config poppler-utils
@@ -162,12 +165,15 @@ The default output is `output/pdf/native-pdf-prototype/`:
   transparency, a tall figure, and an image attached to a list item.
 - `native-tables.pdf`: a two-page specimen with a ledger crossing columns and a
   page boundary, repeated headers, cell alignment, and a table inside a list item.
+- `native-navigation.pdf`: a two-page specimen with 19 annotations, five nested
+  bookmarks, forward/back references, mixed link styles, and a linked table.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all seven specimen layouts' page/column positions, image asset/placement
-  records, verbatim sources and fragments, and independent HarfBuzz evidence.
+- `metrics.json`: all eight specimen layouts' page/column positions, image asset/placement
+  records, destinations, bookmarks, link rectangles, verbatim sources/fragments,
+  and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
 ```sh
@@ -177,6 +183,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /t
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-verbatim.pdf /tmp/native-verbatim
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-images.pdf /tmp/native-images
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-tables.pdf /tmp/native-tables
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-navigation.pdf /tmp/native-navigation
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -422,12 +429,80 @@ bundled ledger crosses a page boundary; smaller tables exercise list insets and
 vertical alignment. Unit tests also cover multiple header rows, empty/header-only
 tables, unsupported cells, and unfit rows.
 
+## Links, cross-references, and bookmarks
+
+Text links use the existing semantic link/xref nodes. The renderer also accepts
+HTTP(S) and mailto inline macros produced by the parser for ordinary URL syntax:
+
+```asciidoc
+Read https://example.com[the project site] or mailto:reader@example.com[email us].
+Jump forward to xref:details[] or <<details,an explicit label>>.
+
+[[details,Detailed explanation]]
+== Details
+
+Return with link:#details[an internal link].
+```
+
+HTTP(S) URLs require a host; mailto links require a nonempty address. URI paths
+are percent-encoded through Foundation before emission. Relative file links,
+other schemes, and cross-document/Antora references are outside this subset and
+fail explicitly. Links are embedded as annotations; rendering does not open or
+fetch them. Plain URLs in verbatim/monospace table cells remain literal text.
+
+Local references require explicit block IDs (`[[id]]` or `[#id]`), matched
+case-sensitively. Automatic section IDs and inline anchors are not generated.
+`xref:id[]` and `<<id>>` choose reference text, then a block/section title, then
+the ID itself. Explicit labels can contain supported inline font styles. Links
+inside link labels fail explicitly. Missing targets, duplicate/empty IDs, and
+anchors with no rendered content fail before a PDF is returned.
+
+Destinations follow the first rendered content of a block: a heading, the
+caption above a table/listing, the table grid without a caption, or the image
+above its caption. List and item IDs use their first text/marker position.
+Forward and backward references resolve after pagination, so column/page moves
+do not leave stale destinations. The PDF uses explicit page/XYZ destinations;
+it does not publish an externally addressable named-destination tree yet.
+
+Link targets stay attached to styled runs through word wrapping and grapheme
+splitting. Linked text uses the resolved accent color and an underline. Each
+contiguous linked span on a rendered line receives an annotation, bounded by its
+actual advance, font ascent, and descent. A long label can receive multiple
+annotations across columns/pages; unlinked neighbours keep their own metadata.
+Table links, including repeated headers, use each final cell placement. Image
+links and tagged link structure remain outside this subset.
+
+All semantic sections become nested PDF bookmarks using their AST hierarchy and
+final heading positions. Titles preserve Unicode, including surrogate pairs.
+Bookmarks do not require section IDs. Set `NativePDFOptions.sectionBookmarks`
+to `false` to omit the outline while retaining internal link destinations.
+Bookmarks currently expand their complete hierarchy; a printable TOC and page
+number references remain future work.
+
+The layout diagnostics record `destinations`, `bookmarks`, and `links`. Poppler
+checks painted text positions and exact extraction. Independently, pypdf reads
+the actual annotation dictionaries, rectangle coordinates, URI actions, internal
+page references, Unicode outline titles, parent/sibling links, descendant counts,
+and bookmark coordinates. Every emitted specimen is checked, including outputs
+with no links or bookmarks. The new fixture has a forward jump to page two,
+back links, a Unicode URI, a mixed-style label, and table-cell links. Unit tests
+also exercise image anchors and a linked paragraph crossing columns and pages.
+A macOS PDFKit reader check independently recognized all five bookmarks, all 19
+annotations, and 11 internal link actions; `pdfkit-navigation.txt` records it in
+the output directory. This does not change the separate PDFKit list-reading-order
+limitation documented above.
+
+Navigation testing exposed debug-stack exhaustion when nested sections retained
+the parser's large leaf-block dispatch frame at every level. Section recursion
+now uses a smaller wrapper; metadata/scoped-attribute behavior remains covered
+by the full core suite and a five-level section regression.
+
 ## Baseline findings and fork results
 
-On macOS, 67 renderer swift-testing tests and all 213 core parser tests pass.
-The fork's suite also passes its image-identity regressions. Poppler verifies
-the six two-page specimens, both one-page styled outputs, and four embedded,
-subset fonts with ToUnicode maps in each. All fifteen rendered pages were visually
+On macOS, 79 renderer swift-testing tests and all 214 core parser tests pass.
+The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
+the seven two-page specimens, both one-page styled outputs, and four embedded,
+subset fonts with ToUnicode maps in each. All seventeen rendered pages were visually
 inspected. CLI smoke checks also confirm one requested output, clear errors,
 preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
@@ -467,10 +542,11 @@ work. Linux and Windows execution remain unverified.
 ## Provenance and licenses
 
 - [swift-pdf](https://github.com/lorrden/swift-pdf) is pinned to commit
-  `65c34394e8acd3e77539ea9a54cb20a2c8e798df`, under its MIT license. This fork of
+  `e37e46a8f44ac8a39ed1e494a607acd18b620003`, under its MIT license. This fork of
   [tripleclabs/swift-pdf](https://github.com/tripleclabs/swift-pdf) starts at
   `4c31650b77366a61cc6c63815d5a0efacc8c8f11` and adds the font-emission fix above
-  plus logical text scopes for multi-run drawing and complete image identity.
+  plus logical text scopes, complete image identity, font descent metrics,
+  Link annotations, and Unicode outlines.
   It is fetched by this separate package only, without a local override.
 - Specimen fonts are unmodified Noto Serif Regular/Bold/Italic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),

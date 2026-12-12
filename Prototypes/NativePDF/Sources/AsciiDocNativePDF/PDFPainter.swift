@@ -12,8 +12,9 @@ enum PDFPainter {
         let ink = style.textColor.pdf
         let teal = style.accentColor.pdf
         pdf.useFlateCompression()
+        let pages = (0..<layout.pageCount).map { _ in pdf.addPage(width: layout.width, height: layout.height) }
         for number in 0..<layout.pageCount {
-            let page = pdf.addPage(width: layout.width, height: layout.height)
+            let page = pages[number]
             page.draw { context in
                 if let header = decoration.header, layout.top >= max(40, style.runningTextSize * 4), fonts[.code].pdf.width(of: header, size: style.runningTextSize) <= layout.contentWidth {
                     context.setFillColor(teal)
@@ -82,9 +83,15 @@ enum PDFPainter {
                         var x = line.x
                         for run in line.runs {
                             let width = fonts[run.style].pdf.width(of: run.text, size: line.size)
-                            context.setFillColor(run.style == .code && !line.kind.isVerbatim ? teal : ink)
+                            context.setFillColor(run.link != nil || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)
                             context.setFont(fonts[run.style].pdf, size: line.size)
                             context.show(run.text, at: .init(x: x, y: layout.height - line.baseline))
+                            if run.link != nil {
+                                context.setStrokeColor(teal)
+                                context.setLineWidth(0.5)
+                                let y = layout.height - line.baseline - line.size * 0.12
+                                context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + width, y: y)))
+                            }
                             x += width
                         }
                     }
@@ -107,6 +114,28 @@ enum PDFPainter {
                 }
             }
         }
+        let destinations = Dictionary(uniqueKeysWithValues: layout.destinations.map { ($0.id, $0) })
+        for link in layout.links {
+            let target: PDFLinkTarget
+            switch link.target.kind {
+            case .uri: target = .uri(link.target.value)
+            case .internalID:
+                guard let destination = destinations[link.target.value] else {
+                    throw NativePDFError.unsupported("Missing rendered destination: \(link.target.value)")
+                }
+                target = .destination(.init(pageIndex: destination.page,
+                    point: .init(x: destination.x, y: layout.height - destination.top)))
+            }
+            try pdf.addLink(onPage: link.page,
+                in: .init(x: link.x, y: layout.height - link.top - link.height, width: link.width, height: link.height), target: target)
+        }
+        func outlines(parent: Int?) -> [PDFOutline] {
+            layout.bookmarks.enumerated().filter { $0.element.parent == parent }.map { index, item in
+                .init(title: item.title, destination: .init(pageIndex: item.page,
+                    point: .init(x: item.x, y: layout.height - item.top)), children: outlines(parent: index))
+            }
+        }
+        try pdf.setOutline(outlines(parent: nil))
         return pdf.data()
     }
 

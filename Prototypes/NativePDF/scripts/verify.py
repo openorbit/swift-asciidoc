@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unicodedata
 import xml.etree.ElementTree as ET
+from pypdf import PdfReader
+from pypdf.generic import NullObject
 
 
 def command(*args):
@@ -337,6 +339,90 @@ def verify_styling(directory, layout):
             "document_cli_emits_only_requested_content": True}
 
 
+def verify_navigation(pdf, layout):
+    reader = PdfReader(str(pdf), strict=True)
+    destinations = {item["id"]: item for item in layout["destinations"]}
+    def reference(value):
+        return value.idnum if hasattr(value, "idnum") else value.indirect_reference.idnum
+    def destination(actual, expected):
+        assert reference(actual[0]) == reference(reader.pages[expected["page"]])
+        assert actual[1] == "/XYZ"
+        assert abs(float(actual[2]) - expected["x"]) < 0.0001
+        assert abs(float(actual[3]) - layout["height"] + expected["top"]) < 0.0001
+        assert isinstance(actual[4], NullObject)
+    annotations = 0
+    for number, page in enumerate(reader.pages):
+        expected = [link for link in layout["links"] if link["page"] == number]
+        actual = page.get("/Annots", [])
+        assert len(actual) == len(expected), "Missing or unexpected link annotation"
+        for value, link in zip(actual, expected):
+            value = value.get_object()
+            assert value["/Subtype"] == "/Link" and list(value["/Border"]) == [0, 0, 0]
+            rect = [link["x"], layout["height"] - link["top"] - link["height"],
+                    link["x"] + link["width"], layout["height"] - link["top"]]
+            assert max(abs(float(a) - b) for a, b in zip(value["/Rect"], rect)) < 0.0001
+            assert 0 <= rect[0] < rect[2] <= layout["width"] + 0.0001
+            assert 0 <= rect[1] < rect[3] <= layout["height"] + 0.0001
+            if link["target"]["kind"] == "uri":
+                assert value["/A"]["/S"] == "/URI" and value["/A"]["/URI"] == link["target"]["value"]
+                assert "/Dest" not in value
+            else:
+                assert "/A" not in value
+                destination(value["/Dest"], destinations[link["target"]["value"]])
+            annotations += 1
+    flattened = []
+    def flatten(items, parent=None):
+        last = None
+        for item in items:
+            if isinstance(item, list):
+                assert last is not None
+                flatten(item, last)
+            else:
+                last = len(flattened)
+                flattened.append({"title": item.title, "parent": parent,
+                                  "page": reader.get_destination_page_number(item),
+                                  "x": float(item.left), "top": layout["height"] - float(item.top)})
+    flatten(reader.outline)
+    assert len(flattened) == len(layout["bookmarks"])
+    for actual, expected in zip(flattened, layout["bookmarks"]):
+        for key in ("title", "parent", "page"):
+            assert actual[key] == expected.get(key), f"Bookmark hierarchy/title/destination changed: {key}"
+        for key in ("x", "top"):
+            assert abs(actual[key] - expected[key]) < 0.0001
+    root = reader.trailer["/Root"].get("/Outlines")
+    if flattened:
+        assert root is not None and root.get_object()["/Count"] == len(flattened)
+        seen = set()
+        def siblings(first, parent):
+            previous = None
+            current = first
+            total = 0
+            last = None
+            while current is not None:
+                assert reference(current) not in seen, "Outline cycle or shared node"
+                seen.add(reference(current))
+                node = current.get_object()
+                assert reference(node.raw_get("/Parent")) == reference(parent)
+                assert (node.get("/Prev") is None) == (previous is None)
+                if previous is not None:
+                    assert reference(node.raw_get("/Prev")) == reference(previous)
+                children = 0
+                if node.get("/First") is not None:
+                    children, child_last = siblings(node.raw_get("/First"), current)
+                    assert reference(node.raw_get("/Last")) == reference(child_last)
+                    assert node["/Count"] == children
+                total += 1 + children
+                last = current
+                previous, current = current, node.get("/Next")
+            return total, last
+        count, last = siblings(root.get_object().raw_get("/First"), root)
+        assert count == len(flattened) and reference(root.get_object().raw_get("/Last")) == reference(last)
+    else:
+        assert root is None
+    return {"link_annotations": annotations, "bookmarks": len(flattened),
+            "annotation_rectangles_and_targets_match": True, "unicode_outline_hierarchy_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -350,6 +436,13 @@ def verify(directory):
     tables.update(verify_tables(metrics["tableLayout"]))
     styled = verify_flow(directory / "native-styled.pdf", metrics["styledLayout"], expected_pages=None)
     styled.update(verify_styling(directory, metrics["styledLayout"]))
+    navigation = verify_flow(directory / "native-navigation.pdf", metrics["navigationLayout"], expected_pages=None)
+    navigation.update(verify_navigation(directory / "native-navigation.pdf", metrics["navigationLayout"]))
+    assert navigation["bookmarks"] == 5 and navigation["link_annotations"] > 10
+    for name, key in [("native-specimen", "layout"), ("native-columns", "columnLayout"), ("native-lists", "listLayout"),
+                      ("native-verbatim", "verbatimLayout"), ("native-images", "imageLayout"),
+                      ("native-tables", "tableLayout"), ("native-styled", "styledLayout"), ("native-document", "styledLayout")]:
+        verify_navigation(directory / (name + ".pdf"), metrics[key])
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -398,7 +491,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

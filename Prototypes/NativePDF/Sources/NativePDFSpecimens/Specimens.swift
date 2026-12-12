@@ -12,6 +12,7 @@ public struct PrototypeResult {
     public let imageSpecimenPages: Int
     public let tableSpecimenPages: Int
     public let styledSpecimenPages: Int
+    public let navigationSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
     public let multiScalarClusters: Int
@@ -21,7 +22,7 @@ public struct PrototypeResult {
 public enum NativePDFSpike {
     public static func run(outputDirectory: URL, input: URL? = nil, columns: Int = 1, columnGap: Double = 24) throws -> PrototypeResult {
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        var report: [String: Any] = ["swiftPDFRevision": "65c34394e8acd3e77539ea9a54cb20a2c8e798df",
+        var report: [String: Any] = ["swiftPDFRevision": "e37e46a8f44ac8a39ed1e494a607acd18b620003",
             "fontRevision": "ffebf8c1ee449e544955a7e813c54f9b73848eac"]
         let decoration = NativePDFDecoration(header: "ASCIIDOC / NATIVE PDF PROTOTYPE",
             footer: "SEMANTIC FLOW / EMBEDDED NOTO FONTS", pageNumbers: true, columnRules: true)
@@ -42,6 +43,7 @@ public enum NativePDFSpike {
         let imagePages = try specimen("image-specimen", output: "native-images.pdf", key: "imageLayout")
         let tablePages = try specimen("table-specimen", output: "native-tables.pdf", key: "tableLayout")
         let styledPages = try specimen("styled-specimen", output: "native-styled.pdf", key: "styledLayout", columns: 1)
+        let navigationPages = try specimen("navigation-specimen", output: "native-navigation.pdf", key: "navigationLayout")
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
@@ -53,7 +55,7 @@ public enum NativePDFSpike {
             .write(to: outputDirectory.appendingPathComponent("metrics.json"))
         return .init(pages: pages, columnSpecimenPages: columnPages, listSpecimenPages: listPages,
             verbatimSpecimenPages: verbatimPages, imageSpecimenPages: imagePages, tableSpecimenPages: tablePages,
-            styledSpecimenPages: styledPages, outputDirectory: outputDirectory,
+            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, outputDirectory: outputDirectory,
             widthMismatches: probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count,
             multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }

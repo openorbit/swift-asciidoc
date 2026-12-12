@@ -74,7 +74,7 @@ struct TableRequest {
         return result
     }
 
-    func measure(fonts: FontCatalog, width: Double, capacity: Double, style: NativePDFStyle = .init()) throws -> MeasuredTable {
+    func measure(fonts: FontCatalog, width: Double, capacity: Double, style: NativePDFStyle = .init(), references: [String: String] = [:]) throws -> MeasuredTable {
         let total = weights.reduce(0, +)
         guard total.isFinite else { throw NativePDFError.unsupported("Table column weights overflow.") }
         let widths = weights.map { ($0 / total) * width }
@@ -93,9 +93,10 @@ struct TableRequest {
                 let text = cell.text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
                 let runs = try cell.style == .monospace ? [StyledRun(text: text, style: .code)] :
                     SemanticFlow.runs(AdocText(plain: text).inlines, style: fontStyle)
-                var lines = try breaker.wrap(runs, size: style[.tableCell].size, width: widths[column] - 2 * style.tablePadding)
+                let resolved = try NavigationResolver.resolve(runs, labels: references)
+                var lines = try breaker.wrap(resolved, size: style[.tableCell].size, width: widths[column] - 2 * style.tablePadding)
                 if lines.isEmpty { lines = [[]] }
-                return .init(text: runs.map(\.text).joined(), lines: lines,
+                return .init(text: resolved.map(\.text).joined(), lines: lines,
                     alignment: cell.horizontalAlignment ?? alignments[column], verticalAlignment: cell.verticalAlignment ?? .top)
             }
             let height = 2 * style.tablePadding + Double(cells.map { $0.lines.count }.max() ?? 1) * style[.tableCell].leading

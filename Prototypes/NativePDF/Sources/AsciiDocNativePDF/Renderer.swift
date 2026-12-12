@@ -32,11 +32,12 @@ public struct NativePDFOptions: Sendable {
     public var columnGap: Double
     public var decoration: NativePDFDecoration
     public var metadata: NativePDFMetadata
+    public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
-                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init()) {
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
-        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks
     }
 }
 
@@ -67,7 +68,8 @@ public struct NativePDFRenderer: Sendable {
             guard let sourceURL else { throw NativePDFError.unsupported("Local block images require the source document URL.") }
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
-        let layout = try Paginator(fonts: fonts, imageCatalog: images, style: style).layout(blocks, geometry: geometry)
+        var layout = try Paginator(fonts: fonts, imageCatalog: images, style: style).layout(blocks, geometry: geometry)
+        if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
         if metadata.title == nil { metadata.title = document.header?.title?.inlines.plainText() }
         let data = try PDFPainter.render(layout, fonts: fonts, images: images, style: style,
