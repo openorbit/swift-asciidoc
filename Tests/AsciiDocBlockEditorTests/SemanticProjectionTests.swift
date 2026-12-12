@@ -4,6 +4,8 @@ import AsciiDocCore
 @testable import AsciiDocBlockEditor
 #if canImport(AppKit)
 import AppKit
+#elseif canImport(UIKit)
+import UIKit
 #endif
 
 @Suite("Semantic editor projection")
@@ -381,8 +383,10 @@ struct SemanticProjectionTests {
         let rendered = projection.attributedString
         let pillRange = (rendered.string as NSString).range(of: "{product}")
         #expect(pillRange.location != NSNotFound)
+        #if canImport(AppKit) || canImport(UIKit)
         let attrs = rendered.attributes(at: pillRange.location, effectiveRange: nil)
         #expect(attrs[.backgroundColor] != nil)
+        #endif
     }
 
     @Test
@@ -430,12 +434,14 @@ struct SemanticProjectionTests {
         let rendered = projection.attributedString
         let pillRange = (rendered.string as NSString).range(of: "Alpha Spec")
         #expect(pillRange.location != NSNotFound)
+        #if canImport(AppKit) || canImport(UIKit)
         let attrs = rendered.attributes(at: pillRange.location, effectiveRange: nil)
         #expect(attrs[.backgroundColor] != nil)
         let linkURL = attrs[.link] as? URL
         #expect(linkURL?.scheme == "adocref")
         #expect(linkURL?.host == "item")
         #expect(linkURL?.path == "/42")
+        #endif
     }
 }
 
