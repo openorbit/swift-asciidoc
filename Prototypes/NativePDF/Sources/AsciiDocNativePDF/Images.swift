@@ -16,7 +16,7 @@ struct ImageRequest {
     init(_ macro: AdocBlockMacro) throws {
         let attributes = macro.meta.attributes.merging(macro.attributes, uniquingKeysWith: { _, new in new })
         guard let target = macro.target, !target.isEmpty,
-              Set(attributes.keys).isSubset(of: ["alt", "width", "height", "align"]), macro.meta.options.isEmpty else {
+              Set(attributes.keys).isSubset(of: ["alt", "width", "height", "align", "collect", "order"]), macro.meta.options.isEmpty else {
             throw NativePDFError.unsupported("Block images need a local target and only alt, width, height, or align attributes.")
         }
         guard let alignment = ImageAlignment(rawValue: attributes["align"] ?? "center") else {

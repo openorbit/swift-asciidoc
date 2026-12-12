@@ -16,7 +16,7 @@ struct TableRequest {
               table.rows.enumerated().allSatisfy({ $0.element.isHeader == ($0.offset < table.headerRowCount) }) else {
             throw NativePDFError.unsupported("Tables need a rectangular grid and leading header rows.")
         }
-        let allowed: Set<String> = ["cols", "options", "format", "separator"]
+        let allowed: Set<String> = ["cols", "options", "format", "separator", "collect", "order"]
         let options = table.meta.options + (table.meta.attributes["options"] ?? "").split(separator: ",").map(String.init)
         guard Set(table.meta.attributes.keys).isSubset(of: allowed),
               options.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).lowercased() == "header" }) else {

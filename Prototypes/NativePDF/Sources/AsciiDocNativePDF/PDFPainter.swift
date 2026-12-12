@@ -63,6 +63,21 @@ enum PDFPainter {
                             to: .init(x: fragment.x + 12, y: layout.height - fragment.top)))
                     }
                 }
+                for entry in layout.generatedEntries {
+                    let pageNumber = layout.lines[entry.numberLineIndex]
+                    guard pageNumber.page == number, let index = entry.labelLineIndices.last else { continue }
+                    let label = layout.lines[index]
+                    let start = label.x + label.width + 5
+                    let end = pageNumber.x - 7
+                    if end > start {
+                        context.setFillColor(style.mutedColor.pdf)
+                        let count = min(1000, Int((end - start) / 4))
+                        for dot in 0..<count {
+                            context.fill(.ellipse(in: Rectangle(x: start + Double(dot) * 4,
+                                y: layout.height - label.baseline - 1, width: 0.6, height: 0.6)))
+                        }
+                    }
+                }
                 for line in layout.lines where line.page == number {
                     if let fragment = line.sourceFragment, fragment > 0 {
                         context.setStrokeColor(teal)
@@ -83,10 +98,11 @@ enum PDFPainter {
                         var x = line.x
                         for run in line.runs {
                             let width = fonts[run.style].pdf.width(of: run.text, size: line.size)
-                            context.setFillColor(run.link != nil || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)
+                            let generated = line.kind == .generatedEntry || line.kind == .generatedPageNumber
+                            context.setFillColor((run.link != nil && !generated) || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)
                             context.setFont(fonts[run.style].pdf, size: line.size)
                             context.show(run.text, at: .init(x: x, y: layout.height - line.baseline))
-                            if run.link != nil {
+                            if run.link != nil && !generated {
                                 context.setStrokeColor(teal)
                                 context.setLineWidth(0.5)
                                 let y = layout.height - line.baseline - line.size * 0.12
@@ -119,6 +135,12 @@ enum PDFPainter {
             let target: PDFLinkTarget
             switch link.target.kind {
             case .uri: target = .uri(link.target.value)
+            case .registryID:
+                guard let destination = layout.registeredObjects.first(where: { $0.object.id == link.target.value }) else {
+                    throw NativePDFError.unsupported("Missing generated-list destination: \(link.target.value)")
+                }
+                target = .destination(.init(pageIndex: destination.page,
+                    point: .init(x: destination.x, y: layout.height - destination.top)))
             case .internalID:
                 guard let destination = destinations[link.target.value] else {
                     throw NativePDFError.unsupported("Missing rendered destination: \(link.target.value)")

@@ -41,6 +41,7 @@ struct NativePDFCommand {
         let document = AdocParser().parse(text: try String(contentsOf: input, encoding: .utf8),
             preprocessorOptions: .init(sourceURL: input), xadOptions: .init(enabled: true))
         let result = try NativePDFRenderer(options: .init(columns: columns, columnGap: gap)).render(document, sourceURL: input)
+        for warning in result.warnings { FileHandle.standardError.write(Data("asciidoc-native-pdf: warning: \(warning)\n".utf8)) }
         try result.data.write(to: output, options: .atomic)
         print("Rendered \(result.pageCount) page(s) to \(output.path)")
     }

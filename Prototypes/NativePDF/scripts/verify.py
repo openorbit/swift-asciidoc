@@ -342,6 +342,7 @@ def verify_styling(directory, layout):
 def verify_navigation(pdf, layout):
     reader = PdfReader(str(pdf), strict=True)
     destinations = {item["id"]: item for item in layout["destinations"]}
+    objects = {item["object"]["id"]: item for item in layout["registeredObjects"]}
     def reference(value):
         return value.idnum if hasattr(value, "idnum") else value.indirect_reference.idnum
     def destination(actual, expected):
@@ -368,7 +369,8 @@ def verify_navigation(pdf, layout):
                 assert "/Dest" not in value
             else:
                 assert "/A" not in value
-                destination(value["/Dest"], destinations[link["target"]["value"]])
+                target = objects if link["target"]["kind"] == "registryID" else destinations
+                destination(value["/Dest"], target[link["target"]["value"]])
             annotations += 1
     flattened = []
     def flatten(items, parent=None):
@@ -423,6 +425,53 @@ def verify_navigation(pdf, layout):
             "annotation_rectangles_and_targets_match": True, "unicode_outline_hierarchy_verified": True}
 
 
+def verify_generated(layout):
+    report = layout["generation"]
+    assert report["stabilized"] and report["passes"] >= 2 and not report["warnings"]
+    positioned = {item["object"]["id"]: item for item in layout["registeredObjects"]}
+    objects = [item["object"] for item in layout["registeredObjects"]]
+    expected = {"heading": ("section", [1, 2, 3, 4], "Section {}"),
+                "figure": ("figure", [1, 2], "Figure {}"),
+                "listing": ("sample", [1, 1], "Listing {}"),
+                "table": ("table", [1, 2], "Table {}"),
+                "paragraph": ("requirement", [100, 101, 102], "R{}")}
+    for kind, (counter, numbers, label) in expected.items():
+        selected = [item for item in objects if item["kind"] == kind]
+        assert [item["number"] for item in selected] == numbers
+        assert all(item["counter"] == counter for item in selected)
+        assert [item["label"] for item in selected] == [label.format(n) for n in numbers]
+    groups = defaultdict(list)
+    for entry in layout["generatedEntries"]:
+        groups[entry["listID"]].append(entry["objectID"])
+        target = positioned[entry["objectID"]]
+        assert entry["displayedPage"] == target["page"] + 1, "Stale generated page number"
+        lines = [layout["lines"][index] for index in entry["labelLineIndices"]]
+        number = layout["lines"][entry["numberLineIndex"]]
+        assert lines and all(line["page"] == number["page"] and line["column"] == number["column"] for line in lines)
+        assert all(line["kind"] == "generatedEntry" for line in lines)
+        assert number["kind"] == "generatedPageNumber" and lines[-1]["baseline"] == number["baseline"]
+        text = " ".join("".join(run["text"] for run in line["runs"]) for line in lines)
+        item = target["object"]
+        expected_title = item["label"] + (" " if item["kind"] == "heading" else ": ") + item["title"]
+        assert "".join(text.split()) == "".join(expected_title.split())
+        assert "".join(run["text"] for run in number["runs"]) == str(target["page"] + 1)
+        assert number["width"] <= entry["numberColumnWidth"] + 0.0001
+        for line in lines + [number]:
+            assert all(run["link"] == {"kind": "registryID", "value": entry["objectID"]} for run in line["runs"])
+    assert len(groups) == 5 and len(layout["generatedEntries"]) == len(objects) == 13
+    for entries, kind in zip(groups.values(), ("heading", "figure", "listing", "table", "paragraph")):
+        selected = [item for item in objects if item["kind"] == kind]
+        if kind != "heading":
+            selected.sort(key=lambda item: (item["order"], item["blockID"]))
+        assert entries == [item["id"] for item in selected]
+    # Hidden listing labels remain in the registry/list but not source captions.
+    captions = ["".join(run["text"] for run in line["runs"]) for line in layout["lines"] if line["kind"] == "caption"]
+    assert not any(text.startswith("Listing ") for text in captions)
+    return {"registries": len(groups), "registered_objects": len(objects), "generated_entries": len(layout["generatedEntries"]),
+            "layout_passes": report["passes"], "final_page_numbers_verified": True,
+            "counter_scopes_formats_and_collection_order_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -443,6 +492,9 @@ def verify(directory):
                       ("native-verbatim", "verbatimLayout"), ("native-images", "imageLayout"),
                       ("native-tables", "tableLayout"), ("native-styled", "styledLayout"), ("native-document", "styledLayout")]:
         verify_navigation(directory / (name + ".pdf"), metrics[key])
+    generated = verify_flow(directory / "native-generated.pdf", metrics["generatedLayout"], expected_pages=None)
+    generated.update(verify_navigation(directory / "native-generated.pdf", metrics["generatedLayout"]))
+    generated.update(verify_generated(metrics["generatedLayout"]))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -491,7 +543,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

@@ -4,7 +4,7 @@ import Foundation
 import AsciiDocCore
 
 struct LinkTarget: Equatable, Codable, Sendable {
-    enum Kind: String, Codable, Sendable { case uri, internalID }
+    enum Kind: String, Codable, Sendable { case uri, internalID, registryID }
     let kind: Kind
     let value: String
 
@@ -30,7 +30,8 @@ struct LinkTarget: Equatable, Codable, Sendable {
 
 struct BlockReference {
     let id: String
-    let label: String
+    var label: String
+    var explicitLabel: Bool = false
 }
 
 extension AdocBlock {
@@ -38,7 +39,7 @@ extension AdocBlock {
         func reference(_ id: String?, _ meta: AdocBlockMeta, title: AdocText?, reftext: AdocText?) -> BlockReference? {
             guard let id = id ?? meta.id else { return nil }
             let label = (reftext ?? meta.reftext ?? title)?.inlines.plainText() ?? id
-            return .init(id: id, label: label.isEmpty ? id : label)
+            return .init(id: id, label: label.isEmpty ? id : label, explicitLabel: reftext != nil || meta.reftext != nil)
         }
         switch self {
         case .section(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
@@ -107,21 +108,22 @@ enum NavigationResolver {
         }
     }
 
-    static func position(_ blocks: [FlowBlock], layout: inout PageLayout, fonts: FontCatalog) throws {
-        struct Start { let page: Int; let column: Int; let x: Double; let top: Double }
-        func start(_ id: Int) -> Start? {
-            var values = layout.lines.filter { $0.blockID == id }.map { line in
-                let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: line.size) }.max() ?? line.size
-                return Start(page: line.page, column: line.column, x: line.marker?.x ?? line.x,
-                    top: max(0, line.baseline - ascent))
-            }
-            values += layout.images.filter { $0.blockID == id }.map { .init(page: $0.page, column: $0.column, x: $0.x, top: $0.top) }
-            values += layout.tableRows.filter { $0.blockID == id }.map { .init(page: $0.page, column: $0.column, x: $0.x, top: $0.top) }
-            return values.min { ($0.page, $0.column, $0.top) < ($1.page, $1.column, $1.top) }
+    struct Start { let page: Int; let column: Int; let x: Double; let top: Double }
+    static func start(_ id: Int, layout: PageLayout, fonts: FontCatalog) -> Start? {
+        var values = layout.lines.filter { $0.blockID == id }.map { line in
+            let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: line.size) }.max() ?? line.size
+            return Start(page: line.page, column: line.column, x: line.marker?.x ?? line.x,
+                top: max(0, line.baseline - ascent))
         }
+        values += layout.images.filter { $0.blockID == id }.map { .init(page: $0.page, column: $0.column, x: $0.x, top: $0.top) }
+        values += layout.tableRows.filter { $0.blockID == id }.map { .init(page: $0.page, column: $0.column, x: $0.x, top: $0.top) }
+        return values.min { ($0.page, $0.column, $0.top) < ($1.page, $1.column, $1.top) }
+    }
+
+    static func position(_ blocks: [FlowBlock], layout: inout PageLayout, fonts: FontCatalog) throws {
         var bookmarkStack: [Int] = []
         for block in blocks where !block.references.isEmpty || block.bookmarkLevel != nil {
-            guard let first = start(block.id) else {
+            guard let first = start(block.id, layout: layout, fonts: fonts) else {
                 throw NativePDFError.unsupported("An anchored block or section has no rendered destination.")
             }
             for reference in block.references {

@@ -16,7 +16,8 @@ content, and the independent shaping probe target is not a library dependency.
 The supported subset is document titles, section headings, paragraphs, listings
 and literal blocks with captions, local PNG/JPEG block images, rectangular tables, nested
 plain bulleted and decimal numbered lists with continuation paragraphs, clickable
-links, local cross-references, nested section bookmarks,
+links, local cross-references, nested section bookmarks, generated contents/object
+lists, and named XAD counters,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
@@ -52,7 +53,8 @@ print(result.pageCount)
 otherwise optional. Parsing, template ingestion, source reads, and destination
 writes belong to the caller. Parser warnings remain available on `document`.
 Without an explicit metadata title, the document title supplies it.
-`NativePDFResult.style` exposes the resolved style; `layoutJSON` supplies debug
+`NativePDFResult.style` exposes the resolved style; backend warnings are returned
+in `warnings` (and printed by the document CLI); `layoutJSON` supplies debug
 positions/source mappings with an experimental schema. It does not expose the
 internal flow or paginator as public API. Unsupported input throws
 `NativePDFError`; underlying file/font errors can also propagate.
@@ -165,14 +167,17 @@ The default output is `output/pdf/native-pdf-prototype/`:
   transparency, a tall figure, and an image attached to a list item.
 - `native-tables.pdf`: a two-page specimen with a ledger crossing columns and a
   page boundary, repeated headers, cell alignment, and a table inside a list item.
+- `native-generated.pdf`: a three-page specimen with contents, figures, listings,
+  tables, a named requirements collection, and independently scoped counters.
 - `native-navigation.pdf`: a two-page specimen with 19 annotations, five nested
   bookmarks, forward/back references, mixed link styles, and a linked table.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all eight specimen layouts' page/column positions, image asset/placement
-  records, destinations, bookmarks, link rectangles, verbatim sources/fragments,
+- `metrics.json`: all nine specimen layouts' page/column positions, image asset/placement
+  records, destinations, bookmarks, link rectangles, object registries, generated
+  entries, convergence evidence, verbatim sources/fragments,
   and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
@@ -183,6 +188,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /t
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-verbatim.pdf /tmp/native-verbatim
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-images.pdf /tmp/native-images
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-tables.pdf /tmp/native-tables
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-generated.pdf /tmp/native-generated
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-navigation.pdf /tmp/native-navigation
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
@@ -476,8 +482,8 @@ All semantic sections become nested PDF bookmarks using their AST hierarchy and
 final heading positions. Titles preserve Unicode, including surrogate pairs.
 Bookmarks do not require section IDs. Set `NativePDFOptions.sectionBookmarks`
 to `false` to omit the outline while retaining internal link destinations.
-Bookmarks currently expand their complete hierarchy; a printable TOC and page
-number references remain future work.
+Bookmarks currently expand their complete hierarchy. Printable contents and
+object lists are described below; inline page-number references remain future work.
 
 The layout diagnostics record `destinations`, `bookmarks`, and `links`. Poppler
 checks painted text positions and exact extraction. Independently, pypdf reads
@@ -497,12 +503,121 @@ the parser's large leaf-block dispatch frame at every level. Section recursion
 now uses a smaller wrapper; metadata/scoped-attribute behavior remains covered
 by the full core suite and a five-level section regression.
 
+## Generated lists and XAD counters
+
+A shared registry supplies contents, figures, listings, tables, named collections,
+and named counter series. The native block controls place a generated list at
+its source position:
+
+```asciidoc
+toc::[title=Contents,levels=3]
+listof::figure[]
+listof::listing[]
+listof::table[]
+listof::requirements[title=Requirements]
+```
+
+`toc` selects headings in document order, indented by semantic nesting depth.
+Its default maximum depth is six. `listof` accepts an object kind, an authored
+collection name, or a counter name; selecting a shared counter can combine kinds.
+A block title can supply the generated list's title instead of `title=`.
+Known empty lists display “No entries.” Unknown sources fail explicitly.
+Generated titles/entries do not register themselves or advance source counters.
+Controls can occur in section bodies, but are not yet supported inside list items.
+These are native block controls; they do not add full XAD Layout DSL evaluation.
+
+The implementation follows XAD's existing draft counter attributes:
+
+```asciidoc
+= Example
+:counters: {section:{within:"doc",start:1,format:"{n}"},figure:{within:"doc",start:1,format:"Figure {n}"},sample:{within:"section",start:1,format:"Listing {n}"},requirement:{within:"doc",start:100,format:"R{n}"}}
+:counter-map: {heading:"section",figure:"figure",listing:"sample",requirements:"requirement"}
+:counter-placement: {heading:"prefix","figure-caption":"prefix","listing-caption":"prefix"}
+:objects: {listing:{label:{show:false}}}
+
+listof::requirements[]
+
+[collect=requirements,order=2]
+An authored requirement.
+```
+
+Counter names are arbitrary. A mapping normally selects the semantic object kind
+(`heading`, `figure`, `listing`, `literal`, `table`, `paragraph`, or `list`).
+The native extension also allows a `collect` name as the mapping key; that
+mapping takes precedence over the object's kind. Each object advances one mapped
+series. Mapping multiple kinds to one series shares its sequence in source order.
+Without a mapping, no counter label is invented.
+
+`within:doc` runs through the whole document. `within:section` resets on entry to
+each top-level semantic section; nested sections do not reset it. A preamble uses
+an initial scope. In accordance with the XAD draft, unknown scopes fall back to
+`doc`, with a backend warning. Starts must be representable integers; numeric
+zero/one stay distinct from JSON booleans. Formats accept literal text and `{n}`.
+Unknown format placeholders, undefined mappings, overflow, and unsupported
+placement/presentation policies fail explicitly.
+
+Labels are assigned once, before pagination passes. Prefix placement is the
+default; `counter-placement` can select `prefix` or `none`. Caption placement keys
+include `figure-caption`, `listing-caption`, `literal-caption`, and `table-caption`.
+The initial `objects.K.label` bridge supports boolean `show` and `style` of
+`prefix`/`none`. It affects visible source labels while retaining counter values
+for generated entries and references. Other object presentation policies,
+including caption relocation and margin labels, remain unsupported.
+
+Headings receive a space after the formatted label; captions and numbered
+paragraphs receive `: `. Captions remain absent when no title was authored.
+Unlabeled xrefs use the formatted counter label plus title when one is available;
+authored reference text and explicit xref labels retain precedence.
+Section numbering currently follows the configured flat series; hierarchical
+number formats are not implemented.
+
+Headings and captioned objects participate in their kind lists. Untitled objects
+still advance mapped counters but are omitted from ordinary object lists.
+`collect=name` opts a block into a named collection without removing it from flow.
+Collected paragraphs use their title or principal text as the entry title; other
+collected objects need a title or counter label. Collection `order` is a finite
+number, defaults to zero, and sorts ties by source order. Invalid values warn and
+use zero. Collection sorting never changes counter assignment in source order.
+Slots, movable/copied flows, equations, and arbitrary object rendering remain
+outside this renderer's current block subset.
+
+Entries wrap within their region and retain their page number on the last line.
+Each entry stays intact when moving to another column/page; an unfit entry fails
+explicitly. Titles and page numbers are clickable, with vector dot leaders in
+the gap. They use the `contentsEntry` text role, `generatedListIndent`, and
+`generatedListPageGap` from `NativePDFStyle`.
+
+Pagination repeats with the previous target positions and a reserved page-number
+column. The column grows for additional page digits. A sorted geometry signature
+must stabilize and every displayed page number must match the final target.
+Cycles or the pass limit throw `layoutDidNotConverge`, and no PDF is returned.
+`NativePDFOptions.maximumLayoutPasses` defaults to eight (valid range 1...32).
+Documents without generated lists use one pass. Page numbers currently refer to
+physical, one-based decimal pages; page-counter policies/roman labels and inline
+page references are not implemented.
+
+Diagnostics expose `registeredObjects`, `generatedEntries`, and `generation`
+(pass count, stability, warnings). Independent checks compare each printed page
+number and link destination with the final object location, counter formats and
+scope resets, source-vs-collection ordering, hidden caption labels, wrapped entry
+geometry, and all emitted annotation/outline objects. Tests include digit growth
+past ten pages, repeated renders, bounded failure, empty lists, invalid policies,
+and integer overflow. No source numbering is incremented during repeated passes.
+
+The scalar bridge also fixes a core JSON conversion issue: bridged numeric `0`
+and `1` previously matched `Bool`. It now uses the actual CF scalar type before
+conversion, with core regressions for numbers/booleans in dictionaries and arrays.
+
+The document CLI also verifies that invalid boolean counter starts preserve an
+existing output, and that successful scope fallbacks report their warnings.
+
 ## Baseline findings and fork results
 
-On macOS, 79 renderer swift-testing tests and all 214 core parser tests pass.
+On macOS, 89 renderer swift-testing tests and all 216 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
-the seven two-page specimens, both one-page styled outputs, and four embedded,
-subset fonts with ToUnicode maps in each. All seventeen rendered pages were visually
+the seven two-page specimens, the three-page generated-list specimen, both
+one-page styled outputs, and four embedded,
+subset fonts with ToUnicode maps in each. All twenty rendered pages were visually
 inspected. CLI smoke checks also confirm one requested output, clear errors,
 preservation of an existing output after failure, and same-path input protection.
 The original upstream revision

@@ -32,12 +32,13 @@ public struct NativePDFOptions: Sendable {
     public var columnGap: Double
     public var decoration: NativePDFDecoration
     public var metadata: NativePDFMetadata
+    public var maximumLayoutPasses: Int
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
-                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true) {
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, maximumLayoutPasses: Int = 8) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
-        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.maximumLayoutPasses = maximumLayoutPasses
     }
 }
 
@@ -45,6 +46,7 @@ public struct NativePDFResult: Sendable {
     public let data: Data
     public let pageCount: Int
     public let style: NativePDFStyle
+    public let warnings: [String]
     /// Debugging evidence for positions, source mapping, and resource reuse.
     /// This JSON schema is experimental; it is not the document API.
     public let layoutJSON: Data
@@ -62,13 +64,15 @@ public struct NativePDFRenderer: Sendable {
         let style = try NativePDFStyle.resolve(document, base: options.style, fonts: files)
         let geometry = try options.pageGeometry ?? PageGeometry.resolve(document, columns: options.columns, columnGap: options.columnGap)
         let fonts = try FontCatalog(fonts: files)
-        let blocks = try SemanticFlow.blocks(from: document, style: style)
+        let counters = try CounterConfiguration.resolve(document)
+        let blocks = try SemanticFlow.blocks(from: document, style: style, counters: counters)
         let images: ImageCatalog?
         if blocks.contains(where: { $0.kind == .image }) {
             guard let sourceURL else { throw NativePDFError.unsupported("Local block images require the source document URL.") }
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
-        var layout = try Paginator(fonts: fonts, imageCatalog: images, style: style).layout(blocks, geometry: geometry)
+        var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
+            counters: counters, maximumPasses: options.maximumLayoutPasses)
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
         if metadata.title == nil { metadata.title = document.header?.title?.inlines.plainText() }
@@ -76,6 +80,6 @@ public struct NativePDFRenderer: Sendable {
             decoration: options.decoration, metadata: metadata)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try .init(data: data, pageCount: layout.pageCount, style: style, layoutJSON: encoder.encode(layout))
+        return try .init(data: data, pageCount: layout.pageCount, style: style, warnings: layout.generation?.warnings ?? [], layoutJSON: encoder.encode(layout))
     }
 }

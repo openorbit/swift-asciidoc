@@ -13,6 +13,7 @@ public struct PrototypeResult {
     public let tableSpecimenPages: Int
     public let styledSpecimenPages: Int
     public let navigationSpecimenPages: Int
+    public let generatedSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
     public let multiScalarClusters: Int
@@ -44,6 +45,7 @@ public enum NativePDFSpike {
         let tablePages = try specimen("table-specimen", output: "native-tables.pdf", key: "tableLayout")
         let styledPages = try specimen("styled-specimen", output: "native-styled.pdf", key: "styledLayout", columns: 1)
         let navigationPages = try specimen("navigation-specimen", output: "native-navigation.pdf", key: "navigationLayout")
+        let generatedPages = try specimen("generated-specimen", output: "native-generated.pdf", key: "generatedLayout", columns: 1)
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
@@ -55,7 +57,7 @@ public enum NativePDFSpike {
             .write(to: outputDirectory.appendingPathComponent("metrics.json"))
         return .init(pages: pages, columnSpecimenPages: columnPages, listSpecimenPages: listPages,
             verbatimSpecimenPages: verbatimPages, imageSpecimenPages: imagePages, tableSpecimenPages: tablePages,
-            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, outputDirectory: outputDirectory,
+            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
             widthMismatches: probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count,
             multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }
