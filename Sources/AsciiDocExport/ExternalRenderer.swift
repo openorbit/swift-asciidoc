@@ -108,6 +108,9 @@ public struct ExternalRenderer: Sendable {
             if !FileManager.default.fileExists(atPath: destination.path) {
                 try FileManager.default.copyItem(at: assets, to: destination)
             }
+            let notices = try Self.stylesheet("THIRD-PARTY-NOTICES.txt")
+            try Data(contentsOf: notices).write(
+                to: destination.appendingPathComponent("THIRD-PARTY-NOTICES.txt"), options: .atomic)
             return html
         }
     }

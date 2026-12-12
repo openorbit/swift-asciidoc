@@ -149,6 +149,9 @@ final class ExternalRendererTests: XCTestCase {
         XCTAssertTrue(try String(contentsOfFile: trace.path + ".xml", encoding: .utf8)
             .contains("xml:base=\"" + result.output.absoluteString + "\""))
         XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("asciidoc-xsltng-2.7.1/css/docbook.css").path))
+        let notices = try String(contentsOf: root.appendingPathComponent("asciidoc-xsltng-2.7.1/THIRD-PARTY-NOTICES.txt"), encoding: .utf8)
+        XCTAssertTrue(notices.contains("BSD 3-Clause License"))
+        XCTAssertTrue(notices.contains("Copyright (c) 2012 Lea Verou"))
         XCTAssertEqual(try String(contentsOf: result.output, encoding: .utf8), "<html>converted</html>")
     }
 

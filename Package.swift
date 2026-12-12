@@ -21,7 +21,6 @@ let package = Package(
       .library(name: "AsciiDocAntora", targets: ["AsciiDocAntora"]),
       .library(name: "AsciiDocPagedRendering", targets: ["AsciiDocPagedRendering"]),
       .library(name: "AsciiDocBlockEditor", targets: ["AsciiDocBlockEditor"]),
-
       .library(name: "AsciiDocExport", targets: ["AsciiDocExport"]),
 
       .executable(name: "asciidoc-swift", targets: ["asciidoc-swift"]),

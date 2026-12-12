@@ -30,7 +30,9 @@ Scoped attributes:
 
 == License
 
-Licensed under the Apache License, Version 2.0.
+Project code is licensed under the Apache License, Version 2.0.
+Bundled third-party stylesheets and browser assets retain their own licenses;
+see <<bundled-stylesheets>>.
 
 == Build
 
@@ -121,6 +123,44 @@ documents that require external TeX commands.
 `scripts/render-showcase.sh` exercises all renderers through these CLI commands.
 External conversions are optional in that script; their failures are reported
 and the remaining renderers continue.
+
+[[bundled-stylesheets]]
+== Bundled stylesheet provenance and licenses
+
+The upstream files under `Sources/AsciiDocExport/Resources/Stylesheets/` are
+vendored unchanged, with the following provenance and licenses:
+
+* *DocBook XSL 1.79.2 (namespace-aware distribution)* comes from the
+  https://github.com/docbook/xslt10-stylesheets/releases/tag/release/1.79.2[DocBook XSL 1.79.2 release],
+  copied from Homebrew's `docbook-xsl` 1.79.2 installation. The bundled subset
+  contains `fo`, `common`, `lib`, `highlighting`, `images`, `html/chunker.xsl`,
+  and `VERSION.xsl`. Copyright holders listed upstream include Norman Walsh,
+  Jiří Kosek, Steve Ball, the DocBook Project, and O'Reilly Media. Its
+  link:Sources/AsciiDocExport/Resources/Stylesheets/docbook-xsl-ns-1.79.2/COPYING[MIT-style license]
+  includes attribution, contributor-name-use, and modified-stylesheet naming
+  conditions. The original `COPYING` and `AUTHORS` files are retained.
+* *DocBook xslTNG 2.7.1*, release commit `43e25a0b`, comes from the
+  https://github.com/docbook/xslTNG/releases/tag/2.7.1[xslTNG 2.7.1 release distribution].
+  The generated `xslt` directory and browser `resources` are included; JVM
+  binaries, samples, and build tools are omitted. The stylesheets are
+  copyright (c) 2020 Norman Walsh and distributed under the
+  link:Sources/AsciiDocExport/Resources/Stylesheets/docbook-xsltng-2.7.1/LICENSE[MIT License].
+* The xslTNG browser resources also include *Highlight.js 11.6.0 and 11.10.0*
+  (BSD-3-Clause), *PrismJS 1.29.0* (MIT), and
+  *highlightjs-line-numbers.js 2.9.0* (MIT). Their release-specific source links,
+  copyright notices, and complete license texts are retained in
+  link:Sources/AsciiDocExport/Resources/Stylesheets/THIRD-PARTY-NOTICES.txt[THIRD-PARTY-NOTICES.txt],
+  together with the stylesheet license texts. This notice file is also copied
+  into the browser asset directory accompanying generated xslTNG HTML.
+
+The package-owned `xsltng-html.xsl` customization imports the unchanged xslTNG
+entry point and sets its browser resource path; it is separate from the
+upstream distribution. The package-owned resource README and notice file do
+not change the upstream licenses.
+link:Sources/AsciiDocExport/Resources/Stylesheets/SHA256SUMS[SHA256SUMS] records
+the exact vendored upstream files. The
+link:Sources/AsciiDocExport/Resources/Stylesheets/README.md[resource README]
+describes the included subsets and the update procedure.
 
 == Dependencies
 
