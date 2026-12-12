@@ -37,23 +37,24 @@ jobs:
     - name: Run tests
       run: swift test -v
 
-  windows:
-    # Swift 6.3 bundles Clang 21; newer MSVC STL headers require Clang 22.
-    runs-on: windows-2022
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-    - name: Setup Swift
-      uses: SwiftyLab/setup-swift@latest
-      with:
-        swift-version: "6.3.0"
-    - name: Build
-      run: swift build -v
-    - name: Run tests
-      run: swift test -v
+  # Temporarily disabled until upstream PathKit supports Windows.
+  # windows:
+  #   # Swift 6.3 bundles Clang 21; newer MSVC STL headers require Clang 22.
+  #   runs-on: windows-2022
+  #   steps:
+  #   - name: Checkout
+  #     uses: actions/checkout@v3
+  #   - name: Setup Swift
+  #     uses: SwiftyLab/setup-swift@latest
+  #     with:
+  #       swift-version: "6.3.0"
+  #   - name: Build
+  #     run: swift build -v
+  #   - name: Run tests
+  #     run: swift test -v
 
   documentation:
-    needs: [macos, linux, windows]
+    needs: [macos, linux]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container:
