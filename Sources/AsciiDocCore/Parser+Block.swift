@@ -25,17 +25,23 @@ func parseDirectivePayload(_ payload: String) -> (target: String, body: String?)
     )
 }
 
-func parseMacroAttributeList(_ body: String) -> [String: String] {
+func parseMacroAttributeList(_ body: String, positionalNames: [String] = []) -> [String: String] {
     var result: [String: String] = [:]
     var current = ""
     var inQuotes = false
     var quoteChar: Character? = nil
+    var escaped = false
+    var position = 0
 
     func flush() {
         let part = current.trimmingCharacters(in: .whitespacesAndNewlines)
         current = ""
-        guard !part.isEmpty else { return }
-        if let eq = part.firstIndex(of: "=") {
+        guard !part.isEmpty else {
+            if !positionalNames.isEmpty { position += 1 }
+            return
+        }
+        let quotedPositional = !positionalNames.isEmpty && (part.first == "\"" || part.first == "'")
+        if let eq = part.firstIndex(of: "="), !quotedPositional {
             let key = part[..<eq].trimmingCharacters(in: .whitespacesAndNewlines)
             let valueStart = part.index(after: eq)
             var value = part[valueStart...].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -48,14 +54,26 @@ func parseMacroAttributeList(_ body: String) -> [String: String] {
                 result[String(key)] = String(value)
             }
         } else {
-            result[part] = ""
+            if position < positionalNames.count {
+                var value = part
+                if value.count >= 2, (value.first == "\"" && value.last == "\"") || (value.first == "'" && value.last == "'") {
+                    value = String(value.dropFirst().dropLast())
+                }
+                // Explicit named values take precedence over positional ones.
+                if result[positionalNames[position]] == nil { result[positionalNames[position]] = value }
+                position += 1
+            } else {
+                result[part] = ""
+            }
         }
     }
 
     for ch in body {
         if inQuotes {
+            if escaped { current.append(ch); escaped = false; continue }
             if ch == "\\" {
                 current.append(ch)
+                escaped = true
                 continue
             }
             if let currentQuote = quoteChar, ch == currentQuote {
@@ -680,7 +698,8 @@ extension AdocParser {
                      }
                  }
 
-                 let macroAttrs = parseMacroAttributeList(payloadParts.body ?? "")
+                 let macroAttrs = parseMacroAttributeList(payloadParts.body ?? "",
+                     positionalNames: name == "image" ? ["alt", "width", "height"] : [])
                 let macro = AdocBlockMacro(
                      name: name,
                      target: payloadParts.target,
