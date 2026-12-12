@@ -215,6 +215,7 @@ public struct ExternalRenderer: Sendable {
 
     private func absoluteDocBookImages(_ source: String, relativeTo directory: URL, outputBase: URL? = nil) throws -> String {
         let xml = try XMLDocument(xmlString: source, options: [.nodePreserveAll])
+        let baseDirectory = URL(fileURLWithPath: directory.path, isDirectory: true)
         if let outputBase, let root = xml.rootElement() {
             // xslTNG makes image links relative to the document base. Use the final
             // HTML location rather than the temporary XML/HTML workspace.
@@ -226,7 +227,7 @@ public struct ExternalRenderer: Sendable {
         }
         for node in try xml.nodes(forXPath: "//@fileref") {
             guard let value = node.stringValue, !value.isEmpty, URL(string: value)?.scheme == nil else { continue }
-            node.stringValue = URL(fileURLWithPath: value, relativeTo: directory).standardizedFileURL.absoluteString
+            node.stringValue = URL(fileURLWithPath: value, relativeTo: baseDirectory).standardizedFileURL.absoluteString
         }
         return xml.xmlString
     }
