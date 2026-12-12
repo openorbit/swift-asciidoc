@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import CoreFoundation
 import YYJSON
 
 public enum XADAttributeValue: Sendable, Equatable {
@@ -32,6 +33,11 @@ public enum XADAttributeValue: Sendable, Equatable {
     }
 
     static func fromJSON(_ value: Any) -> XADAttributeValue? {
+        // NSNumber's conditional Bool bridge also accepts numeric 0/1. Inspect
+        // the actual CF type before bridging so typed XAD counters stay numeric.
+        if let number = value as? NSNumber {
+            return CFGetTypeID(number) == CFBooleanGetTypeID() ? .bool(number.boolValue) : .number(number.doubleValue)
+        }
         switch value {
         case let dict as [String: Any]:
             var mapped: [String: XADAttributeValue] = [:]
