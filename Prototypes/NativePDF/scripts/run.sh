@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PACKAGE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(cd "${PACKAGE_DIR}/../.." && pwd)"
+OUTPUT_DIR="${1:-${REPO_ROOT}/output/pdf/native-pdf-prototype}"
+if command -v brew >/dev/null 2>&1; then
+  BREW_PREFIX="$(brew --prefix)"
+  export PKG_CONFIG_PATH="${BREW_PREFIX}/lib/pkgconfig:${BREW_PREFIX}/opt/harfbuzz/lib/pkgconfig:${BREW_PREFIX}/opt/libpng/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
+fi
+swift run --package-path "${PACKAGE_DIR}" native-pdf-prototype "${OUTPUT_DIR}"
+python3 "${SCRIPT_DIR}/verify.py" "${OUTPUT_DIR}"

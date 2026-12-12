@@ -1,0 +1,155 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import AsciiDocCore
+import SwiftPDF
+
+public struct PrototypeResult {
+    public let pages: Int
+    public let columnSpecimenPages: Int
+    public let outputDirectory: URL
+    public let widthMismatches: Int
+    public let multiScalarClusters: Int
+}
+
+struct PrototypeReport: Codable {
+    let swiftPDFRevision: String
+    let fontRevision: String
+    let layout: PageLayout
+    let columnLayout: PageLayout
+    let probes: [TextEvidence]
+    let limitations: [String]
+}
+
+public enum NativePDFSpike {
+    public static func run(outputDirectory: URL, input: URL? = nil, columns: Int = 1, columnGap: Double = 24) throws -> PrototypeResult {
+        let fonts = try FontCatalog()
+        let specimen = try input ?? resource("specimen", extension: "adoc")
+        let source = try String(contentsOf: specimen, encoding: .utf8)
+        let document = AdocParser().parse(text: source, xadOptions: .init(enabled: true))
+        let blocks = try SemanticFlow.blocks(from: document)
+        let geometry = try PageGeometry.resolve(document, columns: columns, columnGap: columnGap)
+        let layout = try Paginator(fonts: fonts).layout(blocks, geometry: geometry)
+        let columnFonts = try FontCatalog()
+        let columnSource = try String(contentsOf: resource("column-specimen", extension: "adoc"), encoding: .utf8)
+        let columnDocument = AdocParser().parse(text: columnSource, xadOptions: .init(enabled: true))
+        let columnGeometry = try PageGeometry.resolve(columnDocument, columns: 2, columnGap: 18)
+        let columnLayout = try Paginator(fonts: columnFonts).layout(SemanticFlow.blocks(from: columnDocument), geometry: columnGeometry)
+        let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
+            .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
+        try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        try render(layout, fonts: fonts).write(to: outputDirectory.appendingPathComponent("native-specimen.pdf"))
+        try render(columnLayout, fonts: columnFonts).write(to: outputDirectory.appendingPathComponent("native-columns.pdf"))
+        let probeFonts = try FontCatalog()
+        try renderProbes(probes, fonts: probeFonts).write(to: outputDirectory.appendingPathComponent("typography-probes.pdf"))
+        let report = PrototypeReport(swiftPDFRevision: "a766814ca15c76f0484f20ea5ecd3b23442504ea",
+            fontRevision: "ffebf8c1ee449e544955a7e813c54f9b73848eac", layout: layout, columnLayout: columnLayout, probes: probes,
+            limitations: [
+                "Research spike: headings, paragraphs, regular/bold/italic/monospace runs only.",
+                "Uses the fork's positioned glyph runs and ActualText extraction support.",
+                "Default XAD page-master geometry and sequential columns only; no layout DSL, balancing, duplex, tables, notes, images, bidi, or accessibility support yet."
+            ])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        try encoder.encode(report).write(to: outputDirectory.appendingPathComponent("metrics.json"))
+        let mismatches = probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count
+        return PrototypeResult(pages: layout.pageCount, columnSpecimenPages: columnLayout.pageCount, outputDirectory: outputDirectory,
+            widthMismatches: mismatches, multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
+    }
+
+    static func resource(_ name: String, extension suffix: String) throws -> URL {
+        guard let url = Bundle.module.url(forResource: name, withExtension: suffix, subdirectory: "Resources") else {
+            throw PrototypeError.missingResource(name)
+        }
+        return url
+    }
+
+    private static let ink = PDFColor.rgb(red: 0.12, green: 0.16, blue: 0.19)
+    private static let teal = PDFColor.rgb(red: 0.10, green: 0.35, blue: 0.38)
+
+    private static func render(_ layout: PageLayout, fonts: FontCatalog) -> Data {
+        let pdf = PDFDocument(metadata: .init(title: "Native AsciiDoc PDF specimen", author: "AsciiDoc-Swift",
+            subject: "Semantic text, embedded fonts, wrapping and pagination spike"))
+        pdf.useFlateCompression()
+        for number in 0..<layout.pageCount {
+            let page = pdf.addPage(width: layout.width, height: layout.height)
+            page.draw { context in
+                let header = "ASCIIDOC / NATIVE PDF PROTOTYPE"
+                if layout.top >= 40, fonts[.code].pdf.width(of: header, size: 8) <= layout.contentWidth {
+                    context.setFillColor(teal)
+                    context.setFont(fonts[.code].pdf, size: 8)
+                    context.show(header, at: .init(x: layout.left, y: layout.height - layout.top / 2))
+                    context.setStrokeColor(.gray(0.82))
+                    context.setLineWidth(0.5)
+                    context.stroke(.line(from: .init(x: layout.left, y: layout.height - layout.top + 12),
+                        to: .init(x: layout.width - layout.right, y: layout.height - layout.top + 12)))
+                }
+                if layout.columns > 1 {
+                    context.setStrokeColor(.gray(0.9))
+                    context.setLineWidth(0.4)
+                    for column in 1..<layout.columns {
+                        let x = layout.columnX(column) - layout.columnGap / 2
+                        context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: layout.bottom)))
+                    }
+                }
+                for line in layout.lines where line.page == number {
+                    var x = line.x
+                    for run in line.runs {
+                        let width = fonts[run.style].pdf.width(of: run.text, size: line.size)
+                        context.setFillColor(run.style == .code ? teal : ink)
+                        context.setFont(fonts[run.style].pdf, size: line.size)
+                        context.show(run.text, at: .init(x: x, y: layout.height - line.baseline))
+                        x += width
+                    }
+                }
+                if layout.bottom >= 24 {
+                    context.setFillColor(.gray(0.42))
+                    context.setFont(fonts[.code].pdf, size: 8)
+                    let label = "SEMANTIC FLOW / EMBEDDED NOTO FONTS"
+                    let number = "\(number + 1) / \(layout.pageCount)"
+                    let numberWidth = fonts[.code].pdf.width(of: number, size: 8)
+                    if fonts[.code].pdf.width(of: label, size: 8) + numberWidth + 12 <= layout.contentWidth {
+                        context.show(label, at: .init(x: layout.left, y: layout.bottom / 2))
+                    }
+                    context.show(number, at: .init(x: layout.width - layout.right - numberWidth, y: layout.bottom / 2))
+                }
+            }
+        }
+        return pdf.data()
+    }
+
+    private static func renderProbes(_ probes: [TextEvidence], fonts: FontCatalog) -> Data {
+        let pdf = PDFDocument(metadata: .init(title: "Native PDF typography probes", author: "AsciiDoc-Swift"))
+        let page = pdf.addPage(size: .a4)
+        page.draw { context in
+            func label(_ text: String, x: Double = 58, y: Double, size: Double = 9, style: FontStyle = .code) {
+                context.setFont(fonts[style].pdf, size: size)
+                context.setFillColor(ink)
+                context.show(text, at: .init(x: x, y: y))
+            }
+            label("TYPESETTING / MEASURE AND PAINT", y: 794, style: .code)
+            label("Can the font metrics be trusted?", y: 755, size: 21, style: .bold)
+            label("Blue: reported width. Red: emitted glyph advance.", y: 726, style: .regular)
+            label("Each row uses the fork's positioned text API.", y: 709, style: .regular)
+            for (index, evidence) in probes.enumerated() {
+                let top = 655 - Double(index) * 145
+                label("PROBE \(index + 1)", y: top + 17)
+                context.setFont(fonts[.regular].pdf, size: evidence.size)
+                context.setFillColor(ink)
+                context.show(evidence.text, at: .init(x: 58, y: top - 20))
+                for (width, color) in [(evidence.upstreamMeasuredWidth, PDFColor.blue), (evidence.emittedAdvance, PDFColor.red)] {
+                    context.setStrokeColor(color)
+                    context.setLineWidth(0.8)
+                    context.stroke(.line(from: .init(x: 58 + width, y: top - 25), to: .init(x: 58 + width, y: top + 1)))
+                }
+                label(String(format: "Measured %.3f pt / emitted %.3f pt / delta %+.3f pt",
+                    evidence.upstreamMeasuredWidth, evidence.emittedAdvance, evidence.widthDiscrepancy), y: top - 47, size: 8)
+                let multiScalar = evidence.glyphs.filter { $0.clusterText.unicodeScalars.count > 1 }.count
+                let offsets = evidence.glyphs.filter { $0.offsetX != 0 || $0.offsetY != 0 }.count
+                label("Multi-scalar clusters: \(multiScalar). Positioned glyphs: \(offsets).", y: top - 64, size: 8)
+            }
+            label("Compare extracted text with metrics.json; glyph appearance alone is insufficient.", y: 51, size: 8, style: .regular)
+        }
+        return pdf.data()
+    }
+}

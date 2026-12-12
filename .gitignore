@@ -12,3 +12,4 @@ artifacts/
 .vscode
 .cache
 .swiftpm
+/output/pdf/native-pdf-prototype/
