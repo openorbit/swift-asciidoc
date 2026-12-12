@@ -21,11 +21,13 @@ let package = Package(
       .library(name: "AsciiDocAntora", targets: ["AsciiDocAntora"]),
       .library(name: "AsciiDocPagedRendering", targets: ["AsciiDocPagedRendering"]),
       .library(name: "AsciiDocBlockEditor", targets: ["AsciiDocBlockEditor"]),
+      .library(name: "AsciiDocExport", targets: ["AsciiDocExport"]),
 
       .executable(name: "asciidoc-swift", targets: ["asciidoc-swift"]),
       .executable(name: "asciidoc-block-editor-example", targets: ["AsciiDocBlockEditorExample"])
     ],
     dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
         .package(url: "https://github.com/stencilproject/Stencil.git", from: "0.15.0"),
         .package(url: "https://github.com/openorbit/swift-hunspell", branch: "main"),
@@ -101,6 +103,14 @@ let package = Package(
             path: "Sources/AsciiDocBlockEditor"
         ),
 
+        .target(
+            name: "AsciiDocExport",
+            dependencies: [
+                .product(name: "Subprocess", package: "swift-subprocess", condition: .when(platforms: [.macOS, .linux, .windows]))
+            ],
+            resources: [.copy("Resources/Stylesheets")]
+        ),
+
         // CLI executable that the TCK will invoke
         .executableTarget(
             name: "asciidoc-swift",
@@ -111,6 +121,7 @@ let package = Package(
                 "AsciiDocTools",
                 "AsciiDocAntora",
                 "AsciiDocPagedRendering",
+                "AsciiDocExport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             path: "Sources/asciidoc-swift",
@@ -128,6 +139,8 @@ let package = Package(
             ],
             path: "Sources/AsciiDocBlockEditorExample"
         ),
+
+        .testTarget(name: "AsciiDocExportTests", dependencies: ["AsciiDocExport"]),
 
         // Unit tests for the core; add fixture files under Tests/AsciiDocCoreTests/Fixtures as needed
         .testTarget(

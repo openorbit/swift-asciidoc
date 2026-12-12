@@ -11,6 +11,7 @@ import AsciiDocTools
 import AsciiDocExtensions
 import AsciiDocAntora
 import AsciiDocPagedRendering
+import AsciiDocExport
 
 private struct AdapterInput: Decodable {
   enum Payload: String, Decodable {
@@ -54,7 +55,7 @@ struct AsciiDocSwift: AsyncParsableCommand {
   static let configuration = CommandConfiguration(
     commandName: "asciidoc-swift",
     abstract: "Swift AsciiDoc implementation with a JSON adapter for the Eclipse TCK.",
-    subcommands: [JSONAdapter.self, HTML.self, XadHtml.self, XadPagedHtml.self, DocBook.self, Latex.self, Lint.self, Antora.self]
+    subcommands: [JSONAdapter.self, HTML.self, PDF.self, XadHtml.self, XadPagedHtml.self, DocBook.self, Latex.self, Lint.self, Antora.self]
   )
 }
 
@@ -168,6 +169,71 @@ struct JSONAdapter: ParsableCommand {
   }
 }
 
+enum HTMLEngine: String, ExpressibleByArgument {
+    case stencil
+    case xsltng
+}
+
+extension PDFEngine: ExpressibleByArgument {}
+
+struct PDF: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "pdf",
+        abstract: "Render AsciiDoc to PDF using DocBook/FOP or pdfLaTeX."
+    )
+
+    @Option(help: "PDF engine: fop or pdflatex.")
+    var engine: PDFEngine = .fop
+
+    @Flag(help: "Read source from stdin. Requires --output.")
+    var stdin: Bool = false
+
+    @Option(help: "Path to the Stencil templates root directory.")
+    var template: String = "Templates"
+
+    @Option(name: [.customShort("a"), .customLong("attribute")], parsing: .unconditionalSingleValue,
+            help: "Set document attribute (name[=value]). Repeatable.")
+    var attributeAssignments: [String] = []
+
+    @Option(name: .shortAndLong, help: "Write the PDF to this path (defaults to the input path with .pdf).")
+    var output: String?
+
+    @Argument(help: "Path to the .adoc document (omit when using --stdin).")
+    var inputPath: String?
+
+    @Option(name: [.customShort("e"), .customLong("extension")], parsing: .upToNextOption,
+            help: "Enable an extension by name (repeatable).")
+    var extensions: [String] = []
+
+    @Flag(help: "Enable XAD parsing.")
+    var xad: Bool = false
+
+    @Flag(help: "Enable strict XAD parsing.")
+    var xadStrict: Bool = false
+
+    @Option(help: "Path to an XAD template (.adoc).")
+    var xadTemplate: String?
+
+    @Flag(help: "Retain generated XML/FO or TeX and compiler logs after success.")
+    var keepIntermediates: Bool = false
+
+    @Flag(help: "Allow pdfLaTeX to launch external commands (for documents requiring shell escape).")
+    var shellEscape: Bool = false
+
+    mutating func run() async throws {
+        if shellEscape && engine != .pdflatex {
+            throw ValidationError("--shell-escape requires --engine pdflatex.")
+        }
+        try await renderConvertedDocument(
+            format: .pdf(engine), stdin: stdin, inputPath: inputPath, templateRoot: template,
+            attributeAssignments: attributeAssignments, outputPath: output, enabledExtensions: extensions,
+            xadOptions: makeXadOptions(enabled: xad, pagedJS: false, strict: xadStrict,
+                templatePath: xadTemplate, layoutTemplate: nil, layoutTemplateBase: nil, layoutTemplateSearchPaths: []),
+            keepIntermediates: keepIntermediates, shellEscape: shellEscape
+        )
+    }
+}
+
 struct HTML: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "html",
@@ -179,6 +245,12 @@ struct HTML: AsyncParsableCommand {
 
     @Option(help: "Path to the Stencil templates root directory.")
     var template: String = "Templates"
+
+    @Option(help: "HTML engine: stencil or xsltng (DocBook via Saxon).")
+    var engine: HTMLEngine = .stencil
+
+    @Flag(help: "Retain the intermediate DocBook XML after successful xslTNG conversion.")
+    var keepIntermediates: Bool = false
 
     @Flag(name: .long, help: "Enable XAD mode.")
     var xad: Bool = false
@@ -222,6 +294,20 @@ struct HTML: AsyncParsableCommand {
             layoutTemplateBase: nil,
             layoutTemplateSearchPaths: []
         )
+        if engine == .xsltng {
+            if xadPagedJS {
+                throw ValidationError("--xad-paged-js requires --engine stencil.")
+            }
+            try await renderConvertedDocument(
+                format: .html, stdin: stdin, inputPath: inputPath, templateRoot: template,
+                attributeAssignments: attributeAssignments, outputPath: output, enabledExtensions: extensions,
+                xadOptions: xadOptions, keepIntermediates: keepIntermediates
+            )
+            return
+        }
+        if keepIntermediates {
+            throw ValidationError("--keep-intermediates requires --engine xsltng.")
+        }
         try renderDocument(
             backend: .html5,
             defaultExtension: "html",
@@ -844,6 +930,81 @@ private func renderDocument(
     xadOptions: XADOptions,
     xadLayoutProgram: LayoutProgram? = nil
 ) throws {
+    let result = try renderDocumentContents(
+        backend: backend, stdin: stdin, inputPath: inputPath, templateRoot: templateRoot,
+        attributeAssignments: attributeAssignments, enabledExtensions: enabledExtensions,
+        xadOptions: xadOptions, xadLayoutProgram: xadLayoutProgram
+    )
+    try writeRenderedOutput(result.contents, explicitPath: outputPath, sourcePath: result.sourcePath, defaultExtension: defaultExtension)
+}
+
+private enum ConvertedFormat {
+    case pdf(PDFEngine)
+    case html
+}
+
+private func renderConvertedDocument(
+    format: ConvertedFormat,
+    stdin: Bool,
+    inputPath: String?,
+    templateRoot: String,
+    attributeAssignments: [String],
+    outputPath: String?,
+    enabledExtensions: [String],
+    xadOptions: XADOptions,
+    keepIntermediates: Bool,
+    shellEscape: Bool = false
+) async throws {
+    let backend: Backend
+    let suffix: String
+    switch format {
+    case .pdf(let engine):
+        backend = engine == .fop ? .docbook5 : .latex
+        suffix = "pdf"
+    case .html:
+        backend = .docbook5
+        suffix = "html"
+    }
+    let destination: URL
+    if let outputPath {
+        destination = URL(fileURLWithPath: outputPath)
+    } else if !stdin, let inputPath {
+        destination = URL(fileURLWithPath: inputPath).deletingPathExtension().appendingPathExtension(suffix)
+    } else {
+        throw ValidationError("Provide --output when converting stdin to \(suffix.uppercased()).")
+    }
+    let rendered = try renderDocumentContents(
+        backend: backend, stdin: stdin, inputPath: inputPath, templateRoot: templateRoot,
+        attributeAssignments: attributeAssignments, enabledExtensions: enabledExtensions, xadOptions: xadOptions
+    )
+    let directory = rendered.sourcePath.map { URL(fileURLWithPath: $0).deletingLastPathComponent() }
+        ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+    let converter = ExternalRenderer()
+    let result: ExportResult
+    switch format {
+    case .pdf(let engine):
+        result = try await converter.pdf(source: rendered.contents, engine: engine, sourceDirectory: directory,
+            output: destination, keepIntermediates: keepIntermediates, shellEscape: shellEscape)
+    case .html:
+        result = try await converter.html(docbook: rendered.contents, sourceDirectory: directory,
+            output: destination, keepIntermediates: keepIntermediates)
+    }
+    FileHandle.standardError.write(Data("Wrote \(result.output.path)\n".utf8))
+    if let work = result.intermediates {
+        FileHandle.standardError.write(Data("Intermediate files: \(work.path)\n".utf8))
+    }
+}
+
+private func renderDocumentContents(
+    backend: Backend,
+    stdin: Bool,
+    inputPath: String?,
+    templateRoot: String,
+    attributeAssignments: [String],
+    enabledExtensions: [String],
+    xadOptions: XADOptions,
+    xadLayoutProgram: LayoutProgram? = nil
+) throws -> (contents: String, sourcePath: String?) {
     let (source, sourcePath) = try readRenderSource(stdin: stdin, inputPath: inputPath)
     let documentDirectory = sourcePath.map { URL(fileURLWithPath: $0).deletingLastPathComponent() }
     var extensionHost = ExtensionHost()
@@ -886,16 +1047,23 @@ private func renderDocument(
 
     doc = extensionHost.runDidParse(document: doc)
 
-    let engine = StencilTemplateEngine(templateRoot: templateRoot)
+    let resolvedTemplates: String
+    if templateRoot == "Templates", !FileManager.default.fileExists(atPath: templateRoot),
+       let bundled = Bundle.module.url(forResource: "Templates", withExtension: nil) {
+        resolvedTemplates = bundled.path
+    } else {
+        resolvedTemplates = templateRoot
+    }
+    let engine = StencilTemplateEngine(templateRoot: resolvedTemplates)
     let renderer = DocumentRenderer(
         engine: engine,
         config: RenderConfig(
             backend: backend,
             xadOptions: xadOptions,
+            xadLayoutProgram: xadLayoutProgram
         )
     )
-    let rendered = try renderer.render(document: doc)
-    try writeRenderedOutput(rendered, explicitPath: outputPath, sourcePath: sourcePath, defaultExtension: defaultExtension)
+    return (try renderer.render(document: doc), sourcePath)
 }
 
 private func readRenderSource(stdin: Bool, inputPath: String?) throws -> (String, String?) {

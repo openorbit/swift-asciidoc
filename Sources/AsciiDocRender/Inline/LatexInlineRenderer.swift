@@ -4,6 +4,7 @@
 //
 
 import AsciiDocCore
+import Foundation
 
 public struct LatexInlineRenderer: AdocInlineRenderer {
     public init() {}
@@ -53,12 +54,12 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
             }
 
         case .superscript(let xs, _):
-            out += "^{"
+            out += "\\textsuperscript{"
             xs.forEach { render(node: $0, into: &out) }
             out += "}"
 
         case .subscript(let xs, _):
-            out += "_{"
+            out += "\\textsubscript{"
             xs.forEach { render(node: $0, into: &out) }
             out += "}"
 
@@ -80,7 +81,14 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
             switch name {
             case "image":
                 let t = target ?? ""
-                out += "\\includegraphics{" + t + "}"
+                if let scheme = URL(string: t)?.scheme, scheme == "http" || scheme == "https" {
+                    // pdfLaTeX cannot fetch remote images. Preserve the reference
+                    // as a labelled link without requiring another image tool.
+                    let label = parseAttributes(from: body).first ?? t
+                    out += "\\href{" + latexEscape(t) + "}{" + latexEscape(label) + "}"
+                } else {
+                    out += "\\includegraphics{" + t + "}"
+                }
 
             case "icon":
                 let t = target ?? ""

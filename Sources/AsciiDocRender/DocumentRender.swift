@@ -205,6 +205,7 @@ public final class DocumentRenderer {
             "attributes": docToRender.attributes,
             "typedAttributes": typedAttributes,
             "headerTitle": docToRender.header?.title?.plain ?? "",
+            "headerTitleRendered": docToRender.header?.title.map { renderInlines($0.inlines, context: inlineContext) } ?? "",
             "blocks": blocks,
             "footnotes": footnotes.map { renderFootnoteDefinition($0, context: inlineContext) },
             "indexCatalog": indexEntries,
@@ -418,6 +419,7 @@ public final class DocumentRenderer {
                 "kind": "table",
                 "format": tableFormatString(t.format),
                 "rows": rows, // [[String]]
+                "rowsRendered": rows.map { row in row.map { renderInlines(parseInlines($0, baseSpan: nil), context: context) } },
                 "rowsPadded": paddedRows,
                 "columnCount": columnCount,
                 "columnSpec": columnSpec,
