@@ -1,9 +1,17 @@
-# Native PDF prototype
+# Native PDF renderer (experimental)
 
-An isolated feasibility spike for `AdocDocument` -> styled runs -> measured lines
--> paginated pages -> PDF. It does not add a native engine or a new dependency to
-the production package. The core parser also retains positional block-image
-alt/width/height attributes; generic macro flag semantics remain covered by tests.
+`AsciiDocNativePDF` is a reusable Swift library for `AdocDocument` -> styled runs
+-> measured lines -> paginated pages -> PDF. It remains a separate package under
+`Prototypes/NativePDF` while its platform support and feature coverage mature;
+the root production package does not acquire a swift-pdf dependency or engine.
+The earlier core parser correction retains positional block-image attributes.
+
+The library target owns semantic lowering, resolved styles, fonts, assets,
+measurement, pagination, and PDF painting. `asciidoc-native-pdf` parses and emits
+one requested document. `NativePDFSpecimens` and `native-pdf-prototype` own the
+regression fixtures and independent HarfBuzz probes. The renderer never invokes
+the harness or writes specimen files. Its font bundle contains no specimen
+content, and the independent shaping probe target is not a library dependency.
 
 The supported subset is document titles, section headings, paragraphs, listings
 and literal blocks with captions, local PNG/JPEG block images, rectangular tables, nested
@@ -12,7 +20,112 @@ regular/bold/italic/monospace inline runs, the default XAD page master's geometr
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
 footnotes, hyphenation, justification, bidi, font fallback,
-navigation, and accessibility remain outside this spike.
+navigation, and accessibility remain outside the supported subset.
+
+## Document API and CLI
+
+Add this package's `AsciiDocNativePDF` library product to a client and import the
+module with the same name. The API accepts already-parsed semantic content:
+
+```swift
+import Foundation
+import AsciiDocCore
+import AsciiDocNativePDF
+
+let document = AdocParser().parse(
+    text: source,
+    preprocessorOptions: .init(sourceURL: inputURL),
+    xadOptions: .init(enabled: true)
+)
+let renderer = NativePDFRenderer(options: .init(
+    columns: 2,
+    columnGap: 18,
+    metadata: .init(author: "Example author")
+))
+let result = try renderer.render(document, sourceURL: inputURL)
+try result.data.write(to: outputURL, options: .atomic)
+print(result.pageCount)
+```
+
+`sourceURL` is required when the document contains local block images, and is
+otherwise optional. Parsing, template ingestion, source reads, and destination
+writes belong to the caller. Parser warnings remain available on `document`.
+Without an explicit metadata title, the document title supplies it.
+`NativePDFResult.style` exposes the resolved style; `layoutJSON` supplies debug
+positions/source mappings with an experimental schema. It does not expose the
+internal flow or paginator as public API. Unsupported input throws
+`NativePDFError`; underlying file/font errors can also propagate.
+
+Each render owns its fonts, subsets, and image catalog. A renderer is a Sendable
+value and can be reused or called concurrently without sharing mutable assets.
+Headers, footers, page numbering, and column rules are off by default. Callers
+can enable them with `NativePDFDecoration`; the regression harness does so.
+
+```sh
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --columns 2 --column-gap 18 input.adoc output.pdf
+```
+
+This executable writes the requested PDF atomically after successful rendering;
+it does not generate metrics, typography probes, or extra PDFs. Input and output
+must differ. The existing specimen executable remains available below.
+
+## Style resolution and XAD
+
+`NativePDFStyle` separates typography, block spacing, padding, list gutters,
+image-caption gaps, running-text size, and the drawing palette from layout.
+Configure its text roles with `NativePDFTextStyle`:
+
+```swift
+var style = NativePDFStyle()
+style[.body] = .init(size: 12, leading: 18, spaceAfter: 9)
+style.tablePadding = 8
+style.accentColor = try NativePDFColor(hex: "#94552D")
+let renderer = NativePDFRenderer(options: .init(style: style))
+```
+
+The caller's style is the base. XAD's existing typed `style` object overlays it:
+
+```asciidoc
+= Styled document
+:style: {"font":{"body":"Noto Serif","heading":"Noto Serif","mono":"Noto Sans Mono"},"size":{"body":"10pt","h1":"22pt","h2":"13pt"},"line":{"leading":1.45},"color":{"text":"#243447","muted":"#586579","accent":"#94552D"}}
+
+Body text.
+```
+
+The initial bridge supports these fields:
+
+- `font.body`, `font.heading`, and `font.mono` must match the supplied font set's
+  declared families. The bundled set is Noto Serif and Noto Sans Mono. A heading
+  currently uses the body family's bold face; a separate heading family fails
+  explicitly. This does not discover installed fonts or substitute missing ones.
+- `size.body` sets prose and list text, `size.h1` the document title, and `size.h2`
+  all section headings. Values accept `pt`, `mm`, `cm`, and `in`. Other text-role
+  sizes are configurable through the Swift API.
+- Size changes preserve that role's current leading-to-size ratio unless
+  `line.leading` supplies a numeric multiplier. That multiplier applies to all
+  text roles, including code, captions, and table cells.
+- `color.text`, `color.muted`, and the native extension `color.accent` accept
+  `#RRGGBB`. Other palette colors are configurable through the Swift API.
+
+Unknown fields, malformed objects, unavailable font roles, and invalid values
+fail explicitly. Sizes must be positive, leading at least 1.2 times size, and
+spacing/padding finite and nonnegative. Tabs accept widths of 1...32 graphemes.
+Parse with XAD enabled to obtain typed values. The renderer uses the document's
+resolved attributes; it does not ingest templates or evaluate layout programs.
+A caller can merge a template's typed attributes into the document before render.
+The shipped XAD templates request Libertinus/Iosevka, so they require matching
+font files and cannot be passed unchanged to the bundled Noto configuration.
+
+`NativePDFFontSet` accepts explicit regular, bold, italic, and monospace font
+URLs with their declared family names. `bundled()` returns the default URLs.
+The same selected files are used for measurement and PDF emission. Supplying
+custom fonts does not establish fallback, bidi, or arbitrary script support.
+
+`page.masters.default` continues to supply page geometry. A complete
+`NativePDFOptions.pageGeometry` overrides that object, including its own column
+count and gap. Without an explicit geometry, `columns` and `columnGap` options
+combine with the document master. The full XAD layout DSL remains future work.
 
 ## Run
 
@@ -49,8 +162,11 @@ The default output is `output/pdf/native-pdf-prototype/`:
   transparency, a tall figure, and an image attached to a list item.
 - `native-tables.pdf`: a two-page specimen with a ledger crossing columns and a
   page boundary, repeated headers, cell alignment, and a table inside a list item.
+- `native-styled.pdf`: a one-page specimen using the XAD style bridge.
+- `native-document.pdf`: the same styled content from the document-only CLI,
+  without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all six layouts' page/column positions, image asset/placement
+- `metrics.json`: all seven specimen layouts' page/column positions, image asset/placement
   records, verbatim sources and fragments, and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
@@ -61,6 +177,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /t
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-verbatim.pdf /tmp/native-verbatim
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-images.pdf /tmp/native-images
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-tables.pdf /tmp/native-tables
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
 
@@ -86,15 +203,15 @@ Text flows in the selected native body region.
 Only the `default` master is selected. Sizes are A4, A5, Letter, Legal, or a pair
 of physical lengths such as `148mm 210mm`; optional `portrait` and `landscape`
 suffixes select orientation. Margins use `pt`, `mm`, `cm`, or `in`. Missing sides
-retain the prototype defaults. Invalid geometry, unsupported units, unknown
+retain the renderer defaults. Invalid geometry, unsupported units, unknown
 default-master properties, and duplex requests fail explicitly.
 
-Columns are prototype CLI options, pending the bridge from XAD layout programs:
+Columns are renderer options, pending the bridge from XAD layout programs:
 
 ```sh
-swift run --package-path Prototypes/NativePDF native-pdf-prototype \
-  --columns 2 --column-gap 18 /tmp/native-pdf-column-run \
-  Prototypes/NativePDF/Sources/NativePDFPrototype/Resources/column-specimen.adoc
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --columns 2 --column-gap 18 \
+  Prototypes/NativePDF/Sources/NativePDFSpecimens/Resources/column-specimen.adoc /tmp/columns.pdf
 ```
 
 The gap is in points. Columns fill left to right, then advance to the next page.
@@ -103,10 +220,10 @@ first two lines of following prose; paragraph fragments keep at least two lines.
 An unfit heading group fails explicitly. Running labels stay inside the page
 margins and are omitted where they cannot fit.
 
-This prototype interprets `columnbreak::[]` and `pagebreak::[]` block macros.
+The renderer interprets `columnbreak::[]` and `pagebreak::[]` block macros.
 A page break advances to the first column of the next page. Breaks at an empty
 region coalesce, and trailing breaks do not add blank pages. These are native
-prototype controls; the production converters do not acquire these semantics.
+native renderer controls; the production converters do not acquire these semantics.
 
 The bundled column specimen exercises both explicit controls and automatic
 overflow. `scripts/run.sh` validates the bundled specimens: Poppler checks paper
@@ -215,7 +332,7 @@ image::pipeline-a.png[Teal bars,width=50%,align=center]
 
 Relative targets resolve from the source document's directory and its
 `imagesdir`; absolute file paths also work. Targets and directory names can
-contain spaces. The prototype loads local files only. Missing files, unsupported
+contain spaces. The renderer loads local files only. Missing files, unsupported
 formats/options, invalid dimensions, and remote targets fail explicitly.
 
 Bare dimensions and `px` use 96 pixels per inch (0.75 points per pixel). Physical
@@ -234,7 +351,7 @@ even when they contain no caption text.
 
 PNG samples up to 8 bits are decoded to RGB with a soft mask for transparency.
 16-bit PNGs are explicitly rejected: their color-conversion path has not been
-validated for this prototype. JPEG bytes are embedded directly. Color profiles
+validated for this renderer. JPEG bytes are embedded directly. Color profiles
 and EXIF orientation are not managed; use prepared, upright RGB assets. SVG,
 PDF, inline images, image links, remote loading, and tagged alternative text
 remain outside the subset. Alt strings are retained in placement metrics.
@@ -269,12 +386,12 @@ have equal widths and use the AST's column alignments where present.
 |===
 ```
 
-Each cell has six points of padding and uses ten point text with fifteen point
-leading. Cell text wraps at its own available width with the same grapheme-safe
+By default, each cell has six points of padding and uses ten point text with
+fifteen point leading. The resolved style can change these values. Cell text wraps at its own available width with the same grapheme-safe
 line breaker as prose. Data, header, strong, emphasis, and monospace cell styles
 are supported. Data cells parse inline styles; monospace cells retain literal
 inline-looking characters while using prose whitespace handling. Combined font
-styles retain the prototype's explicit rejection. Empty cells still occupy one
+styles retain the renderer's explicit rejection. Empty cells still occupy one
 line. Cell overrides and column defaults support left/center/right alignment;
 cell overrides also support top/middle/bottom vertical alignment.
 
@@ -307,11 +424,13 @@ tables, unsupported cells, and unfit rows.
 
 ## Baseline findings and fork results
 
-On macOS, 57 prototype swift-testing tests and all 213 core parser tests pass.
+On macOS, 67 renderer swift-testing tests and all 213 core parser tests pass.
 The fork's suite also passes its image-identity regressions. Poppler verifies
-all six two-page specimens and four embedded, subset fonts with ToUnicode maps
-in each. All thirteen rendered pages were visually
-inspected. The original upstream revision
+the six two-page specimens, both one-page styled outputs, and four embedded,
+subset fonts with ToUnicode maps in each. All fifteen rendered pages were visually
+inspected. CLI smoke checks also confirm one requested output, clear errors,
+preservation of an existing output after failure, and same-path input protection.
+The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
 
 | Probe at 25 pt | Observed result |
@@ -352,18 +471,18 @@ work. Linux and Windows execution remain unverified.
   [tripleclabs/swift-pdf](https://github.com/tripleclabs/swift-pdf) starts at
   `4c31650b77366a61cc6c63815d5a0efacc8c8f11` and adds the font-emission fix above
   plus logical text scopes for multi-run drawing and complete image identity.
-  It is fetched by this prototype package only, without a local override.
+  It is fetched by this separate package only, without a local override.
 - Specimen fonts are unmodified Noto Serif Regular/Bold/Italic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),
   pinned to `ffebf8c1ee449e544955a7e813c54f9b73848eac`. Source paths are
   `hinted/ttf/NotoSerif/NotoSerif-{Regular,Bold,Italic}.ttf` and
   `hinted/ttf/NotoSansMono/NotoSansMono-Regular.ttf`. Copyright 2018 The Noto Project
   Authors; SIL Open Font License 1.1. The original full license and file checksums
-  are in `Sources/NativePDFPrototype/Resources/Fonts/LICENSE` and `SHA256SUMS`.
-- Prototype code follows the repository's Apache-2.0 license. HarfBuzz is a system
+  are in `Sources/AsciiDocNativePDF/Resources/Fonts/LICENSE` and `SHA256SUMS`.
+- Renderer code follows the repository's Apache-2.0 license. HarfBuzz is a system
   library and is not vendored here.
 - The image fixtures are original diagrams generated by
   `scripts/make-image-fixtures.py` under the repository's Apache-2.0 license.
-  Their README and SHA256SUMS are in `Resources/Images` beneath the prototype
-  source target. Labels use the bundled OFL font. The negative 16-bit fixture
+  Their README and SHA256SUMS are in
+  `Sources/NativePDFSpecimens/Resources/Images`. Labels use the bundled OFL font. The negative 16-bit fixture
   checks the explicit format boundary.

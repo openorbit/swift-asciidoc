@@ -15,10 +15,11 @@ def command(*args):
     return subprocess.check_output(args, text=True)
 
 
-def verify_flow(pdf, layout):
+def verify_flow(pdf, layout, expected_pages=2):
     info = command("pdfinfo", str(pdf))
     pages = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
-    assert pages == max(line["page"] for line in layout["lines"]) + 1 == 2, f"Expected a two-page specimen: {pdf}"
+    assert pages == max(line["page"] for line in layout["lines"]) + 1
+    assert expected_pages is None or pages == expected_pages, f"Unexpected page count in {pdf}: {pages}"
     fonts = command("pdffonts", str(pdf))
     embedded = [line for line in fonts.splitlines() if re.search(r"\byes\s+yes\s+yes\s+\d+\s+\d+\s*$", line)]
     assert len(embedded) == 4, f"Expected four embedded, subset, Unicode-mapped fonts:\n{fonts}"
@@ -77,6 +78,10 @@ def verify_flow(pdf, layout):
                   and abs(float(word.attrib["xMin"]) - first_x) < 0.05
                   and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
         assert len(starts) == 1, f"Painted text edge differs from the hanging indent in {pdf}: {first_word!r}"
+        if not marker:
+            ends = [word for word in words if abs(float(word.attrib["xMax"]) - line["x"] - line["width"]) < 0.05
+                    and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
+            assert ends, f"Painted text width differs from measurement in {pdf}: {text!r}"
         if line["kind"] in ("listing", "literal"):
             exact = [word for word in starts if "".join(word.itertext()) == text
                      and abs(float(word.attrib["xMax"]) - line["x"] - line["width"]) < 0.05]
@@ -309,6 +314,29 @@ def verify_tables(layout):
             "cell_padding_and_alignment_checked": True}
 
 
+def verify_styling(directory, layout):
+    pdf = directory / "native-styled.pdf"
+    roles = {"paragraph": 10, "title": 22, "heading": 13}
+    for line in layout["lines"]:
+        if line["kind"] in roles:
+            assert line["size"] == roles[line["kind"]]
+        assert abs(line["leading"] / line["size"] - 1.45) < 0.00001
+    with tempfile.TemporaryDirectory(prefix="native-style-check-") as temporary:
+        xml = Path(temporary) / "colors"
+        command("pdftohtml", "-xml", "-hidden", "-zoom", "1", "-q", str(pdf), str(xml))
+        root = ET.parse(xml.with_suffix(".xml")).getroot()
+        colors = {font.attrib["color"].lower() for font in root.findall(".//fontspec")}
+        assert {"#243447", "#94552d", "#586579"}.issubset(colors), f"XAD colors missing from painted PDF: {colors}"
+    document = directory / "native-document.pdf"
+    raw = command("pdftotext", "-raw", str(document), "-")
+    assert "ASCIIDOC / NATIVE PDF PROTOTYPE" not in raw
+    assert "SEMANTIC FLOW / EMBEDDED NOTO FONTS" not in raw
+    assert "Tables in the flow" not in raw and "A document, styled" in " ".join(raw.split())
+    verify_flow(document, layout, expected_pages=None)
+    return {"xad_sizes_and_leading_measured": True, "xad_colors_painted": True,
+            "document_cli_emits_only_requested_content": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -320,6 +348,8 @@ def verify(directory):
     images.update(verify_images(directory, metrics["imageLayout"]))
     tables = verify_flow(directory / "native-tables.pdf", metrics["tableLayout"])
     tables.update(verify_tables(metrics["tableLayout"]))
+    styled = verify_flow(directory / "native-styled.pdf", metrics["styledLayout"], expected_pages=None)
+    styled.update(verify_styling(directory, metrics["styledLayout"]))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -368,7 +398,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

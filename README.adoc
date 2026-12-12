@@ -124,10 +124,12 @@ documents that require external TeX commands.
 External conversions are optional in that script; their failures are reported
 and the remaining renderers continue.
 
-=== Native PDF experiment
+=== Native PDF renderer (experimental)
 
-link:Prototypes/NativePDF/README.md[The isolated native PDF prototype] consumes
-`AdocDocument` directly and exercises embedded fonts, inline styles, word wrapping,
+link:Prototypes/NativePDF/README.md[The isolated native PDF renderer] exposes
+the `AsciiDocNativePDF` library and a document-only `asciidoc-native-pdf` executable.
+It consumes `AdocDocument` directly and exercises embedded fonts, inline styles,
+word wrapping,
 XAD default page-master geometry, columns, nested lists with continuation
 paragraphs, whitespace-preserving listings and literal blocks, and pagination
 with `swift-pdf`. Local PNG/JPEG block images fit the current region and retain
@@ -136,7 +138,9 @@ tables support proportional columns, wrapped cells, alignment, captions, and
 headers repeated across columns and pages.
 It includes reproducible typography and text
 extraction probes, with baseline findings and fixes in the pinned fork documented
-alongside the results. Run it as a separate Swift package; it is not a production CLI engine.
+alongside the results. A resolved style configures measurement and painting,
+with an initial bridge to XAD typography and colors. Run it as a separate Swift
+package; the root production CLI does not yet expose this engine.
 
 [[bundled-stylesheets]]
 == Bundled stylesheet provenance and licenses

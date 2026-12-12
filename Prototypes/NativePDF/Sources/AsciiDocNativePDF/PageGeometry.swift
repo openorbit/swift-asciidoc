@@ -5,15 +5,20 @@ import AsciiDocCore
 
 /// Native body geometry from the existing XAD default page master. Columns
 /// are a prototype option until the layout-program bridge supplies regions.
-struct PageGeometry: Codable {
-    var width: Double = 595.28
-    var height: Double = 841.89
-    var left: Double = 58
-    var right: Double = 58
-    var top: Double = 91
-    var bottom: Double = 69
-    var columns: Int = 1
-    var columnGap: Double = 24
+public struct NativePDFPageGeometry: Codable, Equatable, Sendable {
+    public var width: Double = 595.28
+    public var height: Double = 841.89
+    public var left: Double = 58
+    public var right: Double = 58
+    public var top: Double = 91
+    public var bottom: Double = 69
+    public var columns: Int = 1
+    public var columnGap: Double = 24
+    public init(width: Double = 595.28, height: Double = 841.89, left: Double = 58, right: Double = 58,
+                top: Double = 91, bottom: Double = 69, columns: Int = 1, columnGap: Double = 24) {
+        self.width = width; self.height = height; self.left = left; self.right = right
+        self.top = top; self.bottom = bottom; self.columns = columns; self.columnGap = columnGap
+    }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
 
@@ -21,7 +26,7 @@ struct PageGeometry: Codable {
         guard [width, height, left, right, top, bottom, columnGap].allSatisfy(\.isFinite),
               width > 0, height > 0, [left, right, top, bottom, columnGap].allSatisfy({ $0 >= 0 }),
               (1...8).contains(columns), columnWidth >= 48, height - top - bottom >= 66 else {
-            throw PrototypeError.invalidPageGeometry
+            throw NativePDFError.invalidPageGeometry
         }
     }
 
@@ -30,26 +35,26 @@ struct PageGeometry: Codable {
         if let value = document.typedAttributes["page.masters"] {
             guard case .dictionary(let masters) = value,
                   case .dictionary(let master)? = masters["default"] else {
-                throw PrototypeError.unsupported("page.masters requires a default master dictionary.")
+                throw NativePDFError.unsupported("page.masters requires a default master dictionary.")
             }
             guard Set(master.keys).isSubset(of: ["size", "margins", "duplex"]) else {
-                throw PrototypeError.unsupported("Unsupported default page-master property.")
+                throw NativePDFError.unsupported("Unsupported default page-master property.")
             }
             if let duplex = master["duplex"], duplex != .bool(false) {
-                throw PrototypeError.unsupported("Duplex page masters are outside this prototype.")
+                throw NativePDFError.unsupported("Duplex page masters are outside this renderer.")
             }
             if let size = master["size"] {
-                guard case .string(let value) = size else { throw PrototypeError.invalidPageGeometry }
+                guard case .string(let value) = size else { throw NativePDFError.invalidPageGeometry }
                 (result.width, result.height) = try pageSize(value)
             }
             if let margins = master["margins"] {
                 guard case .dictionary(let values) = margins,
                       Set(values.keys).isSubset(of: ["top", "right", "bottom", "left"]) else {
-                    throw PrototypeError.invalidPageGeometry
+                    throw NativePDFError.invalidPageGeometry
                 }
                 func margin(_ name: String, fallback: Double) throws -> Double {
                     guard let value = values[name] else { return fallback }
-                    guard case .string(let text) = value else { throw PrototypeError.invalidPageGeometry }
+                    guard case .string(let text) = value else { throw NativePDFError.invalidPageGeometry }
                     return try points(text)
                 }
                 result.top = try margin("top", fallback: result.top)
@@ -58,7 +63,7 @@ struct PageGeometry: Codable {
                 result.left = try margin("left", fallback: result.left)
             }
         } else if (document.attributes["page.masters"] ?? nil) != nil {
-            throw PrototypeError.unsupported("page.masters must contain a valid XAD object.")
+            throw NativePDFError.unsupported("page.masters must contain a valid XAD object.")
         }
         try result.validate()
         return result
@@ -70,7 +75,7 @@ struct PageGeometry: Codable {
             if value.hasSuffix(unit), let number = Double(value.dropLast(unit.count).trimmingCharacters(in: .whitespaces)),
                number.isFinite, number >= 0 { return number * scale }
         }
-        throw PrototypeError.invalidPageGeometry
+        throw NativePDFError.invalidPageGeometry
     }
 
     private static func pageSize(_ text: String) throws -> (Double, Double) {
@@ -85,7 +90,7 @@ struct PageGeometry: Codable {
         case ["letter"]: size = (612, 792)
         case ["legal"]: size = (612, 1008)
         default:
-            guard parts.count == 2 else { throw PrototypeError.invalidPageGeometry }
+            guard parts.count == 2 else { throw NativePDFError.invalidPageGeometry }
             size = try (points(parts[0]), points(parts[1]))
         }
         if landscape { return (max(size.0, size.1), min(size.0, size.1)) }
@@ -93,3 +98,5 @@ struct PageGeometry: Codable {
         return size
     }
 }
+
+typealias PageGeometry = NativePDFPageGeometry

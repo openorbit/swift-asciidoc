@@ -1,7 +1,8 @@
 import Foundation
 import AsciiDocCore
 import Testing
-@testable import NativePDFPrototype
+@testable import AsciiDocNativePDF
+@testable import NativePDFSpecimens
 
 @Suite("Native list flow")
 struct ListFlowTests {
@@ -101,14 +102,14 @@ struct ListFlowTests {
 
     @Test(arguments: ["0", "-1", "bad", "9223372036854775807"])
     func invalidNumberingFails(_ start: String) {
-        #expect(throws: PrototypeError.self) { try makeBlocks("[start=\(start)]\n. First.\n. Second.") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("[start=\(start)]\n. First.\n. Second.") }
     }
 
     @Test
     func unsupportedListFeaturesFailExplicitly() {
-        #expect(throws: PrototypeError.self) { try makeBlocks("[loweralpha]\n. First.") }
-        #expect(throws: PrototypeError.self) { try makeBlocks("<1> Callout.") }
-        #expect(throws: PrototypeError.self) { try makeBlocks("* Principal.\n+\n____\nUnsupported quote.\n____") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("[loweralpha]\n. First.") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("<1> Callout.") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("* Principal.\n+\n____\nUnsupported quote.\n____") }
     }
 
     @Test
@@ -118,7 +119,7 @@ struct ListFlowTests {
             list = .init(kind: .unordered(marker: "*"), items: [.init(marker: "*", principal: .init(plain: "Parent."), blocks: [.list(list)])])
         }
         let blocks = try SemanticFlow.blocks(from: .init(blocks: [.list(list)]))
-        #expect(throws: PrototypeError.self) {
+        #expect(throws: NativePDFError.self) {
             try Paginator(fonts: FontCatalog()).layout(blocks, geometry: .init(columns: 2))
         }
     }

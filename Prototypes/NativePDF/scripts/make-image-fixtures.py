@@ -4,10 +4,10 @@ from pathlib import Path
 import json
 import subprocess
 
-resources = Path(__file__).resolve().parents[1] / "Sources/NativePDFPrototype/Resources"
+resources = Path(__file__).resolve().parents[1] / "Sources/NativePDFSpecimens/Resources"
 directory = resources / "Images"
 directory.mkdir(exist_ok=True)
-font = resources / "Fonts/NotoSansMono-Regular.ttf"
+font = resources.parents[1] / "AsciiDocNativePDF/Resources/Fonts/NotoSansMono-Regular.ttf"
 
 
 def make(name, size, background, drawing):

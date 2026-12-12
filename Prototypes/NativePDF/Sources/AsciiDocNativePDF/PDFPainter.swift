@@ -1,0 +1,113 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import SwiftPDF
+
+enum PDFPainter {
+    static func render(_ layout: PageLayout, fonts: FontCatalog, images: ImageCatalog? = nil, style: NativePDFStyle, decoration: NativePDFDecoration, metadata: NativePDFMetadata) throws -> Data {
+        guard layout.images.allSatisfy({ images?.raster(for: $0.assetKey) != nil }) else {
+            throw NativePDFError.unsupported("Missing decoded image during PDF emission.")
+        }
+        let pdf = PDFDocument(metadata: .init(title: metadata.title, author: metadata.author, subject: metadata.subject))
+        let ink = style.textColor.pdf
+        let teal = style.accentColor.pdf
+        pdf.useFlateCompression()
+        for number in 0..<layout.pageCount {
+            let page = pdf.addPage(width: layout.width, height: layout.height)
+            page.draw { context in
+                if let header = decoration.header, layout.top >= max(40, style.runningTextSize * 4), fonts[.code].pdf.width(of: header, size: style.runningTextSize) <= layout.contentWidth {
+                    context.setFillColor(teal)
+                    context.setFont(fonts[.code].pdf, size: style.runningTextSize)
+                    context.show(header, at: .init(x: layout.left, y: layout.height - layout.top / 2))
+                    context.setStrokeColor(style.pageRuleColor.pdf)
+                    context.setLineWidth(0.5)
+                    context.stroke(.line(from: .init(x: layout.left, y: layout.height - layout.top + 12),
+                        to: .init(x: layout.width - layout.right, y: layout.height - layout.top + 12)))
+                }
+                if decoration.columnRules, layout.columns > 1 {
+                    context.setStrokeColor(style.columnRuleColor.pdf)
+                    context.setLineWidth(0.4)
+                    for column in 1..<layout.columns {
+                        let x = layout.columnX(column) - layout.columnGap / 2
+                        context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: layout.bottom)))
+                    }
+                }
+                for image in layout.images where image.page == number {
+                    context.draw(images!.raster(for: image.assetKey)!,
+                        in: .init(x: image.x, y: layout.height - image.top - image.height, width: image.width, height: image.height))
+                }
+                for row in layout.tableRows where row.page == number {
+                    for cell in row.cells {
+                        let rect = Rectangle(x: cell.x, y: layout.height - row.top - row.height,
+                            width: cell.width, height: row.height)
+                        context.setFillColor(row.isHeader ? style.tableHeaderBackground.pdf : .white)
+                        context.fill(.rect(rect))
+                        context.setStrokeColor(style.tableBorder.pdf)
+                        context.setLineWidth(0.4)
+                        context.stroke(.rect(rect))
+                    }
+                }
+                for fragment in layout.verbatimFragments where fragment.page == number {
+                    let rect = Rectangle(x: fragment.x, y: layout.height - fragment.top - fragment.height,
+                        width: fragment.width, height: fragment.height)
+                    context.setFillColor(style.verbatimBackground.pdf)
+                    context.fill(.rect(rect))
+                    context.setStrokeColor(style.verbatimBorder.pdf)
+                    context.setLineWidth(0.4)
+                    context.stroke(.rect(rect))
+                    if fragment.continuesFromPrevious {
+                        context.setStrokeColor(teal)
+                        context.setLineWidth(1.2)
+                        context.stroke(.line(from: .init(x: fragment.x + 1, y: layout.height - fragment.top),
+                            to: .init(x: fragment.x + 12, y: layout.height - fragment.top)))
+                    }
+                }
+                for line in layout.lines where line.page == number {
+                    if let fragment = line.sourceFragment, fragment > 0 {
+                        context.setStrokeColor(teal)
+                        context.setLineWidth(0.7)
+                        let x = line.x - 5
+                        let y = layout.height - line.baseline + 3
+                        context.stroke(.line(from: .init(x: x, y: y + 3), to: .init(x: x, y: y)))
+                        context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + 3, y: y)))
+                        context.stroke(.line(from: .init(x: x + 3, y: y), to: .init(x: x + 2, y: y + 1)))
+                        context.stroke(.line(from: .init(x: x + 3, y: y), to: .init(x: x + 2, y: y - 1)))
+                    }
+                    let paint: (DrawingContext) -> Void = { context in
+                        if let marker = line.marker {
+                            context.setFillColor(ink)
+                            context.setFont(fonts[.regular].pdf, size: line.size)
+                            context.show(marker.text, at: .init(x: marker.x, y: layout.height - line.baseline))
+                        }
+                        var x = line.x
+                        for run in line.runs {
+                            let width = fonts[run.style].pdf.width(of: run.text, size: line.size)
+                            context.setFillColor(run.style == .code && !line.kind.isVerbatim ? teal : ink)
+                            context.setFont(fonts[run.style].pdf, size: line.size)
+                            context.show(run.text, at: .init(x: x, y: layout.height - line.baseline))
+                            x += width
+                        }
+                    }
+                    if let marker = line.marker {
+                        context.withActualText(marker.text + " " + line.text, paint)
+                    } else {
+                        paint(context)
+                    }
+                }
+                if layout.bottom >= max(24, style.runningTextSize * 3), decoration.footer != nil || decoration.pageNumbers {
+                    context.setFillColor(style.mutedColor.pdf)
+                    context.setFont(fonts[.code].pdf, size: style.runningTextSize)
+                    let label = decoration.footer ?? ""
+                    let number = decoration.pageNumbers ? "\(number + 1) / \(layout.pageCount)" : ""
+                    let numberWidth = fonts[.code].pdf.width(of: number, size: style.runningTextSize)
+                    if fonts[.code].pdf.width(of: label, size: style.runningTextSize) + numberWidth + 12 <= layout.contentWidth {
+                        context.show(label, at: .init(x: layout.left, y: layout.bottom / 2))
+                    }
+                    context.show(number, at: .init(x: layout.width - layout.right - numberWidth, y: layout.bottom / 2))
+                }
+            }
+        }
+        return pdf.data()
+    }
+
+}

@@ -1,0 +1,52 @@
+import Foundation
+import AsciiDocCore
+import AsciiDocNativePDF
+
+@main
+struct NativePDFCommand {
+    static func main() {
+        do { try run() }
+        catch {
+            let message = "asciidoc-native-pdf: \(error.localizedDescription)\n"
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(EXIT_FAILURE)
+        }
+    }
+
+    static func run() throws {
+        var columns = 1
+        var gap = 24.0
+        var positional: [String] = []
+        var arguments = CommandLine.arguments.dropFirst().makeIterator()
+        while let argument = arguments.next() {
+            switch argument {
+            case "--help":
+                print("Usage: asciidoc-native-pdf [--columns count] [--column-gap points] input.adoc output.pdf")
+                return
+            case "--columns":
+                guard let text = arguments.next(), let value = Int(text), (1...8).contains(value) else { throw UsageError.invalidArguments }
+                columns = value
+            case "--column-gap":
+                guard let text = arguments.next(), let value = Double(text), value.isFinite, value >= 0 else { throw UsageError.invalidArguments }
+                gap = value
+            default:
+                guard !argument.hasPrefix("--") else { throw UsageError.invalidArguments }
+                positional.append(argument)
+            }
+        }
+        guard positional.count == 2 else { throw UsageError.invalidArguments }
+        let input = URL(fileURLWithPath: positional[0])
+        let output = URL(fileURLWithPath: positional[1])
+        guard input.standardizedFileURL != output.standardizedFileURL else { throw UsageError.invalidArguments }
+        let document = AdocParser().parse(text: try String(contentsOf: input, encoding: .utf8),
+            preprocessorOptions: .init(sourceURL: input), xadOptions: .init(enabled: true))
+        let result = try NativePDFRenderer(options: .init(columns: columns, columnGap: gap)).render(document, sourceURL: input)
+        try result.data.write(to: output, options: .atomic)
+        print("Rendered \(result.pageCount) page(s) to \(output.path)")
+    }
+}
+
+enum UsageError: Error, LocalizedError {
+    case invalidArguments
+    var errorDescription: String? { "Usage: asciidoc-native-pdf [--columns count] [--column-gap points] input.adoc output.pdf (input and output must differ)." }
+}

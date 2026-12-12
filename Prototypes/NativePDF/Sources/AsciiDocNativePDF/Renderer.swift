@@ -1,0 +1,79 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import AsciiDocCore
+
+public struct NativePDFDecoration: Sendable {
+    public var header: String?
+    public var footer: String?
+    public var pageNumbers: Bool
+    public var columnRules: Bool
+    public init(header: String? = nil, footer: String? = nil, pageNumbers: Bool = false, columnRules: Bool = false) {
+        self.header = header; self.footer = footer; self.pageNumbers = pageNumbers; self.columnRules = columnRules
+    }
+}
+
+public struct NativePDFMetadata: Sendable {
+    public var title: String?
+    public var author: String?
+    public var subject: String?
+    public init(title: String? = nil, author: String? = nil, subject: String? = nil) {
+        self.title = title; self.author = author; self.subject = subject
+    }
+}
+
+public struct NativePDFOptions: Sendable {
+    public var style: NativePDFStyle
+    public var fonts: NativePDFFontSet?
+    /// A complete explicit geometry overrides page.masters. Otherwise that XAD
+    /// object supplies the page, with columns/gap taken from these options.
+    public var pageGeometry: NativePDFPageGeometry?
+    public var columns: Int
+    public var columnGap: Double
+    public var decoration: NativePDFDecoration
+    public var metadata: NativePDFMetadata
+    public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
+                pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init()) {
+        self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata
+    }
+}
+
+public struct NativePDFResult: Sendable {
+    public let data: Data
+    public let pageCount: Int
+    public let style: NativePDFStyle
+    /// Debugging evidence for positions, source mapping, and resource reuse.
+    /// This JSON schema is experimental; it is not the document API.
+    public let layoutJSON: Data
+}
+
+/// Renders one already-parsed semantic document. Parsing, source IO, template
+/// ingestion, and writing the result belong to the caller. Each invocation owns
+/// its font subsets and assets, so a reusable renderer retains no per-run state.
+public struct NativePDFRenderer: Sendable {
+    public var options: NativePDFOptions
+    public init(options: NativePDFOptions = .init()) { self.options = options }
+
+    public func render(_ document: AdocDocument, sourceURL: URL? = nil) throws -> NativePDFResult {
+        let files = try options.fonts ?? NativePDFFontSet.bundled()
+        let style = try NativePDFStyle.resolve(document, base: options.style, fonts: files)
+        let geometry = try options.pageGeometry ?? PageGeometry.resolve(document, columns: options.columns, columnGap: options.columnGap)
+        let fonts = try FontCatalog(fonts: files)
+        let blocks = try SemanticFlow.blocks(from: document, style: style)
+        let images: ImageCatalog?
+        if blocks.contains(where: { $0.kind == .image }) {
+            guard let sourceURL else { throw NativePDFError.unsupported("Local block images require the source document URL.") }
+            images = try ImageCatalog(document: document, sourceURL: sourceURL)
+        } else { images = nil }
+        let layout = try Paginator(fonts: fonts, imageCatalog: images, style: style).layout(blocks, geometry: geometry)
+        var metadata = options.metadata
+        if metadata.title == nil { metadata.title = document.header?.title?.inlines.plainText() }
+        let data = try PDFPainter.render(layout, fonts: fonts, images: images, style: style,
+            decoration: options.decoration, metadata: metadata)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try .init(data: data, pageCount: layout.pageCount, style: style, layoutJSON: encoder.encode(layout))
+    }
+}

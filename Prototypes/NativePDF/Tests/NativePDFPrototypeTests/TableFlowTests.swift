@@ -1,7 +1,8 @@
 import Foundation
 import AsciiDocCore
 import Testing
-@testable import NativePDFPrototype
+@testable import AsciiDocNativePDF
+@testable import NativePDFSpecimens
 
 @Suite("Native tables")
 struct TableFlowTests {
@@ -121,8 +122,8 @@ struct TableFlowTests {
         let fonts = try FontCatalog()
         var source = table(rows: 2)
         source.rows[1].cells[1].text = String(repeating: "A very long cell. ", count: 100)
-        #expect(throws: PrototypeError.self) { try Paginator(fonts: fonts).layout(flow(source), geometry: small) }
-        #expect(throws: PrototypeError.self) {
+        #expect(throws: NativePDFError.self) { try Paginator(fonts: fonts).layout(flow(source), geometry: small) }
+        #expect(throws: NativePDFError.self) {
             try Paginator(fonts: fonts).layout(flow(table(rows: 10, headers: 10)), geometry: small)
         }
     }
@@ -131,7 +132,7 @@ struct TableFlowTests {
     func unsupportedColumnSpecsFail(_ spec: String) throws {
         var source = table(rows: 1)
         source.meta.attributes["cols"] = spec
-        #expect(throws: PrototypeError.self) {
+        #expect(throws: NativePDFError.self) {
             try TableRequest(source).measure(fonts: FontCatalog(), width: 300, capacity: 300)
         }
     }
@@ -140,19 +141,19 @@ struct TableFlowTests {
     func spansRaggedGridsAndNestedBlocksFailExplicitly() throws {
         var source = table()
         source.rows[0].cells[0].columnSpan = 2
-        #expect(throws: PrototypeError.self) { try TableRequest(source) }
+        #expect(throws: NativePDFError.self) { try TableRequest(source) }
         source = table()
         source.rows[0].cells[0].rowSpan = 2
-        #expect(throws: PrototypeError.self) { try TableRequest(source) }
+        #expect(throws: NativePDFError.self) { try TableRequest(source) }
         source = table()
         source.rows[0].cells.removeLast()
-        #expect(throws: PrototypeError.self) { try TableRequest(source) }
+        #expect(throws: NativePDFError.self) { try TableRequest(source) }
         source = table()
         source.rows[0].cells[0].style = .asciidoc
-        #expect(throws: PrototypeError.self) { try TableRequest(source) }
+        #expect(throws: NativePDFError.self) { try TableRequest(source) }
         source = table()
         source.meta.options = ["footer"]
-        #expect(throws: PrototypeError.self) { try TableRequest(source) }
+        #expect(throws: NativePDFError.self) { try TableRequest(source) }
     }
 
     @Test

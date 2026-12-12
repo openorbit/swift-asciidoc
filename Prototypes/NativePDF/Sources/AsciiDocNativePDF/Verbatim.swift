@@ -32,16 +32,14 @@ struct VerbatimFragment: Codable {
 
 struct VerbatimBreaker {
     let fonts: FontCatalog
-    static let padding = 8.0
-    static let continuationInset = 8.0
-    static let tabWidth = 4
+    var style: NativePDFStyle = .init()
 
-    static func expandedLines(_ source: String) throws -> [String] {
+    static func expandedLines(_ source: String, tabWidth: Int = 4) throws -> [String] {
         let normalized = source.replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
         guard normalized.unicodeScalars.allSatisfy({
             $0.properties.generalCategory != .control || $0 == "\n" || $0 == "\t"
-        }) else { throw PrototypeError.unsupported("Unsupported control character in verbatim text.") }
+        }) else { throw NativePDFError.unsupported("Unsupported control character in verbatim text.") }
         return normalized.components(separatedBy: "\n").map { line in
             var result = ""
             var column = 0
@@ -61,12 +59,12 @@ struct VerbatimBreaker {
 
     func wrap(_ source: String, size: Double, width: Double) throws -> [PreparedLine] {
         var result: [PreparedLine] = []
-        for (index, line) in try Self.expandedLines(source).enumerated() {
+        for (index, line) in try Self.expandedLines(source, tabWidth: style.verbatimTabWidth).enumerated() {
             let characters = Array(line)
             var start = 0
             var fragmentIndex = 0
             repeat {
-                let inset = fragmentIndex == 0 ? 0 : Self.continuationInset
+                let inset = fragmentIndex == 0 ? 0 : style.verbatimContinuationInset
                 let available = width - inset
                 var end = start
                 var fragment = ""
@@ -77,7 +75,7 @@ struct VerbatimBreaker {
                     end += 1
                 }
                 if start < characters.count, end == start {
-                    throw PrototypeError.cannotFitGrapheme(String(characters[start]))
+                    throw NativePDFError.cannotFitGrapheme(String(characters[start]))
                 }
                 if end < characters.count {
                     // Prefer a whitespace boundary after content; indentation

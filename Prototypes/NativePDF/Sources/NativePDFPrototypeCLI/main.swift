@@ -1,5 +1,5 @@
 import Foundation
-import NativePDFPrototype
+import NativePDFSpecimens
 
 @main
 struct PrototypeCommand {
@@ -36,6 +36,7 @@ struct PrototypeCommand {
         print("Verbatim specimen pages: \(result.verbatimSpecimenPages)")
         print("Image specimen pages: \(result.imageSpecimenPages)")
         print("Table specimen pages: \(result.tableSpecimenPages)")
+        print("Styled specimen pages: \(result.styledSpecimenPages)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")

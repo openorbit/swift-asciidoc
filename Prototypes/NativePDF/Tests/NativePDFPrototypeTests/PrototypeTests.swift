@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-@testable import NativePDFPrototype
+@testable import AsciiDocNativePDF
+@testable import NativePDFSpecimens
 
 @Suite("Native PDF prototype")
 struct PrototypeTests {
@@ -51,14 +52,14 @@ struct PrototypeTests {
 
     @Test(arguments: ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}"])
     func independentShapingMatchesReportedMeasurement(_ text: String) throws {
-        let evidence = try FontCatalog()[.regular].evidence(text, size: 25, style: .regular)
+        let evidence = try ProbeFontCatalog()[.regular].evidence(text, size: 25, style: .regular)
         #expect(abs(evidence.upstreamMeasuredWidth - evidence.referenceShapedWidth) < 0.00001)
         #expect(!evidence.glyphs.isEmpty)
     }
 
     @Test
     func specimenFontsExerciseKerningLigaturesAndMarkOffsets() throws {
-        let fonts = try FontCatalog()
+        let fonts = try ProbeFontCatalog()
         let kerning = fonts[.regular].evidence("AVATAR To WA", size: 25, style: .regular)
         let ligatures = fonts[.regular].evidence("office affinity efficient", size: 25, style: .regular)
         let marks = fonts[.regular].evidence("a\u{0323}\u{0301}", size: 25, style: .regular)
@@ -70,11 +71,11 @@ struct PrototypeTests {
 
     @Test
     func unsupportedBlocksFailInsteadOfDisappearing() throws {
-        #expect(throws: PrototypeError.self) { try makeBlocks("term:: Unsupported description list.") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("term:: Unsupported description list.") }
     }
 
     @Test
     func combinedStylesFailInsteadOfLosingAStyle() throws {
-        #expect(throws: PrototypeError.self) { try makeBlocks("*bold _and italic_*") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("*bold _and italic_*") }
     }
 }

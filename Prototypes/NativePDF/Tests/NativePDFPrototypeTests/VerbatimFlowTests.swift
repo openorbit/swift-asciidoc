@@ -1,7 +1,8 @@
 import Foundation
 import AsciiDocCore
 import Testing
-@testable import NativePDFPrototype
+@testable import AsciiDocNativePDF
+@testable import NativePDFSpecimens
 
 @Suite("Native verbatim flow")
 struct VerbatimFlowTests {
@@ -44,7 +45,7 @@ struct VerbatimFlowTests {
         #expect(lines.map { $0.runs.map(\.text).joined() }.joined() == text)
         #expect(lines.map(\.sourceFragment) == Array(lines.indices).map { Optional($0) })
         #expect(lines.allSatisfy { fonts.width($0.runs, size: 9.2) <= 40 - $0.extraIndent + 0.00001 })
-        #expect(lines.dropFirst().allSatisfy { $0.extraIndent == VerbatimBreaker.continuationInset })
+        #expect(lines.dropFirst().allSatisfy { $0.extraIndent == NativePDFStyle().verbatimContinuationInset })
         #expect(lines.flatMap(\.runs).allSatisfy {
             $0.text.unicodeScalars.first?.properties.generalCategory != .nonspacingMark
         })
@@ -118,8 +119,8 @@ struct VerbatimFlowTests {
 
     @Test
     func unsupportedVerbatimOptionsAndControlsFailExplicitly() {
-        #expect(throws: PrototypeError.self) { try makeBlocks("[source,swift,linenums]\n----\ntext\n----") }
-        #expect(throws: PrototypeError.self) { try VerbatimBreaker.expandedLines("bad\u{0000}text") }
+        #expect(throws: NativePDFError.self) { try makeBlocks("[source,swift,linenums]\n----\ntext\n----") }
+        #expect(throws: NativePDFError.self) { try VerbatimBreaker.expandedLines("bad\u{0000}text") }
     }
 
     @Test

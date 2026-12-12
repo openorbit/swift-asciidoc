@@ -1,7 +1,8 @@
 import Foundation
 import AsciiDocCore
 import Testing
-@testable import NativePDFPrototype
+@testable import AsciiDocNativePDF
+@testable import NativePDFSpecimens
 
 @Suite("Native block images")
 struct ImageFlowTests {
@@ -89,21 +90,21 @@ struct ImageFlowTests {
 
     @Test(arguments: ["0", "-1", "nan", "inf", "auto"])
     func invalidDimensionsFail(_ value: String) {
-        #expect(throws: PrototypeError.self) { try ImageRequest.points(value, percentageOf: 100) }
-        #expect(throws: PrototypeError.self) { try ImageRequest.points("50%") }
+        #expect(throws: NativePDFError.self) { try ImageRequest.points(value, percentageOf: 100) }
+        #expect(throws: NativePDFError.self) { try ImageRequest.points("50%") }
     }
 
     @Test
     func missingRemoteAndUnsupportedImagesFailExplicitly() throws {
         let images = try catalog(document(""))
-        #expect(throws: PrototypeError.self) { try images.load(request("missing.png")) }
-        #expect(throws: PrototypeError.self) { try images.load(request("https://example.invalid/image.png")) }
-        #expect(throws: PrototypeError.self) {
+        #expect(throws: NativePDFError.self) { try images.load(request("missing.png")) }
+        #expect(throws: NativePDFError.self) { try images.load(request("https://example.invalid/image.png")) }
+        #expect(throws: NativePDFError.self) {
             try ImageCatalog(document: document(""), sourceURL: URL(string: "https://example.invalid/doc.adoc")!)
         }
-        #expect(throws: PrototypeError.self) { try images.load(request("README.md")) }
-        #expect(throws: PrototypeError.self) { try request("badge.png", ["align": "floating"]) }
-        #expect(throws: PrototypeError.self) { try request("badge.png", ["link": "somewhere"]) }
+        #expect(throws: NativePDFError.self) { try images.load(request("README.md")) }
+        #expect(throws: NativePDFError.self) { try request("badge.png", ["align": "floating"]) }
+        #expect(throws: NativePDFError.self) { try request("badge.png", ["link": "somewhere"]) }
     }
 
     @Test
@@ -112,7 +113,7 @@ struct ImageFlowTests {
         do {
             _ = try images.load(request("unsupported-16bit.png"))
             Issue.record("Expected the 16-bit PNG boundary to be enforced")
-        } catch PrototypeError.unsupported(let message) {
+        } catch NativePDFError.unsupported(let message) {
             #expect(message.contains("16-bit PNG"))
         }
     }

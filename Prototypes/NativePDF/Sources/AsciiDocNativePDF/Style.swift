@@ -1,0 +1,206 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import AsciiDocCore
+import SwiftPDF
+
+public enum NativePDFTextRole: String, Codable, CaseIterable, Sendable {
+    case title, heading, body, caption, listing, literal, imageCaption, tableCell
+}
+
+public struct NativePDFTextStyle: Codable, Equatable, Sendable {
+    public var size: Double
+    public var leading: Double
+    public var spaceBefore: Double
+    public var spaceAfter: Double
+    public init(size: Double, leading: Double, spaceBefore: Double = 0, spaceAfter: Double = 10) {
+        self.size = size; self.leading = leading; self.spaceBefore = spaceBefore; self.spaceAfter = spaceAfter
+    }
+}
+
+public struct NativePDFColor: Codable, Equatable, Sendable {
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+    public init(red: Double, green: Double, blue: Double) { self.red = red; self.green = green; self.blue = blue }
+    public init(hex: String) throws {
+        guard hex.count == 7, hex.first == "#", let value = UInt32(hex.dropFirst(), radix: 16) else {
+            throw NativePDFError.invalidStyle("Colors must use #RRGGBB notation.")
+        }
+        red = Double((value >> 16) & 255) / 255
+        green = Double((value >> 8) & 255) / 255
+        blue = Double(value & 255) / 255
+    }
+    var pdf: PDFColor { .rgb(red: red, green: green, blue: blue) }
+    static func gray(_ value: Double) -> Self { .init(red: value, green: value, blue: value) }
+}
+
+/// Geometry and drawing consume this same resolved style. Document XAD style
+/// values overlay the caller's base; explicit page geometry is a separate option.
+public struct NativePDFStyle: Codable, Equatable, Sendable {
+    private var text: [NativePDFTextRole: NativePDFTextStyle]
+    public var textColor: NativePDFColor = .init(red: 0.12, green: 0.16, blue: 0.19)
+    public var accentColor: NativePDFColor = .init(red: 0.10, green: 0.35, blue: 0.38)
+    public var mutedColor: NativePDFColor = .gray(0.42)
+    public var verbatimBackground: NativePDFColor = .gray(0.965)
+    public var verbatimBorder: NativePDFColor = .gray(0.83)
+    public var tableHeaderBackground: NativePDFColor = .init(red: 0.90, green: 0.95, blue: 0.95)
+    public var tableBorder: NativePDFColor = .gray(0.78)
+    public var pageRuleColor: NativePDFColor = .gray(0.82)
+    public var columnRuleColor: NativePDFColor = .gray(0.9)
+    public var runningTextSize: Double = 8
+    public var verbatimPadding: Double = 8
+    public var verbatimContinuationInset: Double = 8
+    public var verbatimTabWidth: Int = 4
+    public var tablePadding: Double = 6
+    public var imageCaptionGap: Double = 6
+    public var listMarkerGap: Double = 8
+    public var listMinimumMarkerWidth: Double = 14
+    public var listItemSpacing: Double = 8
+    public var listPrincipalSpacing: Double = 4
+    public var listSpacingAfter: Double = 10
+
+    public init() {
+        text = [.title: .init(size: 25, leading: 33, spaceAfter: 18),
+            .heading: .init(size: 14.5, leading: 22, spaceBefore: 16, spaceAfter: 7),
+            .body: .init(size: 11.2, leading: 17),
+            .caption: .init(size: 10, leading: 15, spaceBefore: 4, spaceAfter: 5),
+            .listing: .init(size: 9.2, leading: 14, spaceBefore: 6, spaceAfter: 12),
+            .literal: .init(size: 9.2, leading: 14, spaceBefore: 6, spaceAfter: 12),
+            .imageCaption: .init(size: 10, leading: 15, spaceBefore: 8, spaceAfter: 12),
+            .tableCell: .init(size: 10, leading: 15, spaceBefore: 6, spaceAfter: 12)]
+    }
+
+    public subscript(_ role: NativePDFTextRole) -> NativePDFTextStyle {
+        get { text[role] ?? Self()[role] }
+        set { text[role] = newValue }
+    }
+
+    func validate() throws {
+        for role in NativePDFTextRole.allCases {
+            let value = self[role]
+            guard [value.size, value.leading, value.spaceBefore, value.spaceAfter].allSatisfy(\.isFinite),
+                  value.size > 0, value.leading >= value.size * 1.2, value.spaceBefore >= 0, value.spaceAfter >= 0 else {
+                throw NativePDFError.invalidStyle("\(role.rawValue) needs positive size, leading of at least 1.2 times its size, and nonnegative spacing.")
+            }
+        }
+        guard runningTextSize.isFinite, runningTextSize > 0 else {
+            throw NativePDFError.invalidStyle("Running text needs a positive, finite size.")
+        }
+        guard [verbatimPadding, verbatimContinuationInset, tablePadding, imageCaptionGap,
+               listMarkerGap, listMinimumMarkerWidth, listItemSpacing, listPrincipalSpacing, listSpacingAfter]
+            .allSatisfy({ $0.isFinite && $0 >= 0 }), (1...32).contains(verbatimTabWidth) else {
+            throw NativePDFError.invalidStyle("Padding, insets, gaps, and list spacing must be finite and nonnegative; tab width must be 1...32.")
+        }
+        for color in [textColor, accentColor, mutedColor, verbatimBackground, verbatimBorder,
+                      tableHeaderBackground, tableBorder, pageRuleColor, columnRuleColor] {
+            guard [color.red, color.green, color.blue].allSatisfy({ $0.isFinite && (0...1).contains($0) }) else {
+                throw NativePDFError.invalidStyle("RGB components must be finite and between zero and one.")
+            }
+        }
+    }
+
+    static func resolve(_ document: AdocDocument, base: Self, fonts: NativePDFFontSet) throws -> Self {
+        var result = base
+        guard let value = document.typedAttributes["style"] else {
+            if (document.attributes["style"] ?? nil) != nil { throw NativePDFError.invalidStyle("style requires an XAD object; parse with XAD enabled.") }
+            try result.validate()
+            return result
+        }
+        func object(_ value: XADAttributeValue, keys: Set<String>, path: String) throws -> [String: XADAttributeValue] {
+            guard case .dictionary(let values) = value, Set(values.keys).isSubset(of: keys) else {
+                throw NativePDFError.invalidStyle("Unsupported keys or invalid object at \(path).")
+            }
+            return values
+        }
+        func string(_ value: XADAttributeValue, path: String) throws -> String {
+            guard case .string(let text) = value else { throw NativePDFError.invalidStyle("\(path) must be a string.") }
+            return text
+        }
+        let values = try object(value, keys: ["font", "size", "line", "color"], path: "style")
+        if let value = values["font"] {
+            let families = try object(value, keys: ["body", "heading", "mono"], path: "style.font")
+            for (role, value) in families {
+                let requested = try string(value, path: "style.font.\(role)")
+                let supplied = role == "mono" ? fonts.monospaceFamily : fonts.bodyFamily
+                guard requested == supplied else {
+                    throw NativePDFError.invalidStyle("style.font.\(role) requests \(requested), but the supplied font set provides \(supplied). Supply matching font files; a separate heading family is not supported yet.")
+                }
+            }
+        }
+        if let value = values["size"] {
+            let roles: [String: NativePDFTextRole] = ["body": .body, "h1": .title, "h2": .heading]
+            let sizes = try object(value, keys: Set(roles.keys), path: "style.size")
+            for (name, value) in sizes {
+                let role = roles[name]!
+                let size = try PageGeometry.points(string(value, path: "style.size.\(name)"))
+                var text = result[role]
+                text.leading *= size / text.size
+                text.size = size
+                result[role] = text
+            }
+        }
+        if let value = values["line"] {
+            let lines = try object(value, keys: ["leading"], path: "style.line")
+            if let value = lines["leading"] {
+                guard case .number(let ratio) = value, ratio.isFinite, ratio >= 1.2 else {
+                    throw NativePDFError.invalidStyle("style.line.leading must be a numeric multiplier of at least 1.2.")
+                }
+                for role in NativePDFTextRole.allCases { result[role].leading = result[role].size * ratio }
+            }
+        }
+        if let value = values["color"] {
+            let colors = try object(value, keys: ["text", "muted", "accent"], path: "style.color")
+            for (name, value) in colors {
+                let color = try NativePDFColor(hex: string(value, path: "style.color.\(name)"))
+                switch name {
+                case "text": result.textColor = color
+                case "muted": result.mutedColor = color
+                default: result.accentColor = color
+                }
+            }
+        }
+        try result.validate()
+        return result
+    }
+}
+
+public struct NativePDFFontSet: Sendable {
+    public var regular: URL
+    public var bold: URL
+    public var italic: URL
+    public var monospace: URL
+    public var bodyFamily: String
+    public var monospaceFamily: String
+    public init(regular: URL, bold: URL, italic: URL, monospace: URL, bodyFamily: String, monospaceFamily: String) {
+        self.regular = regular; self.bold = bold; self.italic = italic; self.monospace = monospace
+        self.bodyFamily = bodyFamily; self.monospaceFamily = monospaceFamily
+    }
+    public static func bundled() throws -> Self {
+        func file(_ name: String) throws -> URL {
+            guard let url = Bundle.module.url(forResource: name, withExtension: "ttf", subdirectory: "Resources/Fonts") else {
+                throw NativePDFError.missingResource(name)
+            }
+            return url
+        }
+        return try .init(regular: file("NotoSerif-Regular"), bold: file("NotoSerif-Bold"),
+            italic: file("NotoSerif-Italic"), monospace: file("NotoSansMono-Regular"),
+            bodyFamily: "Noto Serif", monospaceFamily: "Noto Sans Mono")
+    }
+}
+
+extension NativePDFStyle {
+    subscript(_ kind: BlockKind) -> NativePDFTextStyle {
+        switch kind {
+        case .title: self[.title as NativePDFTextRole]
+        case .heading: self[.heading as NativePDFTextRole]
+        case .paragraph: self[.body]
+        case .caption: self[.caption as NativePDFTextRole]
+        case .listing: self[.listing as NativePDFTextRole]
+        case .literal: self[.literal as NativePDFTextRole]
+        case .image: self[.imageCaption]
+        case .table: self[.tableCell]
+        default: .init(size: 0, leading: 0, spaceAfter: 0)
+        }
+    }
+}

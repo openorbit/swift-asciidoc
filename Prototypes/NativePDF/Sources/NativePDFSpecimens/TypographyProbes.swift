@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import SwiftPDF
+import AsciiDocNativePDF
 import CHarfBuzzProbe
 
-enum FontStyle: String, Codable, CaseIterable, Sendable {
-    case regular, bold, italic, code
-}
+enum ProbeFontStyle: String, Codable { case regular, bold, italic, code }
 
 struct GlyphEvidence: Codable {
     let id: UInt32
@@ -21,7 +20,7 @@ struct GlyphEvidence: Codable {
 struct TextEvidence: Codable {
     let text: String
     let size: Double
-    let style: FontStyle
+    let style: ProbeFontStyle
     let upstreamMeasuredWidth: Double
     let referenceShapedWidth: Double
     let unitsPerEm: Double
@@ -34,7 +33,7 @@ struct TextEvidence: Codable {
 }
 
 /// Independent shaping evidence; uses no swift-pdf internal APIs.
-final class FontFace {
+final class ProbeFontFace {
     let pdf: TrueTypeFont
     private let blob: OpaquePointer
     private let face: OpaquePointer
@@ -46,7 +45,7 @@ final class FontFace {
         guard let blob = data.withUnsafeBytes({ bytes in
             hb_blob_create(bytes.baseAddress?.assumingMemoryBound(to: CChar.self),
                 UInt32(bytes.count), HB_MEMORY_MODE_DUPLICATE, nil, nil)
-        }) else { throw PrototypeError.invalidFont }
+        }) else { throw NativePDFError.invalidFont }
         self.blob = blob
         face = hb_face_create(blob, 0)
         font = hb_font_create(face)
@@ -60,7 +59,7 @@ final class FontFace {
         hb_blob_destroy(blob)
     }
 
-    func evidence(_ text: String, size: Double, style: FontStyle) -> TextEvidence {
+    func evidence(_ text: String, size: Double, style: ProbeFontStyle) -> TextEvidence {
         let buffer = hb_buffer_create()
         defer { hb_buffer_destroy(buffer) }
         text.withCString { hb_buffer_add_utf8(buffer, $0, Int32(text.utf8.count), 0, Int32(text.utf8.count)) }
@@ -92,32 +91,14 @@ final class FontFace {
     }
 }
 
-final class FontCatalog {
-    private let faces: [FontStyle: FontFace]
-
+final class ProbeFontCatalog {
+    private let faces: [ProbeFontStyle: ProbeFontFace]
     init() throws {
-        let names: [FontStyle: String] = [.regular: "NotoSerif-Regular", .bold: "NotoSerif-Bold",
-            .italic: "NotoSerif-Italic", .code: "NotoSansMono-Regular"]
-        var loaded: [FontStyle: FontFace] = [:]
-        for (style, name) in names {
-            guard let url = Bundle.module.url(forResource: name, withExtension: "ttf", subdirectory: "Resources/Fonts") else {
-                throw PrototypeError.missingResource(name)
-            }
-            loaded[style] = try FontFace(data: Data(contentsOf: url))
-        }
-        faces = loaded
+        let set = try NativePDFFontSet.bundled()
+        faces = try [.regular: ProbeFontFace(data: Data(contentsOf: set.regular)),
+            .bold: ProbeFontFace(data: Data(contentsOf: set.bold)),
+            .italic: ProbeFontFace(data: Data(contentsOf: set.italic)),
+            .code: ProbeFontFace(data: Data(contentsOf: set.monospace))]
     }
-
-    subscript(_ style: FontStyle) -> FontFace { faces[style]! }
-    func width(_ runs: [StyledRun], size: Double) -> Double {
-        runs.reduce(0) { $0 + self[$1.style].pdf.width(of: $1.text, size: size) }
-    }
-}
-
-enum PrototypeError: Error {
-    case invalidFont
-    case missingResource(String)
-    case unsupported(String)
-    case cannotFitGrapheme(String)
-    case invalidPageGeometry
+    subscript(_ style: ProbeFontStyle) -> ProbeFontFace { faces[style]! }
 }

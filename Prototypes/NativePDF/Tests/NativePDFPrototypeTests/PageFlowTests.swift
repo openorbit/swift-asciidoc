@@ -1,7 +1,8 @@
 import Foundation
 import AsciiDocCore
 import Testing
-@testable import NativePDFPrototype
+@testable import AsciiDocNativePDF
+@testable import NativePDFSpecimens
 
 @Suite("Native page and column flow")
 struct PageFlowTests {
@@ -28,7 +29,7 @@ struct PageFlowTests {
 
     @Test(arguments: ["1em", "-3pt", "nanpt", "20", "infmm"])
     func invalidLengthsAreRejected(_ value: String) {
-        #expect(throws: PrototypeError.self) { try PageGeometry.points(value) }
+        #expect(throws: NativePDFError.self) { try PageGeometry.points(value) }
     }
 
     @Test(arguments: [
@@ -39,7 +40,7 @@ struct PageFlowTests {
         "{malformed}"
     ])
     func invalidMastersFailInsteadOfUsingDefaults(_ master: String) {
-        #expect(throws: PrototypeError.self) {
+        #expect(throws: NativePDFError.self) {
             try PageGeometry.resolve(parse("= Example\n:page.masters: \(master)\n\nText."))
         }
     }
@@ -55,7 +56,7 @@ struct PageFlowTests {
     func impossibleRegionsAreRejectedBeforePagination() {
         for geometry in [PageGeometry(columns: 0), PageGeometry(columns: 2, columnGap: 1000),
                          PageGeometry(height: 180)] {
-            #expect(throws: PrototypeError.self) { try geometry.validate() }
+            #expect(throws: NativePDFError.self) { try geometry.validate() }
         }
     }
 
@@ -76,7 +77,7 @@ struct PageFlowTests {
     @Test
     func unfitHeadingFailsInsteadOfOverflowingARegion() throws {
         let blocks = try makeBlocks("== " + String(repeating: "A very long heading ", count: 40))
-        #expect(throws: PrototypeError.self) {
+        #expect(throws: NativePDFError.self) {
             try Paginator(fonts: FontCatalog()).layout(blocks,
                 geometry: .init(width: 350, height: 240, left: 20, right: 20, top: 30, bottom: 30, columns: 2))
         }
