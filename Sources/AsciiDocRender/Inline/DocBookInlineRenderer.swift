@@ -42,7 +42,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
             out += "</emphasis>"
 
         case .link(let target, let text, _):
-            out += "<link xlink:href=\""
+            out += "<link xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\""
             out += xmlEscapeAttr(target)
             out += "\">"
             text.forEach { render(node: $0, into: &out) }
@@ -79,6 +79,11 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
 
         case .inlineMacro(let name, let target, let body, _):
             switch name {
+            case "http", "https", "link":
+                let href = name == "link" ? (target ?? "") : name + ":" + (target ?? "")
+                out += "<link xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\""
+                out += xmlEscapeAttr(href) + "\">" + xmlEscape(body.isEmpty ? href : body) + "</link>"
+
             case "image":
                 let t = target ?? ""
                 let attrs = parseAttributes(from: body)
@@ -125,15 +130,15 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
                 out += "</menuchoice>"
 
             default:
-                out += "<inlinemacro data-name=\""
+                out += "<phrase role=\"inline-macro-"
                 out += xmlEscapeAttr(name)
                 if let t = target {
-                     out += "\" data-target=\""
+                     out += "\" remap=\""
                      out += xmlEscapeAttr(t)
                 }
                 out += "\">"
                 out += xmlEscape(body)
-                out += "</inlinemacro>"
+                out += "</phrase>"
             }
 
         case .footnote(let content, _, let id, _):

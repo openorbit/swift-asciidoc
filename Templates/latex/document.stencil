@@ -9,9 +9,11 @@
 \usepackage{amssymb}
 \usepackage{fontawesome5} % For icon: macros
 \usepackage{listings}     % For code blocks
-\usepackage{svg}          % For .svg image support
 \usepackage{makeidx}
 \makeindex
+\newcommand{\kbd}[1]{\texttt{ #1 }}
+\newcommand{\btn}[1]{\fbox{\textsf{ #1 }}}
+\newcommand{\menu}[1]{\textsf{ #1 }}
 
 % Basic settings
 \setlength{\parindent}{0pt}
@@ -19,12 +21,14 @@
 
 \begin{document}
 
-{% if header.title %}
-\title{ {{ header.title }} }
+{% if headerTitleRendered %}
+\title{ {{ headerTitleRendered }} }
 \maketitle
 {% endif %}
 
-{{ content }}
+{% for block in blocks %}
+{% include "latex/block.stencil" %}
+{% endfor %}
 
 \printindex
 

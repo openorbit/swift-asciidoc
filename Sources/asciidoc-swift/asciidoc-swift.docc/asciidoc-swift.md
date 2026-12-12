@@ -38,7 +38,12 @@ asciidoc-swift json-adapter [--stdin] [--plain] [--attribute <attribute> ...]
 
 #### `html` subcommand
 
-The html subcommand converts an AsciiDoc document to HTML5.
+The html subcommand converts an AsciiDoc document to HTML5. The default
+`--engine stencil` uses the existing templates. `--engine xsltng` renders
+DocBook and invokes an installed Saxon XSLT 3.0 processor with bundled xslTNG
+stylesheets. Browser resources are copied beside the output.
+
+External conversion accepts `--keep-intermediates`; stdin requires `--output`.
 
 ##### Usage
 
@@ -61,6 +66,28 @@ asciidoc-swift html [--stdin] [--template <template>] [--attribute <attribute> .
 | `-o`, `--output <output>` | Write rendered output to this path. |
 | `-e`, `--extension <extension>` | Enable an extension by name (repeatable). |
 | `-h`, `--help` | Show help information. |
+
+#### `pdf` subcommand
+
+```bash
+asciidoc-swift pdf --engine fop --output document.pdf document.adoc
+asciidoc-swift pdf --engine pdflatex --output document.pdf document.adoc
+```
+
+The FOP engine requires `xsltproc` and Apache FOP. It uses bundled DocBook XSL
+stylesheets to generate XSL-FO, then runs FOP to generate the PDF. The pdfLaTeX
+engine requires a LaTeX installation with the selected template's packages and
+runs the compiler twice. Use `--shell-escape` only when the document needs TeX
+to launch external programs.
+
+Common options are `--stdin`, `--template`, `--attribute`, `--extension`, `--xad`,
+`--xad-strict`, `--xad-template`, `--output`, and `--keep-intermediates`. File
+input defaults to an adjacent `.pdf`; stdin requires an explicit output path.
+Conversion failures report the command diagnostics and retain intermediate files.
+
+Executable overrides are `XSLTPROC_CMD`, `FOP_CMD`, `PDFLATEX_CMD`, and `SAXON_CMD`.
+`SAXON_JAR` selects `java -jar`, with an optional `JAVA_CMD` override. Each command
+override is a single executable path or name, not a shell command string.
 
 #### `xad-html` subcommand
 

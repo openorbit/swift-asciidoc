@@ -157,7 +157,7 @@ Macro {{ block.name }}: {{ block.target }}
 
 {% elif block.kind == "table" %}
 \begin{tabular}{ {{ block.columnSpec }} }
-  {% for row in block.rows %}
+  {% for row in block.rowsRendered %}
     {% for cell in row %}
       {{ cell }}{% if not forloop.last %} & {% endif %}
     {% endfor %} \\

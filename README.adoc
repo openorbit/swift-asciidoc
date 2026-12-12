@@ -76,9 +76,56 @@ swift run asciidoc-block-editor-example
 
 On non-Apple platforms the target graph still resolves, but the editor UI and sample app only activate when SwiftUI is available.
 
+== HTML and PDF output
+
+The driver can run the installed conversion tools directly:
+
+[source,bash]
+----
+asciidoc-swift html document.adoc
+asciidoc-swift html --engine xsltng document.adoc
+asciidoc-swift pdf --engine fop document.adoc
+asciidoc-swift pdf --engine pdflatex document.adoc
+----
+
+The default HTML engine is the existing Stencil renderer.
+`xsltng` renders DocBook and transforms it with Saxon (10.1 or later, XSLT 3.0).
+`fop` renders DocBook, runs `xsltproc` to generate XSL-FO, and runs Apache FOP.
+`pdflatex` renders LaTeX and runs pdfLaTeX twice to resolve cross-references.
+The LaTeX installation must include the packages used by the selected template.
+Inline remote images become labelled links in LaTeX; local images use pdfLaTeX's
+supported formats (such as PNG, JPEG, and PDF).
+Java is also required by Saxon and FOP installations that use the JVM.
+
+DocBook XSL 1.79.2 and xslTNG 2.7.1 stylesheets are bundled as package resources,
+including their licenses and required imports. No separately installed DocBook
+stylesheet packages or stylesheet environment variables are required.
+xslTNG browser resources are copied beside the HTML under `asciidoc-xsltng-2.7.1/`.
+Document images remain external files; the DocBook converters resolve relative
+image paths against the source document directory.
+
+Use `--output path` to select the destination. File input otherwise defaults to
+the same basename with `.html` or `.pdf`; `--stdin` requires `--output` for
+external conversion. `--keep-intermediates` preserves generated XML/FO or TeX
+and compiler logs. Failed conversions retain their intermediate directory and
+report it along with the tool's diagnostics; an existing output is replaced
+only after successful conversion.
+
+Tools are found on `PATH`. Override individual executables with `XSLTPROC_CMD`,
+`FOP_CMD`, `PDFLATEX_CMD`, or `SAXON_CMD`. These values are single executable
+paths or names, including paths containing spaces, rather than shell commands.
+Alternatively, set `SAXON_JAR` to a Saxon jar and optionally `JAVA_CMD` to Java.
+pdfLaTeX runs with shell escape disabled by default; pass `--shell-escape` for
+documents that require external TeX commands.
+
+`scripts/render-showcase.sh` exercises all renderers through these CLI commands.
+External conversions are optional in that script; their failures are reported
+and the remaining renderers continue.
+
 == Dependencies
 
 * https://github.com/apple/swift-argument-parser[swift-argument-parser]
+* https://github.com/swiftlang/swift-subprocess[swift-subprocess]
 * https://github.com/stencilproject/Stencil.git[Stencil]
 * https://github.com/openorbit/swift-hunspell[swift-hunspell]
 * https://github.com/apple/swift-docc-plugin[swift-docc-plugin]
