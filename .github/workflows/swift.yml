@@ -38,7 +38,8 @@ jobs:
       run: swift test -v
 
   windows:
-    runs-on: windows-latest
+    # Swift 6.3 bundles Clang 21; newer MSVC STL headers require Clang 22.
+    runs-on: windows-2022
     steps:
     - name: Checkout
       uses: actions/checkout@v3
