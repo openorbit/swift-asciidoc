@@ -295,6 +295,7 @@ enum AdocSemanticProjectionBuilder {
         referenceHooks: AsciiDocReferenceHooks,
         to result: NSMutableAttributedString
     ) {
+        #if canImport(AppKit) || canImport(UIKit)
         guard range.length > 0 else { return }
         switch node {
         case .strong:
@@ -329,6 +330,7 @@ enum AdocSemanticProjectionBuilder {
         default:
             break
         }
+        #endif
     }
 
     private static func applyInlineReferencePillDecoration(
@@ -409,6 +411,7 @@ enum AdocSemanticProjectionBuilder {
     private enum FontTrait { case bold, italic }
 
     private static func applyFontTrait(_ trait: FontTrait, range: NSRange, to result: NSMutableAttributedString) {
+        #if canImport(AppKit) || canImport(UIKit)
         result.enumerateAttribute(.font, in: range) { value, subrange, _ in
             #if canImport(AppKit)
             guard let font = value as? NSFont else { return }
@@ -421,9 +424,11 @@ enum AdocSemanticProjectionBuilder {
             result.addAttribute(.font, value: UIFont(descriptor: descriptor, size: font.pointSize), range: subrange)
             #endif
         }
+        #endif
     }
 
     private static func applyMonospacedFont(range: NSRange, to result: NSMutableAttributedString) {
+        #if canImport(AppKit) || canImport(UIKit)
         result.enumerateAttribute(.font, in: range) { value, subrange, _ in
             #if canImport(AppKit)
             let size = (value as? NSFont)?.pointSize ?? NSFont.systemFontSize
@@ -433,6 +438,7 @@ enum AdocSemanticProjectionBuilder {
             result.addAttribute(.font, value: UIFont.monospacedSystemFont(ofSize: size, weight: .regular), range: subrange)
             #endif
         }
+        #endif
     }
 
     private static func appendTable(
@@ -575,6 +581,7 @@ private enum ProjectionStyle {
         #endif
     }
 
+    #if canImport(AppKit) || canImport(UIKit)
     private var paragraphStyle: NSParagraphStyle {
         let paragraph = NSMutableParagraphStyle()
         paragraph.paragraphSpacing = spacing
@@ -618,6 +625,7 @@ private enum ProjectionStyle {
     private func importAttributes(font: Any, foreground: Any, paragraph: NSParagraphStyle) -> [NSAttributedString.Key: Any] {
         [.font: font, .foregroundColor: foreground, .paragraphStyle: paragraph]
     }
+    #endif
 }
 
 #if canImport(AppKit)
