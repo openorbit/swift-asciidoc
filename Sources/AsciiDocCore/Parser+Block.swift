@@ -390,11 +390,9 @@ extension AdocParser {
             }
         }
 
-        var inner: AdocBlock?
-
-        // Lists / DLists: handled up front, since they consume multiple lines
-        switch tok.kind {
-        case .atxSection(let level, let titleRange):
+        // Section recursion must not retain the large dispatch frame used by
+        // leaf/container blocks on every heading level (notably in debug builds).
+        if case .atxSection(let level, let titleRange) = tok.kind {
             if let section = parseSection(from: tok, level: level, titleRange: titleRange,
                                           it: &it, env: &env, warnings: &warnings) {
                 var block = AdocBlock.section(section)
@@ -403,6 +401,21 @@ extension AdocParser {
             } else {
                 return nil
             }
+        }
+        return parseNonSectionBlock(from: tok, meta: meta, it: &it, env: &env, warnings: &warnings)
+    }
+
+    private func parseNonSectionBlock(
+        from tok: Token,
+        meta: AdocBlockMeta,
+        it: inout TokenIter,
+        env: inout AttrEnv,
+        warnings: inout [AdocWarning]
+    ) -> AdocBlock? {
+        var inner: AdocBlock?
+
+        // Lists / DLists: handled up front, since they consume multiple lines.
+        switch tok.kind {
         case .listItem:
             if let (key, listKind) = listDispatchInfo(from: tok) {
                 var stack: [ListMarkerKey] = [key]
