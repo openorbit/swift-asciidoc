@@ -8,13 +8,15 @@ struct StyledRun: Equatable, Codable, Sendable {
     var style: FontStyle
 }
 
-enum BlockKind: Equatable {
-    case title, heading, paragraph, pageBreak, columnBreak
-    var size: Double { switch self { case .title: 25; case .heading: 14.5; case .paragraph: 11.2; default: 0 } }
-    var leading: Double { switch self { case .title: 33; case .heading: 22; case .paragraph: 17; default: 0 } }
+enum BlockKind: String, Codable, Equatable {
+    case title, heading, paragraph, caption, listing, literal, pageBreak, columnBreak
+    var size: Double { switch self { case .title: 25; case .heading: 14.5; case .paragraph: 11.2; case .caption: 10; case .listing, .literal: 9.2; default: 0 } }
+    var leading: Double { switch self { case .title: 33; case .heading: 22; case .paragraph: 17; case .caption: 15; case .listing, .literal: 14; default: 0 } }
     var isBreak: Bool { self == .pageBreak || self == .columnBreak }
-    var before: Double { self == .heading ? 16 : 0 }
-    var after: Double { self == .title ? 18 : self == .heading ? 7 : 10 }
+    var isVerbatim: Bool { self == .listing || self == .literal }
+    var isHeading: Bool { self == .title || self == .heading || self == .caption }
+    var before: Double { self == .heading ? 16 : isVerbatim ? 6 : self == .caption ? 4 : 0 }
+    var after: Double { self == .title ? 18 : self == .heading ? 7 : self == .caption ? 5 : isVerbatim ? 12 : 10 }
 }
 
 struct FlowBlock {
@@ -26,6 +28,7 @@ struct FlowBlock {
     var marker: String? = nil
     var keepWithNext: Bool = false
     var spacingAfter: Double? = nil
+    var language: String? = nil
     var after: Double { spacingAfter ?? kind.after }
 }
 
@@ -42,6 +45,7 @@ struct PositionedMarker: Codable {
 
 struct PositionedLine: Codable {
     let blockID: Int
+    let kind: BlockKind
     let page: Int
     let column: Int
     let x: Double
@@ -51,6 +55,9 @@ struct PositionedLine: Codable {
     let width: Double
     let indent: Double
     let availableWidth: Double
+    let rightInset: Double
+    let sourceLine: Int?
+    let sourceFragment: Int?
     let listID: Int?
     let listItemID: Int?
     let listDepth: Int
@@ -69,6 +76,8 @@ struct PageLayout: Codable {
     let columns: Int
     let columnGap: Double
     var lines: [PositionedLine]
+    var verbatimFragments: [VerbatimFragment] = []
+    var verbatimSources: [VerbatimSource] = []
     var pageCount: Int { (lines.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
@@ -81,8 +90,23 @@ enum SemanticFlow {
         var nextListID = 0
         func append(_ kind: BlockKind, _ inlines: [AdocInline], path: [ListLevel] = [], itemID: Int? = nil) throws {
             result.append(FlowBlock(id: result.count, kind: kind,
-                runs: try runs(inlines, style: kind == .paragraph ? .regular : .bold),
+                runs: try runs(inlines, style: kind == .paragraph ? .regular : kind == .caption ? .italic : .bold),
                 listPath: path, listItemID: itemID, spacingAfter: path.isEmpty ? nil : 8))
+        }
+        func appendVerbatim(_ kind: BlockKind, text: String, title: AdocText?, meta: AdocBlockMeta,
+                            path: [ListLevel], itemID: Int?) throws {
+            let allowed: Set<String> = kind == .listing ? ["style", "1", "2", "language", "target", "source"] : ["style", "1"]
+            guard Set(meta.attributes.keys).isSubset(of: allowed), meta.options.isEmpty else {
+                throw PrototypeError.unsupported("Unsupported verbatim options; highlighting and line numbering are outside this prototype.")
+            }
+            let style = meta.attributes["style"] ?? meta.attributes["1"]
+            let styles = kind == .listing ? ["source", "listing"] : ["literal"]
+            if let style, !styles.contains(style) {
+                throw PrototypeError.unsupported("Unsupported verbatim block style.")
+            }
+            if let title { try append(.caption, title.inlines, path: path, itemID: itemID) }
+            result.append(.init(id: result.count, kind: kind, runs: [.init(text: text, style: .code)],
+                listPath: path, listItemID: itemID, language: meta.attributes["language"] ?? meta.attributes["2"] ?? meta.attributes["target"]))
         }
         func visitList(_ list: AdocList, path: [ListLevel]) throws {
             guard !list.items.isEmpty, list.title == nil, list.meta.options.isEmpty,
@@ -133,6 +157,10 @@ enum SemanticFlow {
                     try visit(section.blocks, path: path, itemID: itemID)
                 case .paragraph(let paragraph): try append(.paragraph, paragraph.text.inlines, path: path, itemID: itemID)
                 case .list(let list): try visitList(list, path: path)
+                case .listing(let listing):
+                    try appendVerbatim(.listing, text: listing.text.plain, title: listing.title, meta: listing.meta, path: path, itemID: itemID)
+                case .literalBlock(let literal):
+                    try appendVerbatim(.literal, text: literal.text.plain, title: literal.title, meta: literal.meta, path: path, itemID: itemID)
                 case .open(let open) where !path.isEmpty:
                     guard open.title == nil, open.meta.attributes.isEmpty, open.meta.options.isEmpty else {
                         throw PrototypeError.unsupported("Styled open blocks inside list items are outside this prototype.")
@@ -144,7 +172,7 @@ enum SemanticFlow {
                     }
                     result.append(.init(id: result.count,
                         kind: macro.name == "pagebreak" ? .pageBreak : .columnBreak, runs: []))
-                default: throw PrototypeError.unsupported("This spike supports headings, paragraphs, lists, and break macros only.")
+                default: throw PrototypeError.unsupported("Unsupported block in the native PDF prototype.")
                 }
             }
         }
@@ -260,11 +288,19 @@ struct Paginator {
             }
         }
         let indents = blocks.map { $0.listPath.reduce(0.0) { $0 + gutters[$1.id]! } }
-        let prepared = try blocks.enumerated().map { index, block -> [[StyledRun]] in
+        let prepared = try blocks.enumerated().map { index, block -> [PreparedLine] in
             if block.kind.isBreak { return [] }
-            let width = output.columnWidth - indents[index]
-            guard width >= 24 else { throw PrototypeError.unsupported("Nested list indentation leaves no usable text region.") }
-            return try breaker.wrap(block.runs, size: block.kind.size, width: width)
+            let padding = block.kind.isVerbatim ? VerbatimBreaker.padding : 0
+            let width = output.columnWidth - indents[index] - 2 * padding
+            guard width >= 24 else { throw PrototypeError.unsupported("Block indentation and padding leave no usable text region.") }
+            if block.kind.isVerbatim {
+                let source = block.runs.map(\.text).joined()
+                output.verbatimSources.append(.init(blockID: block.id, kind: block.kind,
+                    language: block.language, source: source,
+                    expandedLines: try VerbatimBreaker.expandedLines(source), tabWidth: VerbatimBreaker.tabWidth))
+                return try VerbatimBreaker(fonts: fonts).wrap(source, size: block.kind.size, width: width)
+            }
+            return try breaker.wrap(block.runs, size: block.kind.size, width: width).map { PreparedLine(runs: $0) }
         }
         // Compute keeps backwards so a short parent can stay with the start of
         // a nested list or continuation, without keeping an entire long item.
@@ -274,9 +310,9 @@ struct Paginator {
             let block = blocks[index]
             if block.kind.isBreak { nextContent = nil; continue }
             guard !prepared[index].isEmpty else { continue }
-            let keep = block.kind != .paragraph || (block.keepWithNext && prepared[index].count <= 2)
+            let keep = block.kind.isHeading || (block.keepWithNext && prepared[index].count <= 2)
             let count = keep ? prepared[index].count : min(2, prepared[index].count)
-            minimums[index] = Double(count) * block.kind.leading
+            minimums[index] = Double(count) * block.kind.leading + (block.kind.isVerbatim ? 2 * VerbatimBreaker.padding : 0)
             if keep, let next = nextContent {
                 minimums[index] += block.after + blocks[next].kind.before + minimums[next]
             }
@@ -312,30 +348,43 @@ struct Paginator {
             if y > output.top { y += block.kind.before }
             var index = 0
             while index < lines.count {
-                var fit = max(0, Int((end - y) / block.kind.leading))
+                let padding = block.kind.isVerbatim ? VerbatimBreaker.padding : 0
+                let fragmentTop = y
+                var fit = max(0, Int((end - y - 2 * padding) / block.kind.leading))
                 if fit == 0 { advanceRegion(); continue }
                 let remaining = lines.count - index
-                if block.kind == .paragraph, remaining > fit {
+                if (block.kind == .paragraph || block.kind.isVerbatim), remaining > fit {
                     if fit < 2 || (remaining - fit == 1 && fit == 2) { advanceRegion(); continue }
                     if remaining - fit == 1 { fit -= 1 }
                 }
                 let take = min(fit, remaining)
+                if block.kind.isVerbatim {
+                    output.verbatimFragments.append(.init(blockID: block.id, page: page, column: column,
+                        x: output.columnX(column) + indents[blockIndex], top: fragmentTop,
+                        width: output.columnWidth - indents[blockIndex],
+                        height: 2 * padding + Double(take) * block.kind.leading,
+                        continuesFromPrevious: index > 0, continuesOnNext: take < remaining))
+                }
+                y += padding
                 for (offset, line) in lines[index..<(index + take)].enumerated() {
-                    let x = output.columnX(column) + indents[blockIndex]
+                    let indent = indents[blockIndex] + padding + line.extraIndent
+                    let x = output.columnX(column) + indent
                     var marker: PositionedMarker?
                     if index == 0, offset == 0, let text = block.marker {
                         let width = fonts[.regular].pdf.width(of: text, size: block.kind.size)
                         marker = .init(text: text, x: x - 8 - width, width: width)
                     }
-                    output.lines.append(PositionedLine(blockID: block.id, page: page, column: column,
+                    output.lines.append(PositionedLine(blockID: block.id, kind: block.kind, page: page, column: column,
                         x: x, baseline: y + block.kind.size,
                         size: block.kind.size, leading: block.kind.leading,
-                        width: fonts.width(line, size: block.kind.size), indent: indents[blockIndex],
-                        availableWidth: output.columnWidth - indents[blockIndex],
+                        width: fonts.width(line.runs, size: block.kind.size), indent: indent,
+                        availableWidth: output.columnWidth - indent - padding, rightInset: padding,
+                        sourceLine: line.sourceLine, sourceFragment: line.sourceFragment,
                         listID: block.listPath.last?.id, listItemID: block.listItemID,
-                        listDepth: block.listPath.count, marker: marker, runs: line))
+                        listDepth: block.listPath.count, marker: marker, runs: line.runs))
                     y += block.kind.leading
                 }
+                y += padding
                 index += take
                 if index < lines.count { advanceRegion() }
             }

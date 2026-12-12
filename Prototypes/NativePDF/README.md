@@ -4,7 +4,8 @@ An isolated feasibility spike for `AdocDocument` -> styled runs -> measured line
 -> paginated pages -> PDF. It does not add a native engine or a new dependency to
 the production package. The ordinary CLI and its external converters are unchanged.
 
-The supported subset is document titles, section headings, paragraphs, nested
+The supported subset is document titles, section headings, paragraphs, listings
+and literal blocks with captions, nested
 plain bulleted and decimal numbered lists with continuation paragraphs,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
@@ -40,14 +41,18 @@ The default output is `output/pdf/native-pdf-prototype/`:
   and natural continuation into the fourth region.
 - `native-lists.pdf`: a two-page mixed-content specimen with three list levels,
   multi-paragraph items, numbering restarts, and items crossing region boundaries.
+- `native-verbatim.pdf`: a two-page specimen with a long source listing, aligned
+  literal data, captions, and code attached to a list item.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all three layouts' page/column positions and independent HarfBuzz evidence.
+- `metrics.json`: all four layouts' page/column positions, verbatim sources and
+  fragment geometry, and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
 ```sh
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-specimen.pdf /tmp/native-specimen
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-columns.pdf /tmp/native-columns
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-lists.pdf /tmp/native-lists
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-verbatim.pdf /tmp/native-verbatim
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
 
@@ -145,11 +150,52 @@ these spans. `pdfkit-list-extraction.txt` records that result. Source strings ar
 preserved, but PDFKit's reading order is not reliable for this specimen. Tagged
 PDF structure and broader reader interoperability remain future work.
 
+## Listings and literal blocks
+
+Fenced listings (`----`), source listings (`[source,swift]`), and delimited
+literal blocks (`....`) use their parsed `text.plain` directly. Inline-looking
+stars, underscores, and backticks remain literal. Rendering does not undo
+preprocessing or attribute expansion already applied by the core parser.
+
+The initial style uses the embedded Noto Sans Mono face at 9.2 pt with 14 pt
+leading. Leading, repeated, and trailing spaces and blank source lines are
+preserved. CRLF and CR line endings become LF. Tabs advance to four-character
+stops, counting extended graphemes. Other control characters fail explicitly.
+An empty block still occupies one blank row and a shaded box.
+
+Long lines prefer whitespace wrap boundaries without trimming the whitespace.
+Oversized tokens split at extended grapheme boundaries. A soft-wrapped fragment
+has an eight point visual inset and a small bent arrow drawn in its gutter;
+neither inserts characters into the source text. Syntax highlighting and line
+numbering are not implemented. Source-language metadata is retained in metrics.
+
+Block titles become italic captions kept with the first two rows (or the sole
+row of a one-line block). Code can continue through columns and pages. Each
+region receives a shaded fragment with eight point padding on every side, with
+a small top-edge mark when the block continues from a previous region. Split
+blocks retain at least two rows per fragment. Listings and literals attached to
+list items inherit the item's inset, and later paragraphs restore the item text
+edge outside the code padding.
+
+`verbatimSources` in each layout records parsed source text and expanded logical
+lines. Each positioned code row records its source line and soft-wrap fragment;
+`verbatimFragments` records the surrounding boxes. The verifier reconstructs
+every expanded source line without discarding spaces, checks nonblank row text
+and bounds against Poppler, and checks padding and region bounds for every box.
+Blank rows retain vertical space and participate in those fragment checks.
+Generic PDF extractors may return soft-wrapped rows as separate lines; the
+source-line mapping in metrics provides reconstruction of the logical lines.
+
+The bundled specimen exercises three blocks across all four regions. Its long
+listing crosses a page boundary, and its literal block also crosses a region.
+Callout lists, custom substitution requests, highlighting, and line-numbering
+options remain unsupported and fail explicitly.
+
 ## Baseline findings and fork results
 
-On macOS, 27 swift-testing tests pass, including parameterized geometry, lists,
-and shaping cases. Poppler verifies all three two-page specimens and four embedded,
-subset fonts with ToUnicode maps in each. All seven rendered pages were visually
+On macOS, 37 swift-testing tests pass, including parameterized geometry, lists,
+verbatim flow, and shaping cases. Poppler verifies all four two-page specimens and
+four embedded, subset fonts with ToUnicode maps in each. All nine rendered pages were visually
 inspected. The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
 

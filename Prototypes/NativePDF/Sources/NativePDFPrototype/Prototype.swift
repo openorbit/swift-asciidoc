@@ -8,6 +8,7 @@ public struct PrototypeResult {
     public let pages: Int
     public let columnSpecimenPages: Int
     public let listSpecimenPages: Int
+    public let verbatimSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
     public let multiScalarClusters: Int
@@ -19,6 +20,7 @@ struct PrototypeReport: Codable {
     let layout: PageLayout
     let columnLayout: PageLayout
     let listLayout: PageLayout
+    let verbatimLayout: PageLayout
     let probes: [TextEvidence]
     let limitations: [String]
 }
@@ -42,19 +44,25 @@ public enum NativePDFSpike {
         let listDocument = AdocParser().parse(text: listSource, xadOptions: .init(enabled: true))
         let listGeometry = try PageGeometry.resolve(listDocument, columns: 2, columnGap: 24)
         let listLayout = try Paginator(fonts: listFonts).layout(SemanticFlow.blocks(from: listDocument), geometry: listGeometry)
+        let verbatimFonts = try FontCatalog()
+        let verbatimSource = try String(contentsOf: resource("verbatim-specimen", extension: "adoc"), encoding: .utf8)
+        let verbatimDocument = AdocParser().parse(text: verbatimSource, xadOptions: .init(enabled: true))
+        let verbatimGeometry = try PageGeometry.resolve(verbatimDocument, columns: 2, columnGap: 24)
+        let verbatimLayout = try Paginator(fonts: verbatimFonts).layout(SemanticFlow.blocks(from: verbatimDocument), geometry: verbatimGeometry)
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
         try render(layout, fonts: fonts).write(to: outputDirectory.appendingPathComponent("native-specimen.pdf"))
         try render(columnLayout, fonts: columnFonts).write(to: outputDirectory.appendingPathComponent("native-columns.pdf"))
         try render(listLayout, fonts: listFonts).write(to: outputDirectory.appendingPathComponent("native-lists.pdf"))
+        try render(verbatimLayout, fonts: verbatimFonts).write(to: outputDirectory.appendingPathComponent("native-verbatim.pdf"))
         let probeFonts = try FontCatalog()
         try renderProbes(probes, fonts: probeFonts).write(to: outputDirectory.appendingPathComponent("typography-probes.pdf"))
         let report = PrototypeReport(swiftPDFRevision: "2f97c8a967a478141a7005258c6c8e9f2e2b4876",
             fontRevision: "ffebf8c1ee449e544955a7e813c54f9b73848eac", layout: layout, columnLayout: columnLayout,
-            listLayout: listLayout, probes: probes,
+            listLayout: listLayout, verbatimLayout: verbatimLayout, probes: probes,
             limitations: [
-                "Research spike: headings, paragraphs, decimal ordered lists, unordered lists, and regular/bold/italic/monospace runs.",
+                "Research spike: headings, paragraphs, lists, listings, literal blocks, and regular/bold/italic/monospace runs; no highlighting or line numbering.",
                 "Uses the fork's positioned glyph runs and ActualText extraction support.",
                 "Default XAD page-master geometry and sequential columns only; no layout DSL, balancing, duplex, tables, notes, images, bidi, or accessibility support yet."
             ])
@@ -63,7 +71,7 @@ public enum NativePDFSpike {
         try encoder.encode(report).write(to: outputDirectory.appendingPathComponent("metrics.json"))
         let mismatches = probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count
         return PrototypeResult(pages: layout.pageCount, columnSpecimenPages: columnLayout.pageCount,
-            listSpecimenPages: listLayout.pageCount, outputDirectory: outputDirectory,
+            listSpecimenPages: listLayout.pageCount, verbatimSpecimenPages: verbatimLayout.pageCount, outputDirectory: outputDirectory,
             widthMismatches: mismatches, multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }
 
@@ -102,7 +110,32 @@ public enum NativePDFSpike {
                         context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: layout.bottom)))
                     }
                 }
+                for fragment in layout.verbatimFragments where fragment.page == number {
+                    let rect = Rectangle(x: fragment.x, y: layout.height - fragment.top - fragment.height,
+                        width: fragment.width, height: fragment.height)
+                    context.setFillColor(.gray(0.965))
+                    context.fill(.rect(rect))
+                    context.setStrokeColor(.gray(0.83))
+                    context.setLineWidth(0.4)
+                    context.stroke(.rect(rect))
+                    if fragment.continuesFromPrevious {
+                        context.setStrokeColor(teal)
+                        context.setLineWidth(1.2)
+                        context.stroke(.line(from: .init(x: fragment.x + 1, y: layout.height - fragment.top),
+                            to: .init(x: fragment.x + 12, y: layout.height - fragment.top)))
+                    }
+                }
                 for line in layout.lines where line.page == number {
+                    if let fragment = line.sourceFragment, fragment > 0 {
+                        context.setStrokeColor(teal)
+                        context.setLineWidth(0.7)
+                        let x = line.x - 5
+                        let y = layout.height - line.baseline + 3
+                        context.stroke(.line(from: .init(x: x, y: y + 3), to: .init(x: x, y: y)))
+                        context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + 3, y: y)))
+                        context.stroke(.line(from: .init(x: x + 3, y: y), to: .init(x: x + 2, y: y + 1)))
+                        context.stroke(.line(from: .init(x: x + 3, y: y), to: .init(x: x + 2, y: y - 1)))
+                    }
                     let paint: (DrawingContext) -> Void = { context in
                         if let marker = line.marker {
                             context.setFillColor(ink)
@@ -112,7 +145,7 @@ public enum NativePDFSpike {
                         var x = line.x
                         for run in line.runs {
                             let width = fonts[run.style].pdf.width(of: run.text, size: line.size)
-                            context.setFillColor(run.style == .code ? teal : ink)
+                            context.setFillColor(run.style == .code && !line.kind.isVerbatim ? teal : ink)
                             context.setFont(fonts[run.style].pdf, size: line.size)
                             context.show(run.text, at: .init(x: x, y: layout.height - line.baseline))
                             x += width

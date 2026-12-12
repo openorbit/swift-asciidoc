@@ -29,7 +29,7 @@ def verify_flow(pdf, layout):
     for line in layout["lines"]:
         assert 0 <= line["column"] < layout["columns"]
         assert abs(line["x"] - column_x(line["column"]) - line["indent"]) < 0.00001
-        assert abs(line["availableWidth"] + line["indent"] - width) < 0.00001
+        assert abs(line["availableWidth"] + line["indent"] + line["rightInset"] - width) < 0.00001
         assert line["width"] <= line["availableWidth"] + 0.001
         assert layout["top"] <= line["baseline"] < layout["height"] - layout["bottom"]
         expected = " ".join("".join(run["text"] for run in line["runs"]).split())
@@ -60,6 +60,13 @@ def verify_flow(pdf, layout):
     for line in layout["lines"]:
         words = pdf_pages[line["page"]].findall(".//h:word", ns)
         text = "".join(run["text"] for run in line["runs"])
+        blocks[line["blockID"]].append(line)
+        if line.get("listItemID") is not None:
+            items[line["listItemID"]].append(line)
+            if line["kind"] not in ("listing", "literal"):
+                list_indents[line["listID"]].add(line["indent"])
+        if not text.strip():
+            continue  # Empty verbatim rows still participate in fragment checks.
         first_word = text.split()[0]
         marker = line.get("marker")
         first_x = marker["x"] if marker else line["x"]
@@ -69,10 +76,10 @@ def verify_flow(pdf, layout):
                   and abs(float(word.attrib["xMin"]) - first_x) < 0.05
                   and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
         assert len(starts) == 1, f"Painted text edge differs from the hanging indent in {pdf}: {first_word!r}"
-        blocks[line["blockID"]].append(line)
-        if line.get("listItemID") is not None:
-            items[line["listItemID"]].append(line)
-            list_indents[line["listID"]].add(line["indent"])
+        if line["kind"] in ("listing", "literal"):
+            exact = [word for word in starts if "".join(word.itertext()) == text
+                     and abs(float(word.attrib["xMax"]) - line["x"] - line["width"]) < 0.05]
+            assert len(exact) == 1, f"Verbatim whitespace or width differs in the PDF: {text!r}"
         if marker := line.get("marker"):
             # A marker and its first text line share one ActualText span. Its
             # left and right bounds confirm the painted marker and text edge.
@@ -100,11 +107,50 @@ def verify_flow(pdf, layout):
             "source_lines_preserved_in_order": True}
 
 
+def verify_verbatim(layout):
+    wrapped = 0
+    blank = 0
+    split = 0
+    for source in layout["verbatimSources"]:
+        rows = [line for line in layout["lines"] if line["blockID"] == source["blockID"]]
+        expanded = [line.expandtabs(source["tabWidth"]) for line in source["source"].replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+        assert source["expandedLines"] == expanded
+        for number, expected in enumerate(expanded, 1):
+            fragments = [row for row in rows if row["sourceLine"] == number]
+            assert [row["sourceFragment"] for row in fragments] == list(range(len(fragments)))
+            assert "".join("".join(run["text"] for run in row["runs"]) for row in fragments) == expected
+            wrapped += len(fragments) > 1
+            blank += not expected.strip()
+        boxes = [box for box in layout["verbatimFragments"] if box["blockID"] == source["blockID"]]
+        assert boxes and not boxes[0]["continuesFromPrevious"] and not boxes[-1]["continuesOnNext"]
+        assert all(box["continuesFromPrevious"] for box in boxes[1:])
+        assert all(box["continuesOnNext"] for box in boxes[:-1])
+        split += len(boxes) > 1
+        for box in boxes:
+            assert layout["top"] <= box["top"]
+            assert box["top"] + box["height"] <= layout["height"] - layout["bottom"] + 0.00001
+            fragment = [row for row in rows if row["page"] == box["page"] and row["column"] == box["column"]]
+            assert abs(box["height"] - 16 - sum(row["leading"] for row in fragment)) < 0.00001
+            for index, row in enumerate(fragment):
+                text = "".join(run["text"] for run in row["runs"])
+                assert all(run["style"] == "code" for run in row["runs"])
+                assert row["kind"] == source["kind"]
+                assert abs(row["baseline"] - box["top"] - 8 - row["size"] - index * row["leading"]) < 0.00001
+                assert abs(row["x"] - box["x"] - 8 - (8 if row["sourceFragment"] else 0)) < 0.00001
+                assert row["x"] + row["width"] <= box["x"] + box["width"] - 8 + 0.00001
+    return {"blocks": len(layout["verbatimSources"]), "fragments": len(layout["verbatimFragments"]),
+            "blocks_crossing_regions": split, "soft_wrapped_source_lines": wrapped,
+            "blank_source_lines": blank, "source_whitespace_preserved": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
     columns = verify_flow(directory / "native-columns.pdf", metrics["columnLayout"])
     lists = verify_flow(directory / "native-lists.pdf", metrics["listLayout"])
+    code = verify_flow(directory / "native-verbatim.pdf", metrics["verbatimLayout"])
+    code.update(verify_verbatim(metrics["verbatimLayout"]))
+    assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
     probes = directory / "typography-probes.pdf"
@@ -152,7 +198,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))
