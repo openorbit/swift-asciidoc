@@ -15,7 +15,7 @@ jobs:
     - name: Setup Swift
       uses: SwiftyLab/setup-swift@latest
       with:
-        swift-version: "6.2.0"
+        swift-version: "6.3.0"
     - name: Build
       run: swift build -v
     - name: Run tests
@@ -24,25 +24,39 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     container:
-      image: swift:6.2
+      image: swift:6.3
     steps:
     - name: Checkout
       uses: actions/checkout@v3
     - name: Setup Swift
       uses: SwiftyLab/setup-swift@latest
       with:
-        swift-version: "6.2.0"
+        swift-version: "6.3.0"
+    - name: Build
+      run: swift build -v
+    - name: Run tests
+      run: swift test -v
+
+  windows:
+    runs-on: windows-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+    - name: Setup Swift
+      uses: SwiftyLab/setup-swift@latest
+      with:
+        swift-version: "6.3.0"
     - name: Build
       run: swift build -v
     - name: Run tests
       run: swift test -v
 
   documentation:
-    needs: [macos, linux]
+    needs: [macos, linux, windows]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container:
-      image: swift:6.2
+      image: swift:6.3
     permissions:
       pages: write
       id-token: write
