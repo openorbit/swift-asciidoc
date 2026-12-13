@@ -149,7 +149,7 @@ struct FootnoteTests {
     @Test
     func doubleDigitMarkersAreAtomicEvenWhenAnOversizedWordSplits() throws {
         let source = (1...10).map { "Note footnote:[Body \($0).]" }.joined(separator: " ")
-        let layout = try render(source, geometry: .init(width: 230, height: 400, left: 20, right: 20, top: 20, bottom: 20))
+        let layout = try render(source, geometry: .init(width: 230, height: 500, left: 20, right: 20, top: 20, bottom: 20))
         let markers = layout.lines.flatMap(\.runs).filter { $0.footnote != nil }
         #expect(markers.map(\.text) == (1...10).map(String.init))
         let fonts = try FontCatalog()
@@ -165,11 +165,7 @@ struct FootnoteTests {
     }
 
     @Test
-    func oversizedNotesAndRepeatedHeaderNotesFail() {
-        #expect(throws: NativePDFError.self) {
-            try render("Reference footnote:[" + String(repeating: "This note cannot fit. ", count: 100) + "]", geometry:
-                .init(width: 220, height: 220, left: 20, right: 20, top: 20, bottom: 20))
-        }
+    func repeatedHeaderNotesFail() {
         #expect(throws: NativePDFError.self) {
             try render("[options=header]\n|===\n| Heading footnote:[No repeated notes.]\n| Body\n|===")
         }

@@ -56,17 +56,45 @@ final class FootnoteCollector {
 struct PositionedFootnote: Codable {
     let id: String
     let number: Int
+    let sequenceID: String
     let page: Int
     let column: Int
     let top: Double
     let height: Double
     let separatorTop: Double
     let referenceIDs: [String]
+    let backlinkReferenceID: String
+    let sourceStart: Int
+    let sourceEnd: Int
+    let continuesFromPrevious: Bool
+    let continuesOnNext: Bool
+    let continuationLineIndex: Int?
     let lineIndices: [Int]
 }
 
+struct FootnoteSource: Codable {
+    let id: String
+    let number: Int
+    let lines: [[StyledRun]]
+}
+
 struct MeasuredFootnotes {
-    struct Note { let definition: FootnoteDefinition; let label: String; let gutter: Double; let lines: [[StyledRun]] }
+    struct Note { let definition: FootnoteDefinition; let label: String; let continuationLabel: String; let gutter: Double; let lines: [[StyledRun]] }
+    struct Request {
+        let id: String
+        var start: Int
+        let sequenceID: String
+        let backlinkReferenceID: String
+    }
+    struct Fragment {
+        let request: Request
+        var count: Int
+        let referenceIDs: [String]
+    }
+    struct Plan {
+        var fragments: [Fragment]
+        let deferred: [Request]
+    }
     let notes: [String: Note]
     let style: NativePDFTextStyle
     static let separation = 10.0
@@ -79,52 +107,114 @@ struct MeasuredFootnotes {
             let gutter = fonts[.regular].pdf.width(of: label, size: style.size)
             guard width - gutter >= 24 else { throw NativePDFError.unsupported("Footnote labels leave no usable text width.") }
             let lines = try LineBreaker(fonts: fonts).wrap(definition.runs, size: style.size, width: width - gutter)
-            notes[definition.id] = .init(definition: definition, label: label, gutter: gutter, lines: lines)
+            let continuation = [label + "(continued)", label + "cont.", label + "+"].first {
+                fonts[.regular].pdf.width(of: $0, size: style.size) <= width
+            }
+            guard let continuation else { throw NativePDFError.unsupported("A continuation label cannot fit the note region.") }
+            notes[definition.id] = .init(definition: definition, label: label, continuationLabel: continuation, gutter: gutter, lines: lines)
         }
         self.notes = notes
     }
 
-    func orderedIDs(_ references: [FootnoteReference]) -> [String] {
-        var seen: Set<String> = []
-        return references.compactMap { seen.insert($0.noteID).inserted ? $0.noteID : nil }
+    var sources: [FootnoteSource] {
+        notes.values.sorted { $0.definition.number < $1.definition.number }.map {
+            .init(id: $0.definition.id, number: $0.definition.number, lines: $0.lines)
+        }
     }
-    func height(_ references: [FootnoteReference]) -> Double {
-        let ids = orderedIDs(references)
-        guard !ids.isEmpty else { return 0 }
-        return Self.separation + ids.reduce(0) { $0 + Double(notes[$1]!.lines.count) * style.leading }
-            + Double(ids.count - 1) * style.spaceAfter
+    func height(_ plan: Plan) -> Double {
+        guard !plan.fragments.isEmpty else { return 0 }
+        return Self.separation + plan.fragments.reduce(0) {
+            $0 + Double($1.count + ($1.request.start > 0 ? 1 : 0)) * style.leading
+        } + Double(plan.fragments.count - 1) * style.spaceAfter
     }
 
-    func place(_ references: [FootnoteReference], page: Int, column: Int, layout: inout PageLayout, fonts: FontCatalog) {
-        guard !references.isEmpty else { return }
-        let separator = layout.height - layout.bottom - height(references) + 3
+    /// Candidate plans are values. Rejected body lines cannot mutate the queue,
+    /// allocate a destination, or leave a reservation behind.
+    func plan(pending: [Request], references: [FootnoteReference], maximumHeight: Double, atomicHeight: Double) -> Plan? {
+        var groups: [String: [String]] = [:]
+        var ids: [String] = []
+        for ref in references {
+            if groups[ref.noteID] == nil { ids.append(ref.noteID) }
+            if !(groups[ref.noteID] ?? []).contains(ref.occurrenceID) { groups[ref.noteID, default: []].append(ref.occurrenceID) }
+        }
+        let pendingIDs = Set(pending.map(\.id))
+        let fresh = ids.filter { !pendingIDs.contains($0) }.map {
+            Request(id: $0, start: 0, sequenceID: groups[$0]![0], backlinkReferenceID: groups[$0]![0])
+        }
+        func fragment(_ request: Request) -> Fragment {
+            let remaining = notes[request.id]!.lines.count - request.start
+            let completeHeight = Self.separation + Double(remaining) * style.leading
+            let count = remaining <= 3 || (request.start == 0 && completeHeight <= atomicHeight + 0.00001) ? remaining : 2
+            return .init(request: request, count: count, referenceIDs: groups[request.id] ?? [])
+        }
+        let required = pending.enumerated().filter { groups[$0.element.id] != nil }.map { $0.offset + 1 }.max() ?? 0
+        var count = required
+        var result = Plan(fragments: (Array(pending.prefix(count)) + fresh).map(fragment), deferred: [])
+        guard height(result) <= maximumHeight + 0.00001 else { return nil }
+        while count < pending.count {
+            let candidate = Plan(fragments: (Array(pending.prefix(count + 1)) + fresh).map(fragment), deferred: [])
+            guard height(candidate) <= maximumHeight + 0.00001 else { break }
+            result = candidate; count += 1
+        }
+        // A new note cannot jump an older continuation that cannot start here.
+        guard pending.isEmpty || count > 0 || fresh.isEmpty else { return nil }
+        result = .init(fragments: result.fragments, deferred: Array(pending.dropFirst(count)))
+        for index in result.fragments.indices {
+            let request = result.fragments[index].request
+            let remaining = notes[request.id]!.lines.count - request.start
+            let extra = min(Double(remaining - result.fragments[index].count), max(0, (maximumHeight - height(result) + 0.00001) / style.leading))
+            let spare = Int(floor(extra))
+            var take = min(remaining, result.fragments[index].count + spare)
+            if remaining - take == 1 { take -= 1 }
+            result.fragments[index].count = take
+        }
+        return result
+    }
+
+    func place(_ plan: Plan, page: Int, column: Int, layout: inout PageLayout, fonts: FontCatalog) -> [Request] {
+        let separator = layout.height - layout.bottom - height(plan) + 3
         var y = separator - 3 + Self.separation
         let x = layout.columnX(column)
-        for id in orderedIDs(references) {
-            let note = notes[id]!
-            let refs = references.filter { $0.noteID == id }.map(\.occurrenceID)
-            let first = layout.lines.count
+        var pending: [Request] = []
+        for fragment in plan.fragments {
+            let request = fragment.request
+            let note = notes[request.id]!
             let top = y
-            for (index, body) in note.lines.enumerated() {
-                var runs = body
-                if index == 0 { runs.insert(.init(text: note.label, style: .regular,
-                    link: .init(kind: .footnoteBacklink, value: refs[0])), at: 0) }
-                let indent = index == 0 ? 0 : note.gutter
+            let end = request.start + fragment.count
+            let continued = request.start > 0
+            let continues = end < note.lines.count
+            let backlink = LinkTarget(kind: .footnoteBacklink, value: request.backlinkReferenceID)
+            func line(_ runs: [StyledRun], indent: Double) {
                 layout.lines.append(.init(blockID: -note.definition.number, kind: .footnote, page: page, column: column,
                     x: x + indent, baseline: y + style.size, size: style.size, leading: style.leading,
                     width: fonts.width(runs, size: style.size), indent: indent, availableWidth: layout.columnWidth - indent, rightInset: 0,
                     sourceLine: nil, sourceFragment: nil, listID: nil, listItemID: nil, listDepth: 0, marker: nil, runs: runs))
                 y += style.leading
             }
-            layout.footnotes.append(.init(id: id, number: note.definition.number, page: page, column: column,
-                top: top, height: y - top, separatorTop: separator, referenceIDs: refs,
-                lineIndices: Array(first..<layout.lines.count)))
-            for ref in refs {
+            var headingIndex: Int?
+            if continued {
+                headingIndex = layout.lines.count
+                line([.init(text: note.continuationLabel, style: .regular, link: backlink)], indent: 0)
+            }
+            let first = layout.lines.count
+            for index in request.start..<end {
+                var runs = note.lines[index]
+                if index == 0 { runs.insert(.init(text: note.label, style: .regular, link: backlink), at: 0) }
+                line(runs, indent: index == 0 ? 0 : note.gutter)
+            }
+            layout.footnotes.append(.init(id: request.id, number: note.definition.number, sequenceID: request.sequenceID,
+                page: page, column: column, top: top, height: y - top, separatorTop: separator,
+                referenceIDs: fragment.referenceIDs, backlinkReferenceID: request.backlinkReferenceID,
+                sourceStart: request.start, sourceEnd: end, continuesFromPrevious: continued, continuesOnNext: continues,
+                continuationLineIndex: headingIndex, lineIndices: Array(first..<layout.lines.count)))
+            for ref in fragment.referenceIDs {
                 layout.noteDestinations.append(.init(id: ref, label: note.label, blockID: -note.definition.number,
                     page: page, column: column, x: x, top: top))
             }
+            if continues { var next = request; next.start = end; pending.append(next) }
             y += style.spaceAfter
         }
+        return pending + plan.deferred
     }
 }
 

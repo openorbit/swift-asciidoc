@@ -15,6 +15,7 @@ public struct PrototypeResult {
     public let navigationSpecimenPages: Int
     public let footnoteSpecimenPages: Int
     public let singleColumnFootnoteSpecimenPages: Int
+    public let noteContinuationSpecimenPages: Int
     public let generatedSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
@@ -50,18 +51,19 @@ public enum NativePDFSpike {
         let generatedPages = try specimen("generated-specimen", output: "native-generated.pdf", key: "generatedLayout", columns: 1)
         let footnotePages = try specimen("footnote-specimen", output: "native-footnotes.pdf", key: "footnoteLayout")
         let singleFootnotePages = try specimen("footnote-specimen", output: "native-footnotes-single.pdf", key: "singleFootnoteLayout", columns: 1)
+        let continuationPages = try specimen("note-continuation-specimen", output: "native-note-continuation.pdf", key: "noteContinuationLayout")
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
         try renderProbes(probes, fonts: ProbeFontCatalog()).write(to: outputDirectory.appendingPathComponent("typography-probes.pdf"))
         report["probes"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(probes))
         report["limitations"] = ["Experimental document renderer; unsupported blocks fail explicitly.",
-            "No layout DSL, balancing, duplex, spanning/nested table cells, split rows, continued notes/endnotes, bidi, tagged structure, or font fallback."]
+            "No layout DSL, balancing, duplex, spanning/nested table cells, split rows, endnotes, bidi, tagged structure, or font fallback."]
         try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
             .write(to: outputDirectory.appendingPathComponent("metrics.json"))
         return .init(pages: pages, columnSpecimenPages: columnPages, listSpecimenPages: listPages,
             verbatimSpecimenPages: verbatimPages, imageSpecimenPages: imagePages, tableSpecimenPages: tablePages,
-            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
+            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
             widthMismatches: probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count,
             multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }

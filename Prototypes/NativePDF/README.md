@@ -21,7 +21,7 @@ lists, named XAD counters, and region-bottom footnotes,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
-continued notes/endnotes, hyphenation, justification, bidi, font fallback, and
+endnotes, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
 
 ## Document API and CLI
@@ -175,11 +175,14 @@ The default output is `output/pdf/native-pdf-prototype/`:
   named references, repeated notes, styled bodies, and table/caption notes.
 - `native-footnotes-single.pdf`: the same content in three single-column pages,
   with notes at the page bottom.
+- `native-note-continuation.pdf`: a three-page specimen with long-note fragments
+  alongside body text,
+  active named-reference reuse, and completion in note-only regions.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all eleven specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all twelve specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -196,6 +199,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-generated.pd
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-navigation.pdf /tmp/native-navigation
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes.pdf /tmp/native-footnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes-single.pdf /tmp/native-footnotes-single
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-continuation.pdf /tmp/native-note-continuation
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -634,46 +638,69 @@ Footnote content and reference markers are omitted from generated-list titles,
 reference labels, PDF metadata titles, and section bookmarks.
 
 Each reference uses a measured superscript numeral with a link to its local
-note body. A short rule separates notes from the main flow. Wrapped notes use a
-hanging indent. The body's number links back to its first reference in that
-region. A named note is emitted once per region containing references to it;
-references in another region repeat its body with the same number. Repeated
-references in one region all link to that shared body.
+note fragment. A short rule separates notes from the main flow. Wrapped notes
+use a hanging indent. A short named note appears once per referenced region;
+references in a later region repeat the same number. If that note is still
+continuing, a new reference joins its active sequence and links to the local
+continuation, rather than restarting the complete body. Its number/continuation
+heading links back to the reference that began that sequence.
 
 A region is the page body for single-column documents and the current body
 column for multi-column documents. Notes sit at its bottom and reserve space
 before reference lines are admitted. Paragraph widow/orphan rules, heading and
 short-parent keeps, atomic table rows/repeated headers, and complete figures
 include their notes when checking available space. Tall figures scale within
-the space left after their caption and notes. Reservations from rejected lines
-do not shorten the previous region. Explicit breaks and the final region flush
-all accepted notes. Each note stays intact with its references.
+the space left after their caption and initial note fragments. Reservations
+from rejected lines do not shorten the previous region.
+
+`NativePDFStyle.footnoteMaximumFraction` defaults to `0.4` and accepts finite
+values greater than zero and at most one. This caps the share of a body region
+used for notes while body text flows. A body keep can reduce that allowance
+further. Notes that fit the available allowance stay intact; longer notes split between
+measured source lines. Each split fragment has at least two source lines, with
+no single-line tail. One- to three-line notes remain intact. Each reference's
+first fragment must fit beside it, including when several notes begin on the
+same line. An unusably small note region fails explicitly.
+
+Continuation fragments begin with `N. (continued)` and preserve the original
+number, inline styles, URI links, cross-references, and back-link. Narrow
+regions use `N. cont.` or `N. +` when the complete label does not fit. The label
+is separate from source text and does not count towards the two-line minimum.
+Pending fragments remain in source order across columns and pages. Explicit
+breaks carry the queue to the next requested region. If an older continuation
+cannot coexist with the next body group/reference, or notes outlast the final
+body paragraph, note-only regions finish the queue using the full body height.
+A progress check rejects geometry/leading that cannot fit a continuation.
 
 `style[.footnote]` supplies note size (8.8 pt), leading (12 pt), and spacing
 between bodies (4 pt); the separator and clearance use a fixed 10 pt allowance.
-The debug JSON records `footnotes`, their source occurrence IDs and line indices,
-and `noteDestinations`. The independent validator checks emitted superscript
-sizes/baselines, every annotation's rectangle and page/XYZ target, hanging
-indents, bottom alignment, source extraction, named-note reuse, and absence of
-body/image/table overlap with the note area.
+The debug JSON records `footnotes`, sequence IDs, source-line intervals,
+continuation flags/heading indices, local reference IDs, and `noteDestinations`.
+`footnoteSources` records the measured styled source lines. The independent
+validator checks complete source coverage for every sequence, fragment order,
+continuation labels, emitted superscript sizes/baselines, every annotation's
+rectangle and page/XYZ target, hanging indents, the note-area limit, bottom
+alignment, source extraction, named reuse, and absence of body/image/table
+overlap. Tests also cover note-only completion, generated-list convergence,
+multiple long notes on one line, three-line reference groups, invalid limits,
+and impossible continuation geometry.
 
-This is the initial region-bottom policy, not full XAD Layout DSL sink
-execution. Configurable note counters/scopes/formats, full-width sinks spanning
-multiple body columns, chapter/document endnotes, continued/split notes, nested
-notes, and notes in repeated table headers remain unsupported. A note that
-cannot fit with its reference in a fresh region throws before returning a PDF.
-Footnotes inside link labels also fail as nested links; verbatim blocks and
-monospace table cells retain their source literally.
+This remains a region-bottom policy without full XAD Layout DSL sink execution.
+Configurable note counters/scopes/formats, full-width sinks spanning multiple
+body columns, chapter/document endnotes, nested notes, and notes in repeated
+table headers remain unsupported. Footnotes inside link labels also fail as
+nested links; verbatim blocks and monospace table cells retain source literally.
 
 ## Baseline findings and fork results
 
-On macOS, 101 renderer swift-testing tests and all 218 core parser tests pass.
+On macOS, 112 renderer swift-testing tests and all 218 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
-three-page single-column note specimen, with four embedded, subset fonts and
-ToUnicode maps in each. The typography probe adds one page. All twenty-five
-rendered pages have been visually inspected, including all five new note pages.
+three-page single-column note specimen, and the continued-note specimen, with
+four embedded, subset fonts and ToUnicode maps in each. The typography probe
+adds one page. All new continuation pages and the changed short-note pages are
+visually reviewed alongside the previously inspected baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

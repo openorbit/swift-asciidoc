@@ -38,4 +38,4 @@ pagebreak::[]
 
 The same named note retains its numberfootnote:shared[] across the page boundary. An additional notefootnote:[A note at the end of the document is flushed with the final body region. Its last line stays above the bottom margin, and the footer stays outside the note sink.] checks the final-region flush.
 
-The first implementation deliberately keeps each note intact. It reports an error for a note that cannot fit with its reference in a fresh column. Continuation notes, chapter endnotes, and the XAD layout DSL's full sink-placement policy remain later work.
+Short notes stay intact. Long notes continue into subsequent regions, with their first fragment beside the reference. Chapter endnotes and the XAD layout DSL's full sink-placement policy remain later work.

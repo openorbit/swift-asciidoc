@@ -50,6 +50,9 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
     public var columnRuleColor: NativePDFColor = .gray(0.9)
     public var generatedListIndent: Double = 14
     public var generatedListPageGap: Double = 12
+    /// Maximum share of a body region reserved for notes while body text flows.
+    /// Regions containing only continuations may use the complete body height.
+    public var footnoteMaximumFraction: Double = 0.4
     public var runningTextSize: Double = 8
     public var verbatimPadding: Double = 8
     public var verbatimContinuationInset: Double = 8
@@ -87,6 +90,9 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
                   value.size > 0, value.leading >= value.size * 1.2, value.spaceBefore >= 0, value.spaceAfter >= 0 else {
                 throw NativePDFError.invalidStyle("\(role.rawValue) needs positive size, leading of at least 1.2 times its size, and nonnegative spacing.")
             }
+        }
+        guard footnoteMaximumFraction.isFinite, footnoteMaximumFraction > 0, footnoteMaximumFraction <= 1 else {
+            throw NativePDFError.invalidStyle("Footnote maximum fraction must be greater than zero and at most one.")
         }
         guard runningTextSize.isFinite, runningTextSize > 0 else {
             throw NativePDFError.invalidStyle("Running text needs a positive, finite size.")

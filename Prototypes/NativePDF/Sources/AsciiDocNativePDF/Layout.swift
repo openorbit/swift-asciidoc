@@ -98,6 +98,8 @@ struct PageLayout: Codable {
     var generatedEntries: [PositionedGeneratedEntry] = []
     var generation: GenerationReport? = nil
     var footnotes: [PositionedFootnote] = []
+    var footnoteSources: [FootnoteSource] = []
+    var footnoteMaximumFraction: Double = 0.4
     var noteDestinations: [PositionedDestination] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
@@ -425,6 +427,9 @@ struct Paginator {
             output.tableSources.append(table.source(blockID: blocks[index].id))
         }
         let notes = try MeasuredFootnotes(blocks.flatMap(\.footnotes), fonts: fonts, width: output.columnWidth, style: style[.footnote as NativePDFTextRole])
+        output.footnoteSources = notes.sources
+        output.footnoteMaximumFraction = style.footnoteMaximumFraction
+        let noteMaximum = capacity * style.footnoteMaximumFraction
         func references(_ runs: [StyledRun]) -> [FootnoteReference] { runs.compactMap(\.footnote) }
         func rowReferences(_ row: MeasuredTableRow) -> [FootnoteReference] { row.cells.flatMap { $0.lines.flatMap { references($0) } } }
         var measuredImages: [Int: MeasuredImage] = [:]
@@ -450,8 +455,13 @@ struct Paginator {
             }
             if !prefix.isEmpty { reserved += style[blocks[index].kind].spaceBefore }
             let keepNotes = (prefix + [index]).flatMap { prepared[$0].flatMap { references($0.runs) } }
+            let imageNoteMaximum = min(noteMaximum, max(0, capacity - reserved - Double(prepared[index].count) * style[blocks[index].kind].leading
+                - (prepared[index].isEmpty ? 0 : style.imageCaptionGap) - 24))
+            guard let notePlan = notes.plan(pending: [], references: keepNotes, maximumHeight: imageNoteMaximum, atomicHeight: imageNoteMaximum) else {
+                throw NativePDFError.unsupported("Figure references need more space than the configured note area.")
+            }
             measuredImages[index] = try imageCatalog.fit(request,
-                width: output.columnWidth - indents[index], maximumHeight: capacity - reserved - notes.height(keepNotes),
+                width: output.columnWidth - indents[index], maximumHeight: capacity - reserved - notes.height(notePlan),
                 captionHeight: Double(prepared[index].count) * style[blocks[index].kind].leading, captionGap: style.imageCaptionGap)
         }
         // Compute keeps backwards so a short parent can stay with the start of
@@ -490,39 +500,57 @@ struct Paginator {
         var y = output.top
         let end = output.height - output.bottom
         var regionReferences: [FootnoteReference] = []
+        var pendingNotes: [MeasuredFootnotes.Request] = []
+        var regionNoteMaximum = noteMaximum
         func combined(_ additional: [FootnoteReference]) -> [FootnoteReference] {
             var seen = Set(regionReferences.map(\.occurrenceID))
             return regionReferences + additional.filter { seen.insert($0.occurrenceID).inserted }
         }
         func fits(_ height: Double, references additional: [FootnoteReference] = []) -> Bool {
-            y + height + notes.height(combined(additional)) <= end + 0.00001
+            guard let plan = notes.plan(pending: pendingNotes, references: combined(additional), maximumHeight: regionNoteMaximum, atomicHeight: regionNoteMaximum),
+                  pendingNotes.isEmpty || !plan.fragments.isEmpty else { return false }
+            return y + height + notes.height(plan) <= end + 0.00001
         }
         func admit(_ additional: [FootnoteReference]) { regionReferences = combined(additional) }
-        func finishRegion() {
-            notes.place(regionReferences, page: page, column: column, layout: &output, fonts: fonts)
+        func finishRegion() throws {
+            let maximum = y == output.top ? capacity : regionNoteMaximum
+            guard let plan = notes.plan(pending: pendingNotes, references: regionReferences, maximumHeight: maximum, atomicHeight: regionNoteMaximum),
+                  pendingNotes.isEmpty || !plan.fragments.isEmpty else {
+                throw NativePDFError.unsupported("A continued footnote cannot make progress in this region; enlarge the region or reduce note leading.")
+            }
+            pendingNotes = notes.place(plan, page: page, column: column, layout: &output, fonts: fonts)
             regionReferences = []
         }
-        func advanceRegion() {
-            finishRegion()
+        func advanceRegion() throws {
+            try finishRegion()
             column += 1
             if column == output.columns { column = 0; page += 1 }
             y = output.top
+            regionNoteMaximum = noteMaximum
+        }
+        func ensureRoom(_ height: Double, before: Double = 0, references: [FootnoteReference], message: String) throws {
+            if y > output.top, !fits(before + height, references: references) { try advanceRegion() }
+            // Older continuations have priority. If a body keep/new reference
+            // cannot coexist with them, emit a note-only region and retry.
+            if y == output.top { regionNoteMaximum = min(regionNoteMaximum, max(0, capacity - height)) }
+            while y == output.top, !fits(height, references: references), !pendingNotes.isEmpty {
+                try advanceRegion()
+                regionNoteMaximum = min(regionNoteMaximum, max(0, capacity - height))
+            }
+            guard fits(height + (y > output.top ? before : 0), references: references) else { throw NativePDFError.unsupported(message) }
         }
         for (blockIndex, block) in blocks.enumerated() {
             if block.kind == .pageBreak {
-                if y > output.top || column > 0 { finishRegion(); page += 1; column = 0; y = output.top }
+                if y > output.top || column > 0 { try finishRegion(); page += 1; column = 0; y = output.top; regionNoteMaximum = noteMaximum }
                 continue
             }
             if block.kind == .columnBreak {
-                if y > output.top { advanceRegion() }
+                if y > output.top { try advanceRegion() }
                 continue
             }
             if let table = measuredTables[blockIndex] {
-                let before = y > output.top ? style[block.kind].spaceBefore : 0
-                if y > output.top, !fits(before + table.minimumHeight, references: minimumReferences[blockIndex]) { advanceRegion() }
-                guard fits((y > output.top ? style[block.kind].spaceBefore : 0) + table.minimumHeight, references: minimumReferences[blockIndex]) else {
-                    throw NativePDFError.unsupported("A table row, headers, and footnotes cannot fit in a fresh column.")
-                }
+                try ensureRoom(table.minimumHeight, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                    message: "A table row, headers, and initial footnote fragments cannot fit in a fresh column.")
                 if y > output.top { y += style[block.kind].spaceBefore }
                 func placeRow(_ index: Int, repeated: Bool = false) {
                     let row = table.rows[index]
@@ -571,11 +599,10 @@ struct Paginator {
                 for index in 0..<table.headerRowCount { placeRow(index) }
                 for index in table.headerRowCount..<table.rows.count {
                     if !fits(table.rows[index].height, references: rowReferences(table.rows[index])) {
-                        advanceRegion()
+                        try advanceRegion()
                         let headers = table.rows.prefix(table.headerRowCount).reduce(0) { $0 + $1.height }
-                        guard fits(headers + table.rows[index].height, references: rowReferences(table.rows[index])) else {
-                            throw NativePDFError.unsupported("A table row, headers, and footnotes cannot fit in a fresh column.")
-                        }
+                        try ensureRoom(headers + table.rows[index].height, references: rowReferences(table.rows[index]),
+                            message: "A table row, headers, and initial footnote fragments cannot fit in a fresh column.")
                         for header in 0..<table.headerRowCount { placeRow(header, repeated: true) }
                     }
                     placeRow(index)
@@ -585,11 +612,8 @@ struct Paginator {
             }
             if let image = measuredImages[blockIndex], let request = block.image {
                 guard image.totalHeight <= capacity + 0.00001 else { throw NativePDFError.invalidPageGeometry }
-                let before = y > output.top ? style[block.kind].spaceBefore : 0
-                if y > output.top, !fits(before + image.totalHeight, references: minimumReferences[blockIndex]) { advanceRegion() }
-                guard fits((y > output.top ? style[block.kind].spaceBefore : 0) + image.totalHeight, references: minimumReferences[blockIndex]) else {
-                    throw NativePDFError.unsupported("A figure and its footnotes cannot fit in a fresh column.")
-                }
+                try ensureRoom(image.totalHeight, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                    message: "A figure and initial footnote fragments cannot fit in a fresh column.")
                 admit(minimumReferences[blockIndex])
                 if y > output.top { y += style[block.kind].spaceBefore }
                 let regionX = output.columnX(column) + indents[blockIndex]
@@ -629,17 +653,19 @@ struct Paginator {
             guard minimum <= capacity + 0.00001 else {
                 throw NativePDFError.unsupported("Block keep group is taller than a column.")
             }
-            let before = y > output.top ? style[block.kind].spaceBefore : 0
-            if y > output.top, !fits(before + minimum, references: minimumReferences[blockIndex]) { advanceRegion() }
-            guard fits((y > output.top ? style[block.kind].spaceBefore : 0) + minimum, references: minimumReferences[blockIndex]) else {
-                throw NativePDFError.unsupported("A block keep group and its footnotes cannot fit in a fresh column.")
-            }
+            try ensureRoom(minimum, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                message: "A block keep group and initial footnote fragments cannot fit in a fresh column.")
             if y > output.top { y += style[block.kind].spaceBefore }
             let firstLineIndex = output.lines.count
             var index = 0
             while index < lines.count {
                 let padding = block.kind.isVerbatim ? style.verbatimPadding : 0
                 let fragmentTop = y
+                if y == output.top {
+                    let remaining = lines.count - index
+                    let minimumLines = remaining <= 3 ? remaining : 2
+                    regionNoteMaximum = min(regionNoteMaximum, max(0, capacity - Double(minimumLines) * style[block.kind].leading - 2 * padding))
+                }
                 var fit = 0
                 var candidateReferences: [FootnoteReference] = []
                 for candidate in index..<lines.count {
@@ -648,16 +674,16 @@ struct Paginator {
                     fit += 1
                 }
                 if fit == 0 {
-                    guard y > output.top else { throw NativePDFError.unsupported("A text row cannot fit in a fresh column.") }
-                    advanceRegion(); continue
+                    guard y > output.top || !pendingNotes.isEmpty else { throw NativePDFError.unsupported("A text row cannot fit in a fresh column.") }
+                    try advanceRegion(); continue
                 }
                 let remaining = lines.count - index
                 if (block.kind == .paragraph || block.kind.isVerbatim), remaining > fit {
                     if fit < 2 || (remaining - fit == 1 && fit == 2) {
-                        guard y > output.top else {
+                        guard y > output.top || !pendingNotes.isEmpty else {
                             throw NativePDFError.unsupported("The block cannot fit a fresh column without a single-line fragment; reduce leading or padding, or enlarge the region.")
                         }
-                        advanceRegion(); continue
+                        try advanceRegion(); continue
                     }
                     if remaining - fit == 1 { fit -= 1 }
                 }
@@ -692,7 +718,7 @@ struct Paginator {
                 }
                 y += padding
                 index += take
-                if index < lines.count { advanceRegion() }
+                if index < lines.count { try advanceRegion() }
             }
             if let entry = block.generatedEntry, let last = output.lines.last {
                 let number = String(entry.targetPage)
@@ -710,7 +736,13 @@ struct Paginator {
             }
             y += after(block)
         }
-        finishRegion()
+        try finishRegion()
+        while !pendingNotes.isEmpty {
+            column += 1
+            if column == output.columns { column = 0; page += 1 }
+            y = output.top
+            try finishRegion()
+        }
         guard !output.lines.isEmpty || !output.images.isEmpty else { throw NativePDFError.unsupported("Document has no renderable content.") }
         output.imageAssets = imageCatalog?.records ?? []
         try NavigationResolver.position(blocks, layout: &output, fonts: fonts)

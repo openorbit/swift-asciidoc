@@ -136,10 +136,12 @@ with `swift-pdf`. Local PNG/JPEG block images fit the current region and retain
 their captions, aspect ratios, transparency, and resource reuse. Rectangular
 tables support proportional columns, wrapped cells, alignment, captions, and
 headers repeated across columns and pages. Text links, local references to
-explicit block IDs, and nested PDF section bookmarks resolve after pagination. Footnotes
-reserve space at the bottom of the current page or body column, support named
+explicit block IDs, and nested PDF section bookmarks resolve after pagination.
+Footnotes reserve space at the bottom of the current page or body column, support named
 references and styled note bodies, and link between references and notes.
-Continued notes and endnote placement remain future work.
+Long notes continue across columns and pages, retain their links and source
+order, and finish in note-only regions when necessary. Endnote placement remains
+future work.
 Generated contents, figure/listing/table lists, and named collections share an
 object registry with XAD counter policies and bounded page-number resolution.
 It includes reproducible typography and text
