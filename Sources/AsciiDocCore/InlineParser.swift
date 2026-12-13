@@ -52,12 +52,24 @@ package func parseInlines(_ text: String, baseSpan: AdocRange?) -> [AdocInline] 
         
         let targetString: String? = (targetEnd == afterColon) ? nil : String(text[afterColon..<targetEnd])
 
-        // Find matching ']' (simple version: no nesting)
+        // A footnote contains parsed inline content, including link/xref macros
+        // with their own bracket pairs. Do not truncate at their closing bracket.
         var j = text.index(after: targetEnd)
-        while j < text.endIndex, text[j] != "]" {
+        var depth = 1
+        while j < text.endIndex {
+            if name == "footnote", text[j] == "\\" {
+                j = text.index(after: j)
+                if j < text.endIndex { j = text.index(after: j) }
+                continue
+            }
+            if name == "footnote", text[j] == "[" { depth += 1 }
+            if text[j] == "]" {
+                depth -= 1
+                if depth == 0 { break }
+            }
             j = text.index(after: j)
         }
-        guard j < text.endIndex, text[j] == "]" else { return nil }
+        guard j < text.endIndex, depth == 0 else { return nil }
 
         let bodyRange = text.index(after: targetEnd)..<j
         let body = String(text[bodyRange])
