@@ -18,11 +18,11 @@ struct TableRequest {
               table.rows.enumerated().allSatisfy({ $0.element.isHeader == ($0.offset < table.headerRowCount) }) else {
             throw NativePDFError.unsupported("Tables need a rectangular grid and leading header rows.")
         }
-        let allowed: Set<String> = ["cols", "options", "format", "separator", "collect", "order"]
+        let allowed: Set<String> = ["cols", "options", "format", "separator", "collect", "order", "captionpos", "captionalign"]
         let options = table.meta.options + (table.meta.attributes["options"] ?? "").split(separator: ",").map(String.init)
         guard Set(table.meta.attributes.keys).isSubset(of: allowed),
               options.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).lowercased() == "header" }) else {
-            throw NativePDFError.unsupported("Only cols and header table layout options are supported.")
+            throw NativePDFError.unsupported("Tables support cols, header, caption, and collection options.")
         }
         let specs = try Self.columns(table.meta.attributes["cols"], count: first.cells.count)
         weights = specs.map(\.weight)

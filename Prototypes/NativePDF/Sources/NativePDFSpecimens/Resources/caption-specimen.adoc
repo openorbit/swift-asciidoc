@@ -1,0 +1,118 @@
+= Object presentation
+:imagesdir: Images
+:page.masters: {default:{size:"A5",duplex:true,margins:{top:"48pt",bottom:"42pt",inner:"36pt",outer:"24pt"}}}
+:counters: {figs:{format:"Figure {n}"},tables:{format:"Table {n}"},code:{format:"Listing {n}"}}
+:counter-map: {figure:"figs",table:"tables",listing:"code"}
+:objects: {figure:{caption:{position:"top",align:"left"}},table:{caption:{position:"bottom",align:"right"}},listing:{caption:{position:"bottom",align:"center"},label:{show:false}},literal:{caption:{position:"top",align:"center"}}}
+
+== Figures
+
+Captions have their own placement and alignment. The first figure aligns its image to the right while keeping its title above, aligned to the left of the body frame.
+
+[[first-figure]]
+.The rendering pipeline
+image::pipeline-a.png[Pipeline,width=140,align=right]
+
+[[second-figure]]
+.An authored bottom caption
+[captionpos=bottom,captionalign=right]
+image::pipeline-b.png[Pipeline,width=120,align=left]
+
+[[hidden-figure]]
+.A title retained for object lists
+[captionpos=none]
+image::badge.png[Badge,width=48]
+
+The small badge has no visible caption. Its title and counter remain available in the generated list and through <<hidden-figure>>.
+
+listof::figure[]
+
+pagebreak::[]
+
+== Tables
+
+The table continues into another column. Its caption stays with the final row, and references target the beginning of the table.
+
+listof::table[]
+
+[[ledger]]
+.Regional counts footnote:[The table caption and its note share the final row's page.]
+[cols="1,1",options="header"]
+|===
+| Region | Count
+| North | 12
+| South | 18
+| East | 24
+| West | 31
+| Valley | 42
+| Coast | 53
+| Hills | 64
+| Islands | 75
+| Plain | 86
+| Forest | 97
+| Lake | 108
+| River | 119
+| Moor | 130
+| Marsh | 141
+| Downs | 152
+| Delta | 163
+| Ridge | 174
+| Cape | 185
+|===
+
+.Hidden table title footnote:[This suppressed caption must not leave a phantom note.]
+[captionpos=none]
+|===
+| Total | 1797
+|===
+
+pagebreak::[]
+
+== Listings and literal text
+
+The listing's bottom caption is centered and its label is hidden in the source. Its counter remains visible in the list of listings. A return to <<ledger>> checks the destination at the first table row.
+
+listof::listing[]
+
+[[source-code]]
+.Measured source lines footnote:[A listing continuation reserves its last lines and the caption together.]
+[source,swift]
+----
+let value01 = 1
+let value02 = 2
+let value03 = 3
+let value04 = 4
+let value05 = 5
+let value06 = 6
+let value07 = 7
+let value08 = 8
+let value09 = 9
+let value10 = 10
+let value11 = 11
+let value12 = 12
+let value13 = 13
+let value14 = 14
+let value15 = 15
+let value16 = 16
+let value17 = 17
+let value18 = 18
+let value19 = 19
+let value20 = 20
+let value21 = 21
+let value22 = 22
+let value23 = 23
+let value24 = 24
+let value25 = 25
+let value26 = 26
+let value27 = 27
+let value28 = 28
+let value29 = 29
+let value30 = 30
+----
+
+.A centered literal caption
+....
+label    value
+alpha       12
+beta        18
+....

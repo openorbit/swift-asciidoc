@@ -48,6 +48,7 @@ struct PrototypeCommand {
         print("Book specimen pages: \(result.bookSpecimenPages)")
         print("Page-label format specimen pages: \(result.pageLabelSpecimenPages)")
         print("Paragraph typography specimen pages: \(result.paragraphSpecimenPages)")
+        print("Caption policy specimen pages: \(result.captionSpecimenPages)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")

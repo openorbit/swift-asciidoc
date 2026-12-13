@@ -36,6 +36,9 @@ struct FlowBlock {
     var keepWithNext: Bool = false
     var spacingAfter: Double? = nil
     var language: String? = nil
+    var caption: ObjectCaption? = nil
+    var trailingCaptionID: Int? = nil
+    var keepsFollowing: Bool { (kind.isHeading && caption?.policy.position != .bottom) || keepWithNext }
     var image: ImageRequest? = nil
     var table: TableRequest? = nil
     var references: [BlockReference] = []
@@ -98,6 +101,7 @@ struct PageLayout: Codable {
     let bottom: Double
     let columns: Int
     let columnGap: Double
+    var captions: [PositionedCaption] = []
     var paragraphSources: [ParagraphSource] = []
     var blankPages: [Int] = []
     var pageSequences: [PositionedPageSequence] = []
@@ -140,6 +144,10 @@ enum SemanticFlow {
     static func blocks(from document: AdocDocument, style: NativePDFStyle = .init(), counters: CounterConfiguration? = nil) throws -> [FlowBlock] {
         let counters = try counters ?? CounterConfiguration.resolve(document)
         var result: [FlowBlock] = []
+        let captionPolicies = try CaptionPolicies.resolve(document, base: style.captions)
+        func policy(_ kind: String, _ attributes: [String: String]) throws -> NativePDFCaptionPolicy {
+            try CaptionPolicies.overridden(captionPolicies[kind] ?? CaptionPolicies.defaults(kind), attributes: attributes)
+        }
         var nextListID = 0
         let footnotes = FootnoteCollector()
         func append(_ kind: BlockKind, _ inlines: [AdocInline], path: [ListLevel] = [], itemID: Int? = nil) throws {
@@ -172,12 +180,12 @@ enum SemanticFlow {
             let id = "object-\(first)-\(result[first].objects.count)"
             result[first].objects.append(.init(id: id, blockID: result[first].id, kind: kind, title: title,
                 level: kind == "heading" ? depth : 0, startsSection: kind == "heading" && depth == 1,
-                collection: collection, order: order, canShowLabel: canShowLabel,
+                collection: collection, order: order, canShowLabel: canShowLabel && (result[first].caption.map { $0.policy.position != .none } ?? true),
                 referenceIDs: block.nativeReference.map { [$0.id] } ?? []))
         }
         func appendVerbatim(_ kind: BlockKind, text: String, title: AdocText?, meta: AdocBlockMeta,
                             path: [ListLevel], itemID: Int?) throws {
-            let allowed: Set<String> = kind == .listing ? ["style", "1", "2", "language", "target", "source", "collect", "order"] : ["style", "1", "collect", "order"]
+            let allowed: Set<String> = kind == .listing ? ["style", "1", "2", "language", "target", "source", "collect", "order", "captionpos", "captionalign"] : ["style", "1", "collect", "order", "captionpos", "captionalign"]
             guard Set(meta.attributes.keys).isSubset(of: allowed), meta.options.isEmpty else {
                 throw NativePDFError.unsupported("Unsupported verbatim options; highlighting and line numbering are outside this renderer.")
             }
@@ -186,9 +194,16 @@ enum SemanticFlow {
             if let style, !styles.contains(style) {
                 throw NativePDFError.unsupported("Unsupported verbatim block style.")
             }
-            if let title { try append(.caption, title.inlines, path: path, itemID: itemID) }
+            let captionPolicy = try policy(kind.rawValue, meta.attributes)
+            if let title, captionPolicy.position != .none {
+                try append(.caption, title.inlines, path: path, itemID: itemID)
+                result[result.count - 1].caption = .init(kind: kind.rawValue, bodyBlockID: result.count, policy: captionPolicy)
+            }
             result.append(.init(id: result.count, kind: kind, runs: [.init(text: text, style: .code)],
                 listPath: path, listItemID: itemID, language: meta.attributes["language"] ?? meta.attributes["2"] ?? meta.attributes["target"]))
+            if title != nil, captionPolicy.position == .none {
+                result[result.count - 1].caption = .init(kind: kind.rawValue, bodyBlockID: result.last!.id, policy: captionPolicy)
+            }
         }
         func visitList(_ list: AdocList, path: [ListLevel], sectionDepth: Int) throws {
             guard !list.items.isEmpty, list.title == nil, list.meta.options.isEmpty,
@@ -246,14 +261,23 @@ enum SemanticFlow {
                 guard path.isEmpty else { throw NativePDFError.unsupported("Generated lists cannot be attached to a list item yet.") }
                 result.append(.init(id: result.count, kind: .generatedList, runs: [], generatedList: try GeneratedListRequest(macro)))
             case .blockMacro(let macro) where macro.name == "image":
+                let captionPolicy = try policy("figure", macro.meta.attributes.merging(macro.attributes, uniquingKeysWith: { _, value in value }))
                 result.append(.init(id: result.count, kind: .image,
-                    runs: try runs(macro.title?.inlines ?? [], style: .italic, footnotes: footnotes),
+                    runs: try runs(captionPolicy.position == .none ? [] : macro.title?.inlines ?? [], style: .italic, footnotes: footnotes),
                     listPath: path, listItemID: itemID, image: try ImageRequest(macro)))
+                result[result.count - 1].caption = .init(kind: "figure", bodyBlockID: result.last!.id, policy: captionPolicy)
             case .table(let table):
-                if let title = table.title { try append(.caption, title.inlines, path: path, itemID: itemID) }
+                let captionPolicy = try policy("table", table.meta.attributes)
+                if let title = table.title, captionPolicy.position != .none {
+                    try append(.caption, title.inlines, path: path, itemID: itemID)
+                    result[result.count - 1].caption = .init(kind: "table", bodyBlockID: result.count, policy: captionPolicy)
+                }
                 let request = try TableRequest(table, footnotes: footnotes)
                 result.append(.init(id: result.count, kind: .table, runs: [],
                     listPath: path, listItemID: itemID, table: request))
+                if table.title != nil, captionPolicy.position == .none {
+                    result[result.count - 1].caption = .init(kind: "table", bodyBlockID: result.last!.id, policy: captionPolicy)
+                }
             case .blockMacro(let macro) where macro.name == "pagebreak" || macro.name == "columnbreak":
                 guard macro.target?.isEmpty ?? true, macro.attributes.isEmpty, macro.meta.attributes.isEmpty else {
                     throw NativePDFError.unsupported("Break macros take no target or attributes.")
@@ -291,6 +315,7 @@ enum SemanticFlow {
         if let title = document.header?.title { try append(.title, title.inlines) }
         try visit(document.blocks)
         let noteNumbers = try counters.apply(to: &result)
+        result = CaptionPolicies.relocate(result)
         let labels = try NavigationResolver.labels(result)
         for index in result.indices { result[index].runs = try NavigationResolver.resolve(result[index].runs, labels: labels) }
         let definitions = try footnotes.definitions(labels: labels)
@@ -435,7 +460,7 @@ struct Paginator {
             while previous >= 0 {
                 let block = blocks[previous]
                 guard !block.kind.isBreak, !prepared[previous].isEmpty,
-                      block.kind.isHeading || (block.keepWithNext && prepared[previous].count <= 2) else { break }
+                      block.keepsFollowing && (block.kind.isHeading || prepared[previous].count <= 2) else { break }
                 prefix.append(previous)
                 previous -= 1
             }
@@ -455,6 +480,15 @@ struct Paginator {
                 width: output.columnWidth - indents[index], maximumHeight: capacity - reserved - notes.height(notePlan),
                 captionHeight: Double(prepared[index].count) * style[blocks[index].kind].leading, captionGap: style.imageCaptionGap)
         }
+        let indicesByID = Dictionary(uniqueKeysWithValues: blocks.enumerated().map { ($0.element.id, $0.offset) })
+        func trailingIndex(_ index: Int) -> Int? { blocks[index].trailingCaptionID.flatMap { indicesByID[$0] } }
+        func trailingHeight(_ index: Int) -> Double {
+            guard let next = trailingIndex(index) else { return 0 }
+            return after(blocks[index]) + style[NativePDFTextRole.caption].spaceBefore + Double(prepared[next].count) * style[NativePDFTextRole.caption].leading
+        }
+        func trailingReferences(_ index: Int) -> [FootnoteReference] {
+            trailingIndex(index).map { prepared[$0].flatMap { references($0.runs) } } ?? []
+        }
         // Compute keeps backwards so a short parent can stay with the start of
         // a nested list or continuation, without keeping an entire long item.
         var minimumReferences = Array(repeating: [FootnoteReference](), count: blocks.count)
@@ -466,6 +500,10 @@ struct Paginator {
             if let table = measuredTables[index] {
                 minimumReferences[index] = table.rows.prefix(table.headerRowCount + 1).flatMap { rowReferences($0) }
                 minimums[index] = table.minimumHeight
+                if table.rows.count <= table.headerRowCount + 1 {
+                    minimums[index] += trailingHeight(index)
+                    minimumReferences[index] += trailingReferences(index)
+                }
                 nextContent = index
                 continue
             }
@@ -476,10 +514,14 @@ struct Paginator {
                 continue
             }
             guard !prepared[index].isEmpty else { continue }
-            let keep = block.kind.isHeading || (block.keepWithNext && prepared[index].count <= 2)
-            let count = keep || block.kind == .generatedEntry || (block.kind == .endnote && prepared[index].count == 3) ? prepared[index].count : min(2, prepared[index].count)
+            let keep = block.keepsFollowing && (block.kind.isHeading || prepared[index].count <= 2)
+            let count = keep || block.kind == .caption || block.kind == .generatedEntry || (block.kind == .endnote && prepared[index].count == 3) ? prepared[index].count : min(2, prepared[index].count)
             minimumReferences[index] = prepared[index].prefix(count).flatMap { references($0.runs) }
             minimums[index] = Double(count) * style[block.kind].leading + (block.kind.isVerbatim ? 2 * style.verbatimPadding : 0)
+            if block.kind.isVerbatim, trailingIndex(index) != nil, prepared[index].count <= 3 {
+                minimums[index] = Double(prepared[index].count) * style[block.kind].leading + 2 * style.verbatimPadding + trailingHeight(index)
+                minimumReferences[index] += trailingReferences(index)
+            }
             if keep, let next = nextContent {
                 minimumReferences[index] += minimumReferences[next]
                 minimums[index] += after(block) + style[blocks[next].kind].spaceBefore + minimums[next]
@@ -570,7 +612,7 @@ struct Paginator {
                 continue
             }
             if let table = measuredTables[blockIndex] {
-                try ensureRoom(table.minimumHeight, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                try ensureRoom(minimums[blockIndex], before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
                     message: "A table row, headers, and initial footnote fragments cannot fit in a fresh column.")
                 if y > output.top { y += style[block.kind].spaceBefore }
                 func placeRow(_ index: Int, repeated: Bool = false) {
@@ -619,10 +661,13 @@ struct Paginator {
                 }
                 for index in 0..<table.headerRowCount { placeRow(index) }
                 for index in table.headerRowCount..<table.rows.count {
-                    if !fits(table.rows[index].height, references: rowReferences(table.rows[index])) {
+                    let isLast = index == table.rows.count - 1
+                    let suffix = isLast ? trailingHeight(blockIndex) : 0
+                    let refs = rowReferences(table.rows[index]) + (isLast ? trailingReferences(blockIndex) : [])
+                    if !fits(table.rows[index].height + suffix, references: refs) {
                         try advanceRegion()
                         let headers = table.rows.prefix(table.headerRowCount).reduce(0) { $0 + $1.height }
-                        try ensureRoom(headers + table.rows[index].height, references: rowReferences(table.rows[index]),
+                        try ensureRoom(headers + table.rows[index].height + suffix, references: refs,
                             message: "A table row, headers, and initial footnote fragments cannot fit in a fresh column.")
                         for header in 0..<table.headerRowCount { placeRow(header, repeated: true) }
                     }
@@ -646,16 +691,22 @@ struct Paginator {
                     case .right: regionX + regionWidth - width
                     }
                 }
-                let captionTop = image.captionHeight > 0 ? y + image.height + style.imageCaptionGap : nil
+                let captionPolicy = block.caption?.policy ?? CaptionPolicies.defaults("figure")
+                let captionAlignment = captionPolicy.alignment ?? NativePDFCaptionPolicy.Alignment(rawValue: request.alignment.rawValue)!
+                let above = captionPolicy.position == .top && image.captionHeight > 0
+                let imageTop = above ? y + image.captionHeight + style.imageCaptionGap : y
+                let captionTop = image.captionHeight > 0 ? (above ? y : y + image.height + style.imageCaptionGap) : nil
                 output.images.append(.init(blockID: block.id, assetKey: image.assetKey, page: page, column: column,
-                    x: alignedX(image.width), top: y, width: image.width, height: image.height,
+                    x: alignedX(image.width), top: imageTop, width: image.width, height: image.height,
                     regionX: regionX, regionWidth: regionWidth, captionTop: captionTop,
                     captionHeight: image.captionHeight, alignment: request.alignment, alt: request.alt,
-                    listItemID: block.listItemID, listDepth: block.listPath.count))
+                    listItemID: block.listItemID, listDepth: block.listPath.count,
+                    captionPosition: captionPolicy.position, captionAlignment: captionAlignment))
                 if let captionTop {
                     for (offset, line) in prepared[blockIndex].enumerated() {
                         let width = fonts.width(line.runs, size: style[block.kind].size)
-                        let x = alignedX(width)
+                        let shift = captionAlignment == .center ? (regionWidth - width) / 2 : captionAlignment == .right ? regionWidth - width : 0
+                        let x = regionX + shift
                         let indent = x - output.columnX(column)
                         output.lines.append(.init(blockID: block.id, kind: .image, page: page, column: column,
                             x: x, baseline: captionTop + Double(offset) * style[block.kind].leading + style[block.kind].size,
@@ -671,6 +722,12 @@ struct Paginator {
             let lines = prepared[blockIndex]
             guard !lines.isEmpty else { continue }
             let minimum = minimums[blockIndex]
+            if block.kind.isVerbatim, trailingIndex(blockIndex) != nil {
+                let count = lines.count <= 3 ? lines.count : 2
+                guard Double(count) * style[block.kind].leading + 2 * style.verbatimPadding + trailingHeight(blockIndex) <= capacity + 0.00001 else {
+                    throw NativePDFError.unsupported("A final listing fragment and its caption cannot fit in a fresh column.")
+                }
+            }
             guard minimum <= capacity + 0.00001 else {
                 throw NativePDFError.unsupported("Block keep group is taller than a column.")
             }
@@ -687,6 +744,11 @@ struct Paginator {
             var index = 0
             while index < lines.count {
                 let padding = block.kind.isVerbatim ? style.verbatimPadding : 0
+                if block.kind.isVerbatim, trailingIndex(blockIndex) != nil, lines.count - index <= 3, y == output.top {
+                    let refs = lines[index...].flatMap { references($0.runs) } + trailingReferences(blockIndex)
+                    try ensureRoom(Double(lines.count - index) * style[block.kind].leading + 2 * padding + trailingHeight(blockIndex), references: refs,
+                        message: "A final listing fragment and caption cannot fit above the notes.")
+                }
                 if pageFootnotes != nil {
                     let remaining = lines.count - index
                     let count = remaining <= 3 ? remaining : 2
@@ -707,7 +769,10 @@ struct Paginator {
                 var candidateReferences: [FootnoteReference] = []
                 for candidate in index..<lines.count {
                     candidateReferences += references(lines[candidate].runs)
-                    guard fits(Double(candidate - index + 1) * style[block.kind].leading + 2 * padding, references: candidateReferences) else { break }
+                    let isLast = candidate == lines.count - 1
+                    let suffix = isLast ? trailingHeight(blockIndex) : 0
+                    let refs = candidateReferences + (isLast ? trailingReferences(blockIndex) : [])
+                    guard fits(Double(candidate - index + 1) * style[block.kind].leading + 2 * padding + suffix, references: refs) else { break }
                     fit += 1
                 }
                 if fit == 0 {
@@ -735,7 +800,11 @@ struct Paginator {
                 }
                 y += padding
                 for (offset, line) in lines[index..<(index + take)].enumerated() {
-                    let indent = indents[blockIndex] + padding + line.extraIndent
+                    let naturalWidth = fonts.width(line.runs, size: style[block.kind].size)
+                    let measure = output.columnWidth - indents[blockIndex]
+                    let alignment = block.kind == .caption ? block.caption?.policy.alignment : nil
+                    let shift = alignment == .center ? (measure - naturalWidth) / 2 : alignment == .right ? measure - naturalWidth : 0
+                    let indent = indents[blockIndex] + padding + line.extraIndent + shift
                     let x = output.columnX(column) + indent
                     var marker: PositionedMarker?
                     if index == 0, offset == 0, let text = block.marker {
@@ -797,6 +866,13 @@ struct Paginator {
         }
         guard !output.lines.isEmpty || !output.images.isEmpty else { throw NativePDFError.unsupported("Document has no renderable content.") }
         output.imageAssets = imageCatalog?.records ?? []
+        for block in blocks {
+            guard let caption = block.caption else { continue }
+            let indices = caption.policy.position == .none ? [] : output.lines.indices.filter { output.lines[$0].blockID == block.id }
+            let alignment = caption.policy.alignment ?? block.image.flatMap { NativePDFCaptionPolicy.Alignment(rawValue: $0.alignment.rawValue) } ?? .left
+            output.captions.append(.init(kind: caption.kind, bodyBlockID: caption.bodyBlockID, captionBlockID: block.id,
+                position: caption.policy.position, alignment: alignment, lineIndices: indices))
+        }
         try NavigationResolver.position(blocks, layout: &output, fonts: fonts)
         return output
     }

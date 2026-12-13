@@ -5,7 +5,7 @@ import AsciiDocCore
 
 struct RegisteredObject: Codable, Equatable {
     let id: String
-    let blockID: Int
+    var blockID: Int
     let kind: String
     let title: String
     let level: Int
@@ -87,6 +87,7 @@ struct CounterConfiguration {
 
     static func resolve(_ document: AdocDocument) throws -> Self {
         var result = Self()
+        _ = try CaptionPolicies.resolve(document, base: [:])
         func object(_ value: XADAttributeValue, path: String) throws -> [String: XADAttributeValue] {
             guard case .dictionary(let values) = value else { throw NativePDFError.unsupported("\(path) must be an XAD dictionary.") }
             return values
@@ -134,8 +135,8 @@ struct CounterConfiguration {
         }
         for (kind, value) in try attribute("objects") ?? [:] {
             let values = try object(value, path: "objects.\(kind)")
-            guard Set(values.keys).isSubset(of: ["label"]) else {
-                throw NativePDFError.unsupported("This counter bridge supports objects.K.label only; caption/margin policies remain unsupported.")
+            guard Set(values.keys).isSubset(of: ["label", "caption"]) else {
+                throw NativePDFError.unsupported("Object presentation supports label and caption policies; margin labels remain unsupported.")
             }
             if let label = values["label"] {
                 let values = try object(label, path: "objects.\(kind).label")

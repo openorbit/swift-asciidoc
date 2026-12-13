@@ -45,6 +45,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
     /// Maximum extra space per eligible space, as a multiple of the narrowest
     /// natural space on the line. Lines exceeding the cap remain ragged.
     public var maximumWordSpaceExpansion: Double = 1.5
+    public var captions: [String: NativePDFCaptionPolicy] = [:]
     private var text: [NativePDFTextRole: NativePDFTextStyle]
     public var textColor: NativePDFColor = .init(red: 0.12, green: 0.16, blue: 0.19)
     public var accentColor: NativePDFColor = .init(red: 0.10, green: 0.35, blue: 0.38)
@@ -92,6 +93,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
+        guard Set(captions.keys).isSubset(of: CaptionPolicies.kinds) else { throw NativePDFError.invalidStyle("Unknown native caption kind.") }
         guard maximumWordSpaceExpansion.isFinite, (0...4).contains(maximumWordSpaceExpansion),
               (!hyphenate || !hyphenationLanguage.isEmpty) else { throw NativePDFError.invalidStyle("Paragraph word-space expansion must be 0...4 and a hyphenation language is required.") }
         for role in NativePDFTextRole.allCases {
@@ -122,6 +124,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
 
     static func resolve(_ document: AdocDocument, base: Self, fonts: NativePDFFontSet) throws -> Self {
         var result = base
+        result.captions = try CaptionPolicies.resolve(document, base: base.captions)
         if let language = document.attributes["lang"] ?? nil { result.hyphenationLanguage = language }
         guard let value = document.typedAttributes["style"] else {
             if (document.attributes["style"] ?? nil) != nil { throw NativePDFError.invalidStyle("style requires an XAD object; parse with XAD enabled.") }

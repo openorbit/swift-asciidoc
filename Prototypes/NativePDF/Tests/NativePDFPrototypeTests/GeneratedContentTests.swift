@@ -181,7 +181,7 @@ struct GeneratedContentTests {
     @Test(arguments: [
         ":counters: {x:{format:\"{chapter}.{n}\"}}", ":counters: {x:{start:1.5}}", ":counters: {x:{start:true}}",
         ":counter-map: {figure:\"undefined\"}", ":counter-placement: {heading:\"right-margin\"}",
-        ":counters: {page:{within:\"section\",format:\"{n}\"}}", ":objects: {figure:{caption:{position:\"top\"}}}"
+        ":counters: {page:{within:\"section\",format:\"{n}\"}}", ":objects: {figure:{caption:{position:\"margin\"}}}"
     ])
     func unsupportedPoliciesFail(_ attributes: String) {
         #expect(throws: NativePDFError.self) { try render("= Invalid\n\(attributes)\n\nBody.") }

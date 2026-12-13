@@ -21,7 +21,8 @@ lists, named XAD counters, region-bottom footnotes, and document/section endnote
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 literal note-sink policy selection, section-aware running content, printed page labels,
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
-chapter starts, PDF viewer page labels, optional paragraph hyphenation/justification,
+chapter starts, PDF viewer page labels, object caption presentation, optional
+paragraph hyphenation/justification,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, paragraph-wide line optimization, bidi, font fallback, and
@@ -204,11 +205,13 @@ The default output is `output/pdf/native-pdf-prototype/`:
   encoded as one compact numbering range.
 - `native-paragraphs.pdf`: two A5 pages with measured discretionary hyphens,
   bounded justification, logical source text, links, lists, and page notes.
+- `native-captions.pdf`: three A5 pages with top/bottom/hidden captions,
+  independent alignment, split tables/listings, counters, and caption notes.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all twenty-two specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all twenty-three specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -236,6 +239,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-book.pdf /tm
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-labels.pdf /tmp/native-page-labels
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-label-prefix.pdf /tmp/native-page-label-prefix
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-paragraphs.pdf /tmp/native-paragraphs
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-captions.pdf /tmp/native-captions
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -688,11 +692,97 @@ listing crosses a page boundary, and its literal block also crosses a region.
 Callout lists, custom substitution requests, highlighting, and line-numbering
 options remain unsupported and fail explicitly.
 
+## Object caption presentation
+
+The existing XAD `objects` policy now controls caption position and alignment
+for `figure`, `table`, `listing`, and `literal` objects:
+
+```asciidoc
+= Object presentation
+:objects: {figure:{caption:{position:"top",align:"left"}},table:{caption:{position:"bottom",align:"right"}},listing:{caption:{position:"bottom",align:"center"},label:{show:false}}}
+
+.An authored title
+image::plot.png[Plot,width=50%,align=right]
+```
+
+`caption.position` accepts `top`, `bottom`, or `none`; `caption.align` accepts
+`left`, `center`, or `right`. Caption alignment is independent of the image's
+`align` attribute. Lines align within the object's available body frame,
+including any list indentation, rather than a narrow image's raster bounds.
+Wrapped captions align each line independently and use their existing text role;
+paragraph justification/hyphenation does not apply to them.
+
+Renderer defaults are preserved: figure captions are below their images and
+inherit image alignment; table/listing/literal captions are above their bodies
+and left-aligned. A missing title never invents a caption. `position:"none"`
+omits both caption text and its visible counter prefix. `label.show:false` or
+`label.style:"none"` hides only the prefix while retaining caption text.
+
+Per-block attributes override the document policy:
+
+```asciidoc
+.An authored override
+[captionpos=bottom,captionalign=right]
+image::plot.png[Plot,align=left]
+```
+
+The same `captionpos` and `captionalign` attributes apply to tables, listings,
+and literal blocks. The API supplies base policies through the resolved style:
+
+```swift
+var style = NativePDFStyle()
+style.captions["figure"] = .init(position: .top, alignment: .left)
+style.captions["table"] = .init(position: .bottom, alignment: .right)
+let renderer = NativePDFRenderer(options: .init(style: style))
+```
+
+Effective precedence is per-block attributes, typed document `objects` policy,
+API style, then renderer defaults. Individual missing document fields retain
+their base values. Unknown kinds/properties, malformed values, `justify`, and
+side/margin placements fail explicitly. The existing label bridge still accepts
+`show` and `style`; separate label position/alignment and other object kinds
+remain unsupported. Only document-level policies are read; this does not add
+section-scoped policy snapshots or XAD layout-program evaluation.
+
+Figure bodies and captions fit as one unit, with the existing image-caption gap
+on either side. A top table/listing caption stays with the first body group.
+For a bottom caption, the last table row (plus repeated headers when needed) or
+last listing/literal fragment reserves the complete caption and its initial
+note fragments. The caption does not keep with the following paragraph. Long
+objects can still span columns/pages, with captions emitted once. Impossible
+keep groups fail rather than leaving an orphan caption. Authored spacing and
+caption text-role spacing remain in effect.
+
+Counters are assigned in semantic source order before captions move. Object
+numbers, titles, list membership, and reference labels remain available when a
+caption or just its prefix is hidden. Generated contents/object lists resolve
+against final object positions. Bottom-caption references, bookmarks where
+applicable, and generated-list links target the beginning of the body rather
+than its trailing caption. Top-caption objects retain their caption as the
+first rendered destination. Mirrored frames move caption text and annotations
+with the rest of the layout.
+
+Visible caption links and notes keep their metadata and final positions for
+footnotes, page-wide sinks, and endnote collection. Suppressed captions are not
+lowered into visible inline content, so they create no phantom notes. A named
+note definition needed elsewhere must be supplied in visible content rather
+than only inside a suppressed caption.
+
+`native-captions.pdf` demonstrates three A5 pages and six columns, five visible
+captions, two suppressed titles retained in object lists, a table and a listing
+crossing columns, independent figure/caption alignment, label-only suppression,
+caption notes, and mirrored margins. Independent checks verify text edges,
+actual image placement, object-body destinations, final-fragment caption keeps,
+source rows, note placement, generated pages, and annotation rectangles. Debug
+JSON adds `captions` records with object kind, body/caption block IDs, resolved
+position/alignment, and caption line indices; images also expose caption policy.
+
 ## Block images
 
 `image::target[alt,width,height]` accepts positional or named `alt`, `width`,
 `height`, and `align` attributes. Quoted positional alt text can contain commas
-and equals signs. A block title supplies the caption below the image.
+and equals signs. A block title supplies a caption below the image by default;
+object policy or caption attributes can move, align, or suppress it.
 
 ```asciidoc
 = Example
@@ -823,8 +913,8 @@ inside link labels fail explicitly. Missing targets, duplicate/empty IDs, and
 anchors with no rendered content fail before a PDF is returned.
 
 Destinations follow the first rendered content of a block: a heading, the
-caption above a table/listing, the table grid without a caption, or the image
-above its caption. List and item IDs use their first text/marker position.
+caption above a table/listing/figure, or the body when the caption is hidden or
+below it. List and item IDs use their first text/marker position.
 Forward and backward references resolve after pagination, so column/page moves
 do not leave stale destinations. The PDF uses explicit page/XYZ destinations;
 it does not publish an externally addressable named-destination tree yet.
@@ -921,8 +1011,8 @@ default; `counter-placement` can select `prefix` or `none`. Caption placement ke
 include `figure-caption`, `listing-caption`, `literal-caption`, and `table-caption`.
 The initial `objects.K.label` bridge supports boolean `show` and `style` of
 `prefix`/`none`. It affects visible source labels while retaining counter values
-for generated entries and references. Other object presentation policies,
-including caption relocation and margin labels, remain unsupported.
+for generated entries and references. Caption position/alignment is supported
+as described above; margin labels and separate label positioning remain unsupported.
 
 Headings receive a space after the formatted label; captions and numbered
 paragraphs receive `: `. Captions remain absent when no title was authored.
@@ -1250,7 +1340,7 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 182 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 192 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
@@ -1258,9 +1348,9 @@ three-page single-column note specimen, the continued-note specimen, and both
 three-page endnote specimens, both XAD note-policy specimens, and the two-page
 full-width page-sink specimen, the four-page running-content specimen, and both
 seven-page book outputs, both two-page page-label formats, and the two-page
-paragraph typography specimen, with
+paragraph typography specimen, and the three-page caption-policy specimen, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. Both paragraph typography pages have been visually reviewed
+adds one page. All three caption-policy pages have been visually reviewed
 alongside the previously reviewed baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision

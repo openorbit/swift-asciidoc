@@ -974,6 +974,75 @@ def verify_paragraphs(pdf, layout):
             "last_lines_are_ragged": True, "word_spacing_and_link_geometry_verified": True}
 
 
+def verify_captions(pdf, layout):
+    frames = {frame["page"]: frame for frame in layout["pageFrames"]}
+    column_width = (layout["width"] - layout["left"] - layout["right"] - (layout["columns"] - 1) * layout["columnGap"]) / layout["columns"]
+    visible = hidden = 0
+    for caption in layout["captions"]:
+        lines = [layout["lines"][i] for i in caption["lineIndices"]]
+        if caption["position"] == "none":
+            assert not lines
+            hidden += 1
+            continue
+        if not lines: continue  # An untitled object has no invented caption.
+        visible += 1
+        boxes = [row for row in layout["tableRows"] + layout["verbatimFragments"] + layout["images"] if row["blockID"] == caption["bodyBlockID"]]
+        boxes.sort(key=lambda box: (box["page"], box["column"], box["top"]))
+        assert boxes
+        top = caption["position"] == "top"
+        terminal = boxes[0] if top else boxes[-1]
+        assert all((line["page"], line["column"]) == (terminal["page"], terminal["column"]) for line in lines), "Orphan caption"
+        if top:
+            assert lines[-1]["baseline"] + lines[-1]["leading"] - lines[-1]["size"] <= terminal["top"] + 0.0001
+        else:
+            assert lines[0]["baseline"] - lines[0]["size"] >= terminal["top"] + terminal["height"] - 0.0001
+        for line in lines:
+            origin = frames[line["page"]]["left"] + line["column"] * (column_width + layout["columnGap"])
+            if caption["kind"] == "figure":
+                left, width = terminal["regionX"], terminal["regionWidth"]
+            else:
+                left, width = terminal["x"], terminal["width"]
+            shift = {"left": 0, "center": (width - line["width"]) / 2, "right": width - line["width"]}[caption["alignment"]]
+            assert abs(line["x"] - left - shift) < 0.00001
+            assert abs(line["indent"] - line["x"] + origin) < 0.00001
+        # When a caption moves below its body, object navigation must remain at
+        # the body start rather than moving to the last row/fragment's page.
+        objects = [item for item in layout["registeredObjects"] if item["object"]["blockID"] == caption["bodyBlockID"]]
+        if not top:
+            assert len(objects) == 1
+            assert (objects[0]["page"], objects[0]["column"]) == (boxes[0]["page"], boxes[0]["column"])
+    assert visible == 5 and hidden == 2
+    objects = {item["object"]["id"]: item for item in layout["registeredObjects"]}
+    for entry in layout["generatedEntries"]:
+        assert entry["displayedPage"] == objects[entry["objectID"]]["page"] + 1
+    table = next(cap for cap in layout["captions"] if cap["kind"] == "table" and cap["position"] == "bottom")
+    listing = next(cap for cap in layout["captions"] if cap["kind"] == "listing")
+    assert len({(row["page"], row["column"]) for row in layout["tableRows"] if row["blockID"] == table["bodyBlockID"]}) > 1
+    assert len([row for row in layout["verbatimFragments"] if row["blockID"] == listing["bodyBlockID"]]) > 1
+    assert not "".join(run["text"] for i in listing["lineIndices"] for run in layout["lines"][i]["runs"]).startswith("Listing")
+    assert [item["object"]["number"] for item in objects.values() if item["object"]["kind"] == "figure"] == [1, 2, 3]
+    assert [item["object"]["number"] for item in objects.values() if item["object"]["kind"] == "table"] == [1, 2]
+    assert len(layout["footnoteSources"]) == 2
+    reader = PdfReader(str(pdf), strict=True)
+    # Text edges are independently checked by verify_flow; also compare actual
+    # raster placement on each page so top captions cannot move only in JSON.
+    with tempfile.TemporaryDirectory(prefix="native-caption-image-") as temporary:
+        xml = Path(temporary) / "images"
+        command("pdftohtml", "-xml", "-hidden", "-zoom", "1", "-q", str(pdf), str(xml))
+        pages = ET.parse(xml.with_suffix(".xml")).getroot().findall("page")
+        for page_index, page in enumerate(pages):
+            actual = page.findall("image")
+            expected = [image for image in layout["images"] if image["page"] == page_index]
+            assert len(actual) == len(expected)
+            for image, record in zip(actual, expected):
+                assert all(abs(float(image.attrib[key]) - record[field]) <= 1
+                           for key, field in [("left","x"),("top","top"),("width","width"),("height","height")])
+    return {"visible_captions": visible, "suppressed_captions": hidden,
+            "top_bottom_and_independent_alignment_verified": True, "last_fragment_and_caption_keeps_verified": True,
+            "hidden_titles_remain_in_object_lists": True, "object_links_target_body_starts": True,
+            "caption_notes_and_image_positions_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -1061,6 +1130,13 @@ def verify(directory):
     paragraphs.update(verify_navigation(paragraph_pdf, paragraph_layout))
     paragraphs.update(verify_footnotes(paragraph_pdf, paragraph_layout, standard=False))
     paragraphs.update(verify_paragraphs(paragraph_pdf, paragraph_layout))
+    caption_pdf = directory / "native-captions.pdf"
+    caption_layout = metrics["captionLayout"]
+    captions = verify_flow(caption_pdf, caption_layout, expected_pages=3)
+    captions.update(verify_navigation(caption_pdf, caption_layout))
+    captions.update(verify_verbatim(caption_layout))
+    captions.update(verify_footnotes(caption_pdf, caption_layout, standard=False))
+    captions.update(verify_captions(caption_pdf, caption_layout))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -1109,7 +1185,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

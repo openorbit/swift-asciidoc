@@ -16,8 +16,8 @@ struct ImageRequest {
     init(_ macro: AdocBlockMacro) throws {
         let attributes = macro.meta.attributes.merging(macro.attributes, uniquingKeysWith: { _, new in new })
         guard let target = macro.target, !target.isEmpty,
-              Set(attributes.keys).isSubset(of: ["alt", "width", "height", "align", "collect", "order"]), macro.meta.options.isEmpty else {
-            throw NativePDFError.unsupported("Block images need a local target and only alt, width, height, or align attributes.")
+              Set(attributes.keys).isSubset(of: ["alt", "width", "height", "align", "collect", "order", "captionpos", "captionalign"]), macro.meta.options.isEmpty else {
+            throw NativePDFError.unsupported("Block images need a local target and supported dimension, alignment, caption, or collection attributes.")
         }
         guard let alignment = ImageAlignment(rawValue: attributes["align"] ?? "center") else {
             throw NativePDFError.unsupported("Image alignment must be left, center, or right.")
@@ -82,6 +82,8 @@ struct PositionedImage: Codable {
     let alt: String
     let listItemID: Int?
     let listDepth: Int
+    var captionPosition: NativePDFCaptionPolicy.Position = .bottom
+    var captionAlignment: NativePDFCaptionPolicy.Alignment? = nil
 }
 
 final class ImageCatalog {
