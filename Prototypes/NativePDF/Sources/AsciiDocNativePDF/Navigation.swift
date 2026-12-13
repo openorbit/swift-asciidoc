@@ -61,7 +61,7 @@ struct PositionedDestination: Codable {
     let blockID: Int
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
 }
 
@@ -71,7 +71,7 @@ struct PositionedBookmark: Codable {
     let parent: Int?
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
 }
 
@@ -79,7 +79,7 @@ struct PositionedLink: Codable {
     let target: LinkTarget
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
     var width: Double
     var height: Double

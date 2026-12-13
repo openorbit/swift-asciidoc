@@ -161,7 +161,7 @@ struct TableSource: Codable {
 }
 
 struct PositionedTableCell: Codable {
-    let x: Double
+    var x: Double
     let width: Double
     let alignment: String
     let verticalAlignment: String
@@ -173,11 +173,11 @@ struct PositionedTableRow: Codable {
     let sourceRow: Int
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
     let width: Double
     let height: Double
     let isHeader: Bool
     let repeatedHeader: Bool
-    let cells: [PositionedTableCell]
+    var cells: [PositionedTableCell]
 }

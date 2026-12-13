@@ -15,22 +15,34 @@ enum PDFPainter {
         let pages = (0..<layout.pageCount).map { _ in pdf.addPage(width: layout.width, height: layout.height) }
         for number in 0..<layout.pageCount {
             let page = pages[number]
+            let left = layout.pageLeft(number), right = layout.pageRight(number)
             page.draw { context in
                 if let header = decoration.header, layout.top >= max(40, style.runningTextSize * 4), fonts[.code].pdf.width(of: header, size: style.runningTextSize) <= layout.contentWidth {
                     context.setFillColor(teal)
                     context.setFont(fonts[.code].pdf, size: style.runningTextSize)
-                    context.show(header, at: .init(x: layout.left, y: layout.height - layout.top / 2))
+                    context.show(header, at: .init(x: left, y: layout.height - layout.top / 2))
                     context.setStrokeColor(style.pageRuleColor.pdf)
                     context.setLineWidth(0.5)
-                    context.stroke(.line(from: .init(x: layout.left, y: layout.height - layout.top + 12),
-                        to: .init(x: layout.width - layout.right, y: layout.height - layout.top + 12)))
+                    context.stroke(.line(from: .init(x: left, y: layout.height - layout.top + 12),
+                        to: .init(x: layout.width - right, y: layout.height - layout.top + 12)))
+                }
+                for text in layout.runningText where text.page == number {
+                    context.setFillColor(text.band == "header" ? teal : style.mutedColor.pdf)
+                    context.setFont(fonts[.regular].pdf, size: style.runningTextSize)
+                    context.show(text.text, at: .init(x: text.x, y: layout.height - text.baseline))
+                    if text.rule {
+                        context.setStrokeColor(style.pageRuleColor.pdf)
+                        context.setLineWidth(0.5)
+                        context.stroke(.line(from: .init(x: left, y: layout.height - layout.top + 6),
+                            to: .init(x: layout.width - right, y: layout.height - layout.top + 6)))
+                    }
                 }
                 let pageNotes = layout.pageFootnoteAreas.first { $0.page == number }
                 if decoration.columnRules, layout.columns > 1, pageNotes?.noteOnly != true {
                     context.setStrokeColor(style.columnRuleColor.pdf)
                     context.setLineWidth(0.4)
                     for column in 1..<layout.columns {
-                        let x = layout.columnX(column) - layout.columnGap / 2
+                        let x = layout.columnX(column, page: number) - layout.columnGap / 2
                         context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: pageNotes.map { layout.height - $0.top } ?? layout.bottom)))
                     }
                 }
@@ -68,7 +80,7 @@ enum PDFPainter {
                 for note in layout.footnotes where note.page == number && noteRegions.insert(note.column).inserted {
                     context.setStrokeColor(style.mutedColor.pdf)
                     context.setLineWidth(0.5)
-                    let x = layout.columnX(note.column)
+                    let x = layout.columnX(note.column, page: number)
                     let y = layout.height - note.separatorTop
                     context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + min(72, (note.spansColumns ? layout.contentWidth : layout.columnWidth) / 3), y: y)))
                 }
@@ -132,12 +144,14 @@ enum PDFPainter {
                     context.setFillColor(style.mutedColor.pdf)
                     context.setFont(fonts[.code].pdf, size: style.runningTextSize)
                     let label = decoration.footer ?? ""
-                    let number = decoration.pageNumbers ? "\(number + 1) / \(layout.pageCount)" : ""
+                    let number = decoration.pageNumbers ? "\(layout.pageLabels.indices.contains(number) ? layout.pageLabels[number] : String(number + 1)) / \(layout.pageLabels.last ?? String(layout.pageCount))" : ""
                     let numberWidth = fonts[.code].pdf.width(of: number, size: style.runningTextSize)
                     if fonts[.code].pdf.width(of: label, size: style.runningTextSize) + numberWidth + 12 <= layout.contentWidth {
-                        context.show(label, at: .init(x: layout.left, y: layout.bottom / 2))
+                        context.show(label, at: .init(x: left, y: layout.bottom / 2))
                     }
-                    context.show(number, at: .init(x: layout.width - layout.right - numberWidth, y: layout.bottom / 2))
+                    if numberWidth <= layout.contentWidth {
+                        context.show(number, at: .init(x: layout.width - right - numberWidth, y: layout.bottom / 2))
+                    }
                 }
             }
         }

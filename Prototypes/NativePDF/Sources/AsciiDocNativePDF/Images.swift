@@ -70,11 +70,11 @@ struct PositionedImage: Codable {
     let assetKey: String
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
     let width: Double
     let height: Double
-    let regionX: Double
+    var regionX: Double
     let regionWidth: Double
     let captionTop: Double?
     let captionHeight: Double

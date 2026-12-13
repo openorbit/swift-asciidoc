@@ -7,9 +7,10 @@ public struct NativePDFDecoration: Sendable {
     public var header: String?
     public var footer: String?
     public var pageNumbers: Bool
+    public var running: NativePDFRunningContent?
     public var columnRules: Bool
-    public init(header: String? = nil, footer: String? = nil, pageNumbers: Bool = false, columnRules: Bool = false) {
-        self.header = header; self.footer = footer; self.pageNumbers = pageNumbers; self.columnRules = columnRules
+    public init(header: String? = nil, footer: String? = nil, pageNumbers: Bool = false, columnRules: Bool = false, running: NativePDFRunningContent? = nil) {
+        self.header = header; self.footer = footer; self.pageNumbers = pageNumbers; self.columnRules = columnRules; self.running = running
     }
 }
 
@@ -37,12 +38,21 @@ public struct NativePDFOptions: Sendable {
     /// A literal XAD sink overrides the native placement option.
     public var noteSink: NativePDFNoteSink?
     public var notePlacement: NativePDFNotePlacement
+    /// Printed labels in running text and contents; defaults to counters.page
+    /// or decimal numbering from one. Does not alter physical navigation indices.
+    public var pageNumbering: NativePDFPageNumbering?
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
-                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil, maximumLayoutPasses: Int = 8, maximumPageNotePasses: Int = 128) {
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true,
+                notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil,
+                maximumLayoutPasses: Int = 8, maximumPageNotePasses: Int = 128,
+                pageNumbering: NativePDFPageNumbering? = nil) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
-        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink; self.maximumLayoutPasses = maximumLayoutPasses; self.maximumPageNotePasses = maximumPageNotePasses
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata
+        self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink
+        self.maximumLayoutPasses = maximumLayoutPasses; self.maximumPageNotePasses = maximumPageNotePasses
+        self.pageNumbering = pageNumbering
     }
 }
 
@@ -71,6 +81,7 @@ public struct NativePDFRenderer: Sendable {
         let placement = try options.noteSink?.placement(geometry: geometry) ?? options.notePlacement
         let fonts = try FontCatalog(fonts: files)
         let counters = try CounterConfiguration.resolve(document)
+        let numbering = try options.pageNumbering ?? NativePDFPageNumbering.resolve(counters)
         let semantic = try SemanticFlow.blocks(from: document, style: style, counters: counters)
         if placement == .documentEndnotes, !semantic.flatMap(\.footnotes).isEmpty,
            let name = counters.mapping["footnote"], counters.policies[name]?.withinSection == true {
@@ -83,7 +94,9 @@ public struct NativePDFRenderer: Sendable {
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
         var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
-            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses)
+            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses, numbering: numbering)
+        try PageFurniture.apply(to: &layout, blocks: semantic, document: document, geometry: geometry,
+            numbering: numbering, decoration: options.decoration, fonts: fonts, style: style)
         layout.noteSink = options.noteSink
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata

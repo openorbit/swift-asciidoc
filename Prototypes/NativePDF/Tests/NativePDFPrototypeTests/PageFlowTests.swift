@@ -35,7 +35,7 @@ struct PageFlowTests {
     @Test(arguments: [
         #"{"default":{"size":"unknown"}}"#,
         #"{"default":{"margins":{"left":"300mm","right":"300mm"}}}"#,
-        #"{"default":{"duplex":true}}"#,
+        #"{"default":{"duplex":"yes"}}"#,
         #"{"default":{"margin":"20mm"}}"#,
         "{malformed}"
     ])

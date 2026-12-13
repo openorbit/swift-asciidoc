@@ -22,7 +22,7 @@ struct VerbatimFragment: Codable {
     let blockID: Int
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
     let width: Double
     let height: Double

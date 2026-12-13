@@ -11,7 +11,7 @@ struct PageFootnoteConstraints {
 
 struct PageFootnoteArea: Codable {
     let page: Int
-    let x: Double
+    var x: Double
     let top: Double
     let width: Double
     let height: Double

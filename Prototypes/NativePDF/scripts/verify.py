@@ -26,14 +26,19 @@ def verify_flow(pdf, layout, expected_pages=2):
     embedded = [line for line in fonts.splitlines() if re.search(r"\byes\s+yes\s+yes\s+\d+\s+\d+\s*$", line)]
     assert len(embedded) == 4, f"Expected four embedded, subset, Unicode-mapped fonts:\n{fonts}"
     width = (layout["width"] - layout["left"] - layout["right"] - (layout["columns"] - 1) * layout["columnGap"]) / layout["columns"]
-    def column_x(column):
-        return layout["left"] + column * (width + layout["columnGap"])
+    frames = {frame["page"]: frame for frame in layout.get("pageFrames", [])}
+    def page_left(page):
+        return frames.get(page, {}).get("left", layout["left"])
+    def page_right(page):
+        return frames.get(page, {}).get("right", layout["right"])
+    def column_x(column, page):
+        return page_left(page) + column * (width + layout["columnGap"])
     extracted = [" ".join(page.split()) for page in command("pdftotext", "-raw", str(pdf), "-").split("\f")]
     cursors = [0] * pages
     for line in layout["lines"]:
         assert 0 <= line["column"] < layout["columns"]
         span = line.get("spansColumns", False)
-        origin = layout["left"] if span else column_x(line["column"])
+        origin = page_left(line["page"]) if span else column_x(line["column"], line["page"])
         measure = layout["width"] - layout["left"] - layout["right"] if span else width
         assert abs(line["x"] - origin - line["indent"]) < 0.00001
         assert abs(line["availableWidth"] + line["indent"] + line["rightInset"] - measure) < 0.00001
@@ -42,7 +47,7 @@ def verify_flow(pdf, layout, expected_pages=2):
         expected = " ".join("".join(run["text"] for run in line["runs"]).split())
         if marker := line.get("marker"):
             assert abs(marker["x"] + marker["width"] + 8 - line["x"]) < 0.00001
-            assert marker["x"] >= column_x(line["column"]) - 0.00001
+            assert marker["x"] >= column_x(line["column"], line["page"]) - 0.00001
             expected = marker["text"] + " " + expected
         found = extracted[line["page"]].find(expected, cursors[line["page"]])
         assert found >= 0, f"Source line missing or out of order in {pdf}: {expected!r}"
@@ -61,9 +66,9 @@ def verify_flow(pdf, layout, expected_pages=2):
             if layout["top"] - 2 <= y_min and y_max <= layout["height"] - layout["bottom"] + 2:
                 page_area = next((area for area in layout["pageFootnoteAreas"] if area["page"] == page_index and area["top"] - 2 <= y_min), None)
                 if page_area:
-                    assert layout["left"] - 0.25 <= x_min <= x_max <= layout["width"] - layout["right"] + 0.25
+                    assert page_left(page_index) - 0.25 <= x_min <= x_max <= layout["width"] - page_right(page_index) + 0.25
                 else:
-                    assert any(column_x(column) - 0.25 <= x_min and x_max <= column_x(column) + width + 0.25
+                    assert any(column_x(column, page_index) - 0.25 <= x_min and x_max <= column_x(column, page_index) + width + 0.25
                                for column in range(layout["columns"])), f"Body text crosses a column boundary: {word.attrib}"
     items = defaultdict(list)
     blocks = defaultdict(list)
@@ -778,6 +783,40 @@ def verify_page_footnotes(directory, layout):
     return result
 
 
+
+def verify_running(pdf, layout):
+    frames = layout["pageFrames"]
+    assert len(frames) == 4
+    assert [frame["side"] for frame in frames] == ["recto", "verso", "recto", "verso"]
+    assert [frame["left"] for frame in frames] == [64, 32, 64, 32]
+    assert layout["pageLabels"] == ["v", "vi", "vii", "viii"]
+    assert [frame["section"] for frame in frames[1:]] == ["1 Foundations", "3 Running context", "4 A second chapter"]
+    assert len(layout["runningText"]) == 6
+    ns = {"h": "http://www.w3.org/1999/xhtml"}
+    pages = ET.fromstring(command("pdftotext", "-bbox-layout", str(pdf), "-")).findall(".//h:page", ns)
+    for item in layout["runningText"]:
+        frame = frames[item["page"]]
+        assert item["page"] != 0
+        assert frame["left"] - 0.001 <= item["x"]
+        assert item["x"] + item["width"] <= layout["width"] - frame["right"] + 0.001
+        words = [word for word in pages[item["page"]].findall(".//h:word", ns)
+                 if float(word.attrib["yMin"]) <= item["baseline"] <= float(word.attrib["yMax"])]
+        assert " ".join("".join(word.itertext()) for word in words) == item["text"]
+        assert abs(float(words[0].attrib["xMin"]) - item["x"]) < 0.05
+        assert abs(float(words[-1].attrib["xMax"]) - item["x"] - item["width"]) < 0.05
+        if item["band"] == "header":
+            assert item["baseline"] < layout["top"] - 10
+        else:
+            assert item["baseline"] > layout["height"] - layout["bottom"] + 10
+    objects = {obj["object"]["id"]: obj for obj in layout["registeredObjects"]}
+    for entry in layout["generatedEntries"]:
+        target_page = objects[entry["objectID"]]["page"]
+        assert entry["displayedPage"] == target_page + 1
+        assert entry["displayedLabel"] == layout["pageLabels"][target_page]
+        assert "".join(run["text"] for run in layout["lines"][entry["numberLineIndex"]]["runs"]) == entry["displayedLabel"]
+    return {"running_bands": 6, "physical_parity_independent_of_labels": True,
+            "painted_running_text_matches_geometry": True, "contents_use_printed_labels": True}
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -822,6 +861,10 @@ def verify(directory):
         endnotes[name] = result
     note_policies = verify_note_policies(directory, metrics)
     page_footnotes = verify_page_footnotes(directory, metrics["pageFootnoteLayout"])
+    running_pdf = directory / "native-running.pdf"
+    running = verify_flow(running_pdf, metrics["runningLayout"], expected_pages=4)
+    running.update(verify_navigation(running_pdf, metrics["runningLayout"]))
+    running.update(verify_running(running_pdf, metrics["runningLayout"]))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -870,7 +913,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

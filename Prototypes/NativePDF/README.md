@@ -19,8 +19,9 @@ plain bulleted and decimal numbered lists with continuation paragraphs, clickabl
 links, local cross-references, nested section bookmarks, generated contents/object
 lists, named XAD counters, region-bottom footnotes, and document/section endnotes,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
-literal note-sink policy selection, and sequential column flow. Combined font styles and unsupported content fail
-explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
+literal note-sink policy selection, section-aware running content, printed page labels,
+mirrored duplex margins, and sequential column flow. Combined font styles and unsupported content fail
+explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
 
@@ -62,7 +63,8 @@ internal flow or paginator as public API. Unsupported input throws
 Each render owns its fonts, subsets, and image catalog. A renderer is a Sendable
 value and can be reused or called concurrently without sharing mutable assets.
 Headers, footers, page numbering, and column rules are off by default. Callers
-can enable them with `NativePDFDecoration`; the regression harness does so.
+can enable them with `NativePDFDecoration`; document-level running attributes
+also opt into headers/footers. The regression harness exercises both styles.
 
 ```sh
 swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
@@ -189,11 +191,13 @@ The default output is `output/pdf/native-pdf-prototype/`:
 - `native-page-footnotes.pdf`: a two-page specimen with one full-width note
   area beneath two body columns, cross-column named reuse, continuations,
   table/figure references, and column rules ending above the sink.
+- `native-running.pdf`: four A5 pages with side-specific running text, mirrored
+  margins, Roman labels in contents, and shifted links/note destinations.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all seventeen specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all eighteen specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -216,6 +220,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-section-endn
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-counters.pdf /tmp/native-note-counters
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-sinks.pdf /tmp/native-note-sinks
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-footnotes.pdf /tmp/native-page-footnotes
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-running.pdf /tmp/native-running
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -243,7 +248,8 @@ Only the `default` master is selected. Sizes are A4, A5, Letter, Legal, or a pai
 of physical lengths such as `148mm 210mm`; optional `portrait` and `landscape`
 suffixes select orientation. Margins use `pt`, `mm`, `cm`, or `in`. Missing sides
 retain the renderer defaults. Invalid geometry, unsupported units, unknown
-default-master properties, and duplex requests fail explicitly.
+default-master properties, and incompatible side dimensions fail explicitly.
+Duplex margins are described below.
 
 Columns are renderer options, pending the bridge from XAD layout programs:
 
@@ -256,8 +262,8 @@ swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
 The gap is in points. Columns fill left to right, then advance to the next page.
 Titles and headings occupy their current column. Heading chains keep with the
 first two lines of following prose; paragraph fragments keep at least two lines.
-An unfit heading group fails explicitly. Running labels stay inside the page
-margins and are omitted where they cannot fit.
+An unfit heading group fails explicitly. Legacy static decorations are omitted
+when they cannot fit; running templates use ellipsis and validate their bands.
 
 The renderer interprets `columnbreak::[]` and `pagebreak::[]` block macros.
 A page break advances to the first column of the next page. Breaks at an empty
@@ -269,6 +275,101 @@ overflow. `scripts/run.sh` validates the bundled specimens: Poppler checks paper
 dimensions, font embedding, body text staying within columns, and every source
 line's extraction in flow order. Its two-page assertions apply to these fixtures,
 not arbitrary custom input.
+
+## Running content, page labels, and duplex margins
+
+`NativePDFDecoration.running` accepts section-aware header/footer templates:
+
+```swift
+let renderer = NativePDFRenderer(options: .init(
+    pageGeometry: .init(left: 64, right: 32, top: 54, bottom: 48, duplex: true),
+    decoration: .init(running: .init(
+        header: "{section}",
+        footer: "{page} / {last-page}",
+        versoHeader: "{document}",
+        headerAlignment: .outer,
+        footerAlignment: .outer,
+        suppressFirstPage: true
+    )),
+    pageNumbering: .init(style: .lowerRoman, start: 5)
+))
+```
+
+Templates support `{document}`, `{chapter}`, `{section}`, `{page}`, `{pages}`,
+and `{last-page}`. `{pages}` is the physical page count; `{page}` and
+`{last-page}` use the configured printed labels. `{{` and `}}` escape braces.
+Unknown placeholders, unmatched braces, newlines, and control characters fail
+explicitly. Substituted titles are text, and are not interpreted as templates.
+
+Chapter context is the latest top-level semantic heading; section context is the
+latest heading at any depth. Visible counter prefixes are retained and inline
+note markers/bodies are excluded. Headings at the opening of a page update its
+running context immediately. A heading after body content, including one in a
+later column, updates the context carried to the following page. Generated
+Contents/Notes headings do not change semantic context. Context works even when
+`sectionBookmarks` is disabled, and note-only continuation pages inherit it.
+
+Common `header` and `footer` templates can be overridden with `rectoHeader`,
+`versoHeader`, `rectoFooter`, and `versoFooter`; an empty override suppresses that
+band. Alignment accepts `left`, `center`, `right`, `inner`, or `outer`.
+The first physical page is recto, regardless of numbering start or format.
+`suppressFirstPage` hides both bands on that page. `headerRule` defaults to true.
+Running text uses the regular body font at `style.runningTextSize`. It stays
+within the page's body width, with grapheme-safe ellipsis for long text. It needs
+a reserved margin of at least three text sizes (minimum 24pt), with enough room
+for the actual font metrics; insufficient margins fail explicitly. Running
+content and the legacy static `header`/`footer`/`pageNumbers` decoration options
+cannot be combined. `columnRules` remains independent.
+
+Document-level `running.header` and `running.footer` attributes supply templates
+when the API does not provide `decoration.running`. This is also available to
+the document CLI:
+
+```asciidoc
+= A book
+:page.masters: {default:{size:"A5",duplex:true,margins:{top:"54pt",bottom:"48pt",inner:"64pt",outer:"32pt"}}}
+:counters: {page:{within:"doc",start:10,format:"Page {n}"}}
+:running.header: {section}
+:running.footer: {page} / {last-page}
+
+== Introduction
+
+Body text.
+```
+
+Section-scoped running attributes are not yet represented in the semantic AST;
+this bridge reads document-level attributes and derives changing context from
+headings. It does not evaluate running-content expressions from layout programs.
+
+`NativePDFPageNumbering` supports decimal, lower Roman, and upper Roman labels,
+a positive integer start, and literal text with `{n}`. Roman labels are limited
+to 1...3999 and integer overflow fails explicitly. Without an explicit API
+numbering option, `counters.page` supplies the start/format with decimal digits.
+The reserved page counter cannot be mapped to semantic objects. Its scope is
+`doc`; section restarts fail. Unknown scopes retain the usual warning and fall
+back to `doc`. Printed labels feed running templates, static page-number
+furniture, and generated contents/object lists. Navigation retains physical page
+indices. This step does not emit a PDF viewer `/PageLabels` dictionary or add
+front-matter numbering sequences/restarts.
+
+With `duplex:true`, `left`/`right` describe recto margins and mirror on verso.
+Alternatively, use `inner`/`outer` for a left-to-right binding edge. Explicit
+`margins.recto` and `margins.verso` dictionaries accept `inner`, `outer`, `top`,
+and `bottom`, inheriting unspecified values from the common margins. Binding margins cannot be mixed with `left`/`right`. The Swift API
+also accepts `versoLeft`/`versoRight` overrides. Both sides must retain equal
+horizontal margin totals and identical top/bottom margins, so body width,
+column widths, and body height stay constant. Unsupported side dimensions fail.
+No automatic blank page is inserted before chapters. The renderer translates
+body text, markers, images, table cells, verbatim panels, note areas, links,
+bookmarks, and destinations together after pagination has converged.
+
+`native-running.pdf` demonstrates four A5 pages, mirrored margins, side-specific
+headers, first-page suppression, Roman labels, clickable contents, tables,
+images, listings, and page-footnote links. The independent verifier compares
+painted running text with its recorded positions, checks every source line,
+and verifies annotations and outline destinations on the mirrored pages.
+Debug JSON includes per-page `pageFrames` (side, margins, label, chapter,
+section), `pageLabels`, and `runningText` (full/painted text, truncation, bounds).
 
 ## List layout
 
@@ -567,7 +668,8 @@ listof::requirements[]
 An authored requirement.
 ```
 
-Counter names are arbitrary. A mapping normally selects the semantic object kind
+Counter names are arbitrary except for the reserved `page` sequence described
+above. A mapping normally selects the semantic object kind
 (`heading`, `figure`, `listing`, `literal`, `table`, `paragraph`, or `list`).
 The native extension also allows a `collect` name as the mapping key; that
 mapping takes precedence over the object's kind. Each object advances one mapped
@@ -916,16 +1018,16 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 141 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 154 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
 three-page single-column note specimen, the continued-note specimen, and both
 three-page endnote specimens, both XAD note-policy specimens, and the two-page
-full-width page-sink specimen, with
+full-width page-sink specimen and the four-page running-content specimen, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. Both full-width page-sink pages have been visually reviewed
-alongside the previously inspected baseline specimens.
+adds one page. All four running-content pages have been visually reviewed alongside the
+previously inspected baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

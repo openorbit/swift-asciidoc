@@ -28,7 +28,7 @@ struct PositionedRegisteredObject: Codable, Equatable {
     let object: RegisteredObject
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let top: Double
 }
 
@@ -58,6 +58,7 @@ struct GeneratedEntry {
     let depth: Int
     let targetPage: Int
     let numberColumnWidth: Double
+    var targetLabel: String? = nil
 }
 
 struct PositionedGeneratedEntry: Codable, Equatable {
@@ -66,6 +67,7 @@ struct PositionedGeneratedEntry: Codable, Equatable {
     let labelLineIndices: [Int]
     let numberLineIndex: Int
     let displayedPage: Int
+    var displayedLabel: String? = nil
     let numberColumnWidth: Double
 }
 
@@ -100,8 +102,8 @@ struct CounterConfiguration {
         }
         for (name, value) in (try attribute("counters") ?? [:]).sorted(by: { $0.key < $1.key }) {
             let values = try object(value, path: "counters.\(name)")
-            guard !name.isEmpty, name != "page", Set(values.keys).isSubset(of: ["within", "start", "format"]) else {
-                throw NativePDFError.unsupported("Counter definitions accept within/start/format; page-label policies are not supported yet.")
+            guard !name.isEmpty, Set(values.keys).isSubset(of: ["within", "start", "format"]) else {
+                throw NativePDFError.unsupported("Counter definitions accept within/start/format.")
             }
             let scope = try values["within"].map { try string($0, path: "counter scope") } ?? "doc"
             if scope != "doc" && scope != "section" { result.warnings.append("Unknown counter scope \(scope) for \(name); using doc.") }
@@ -121,6 +123,7 @@ struct CounterConfiguration {
         }
         for (kind, value) in try attribute("counter-map") ?? [:] {
             let name = try string(value, path: "counter-map.\(kind)")
+            guard name != "page" else { throw NativePDFError.unsupported("The page counter is reserved for physical page labels.") }
             guard !kind.isEmpty, result.policies[name] != nil else { throw NativePDFError.unsupported("Counter mapping \(kind) refers to an undefined counter: \(name)") }
             result.mapping[kind] = name
         }
@@ -247,7 +250,7 @@ enum GeneratedContent {
     }
 
     static func layout(_ base: [FlowBlock], fonts: FontCatalog, images: ImageCatalog?, style: NativePDFStyle,
-                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes, pageFootnotes: Bool = false, maximumPageNotePasses: Int = 128) throws -> PageLayout {
+                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes, pageFootnotes: Bool = false, maximumPageNotePasses: Int = 128, numbering: NativePDFPageNumbering = .init()) throws -> PageLayout {
         guard (1...32).contains(maximumPasses) else { throw NativePDFError.unsupported("Maximum layout passes must be 1...32.") }
         let objects = base.flatMap(\.objects)
         let hasLists = base.contains { $0.generatedList != nil }
@@ -260,8 +263,9 @@ enum GeneratedContent {
         for pass in 1...(hasLists ? maximumPasses : 1) {
             var nextID = (base.map(\.id).max() ?? -1) + 1
             var expanded: [FlowBlock] = []
-            let digit = (0...9).map { fonts[.regular].pdf.width(of: String($0), size: style[.contentsEntry].size) }.max() ?? 0
-            let numberWidth = digit * Double(String(previousPageCount).count)
+            let numberWidth = try (0..<previousPageCount).map {
+                fonts[.regular].pdf.width(of: try numbering.label(page: $0), size: style[.contentsEntry].size)
+            }.max() ?? 0
             for block in base {
                 guard let request = block.generatedList else { expanded.append(block); continue }
                 var heading = FlowBlock(id: block.id, kind: .heading, runs: [.init(text: request.title, style: .bold)])
@@ -279,7 +283,8 @@ enum GeneratedContent {
                         runs: [.init(text: object.displayTitle, style: .regular, link: target)],
                         generatedEntry: .init(listID: block.id, objectID: object.id,
                             depth: request.source == "heading" ? max(0, object.level - 1) : 0,
-                            targetPage: (previous[object.id]?.page ?? 0) + 1, numberColumnWidth: numberWidth)))
+                            targetPage: (previous[object.id]?.page ?? 0) + 1, numberColumnWidth: numberWidth,
+                            targetLabel: try numbering.label(page: previous[object.id]?.page ?? 0))))
                     nextID += 1
                 }
             }
@@ -296,7 +301,11 @@ enum GeneratedContent {
                 result.registeredObjects.append(.init(object: object, page: start.page, column: start.column, x: start.x, top: start.top))
             }
             let positions = Dictionary(uniqueKeysWithValues: result.registeredObjects.map { ($0.object.id, $0) })
-            let labelsMatch = result.generatedEntries.allSatisfy { $0.displayedPage == (positions[$0.objectID]?.page ?? -2) + 1 }
+            let labelsMatch = try result.generatedEntries.allSatisfy {
+                guard let target = positions[$0.objectID] else { return false }
+                let label = try numbering.label(page: target.page)
+                return $0.displayedPage == target.page + 1 && $0.displayedLabel == label
+            }
             struct Signature: Encodable {
                 let objects: [PositionedRegisteredObject]
                 let pageCount: Int

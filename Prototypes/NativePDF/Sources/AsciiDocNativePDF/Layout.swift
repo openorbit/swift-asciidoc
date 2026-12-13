@@ -49,7 +49,7 @@ struct ListLevel {
 
 struct PositionedMarker: Codable {
     let text: String
-    let x: Double
+    var x: Double
     let width: Double
 }
 
@@ -58,7 +58,7 @@ struct PositionedLine: Codable {
     let kind: BlockKind
     let page: Int
     let column: Int
-    let x: Double
+    var x: Double
     let baseline: Double
     let size: Double
     let leading: Double
@@ -71,7 +71,7 @@ struct PositionedLine: Codable {
     let listID: Int?
     let listItemID: Int?
     let listDepth: Int
-    let marker: PositionedMarker?
+    var marker: PositionedMarker?
     let runs: [StyledRun]
     var spansColumns: Bool = false
     var text: String { runs.map(\.text).joined() }
@@ -86,6 +86,9 @@ struct PageLayout: Codable {
     let bottom: Double
     let columns: Int
     let columnGap: Double
+    var pageFrames: [PageFrame] = []
+    var pageLabels: [String] = []
+    var runningText: [PositionedRunningText] = []
     var lines: [PositionedLine]
     var verbatimFragments: [VerbatimFragment] = []
     var verbatimSources: [VerbatimSource] = []
@@ -113,7 +116,9 @@ struct PageLayout: Codable {
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
-    func columnX(_ column: Int) -> Double { left + Double(column) * (columnWidth + columnGap) }
+    func pageLeft(_ page: Int) -> Double { pageFrames.first { $0.page == page }?.left ?? left }
+    func pageRight(_ page: Int) -> Double { pageFrames.first { $0.page == page }?.right ?? right }
+    func columnX(_ column: Int, page: Int = 0) -> Double { pageLeft(page) + Double(column) * (columnWidth + columnGap) }
 }
 
 enum SemanticFlow {
@@ -816,7 +821,7 @@ struct Paginator {
                 output.endnotes.append(.init(entry: entry, blockID: block.id, lineIndices: indices))
             }
             if let entry = block.generatedEntry, let last = output.lines.last {
-                let number = String(entry.targetPage)
+                let number = entry.targetLabel ?? String(entry.targetPage)
                 let width = fonts[.regular].pdf.width(of: number, size: style[.contentsEntry].size)
                 let indent = output.columnWidth - width
                 let numberIndex = output.lines.count
@@ -827,7 +832,7 @@ struct Paginator {
                     runs: [.init(text: number, style: .regular, link: .init(kind: .registryID, value: entry.objectID))]))
                 output.generatedEntries.append(.init(listID: entry.listID, objectID: entry.objectID,
                     labelLineIndices: Array(firstLineIndex..<numberIndex), numberLineIndex: numberIndex,
-                    displayedPage: entry.targetPage, numberColumnWidth: entry.numberColumnWidth))
+                    displayedPage: entry.targetPage, displayedLabel: number, numberColumnWidth: entry.numberColumnWidth))
             }
             y += after(block)
         }
