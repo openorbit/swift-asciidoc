@@ -140,8 +140,9 @@ explicit block IDs, and nested PDF section bookmarks resolve after pagination.
 Footnotes reserve space at the bottom of the current page or body column, support named
 references and styled note bodies, and link between references and notes.
 Long notes continue across columns and pages, retain their links and source
-order, and finish in note-only regions when necessary. Endnote placement remains
-future work.
+order, and finish in note-only regions when necessary. The API and CLI can also
+collect notes at document end or after each top-level section and its subsections,
+with named reuse, hanging entries, and links in both directions.
 Generated contents, figure/listing/table lists, and named collections share an
 object registry with XAD counter policies and bounded page-number resolution.
 It includes reproducible typography and text

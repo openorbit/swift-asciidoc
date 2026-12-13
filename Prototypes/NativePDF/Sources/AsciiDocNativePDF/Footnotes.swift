@@ -35,9 +35,6 @@ final class FootnoteCollector {
         if !content.isEmpty {
             guard bodies[id] == nil else { throw NativePDFError.unsupported("Duplicate named footnote definition: \(name ?? id)") }
             let runs = try SemanticFlow.runs(content, style: .regular)
-            guard !runs.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw NativePDFError.unsupported("Footnotes need nonempty text.")
-            }
             bodies[id] = runs
         } else if name == nil { throw NativePDFError.unsupported("An anonymous footnote needs text.") }
         let reference = FootnoteReference(noteID: id, occurrenceID: "reference-\(occurrences)", number: Int(id)!)
@@ -48,7 +45,11 @@ final class FootnoteCollector {
     func definitions(labels: [String: String]) throws -> [FootnoteDefinition] {
         try order.map { id in
             guard let runs = bodies[id] else { throw NativePDFError.unsupported("Unresolved named footnote: \(names.first { $0.value == id }?.key ?? id)") }
-            return try .init(id: id, number: Int(id)!, runs: NavigationResolver.resolve(runs, labels: labels))
+            let resolved = try NavigationResolver.resolve(runs, labels: labels)
+            guard !resolved.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw NativePDFError.unsupported("Footnotes need nonempty text.")
+            }
+            return .init(id: id, number: Int(id)!, runs: resolved)
         }
     }
 }

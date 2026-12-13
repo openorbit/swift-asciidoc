@@ -586,6 +586,84 @@ def verify_footnotes(pdf, layout, continued=False):
             "same_region_reuse_and_cross_region_repetition_verified": True}
 
 
+def verify_endnotes(pdf, layout):
+    assert layout["notePlacement"] in ("document-endnotes", "section-endnotes")
+    assert not layout["footnotes"] and not layout["footnoteSources"], "Endnotes reserved a bottom note area"
+    sources = {source["blockID"]: source for source in layout["endnoteSources"]}
+    references = {}
+    for index, line in enumerate(layout["lines"]):
+        for run in line["runs"]:
+            if ref := run.get("footnote"):
+                assert ref["occurrenceID"] not in references
+                references[ref["occurrenceID"]] = (index, line, ref)
+    destinations = {target["id"]: target for target in layout["noteDestinations"]}
+    groups = defaultdict(list)
+    accounted = set()
+    spanning = 0
+    for note in layout["endnotes"]:
+        entry = note["entry"]
+        groups[entry["scopeID"]].append(note)
+        rows = [layout["lines"][index] for index in note["lineIndices"]]
+        assert rows and all(row["kind"] == "endnote" and row["blockID"] == note["blockID"] for row in rows)
+        first = rows[0]
+        label = first["runs"][0]
+        assert label["text"] == str(entry["number"]) + ". "
+        assert label["link"] == {"kind": "footnoteBacklink", "value": entry["backlinkReferenceID"]}
+        assert entry["backlinkReferenceID"] == entry["referenceIDs"][0]
+        actual = []
+        for index, row in enumerate(rows):
+            runs = row["runs"][1:] if index == 0 else row["runs"]
+            actual.extend(run["text"] for run in runs)
+        expected = "".join(run["text"] for run in sources[note["blockID"]]["runs"])
+        assert "".join("".join(actual).split()) == "".join(expected.split()), "Lost or reordered endnote source"
+        assert len([run for row in rows for run in row["runs"] if run.get("link", {}).get("kind") == "footnoteBacklink"]) == 1
+        for occurrence in entry["referenceIDs"]:
+            index, line, reference = references[occurrence]
+            assert occurrence not in accounted and index < note["lineIndices"][0]
+            accounted.add(occurrence)
+            assert reference["noteID"] == entry["noteID"] and reference["number"] == entry["number"]
+            target = destinations[occurrence]
+            assert target["blockID"] == note["blockID"] and (target["page"], target["column"], target["x"]) == (first["page"], first["column"], first["x"])
+        regions = {(row["page"], row["column"]) for row in rows}
+        spanning += len(regions) > 1
+    assert accounted == set(references), "An endnote reference has no collected entry"
+    for scope, notes in groups.items():
+        entries = [note["entry"] for note in notes]
+        assert len({entry["noteID"] for entry in entries}) == len(entries), "A named note appeared twice in one scope"
+        assert [entry["number"] for entry in entries] == sorted(entry["number"] for entry in entries)
+        heading = entries[0]["headingBlockID"]
+        heading_indices = [index for index, line in enumerate(layout["lines"]) if line["blockID"] == heading]
+        assert heading_indices and all(layout["lines"][index]["kind"] == "heading" for index in heading_indices)
+        assert "".join("".join(run["text"] for run in layout["lines"][index]["runs"]) for index in heading_indices) == "Notes"
+        assert max(heading_indices) < notes[0]["lineIndices"][0]
+        if layout["notePlacement"] == "document-endnotes":
+            assert scope == "document" and all(entry.get("scopeBlockID") is None for entry in entries)
+            last_body = max(index for index, line in enumerate(layout["lines"]) if line["kind"] != "endnote" and line["blockID"] != heading)
+            assert last_body < min(heading_indices), "Document endnotes preceded body content"
+        else:
+            owner = entries[0].get("scopeBlockID")
+            source_scopes = [obj for obj in layout["registeredObjects"] if obj["object"]["kind"] == "heading" and obj["object"]["level"] == 1]
+            if owner is None:
+                boundary = min(index for index, line in enumerate(layout["lines"]) if line["blockID"] in {obj["object"]["blockID"] for obj in source_scopes})
+            else:
+                owner_index = next(index for index, obj in enumerate(source_scopes) if obj["object"]["blockID"] == owner)
+                later = source_scopes[owner_index + 1:]
+                boundary = next((index for index, line in enumerate(layout["lines"]) if later and line["blockID"] == later[0]["object"]["blockID"]), len(layout["lines"]))
+            assert max(index for note in notes for index in note["lineIndices"]) < boundary, "Section notes crossed their scope boundary"
+        # Every wrapped body uses the same hanging text edge within the group.
+        text_edges = [layout["lines"][index]["indent"] for note in notes for index in note["lineIndices"][1:]]
+        assert text_edges and max(text_edges) - min(text_edges) < 0.00001
+    objects = {obj["object"]["id"]: obj for obj in layout["registeredObjects"]}
+    for entry in layout["generatedEntries"]:
+        assert entry["displayedPage"] == objects[entry["objectID"]]["page"] + 1
+    assert all(item["title"] != "Notes" for item in layout["bookmarks"])
+    assert spanning > 0 and len(sources) == (5 if layout["notePlacement"] == "document-endnotes" else 6)
+    assert len(groups) == (1 if layout["notePlacement"] == "document-endnotes" else 3)
+    return {"endnote_entries": len(layout["endnotes"]), "collections": len(groups), "references": len(references),
+            "entries_crossing_regions": spanning, "complete_source_coverage_in_order": True,
+            "scope_boundaries_and_named_reuse_verified": True, "final_contents_pages_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -621,6 +699,13 @@ def verify(directory):
     continuation = verify_flow(continuation_pdf, continuation_layout, expected_pages=None)
     continuation.update(verify_navigation(continuation_pdf, continuation_layout))
     continuation.update(verify_footnotes(continuation_pdf, continuation_layout, continued=True))
+    endnotes = {}
+    for name, key in [("native-document-endnotes", "documentEndnoteLayout"), ("native-section-endnotes", "sectionEndnoteLayout")]:
+        pdf = directory / (name + ".pdf")
+        result = verify_flow(pdf, metrics[key], expected_pages=None)
+        result.update(verify_navigation(pdf, metrics[key]))
+        result.update(verify_endnotes(pdf, metrics[key]))
+        endnotes[name] = result
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -669,7 +754,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

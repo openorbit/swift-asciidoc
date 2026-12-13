@@ -33,12 +33,13 @@ public struct NativePDFOptions: Sendable {
     public var decoration: NativePDFDecoration
     public var metadata: NativePDFMetadata
     public var maximumLayoutPasses: Int
+    public var notePlacement: NativePDFNotePlacement
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
-                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, maximumLayoutPasses: Int = 8) {
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, notePlacement: NativePDFNotePlacement = .footnotes, maximumLayoutPasses: Int = 8) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
-        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.maximumLayoutPasses = maximumLayoutPasses
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.maximumLayoutPasses = maximumLayoutPasses
     }
 }
 
@@ -65,14 +66,14 @@ public struct NativePDFRenderer: Sendable {
         let geometry = try options.pageGeometry ?? PageGeometry.resolve(document, columns: options.columns, columnGap: options.columnGap)
         let fonts = try FontCatalog(fonts: files)
         let counters = try CounterConfiguration.resolve(document)
-        let blocks = try SemanticFlow.blocks(from: document, style: style, counters: counters)
+        let blocks = try EndnoteFlow.collect(SemanticFlow.blocks(from: document, style: style, counters: counters), placement: options.notePlacement)
         let images: ImageCatalog?
         if blocks.contains(where: { $0.kind == .image }) {
             guard let sourceURL else { throw NativePDFError.unsupported("Local block images require the source document URL.") }
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
         var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
-            counters: counters, maximumPasses: options.maximumLayoutPasses)
+            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: options.notePlacement)
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
         if metadata.title == nil { metadata.title = document.header?.title?.inlines.nativeLabelText }

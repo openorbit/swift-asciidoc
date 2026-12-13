@@ -41,6 +41,7 @@ struct PrototypeCommand {
         print("Generated lists specimen pages: \(result.generatedSpecimenPages)")
         print("Footnote specimen pages: \(result.footnoteSpecimenPages) (columns), \(result.singleColumnFootnoteSpecimenPages) (single)")
         print("Note continuation specimen pages: \(result.noteContinuationSpecimenPages)")
+        print("Endnote specimen pages: \(result.documentEndnoteSpecimenPages) (document), \(result.sectionEndnoteSpecimenPages) (section)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")

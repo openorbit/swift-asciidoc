@@ -13,7 +13,7 @@ struct StyledRun: Equatable, Codable, Sendable {
 }
 
 enum BlockKind: String, Codable, Equatable {
-    case title, heading, paragraph, caption, listing, literal, image, table, generatedList, generatedEntry, generatedPageNumber, footnote, pageBreak, columnBreak
+    case title, heading, paragraph, caption, listing, literal, image, table, generatedList, generatedEntry, generatedPageNumber, footnote, endnote, pageBreak, columnBreak
     var isBreak: Bool { self == .pageBreak || self == .columnBreak }
     var isVerbatim: Bool { self == .listing || self == .literal }
     var isHeading: Bool { self == .title || self == .heading || self == .caption }
@@ -39,6 +39,7 @@ struct FlowBlock {
     var generatedList: GeneratedListRequest? = nil
     var generatedEntry: GeneratedEntry? = nil
     var footnotes: [FootnoteDefinition] = []
+    var endnote: EndnoteEntry? = nil
 }
 
 struct ListLevel {
@@ -101,6 +102,9 @@ struct PageLayout: Codable {
     var footnoteSources: [FootnoteSource] = []
     var footnoteMaximumFraction: Double = 0.4
     var noteDestinations: [PositionedDestination] = []
+    var notePlacement: NativePDFNotePlacement = .footnotes
+    var endnotes: [PositionedEndnote] = []
+    var endnoteSources: [EndnoteSource] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
@@ -384,6 +388,7 @@ struct Paginator {
     let fonts: FontCatalog
     var imageCatalog: ImageCatalog? = nil
     var style: NativePDFStyle = .init()
+    var notePlacement: NativePDFNotePlacement = .footnotes
 
     func layout(_ blocks: [FlowBlock], geometry: PageGeometry = .init()) throws -> PageLayout {
         try geometry.validate()
@@ -392,6 +397,12 @@ struct Paginator {
         var output = PageLayout(width: geometry.width, height: geometry.height,
             left: geometry.left, right: geometry.right, top: geometry.top, bottom: geometry.bottom,
             columns: geometry.columns, columnGap: geometry.columnGap, lines: [])
+        output.notePlacement = notePlacement
+        var endnoteGutters: [String: Double] = [:]
+        for entry in blocks.compactMap(\.endnote) {
+            let width = fonts[.regular].pdf.width(of: entry.label, size: style[.endnote as NativePDFTextRole].size)
+            endnoteGutters[entry.scopeID] = max(endnoteGutters[entry.scopeID] ?? 0, width)
+        }
         let breaker = LineBreaker(fonts: fonts)
         var gutters: [Int: Double] = [:]
         for block in blocks {
@@ -401,7 +412,7 @@ struct Paginator {
             }
         }
         let indents = blocks.map { block in
-            block.listPath.reduce(0.0) { $0 + gutters[$1.id]! } + Double(block.generatedEntry?.depth ?? 0) * style.generatedListIndent
+            block.listPath.reduce(0.0) { $0 + gutters[$1.id]! } + Double(block.generatedEntry?.depth ?? 0) * style.generatedListIndent + (block.endnote.map { endnoteGutters[$0.scopeID]! } ?? 0)
         }
         let prepared = try blocks.enumerated().map { index, block -> [PreparedLine] in
             if block.kind.isBreak || block.kind == .table { return [] }
@@ -415,7 +426,18 @@ struct Paginator {
                     expandedLines: try VerbatimBreaker.expandedLines(source, tabWidth: style.verbatimTabWidth), tabWidth: style.verbatimTabWidth))
                 return try VerbatimBreaker(fonts: fonts, style: style).wrap(source, size: style[block.kind].size, width: width)
             }
-            return try breaker.wrap(block.runs, size: style[block.kind].size, width: width).map { PreparedLine(runs: $0) }
+            let lines = try breaker.wrap(block.runs, size: style[block.kind].size, width: width)
+            if let entry = block.endnote {
+                output.endnoteSources.append(.init(blockID: block.id, noteID: entry.noteID, number: entry.number, runs: block.runs))
+                let labelWidth = fonts[.regular].pdf.width(of: entry.label, size: style[block.kind].size)
+                return lines.enumerated().map { index, runs in
+                    guard index == 0 else { return PreparedLine(runs: runs) }
+                    return PreparedLine(runs: [.init(text: entry.label, style: .regular,
+                        link: .init(kind: .footnoteBacklink, value: entry.backlinkReferenceID))] + runs,
+                        extraIndent: -labelWidth)
+                }
+            }
+            return lines.map { PreparedLine(runs: $0) }
         }
         let labels = try NavigationResolver.labels(blocks)
         let capacity = output.height - output.bottom - output.top
@@ -430,7 +452,7 @@ struct Paginator {
         output.footnoteSources = notes.sources
         output.footnoteMaximumFraction = style.footnoteMaximumFraction
         let noteMaximum = capacity * style.footnoteMaximumFraction
-        func references(_ runs: [StyledRun]) -> [FootnoteReference] { runs.compactMap(\.footnote) }
+        func references(_ runs: [StyledRun]) -> [FootnoteReference] { notePlacement == .footnotes ? runs.compactMap(\.footnote) : [] }
         func rowReferences(_ row: MeasuredTableRow) -> [FootnoteReference] { row.cells.flatMap { $0.lines.flatMap { references($0) } } }
         var measuredImages: [Int: MeasuredImage] = [:]
         for index in blocks.indices where blocks[index].kind == .image {
@@ -486,7 +508,7 @@ struct Paginator {
             }
             guard !prepared[index].isEmpty else { continue }
             let keep = block.kind.isHeading || (block.keepWithNext && prepared[index].count <= 2)
-            let count = keep || block.kind == .generatedEntry ? prepared[index].count : min(2, prepared[index].count)
+            let count = keep || block.kind == .generatedEntry || (block.kind == .endnote && prepared[index].count == 3) ? prepared[index].count : min(2, prepared[index].count)
             minimumReferences[index] = prepared[index].prefix(count).flatMap { references($0.runs) }
             minimums[index] = Double(count) * style[block.kind].leading + (block.kind.isVerbatim ? 2 * style.verbatimPadding : 0)
             if keep, let next = nextContent {
@@ -678,7 +700,7 @@ struct Paginator {
                     try advanceRegion(); continue
                 }
                 let remaining = lines.count - index
-                if (block.kind == .paragraph || block.kind.isVerbatim), remaining > fit {
+                if (block.kind == .paragraph || block.kind == .endnote || block.kind.isVerbatim), remaining > fit {
                     if fit < 2 || (remaining - fit == 1 && fit == 2) {
                         guard y > output.top || !pendingNotes.isEmpty else {
                             throw NativePDFError.unsupported("The block cannot fit a fresh column without a single-line fragment; reduce leading or padding, or enlarge the region.")
@@ -719,6 +741,17 @@ struct Paginator {
                 y += padding
                 index += take
                 if index < lines.count { try advanceRegion() }
+            }
+            if let entry = block.endnote {
+                let indices = Array(firstLineIndex..<output.lines.count)
+                guard let first = indices.first else { throw NativePDFError.unsupported("An endnote has no rendered text.") }
+                let line = output.lines[first]
+                let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: line.size) }.max() ?? line.size
+                for ref in entry.referenceIDs {
+                    output.noteDestinations.append(.init(id: ref, label: entry.label, blockID: block.id,
+                        page: line.page, column: line.column, x: line.x, top: max(0, line.baseline - ascent)))
+                }
+                output.endnotes.append(.init(entry: entry, blockID: block.id, lineIndices: indices))
             }
             if let entry = block.generatedEntry, let last = output.lines.last {
                 let number = String(entry.targetPage)

@@ -17,11 +17,11 @@ The supported subset is document titles, section headings, paragraphs, listings
 and literal blocks with captions, local PNG/JPEG block images, rectangular tables, nested
 plain bulleted and decimal numbered lists with continuation paragraphs, clickable
 links, local cross-references, nested section bookmarks, generated contents/object
-lists, named XAD counters, and region-bottom footnotes,
+lists, named XAD counters, region-bottom footnotes, and document/section endnotes,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
-endnotes, hyphenation, justification, bidi, font fallback, and
+part-scoped sinks, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
 
 ## Document API and CLI
@@ -178,11 +178,15 @@ The default output is `output/pdf/native-pdf-prototype/`:
 - `native-note-continuation.pdf`: a three-page specimen with long-note fragments
   alongside body text,
   active named-reference reuse, and completion in note-only regions.
+- `native-document-endnotes.pdf`: a three-page specimen with one final note
+  collection, styled entries, shared named notes, and long entries crossing regions.
+- `native-section-endnotes.pdf`: the same source with separate preamble and
+  top-level section collections, over three pages.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all twelve specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all fourteen specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -200,6 +204,8 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-navigation.p
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes.pdf /tmp/native-footnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes-single.pdf /tmp/native-footnotes-single
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-continuation.pdf /tmp/native-note-continuation
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document-endnotes.pdf /tmp/native-document-endnotes
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-section-endnotes.pdf /tmp/native-section-endnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -656,8 +662,8 @@ from rejected lines do not shorten the previous region.
 `NativePDFStyle.footnoteMaximumFraction` defaults to `0.4` and accepts finite
 values greater than zero and at most one. This caps the share of a body region
 used for notes while body text flows. A body keep can reduce that allowance
-further. Notes that fit the available allowance stay intact; longer notes split between
-measured source lines. Each split fragment has at least two source lines, with
+further. Notes that fit the available allowance stay intact; longer notes split
+between measured source lines. Each split fragment has at least two source lines, with
 no single-line tail. One- to three-line notes remain intact. Each reference's
 first fragment must fit beside it, including when several notes begin on the
 same line. An unusably small note region fails explicitly.
@@ -687,20 +693,92 @@ and impossible continuation geometry.
 
 This remains a region-bottom policy without full XAD Layout DSL sink execution.
 Configurable note counters/scopes/formats, full-width sinks spanning multiple
-body columns, chapter/document endnotes, nested notes, and notes in repeated
+body columns, part-scoped sinks, nested notes, and notes in repeated
 table headers remain unsupported. Footnotes inside link labels also fail as
 nested links; verbatim blocks and monospace table cells retain source literally.
 
+## Endnote placement
+
+Choose the note policy through the renderer's public options:
+
+```swift
+let renderer = NativePDFRenderer(options: .init(notePlacement: .sectionEndnotes))
+// .footnotes is the default; .documentEndnotes collects at document end.
+```
+
+The document CLI exposes the same choices:
+
+```sh
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --notes document-endnotes input.adoc output.pdf
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --notes section-endnotes input.adoc output.pdf
+```
+
+`.documentEndnotes` adds a single Notes collection after all body content.
+`.sectionEndnotes` collects notes after each complete top-level semantic section,
+including its nested subsections. References before the first top-level section
+belong to a separate preamble collection. A named note appears once per
+collection that references it; document mode shares one entry across the whole
+document. Each collection sorts entries by their document-wide number. Numbers
+continue to come from first references in semantic source order, including
+forward definitions, rather than restarting for each section.
+
+Each reference links to its collected entry. The entry's number links back to
+the first reference in that collection. Notes in section headings, lists,
+table body cells, and captions use the same policy. Bodies retain inline styles,
+URI links, and local cross-references; a note can consist solely of a forward
+cross-reference, whose text resolves before the empty-body check.
+
+A Notes heading keeps with the start of its first entry. Entries use a shared
+measured number gutter and hanging text edge, with shorter labels aligned on
+the right. Long entries flow across ordinary columns/pages with prose's widow
+and orphan rules; the number/back-link appears once. They use
+`style[.endnote]` (10.5 pt size, 16 pt leading, 8 pt spacing after each entry).
+These collections consume the ordinary text flow and reserve no bottom note
+area. They do not use `footnoteMaximumFraction` or footnote continuation headings.
+Authored trailing breaks remain after the collection so they still advance the
+following section. Empty collections produce no heading.
+
+Collection insertion happens after semantic counters and local reference labels
+resolve, before generated contents pagination. Original block/object IDs remain
+stable. Synthetic Notes headings do not acquire counters, entries in the
+contents/object registry, or section bookmarks. Contents passes see final note
+geometry and converge on the final body page numbers. Disabling PDF bookmarks
+does not change section collection boundaries.
+
+Debug JSON records `notePlacement`, `endnotes` (entry scope, owning section,
+collection heading, references, and rendered line indices), and `endnoteSources`
+(the original styled runs keyed by entry block ID). `noteDestinations` contains
+both reference and entry targets. Independent checks require complete source
+coverage, one entry per named note/collection, correct scope ordering, hanging
+indents, final contents pages, exact PDF text/geometry, and annotation targets.
+Both endnote fixtures use the same source, making the placement difference
+reviewable. CLI smoke checks exercise all three policies and preserve an
+existing output after an invalid choice or failed render.
+
+Endnote testing also found a core section-boundary bug: an anchor or other block
+metadata before a sibling/ancestor heading could make it a child of the previous
+section. Section parsing now looks through that metadata without consuming it,
+so the owning section's attribute scope closes first. Regressions cover anchors,
+shorthand IDs, roles/titles/reftext, and restoration of scoped attributes.
+
+These policies do not evaluate XAD's complete sink DSL. Top-level section
+collections supply the current chapter-like boundary; arbitrary chapter/part
+roles, custom sink locations, mixed footnote/endnote routing, numbering scopes
+and formats, nested notes, and notes in repeated table headers remain future work.
+
 ## Baseline findings and fork results
 
-On macOS, 112 renderer swift-testing tests and all 218 core parser tests pass.
+On macOS, 121 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
-three-page single-column note specimen, and the continued-note specimen, with
+three-page single-column note specimen, the continued-note specimen, and both
+three-page endnote specimens, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All new continuation pages and the changed short-note pages are
-visually reviewed alongside the previously inspected baseline specimens.
+adds one page. All six endnote pages have been visually reviewed alongside the
+previously inspected baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

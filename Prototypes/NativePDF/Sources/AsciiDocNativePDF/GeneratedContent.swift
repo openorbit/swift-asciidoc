@@ -201,7 +201,7 @@ enum GeneratedContent {
     }
 
     static func layout(_ base: [FlowBlock], fonts: FontCatalog, images: ImageCatalog?, style: NativePDFStyle,
-                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int) throws -> PageLayout {
+                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes) throws -> PageLayout {
         guard (1...32).contains(maximumPasses) else { throw NativePDFError.unsupported("Maximum layout passes must be 1...32.") }
         let objects = base.flatMap(\.objects)
         let hasLists = base.contains { $0.generatedList != nil }
@@ -237,7 +237,7 @@ enum GeneratedContent {
                     nextID += 1
                 }
             }
-            var result = try Paginator(fonts: fonts, imageCatalog: images, style: style).layout(expanded, geometry: geometry)
+            var result = try Paginator(fonts: fonts, imageCatalog: images, style: style, notePlacement: notePlacement).layout(expanded, geometry: geometry)
             for object in objects {
                 guard let start = NavigationResolver.start(object.blockID, layout: result, fonts: fonts) else {
                     throw NativePDFError.unsupported("Registered object has no rendered destination: \(object.id)")

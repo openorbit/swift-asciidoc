@@ -16,6 +16,8 @@ public struct PrototypeResult {
     public let footnoteSpecimenPages: Int
     public let singleColumnFootnoteSpecimenPages: Int
     public let noteContinuationSpecimenPages: Int
+    public let documentEndnoteSpecimenPages: Int
+    public let sectionEndnoteSpecimenPages: Int
     public let generatedSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
@@ -30,11 +32,11 @@ public enum NativePDFSpike {
             "fontRevision": "ffebf8c1ee449e544955a7e813c54f9b73848eac"]
         let decoration = NativePDFDecoration(header: "ASCIIDOC / NATIVE PDF PROTOTYPE",
             footer: "SEMANTIC FLOW / EMBEDDED NOTO FONTS", pageNumbers: true, columnRules: true)
-        func specimen(_ name: String, output: String, key: String, columns: Int = 2, gap: Double = 24, url: URL? = nil) throws -> Int {
+        func specimen(_ name: String, output: String, key: String, columns: Int = 2, gap: Double = 24, url: URL? = nil, notes: NativePDFNotePlacement = .footnotes) throws -> Int {
             let url = try url ?? resource(name, extension: "adoc")
             let document = AdocParser().parse(text: try String(contentsOf: url, encoding: .utf8),
                 preprocessorOptions: .init(sourceURL: url), xadOptions: .init(enabled: true))
-            let result = try NativePDFRenderer(options: .init(columns: columns, columnGap: gap, decoration: decoration))
+            let result = try NativePDFRenderer(options: .init(columns: columns, columnGap: gap, decoration: decoration, notePlacement: notes))
                 .render(document, sourceURL: url)
             try result.data.write(to: outputDirectory.appendingPathComponent(output))
             report[key] = try JSONSerialization.jsonObject(with: result.layoutJSON)
@@ -52,18 +54,20 @@ public enum NativePDFSpike {
         let footnotePages = try specimen("footnote-specimen", output: "native-footnotes.pdf", key: "footnoteLayout")
         let singleFootnotePages = try specimen("footnote-specimen", output: "native-footnotes-single.pdf", key: "singleFootnoteLayout", columns: 1)
         let continuationPages = try specimen("note-continuation-specimen", output: "native-note-continuation.pdf", key: "noteContinuationLayout")
+        let documentEndnotePages = try specimen("endnote-specimen", output: "native-document-endnotes.pdf", key: "documentEndnoteLayout", notes: .documentEndnotes)
+        let sectionEndnotePages = try specimen("endnote-specimen", output: "native-section-endnotes.pdf", key: "sectionEndnoteLayout", notes: .sectionEndnotes)
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
         try renderProbes(probes, fonts: ProbeFontCatalog()).write(to: outputDirectory.appendingPathComponent("typography-probes.pdf"))
         report["probes"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(probes))
         report["limitations"] = ["Experimental document renderer; unsupported blocks fail explicitly.",
-            "No layout DSL, balancing, duplex, spanning/nested table cells, split rows, endnotes, bidi, tagged structure, or font fallback."]
+            "No layout DSL, balancing, duplex, spanning/nested table cells, split rows, part-scoped sinks, bidi, tagged structure, or font fallback."]
         try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
             .write(to: outputDirectory.appendingPathComponent("metrics.json"))
         return .init(pages: pages, columnSpecimenPages: columnPages, listSpecimenPages: listPages,
             verbatimSpecimenPages: verbatimPages, imageSpecimenPages: imagePages, tableSpecimenPages: tablePages,
-            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
+            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, documentEndnoteSpecimenPages: documentEndnotePages, sectionEndnoteSpecimenPages: sectionEndnotePages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
             widthMismatches: probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count,
             multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }
