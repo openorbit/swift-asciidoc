@@ -186,11 +186,14 @@ The default output is `output/pdf/native-pdf-prototype/`:
   between listings, a table, and formatted page-footnote references.
 - `native-note-sinks.pdf`: three pages using a literal chapter sink, section
   counter resets, and scoped identities for repeated named definitions.
+- `native-page-footnotes.pdf`: a two-page specimen with one full-width note
+  area beneath two body columns, cross-column named reuse, continuations,
+  table/figure references, and column rules ending above the sink.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all sixteen specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all seventeen specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -212,6 +215,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document-end
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-section-endnotes.pdf /tmp/native-section-endnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-counters.pdf /tmp/native-note-counters
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-sinks.pdf /tmp/native-note-sinks
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-footnotes.pdf /tmp/native-page-footnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -658,8 +662,9 @@ continuing, a new reference joins its active sequence and links to the local
 continuation, rather than restarting the complete body. Its number/continuation
 heading links back to the reference that began that sequence.
 
-A region is the page body for single-column documents and the current body
-column for multi-column documents. Notes sit at its bottom and reserve space
+For native `notePlacement: .footnotes`, a region is the page body in a
+single-column document and the current body column in multi-column flow. A
+literal XAD page sink instead spans the page, as described below. Notes sit at its bottom and reserve space
 before reference lines are admitted. Paragraph widow/orphan rules, heading and
 short-parent keeps, atomic table rows/repeated headers, and complete figures
 include their notes when checking available space. Tall figures scale within
@@ -699,8 +704,7 @@ multiple long notes on one line, three-line reference groups, invalid limits,
 and impossible continuation geometry.
 
 This remains a region-bottom policy without full XAD Layout DSL sink execution.
-Full-width sinks spanning multiple body columns, part-scoped sinks, nested
-notes, and notes in repeated
+Part-scoped sinks, nested notes, and notes in repeated
 table headers remain unsupported. Footnotes inside link labels also fail as
 nested links; verbatim blocks and monospace table cells retain source literally.
 
@@ -830,13 +834,12 @@ overrides `notePlacement`; it is not read from an invented document attribute.
 
 | Literal declaration | Native policy |
 | --- | --- |
-| `sink(kind:"footnote", scope:"page")` | Single-column page-bottom footnotes |
+| `sink(kind:"footnote", scope:"page")` | Page-bottom notes spanning all body columns |
 | `sink(kind:"endnote", scope:"doc")` | One document-endnote collection |
 | `sink(kind:"endnote", scope:"chapter")` | Top-level section/subtree collections |
 
-A page sink requires one body column. Native `notePlacement: .footnotes` still
-supports column-bottom notes, but those are not silently treated as a full-width
-XAD page sink. Wrapped programs, children, duplicate/unknown arguments, variable
+A page sink spans all configured body columns. Native `notePlacement: .footnotes`
+retains column-bottom notes. Wrapped programs, children, duplicate/unknown arguments, variable
 expressions, part scopes, and unsupported kind/scope combinations fail. This
 bridge selects a policy; it does not place arbitrary sinks, evaluate grids/page
 masters from a layout program, or infer note routing from surrounding nodes.
@@ -848,23 +851,80 @@ swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
   --note-sink 'sink(kind:"endnote",scope:"chapter")' input.adoc output.pdf
 ```
 
-`--note-sink` and `--notes` are mutually exclusive. Unsupported declarations,
-page sinks with multiple body columns, and incompatible numbering/placement
-fail before an existing output is replaced. Debug JSON includes `noteSink`,
+`--note-sink` and `--notes` are mutually exclusive. Unsupported declarations
+and incompatible numbering/placement fail before an existing output is replaced. Debug JSON includes `noteSink`,
 `numberLabel`, and `counter` on note sources/references/entries. Independent
 checks compare the emitted markers, body labels, shared sequence values,
 section resets, scoped named reuse, source coverage, and final link targets.
 
+## Full-width page footnote sinks
+
+A literal page sink collects references from every body column into one note
+area between the page margins:
+
+```sh
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --columns 2 --note-sink 'sink(kind:"footnote",scope:"page")' input.adoc output.pdf
+```
+
+The body keeps its configured columns, gap, and sequential reading order. Note
+text is measured at the full content width. A named note is emitted once per
+page, even when both columns reference it. Later-page references join an active
+continuation, or repeat a completed note with the same numbering identity.
+Formatted counters and scoped named definitions retain their existing semantics.
+
+A bounded page pass first lays out the body, plans notes in page order, and
+reflows all columns against their shared reservation. This handles a reference
+introduced after an earlier column has filled. Displaced references acquire
+stable page boundaries if they would return to an earlier page. Reservations
+without notes are released and artificial empty pages are removed. Each
+reference stays on the page containing its first/local fragment. Paragraph
+widows/orphans, heading keeps, repeated table headers and atomic rows, and
+complete figures remain part of the body fit checks. A tall figure's smaller
+note allowance does not permanently restrict a later reference on a fresh page.
+
+Notes use at most `footnoteMaximumFraction` while body text flows. A body keep
+can reduce that allowance. Continuations may finish on note-only pages using
+the full body height, including when a continuation cannot progress within the
+preferred allowance. Empty or intrinsically unplaceable atomic reference groups
+fail explicitly. Numbering is assigned before these passes. Contents pagination
+runs outside the page-note pass and resolves the final object page numbers.
+
+`NativePDFOptions.maximumPageNotePasses` defaults to 128 (valid range 1...1024),
+independently of `maximumLayoutPasses` for generated contents. Exhaustion throws
+`pageNotesDidNotConverge` before returning a PDF. The CLI continues to replace
+an existing output only after successful rendering. Column balancing remains
+outside this sequential-flow policy.
+
+The note separator is drawn once per page; optional column rules stop above
+the shared area and are omitted on note-only pages. Navigation is rebuilt after
+final placement so superscript links, note back-links, links within note text,
+semantic destinations, and bookmarks use the final coordinates.
+
+Debug JSON records `pageNotePasses`, `pageFootnoteAreas` (page, bounds, note-only
+status, local reference IDs), and `spansColumns` on note fragments/text lines.
+The body paginator also records requested note-budget limits. The independent
+validator checks source coverage, shared named bodies, reference pages, full
+text width, absence of overlap in every column, exact annotation destinations,
+blank-page removal, final contents pages, and the actual PDF vector endpoints
+of column rules. Regressions include two/three columns, late-reference eviction,
+reservation release, formatted counters, long continuations, tables, tall
+figures, bounded failure, and unplaceable reference groups.
+
+This completes the page-note policy for the current rectangular body geometry;
+it does not execute arbitrary XAD layout programs or add custom sink regions.
+
 ## Baseline findings and fork results
 
-On macOS, 131 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 141 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
 three-page single-column note specimen, the continued-note specimen, and both
-three-page endnote specimens, and both XAD note-policy specimens, with
+three-page endnote specimens, both XAD note-policy specimens, and the two-page
+full-width page-sink specimen, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All five XAD note-policy pages have been visually reviewed
+adds one page. Both full-width page-sink pages have been visually reviewed
 alongside the previously inspected baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision

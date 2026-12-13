@@ -121,6 +121,8 @@ enum NavigationResolver {
     }
 
     static func position(_ blocks: [FlowBlock], layout: inout PageLayout, fonts: FontCatalog) throws {
+        layout.destinations = []; layout.bookmarks = []; layout.links = []
+        layout.noteDestinations.removeAll { $0.id.hasPrefix("back-") }
         var bookmarkStack: [Int] = []
         for block in blocks where !block.references.isEmpty || block.bookmarkLevel != nil {
             guard let first = start(block.id, layout: layout, fonts: fonts) else {

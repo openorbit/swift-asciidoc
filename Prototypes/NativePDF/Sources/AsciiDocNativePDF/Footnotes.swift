@@ -82,6 +82,7 @@ struct PositionedFootnote: Codable {
     let continuesOnNext: Bool
     let continuationLineIndex: Int?
     let lineIndices: [Int]
+    var spansColumns: Bool = false
 }
 
 struct FootnoteSource: Codable {
@@ -185,10 +186,11 @@ struct MeasuredFootnotes {
         return result
     }
 
-    func place(_ plan: Plan, page: Int, column: Int, layout: inout PageLayout, fonts: FontCatalog) -> [Request] {
+    func place(_ plan: Plan, page: Int, column: Int, layout: inout PageLayout, fonts: FontCatalog, spansColumns: Bool = false) -> [Request] {
         let separator = layout.height - layout.bottom - height(plan) + 3
         var y = separator - 3 + Self.separation
-        let x = layout.columnX(column)
+        let x = spansColumns ? layout.left : layout.columnX(column)
+        let width = spansColumns ? layout.contentWidth : layout.columnWidth
         var pending: [Request] = []
         for fragment in plan.fragments {
             let request = fragment.request
@@ -201,8 +203,8 @@ struct MeasuredFootnotes {
             func line(_ runs: [StyledRun], indent: Double) {
                 layout.lines.append(.init(blockID: note.definition.layoutBlockID, kind: .footnote, page: page, column: column,
                     x: x + indent, baseline: y + style.size, size: style.size, leading: style.leading,
-                    width: fonts.width(runs, size: style.size), indent: indent, availableWidth: layout.columnWidth - indent, rightInset: 0,
-                    sourceLine: nil, sourceFragment: nil, listID: nil, listItemID: nil, listDepth: 0, marker: nil, runs: runs))
+                    width: fonts.width(runs, size: style.size), indent: indent, availableWidth: width - indent, rightInset: 0,
+                    sourceLine: nil, sourceFragment: nil, listID: nil, listItemID: nil, listDepth: 0, marker: nil, runs: runs, spansColumns: spansColumns))
                 y += style.leading
             }
             var headingIndex: Int?
@@ -220,7 +222,7 @@ struct MeasuredFootnotes {
                 page: page, column: column, top: top, height: y - top, separatorTop: separator,
                 referenceIDs: fragment.referenceIDs, backlinkReferenceID: request.backlinkReferenceID,
                 sourceStart: request.start, sourceEnd: end, continuesFromPrevious: continued, continuesOnNext: continues,
-                continuationLineIndex: headingIndex, lineIndices: Array(first..<layout.lines.count)))
+                continuationLineIndex: headingIndex, lineIndices: Array(first..<layout.lines.count), spansColumns: spansColumns))
             for ref in fragment.referenceIDs {
                 layout.noteDestinations.append(.init(id: ref, label: note.label, blockID: note.definition.layoutBlockID,
                     page: page, column: column, x: x, top: top))

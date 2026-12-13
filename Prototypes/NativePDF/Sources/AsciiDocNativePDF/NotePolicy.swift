@@ -49,9 +49,6 @@ public struct NativePDFNoteSink: Codable, Equatable, Sendable {
 
     func placement(geometry: PageGeometry) throws -> NativePDFNotePlacement {
         if kind == "footnote" {
-            guard geometry.columns == 1 else {
-                throw NativePDFError.unsupported("XAD page footnote sinks require one body column until full-width page sinks are implemented; use native footnotes for column-bottom notes.")
-            }
             return .footnotes
         }
         return scope == "doc" ? .documentEndnotes : .sectionEndnotes

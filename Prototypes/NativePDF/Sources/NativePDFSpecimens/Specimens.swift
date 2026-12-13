@@ -20,6 +20,7 @@ public struct PrototypeResult {
     public let sectionEndnoteSpecimenPages: Int
     public let counterNoteSpecimenPages: Int
     public let sinkNoteSpecimenPages: Int
+    public let pageFootnoteSpecimenPages: Int
     public let generatedSpecimenPages: Int
     public let outputDirectory: URL
     public let widthMismatches: Int
@@ -62,6 +63,8 @@ public enum NativePDFSpike {
             sink: NativePDFNoteSink(expression: "sink(kind:\"footnote\",scope:\"page\")"))
         let sinkNotePages = try specimen("note-sink-specimen", output: "native-note-sinks.pdf", key: "noteSinkLayout",
             sink: NativePDFNoteSink(expression: "sink(kind:\"endnote\",scope:\"chapter\")"))
+        let pageNotePages = try specimen("page-footnote-specimen", output: "native-page-footnotes.pdf", key: "pageFootnoteLayout",
+            sink: NativePDFNoteSink(expression: "sink(kind:\"footnote\",scope:\"page\")"))
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
@@ -73,7 +76,7 @@ public enum NativePDFSpike {
             .write(to: outputDirectory.appendingPathComponent("metrics.json"))
         return .init(pages: pages, columnSpecimenPages: columnPages, listSpecimenPages: listPages,
             verbatimSpecimenPages: verbatimPages, imageSpecimenPages: imagePages, tableSpecimenPages: tablePages,
-            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, documentEndnoteSpecimenPages: documentEndnotePages, sectionEndnoteSpecimenPages: sectionEndnotePages, counterNoteSpecimenPages: counterNotePages, sinkNoteSpecimenPages: sinkNotePages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
+            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, documentEndnoteSpecimenPages: documentEndnotePages, sectionEndnoteSpecimenPages: sectionEndnotePages, counterNoteSpecimenPages: counterNotePages, sinkNoteSpecimenPages: sinkNotePages, pageFootnoteSpecimenPages: pageNotePages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
             widthMismatches: probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count,
             multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }

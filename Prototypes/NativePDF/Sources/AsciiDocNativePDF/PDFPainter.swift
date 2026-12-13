@@ -25,12 +25,13 @@ enum PDFPainter {
                     context.stroke(.line(from: .init(x: layout.left, y: layout.height - layout.top + 12),
                         to: .init(x: layout.width - layout.right, y: layout.height - layout.top + 12)))
                 }
-                if decoration.columnRules, layout.columns > 1 {
+                let pageNotes = layout.pageFootnoteAreas.first { $0.page == number }
+                if decoration.columnRules, layout.columns > 1, pageNotes?.noteOnly != true {
                     context.setStrokeColor(style.columnRuleColor.pdf)
                     context.setLineWidth(0.4)
                     for column in 1..<layout.columns {
                         let x = layout.columnX(column) - layout.columnGap / 2
-                        context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: layout.bottom)))
+                        context.stroke(.line(from: .init(x: x, y: layout.height - layout.top), to: .init(x: x, y: pageNotes.map { layout.height - $0.top } ?? layout.bottom)))
                     }
                 }
                 for image in layout.images where image.page == number {
@@ -69,7 +70,7 @@ enum PDFPainter {
                     context.setLineWidth(0.5)
                     let x = layout.columnX(note.column)
                     let y = layout.height - note.separatorTop
-                    context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + min(72, layout.columnWidth / 3), y: y)))
+                    context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + min(72, (note.spansColumns ? layout.contentWidth : layout.columnWidth) / 3), y: y)))
                 }
                 for entry in layout.generatedEntries {
                     let pageNumber = layout.lines[entry.numberLineIndex]

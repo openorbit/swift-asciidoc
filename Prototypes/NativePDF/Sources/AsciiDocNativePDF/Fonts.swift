@@ -33,6 +33,7 @@ public enum NativePDFError: Error, LocalizedError, Sendable {
     case invalidPageGeometry
     case invalidStyle(String)
     case layoutDidNotConverge(Int)
+    case pageNotesDidNotConverge(Int)
 
     public var errorDescription: String? {
         switch self {
@@ -41,6 +42,7 @@ public enum NativePDFError: Error, LocalizedError, Sendable {
         case .unsupported(let message), .invalidStyle(let message): message
         case .cannotFitGrapheme(let text): "The text region cannot fit the character \(text)."
         case .layoutDidNotConverge(let passes): "Generated content did not converge after \(passes) layout passes."
+        case .pageNotesDidNotConverge(let passes): "Page footnote layout did not converge after \(passes) passes."
         case .invalidPageGeometry: "Invalid page geometry or physical length."
         }
     }

@@ -145,7 +145,9 @@ collect notes at document end or after each top-level section and its subsection
 with named reuse, hanging entries, and links in both directions. Notes use XAD
 counter starts, formats, section resets, and shared object/note series. Literal
 XAD note-sink declarations select the supported placement policies through the
-API or CLI; complete layout-program execution remains future work.
+API or CLI. Page footnote sinks span all body columns and reflow them against
+one shared reservation, with named reuse, continuation, and final link positions.
+Complete layout-program execution remains future work.
 Generated contents, figure/listing/table lists, and named collections share an
 object registry with XAD counter policies and bounded page-number resolution.
 It includes reproducible typography and text

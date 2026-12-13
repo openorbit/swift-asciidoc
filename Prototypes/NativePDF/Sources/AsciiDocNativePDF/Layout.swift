@@ -73,6 +73,7 @@ struct PositionedLine: Codable {
     let listDepth: Int
     let marker: PositionedMarker?
     let runs: [StyledRun]
+    var spansColumns: Bool = false
     var text: String { runs.map(\.text).joined() }
 }
 
@@ -104,6 +105,9 @@ struct PageLayout: Codable {
     var noteDestinations: [PositionedDestination] = []
     var notePlacement: NativePDFNotePlacement = .footnotes
     var noteSink: NativePDFNoteSink? = nil
+    var pageFootnoteAreas: [PageFootnoteArea] = []
+    var pageNotePasses: Int = 0
+    var pageNoteBudgetRequests: [Int: Double] = [:]
     var endnotes: [PositionedEndnote] = []
     var endnoteSources: [EndnoteSource] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
@@ -406,6 +410,7 @@ struct Paginator {
     var imageCatalog: ImageCatalog? = nil
     var style: NativePDFStyle = .init()
     var notePlacement: NativePDFNotePlacement = .footnotes
+    var pageFootnotes: PageFootnoteConstraints? = nil
 
     func layout(_ blocks: [FlowBlock], geometry: PageGeometry = .init()) throws -> PageLayout {
         try geometry.validate()
@@ -465,7 +470,7 @@ struct Paginator {
             measuredTables[index] = table
             output.tableSources.append(table.source(blockID: blocks[index].id))
         }
-        let notes = try MeasuredFootnotes(blocks.flatMap(\.footnotes), fonts: fonts, width: output.columnWidth, style: style[.footnote as NativePDFTextRole])
+        let notes = try MeasuredFootnotes(blocks.flatMap(\.footnotes), fonts: fonts, width: pageFootnotes == nil ? output.columnWidth : output.contentWidth, style: style[.footnote as NativePDFTextRole])
         output.footnoteSources = notes.sources
         output.footnoteMaximumFraction = style.footnoteMaximumFraction
         let noteMaximum = capacity * style.footnoteMaximumFraction
@@ -537,7 +542,12 @@ struct Paginator {
         var page = 0
         var column = 0
         var y = output.top
-        let end = output.height - output.bottom
+        var end: Double {
+            guard let pageFootnotes else { return output.height - output.bottom }
+            if pageFootnotes.noteOnly.contains(page) { return output.top }
+            let limit = min(pageFootnotes.budgets[page] ?? capacity, output.pageNoteBudgetRequests[page] ?? capacity)
+            return output.height - output.bottom - min(pageFootnotes.reservations[page] ?? 0, limit)
+        }
         var regionReferences: [FootnoteReference] = []
         var pendingNotes: [MeasuredFootnotes.Request] = []
         var regionNoteMaximum = noteMaximum
@@ -545,13 +555,18 @@ struct Paginator {
             var seen = Set(regionReferences.map(\.occurrenceID))
             return regionReferences + additional.filter { seen.insert($0.occurrenceID).inserted }
         }
+        func floor(_ references: [FootnoteReference]) -> Int {
+            references.map { pageFootnotes?.referenceFloors[$0.occurrenceID] ?? 0 }.max() ?? 0
+        }
         func fits(_ height: Double, references additional: [FootnoteReference] = []) -> Bool {
+            if pageFootnotes != nil { return floor(additional) <= page && y + height <= end + 0.00001 }
             guard let plan = notes.plan(pending: pendingNotes, references: combined(additional), maximumHeight: regionNoteMaximum, atomicHeight: regionNoteMaximum),
                   pendingNotes.isEmpty || !plan.fragments.isEmpty else { return false }
             return y + height + notes.height(plan) <= end + 0.00001
         }
-        func admit(_ additional: [FootnoteReference]) { regionReferences = combined(additional) }
+        func admit(_ additional: [FootnoteReference]) { if pageFootnotes == nil { regionReferences = combined(additional) } }
         func finishRegion() throws {
+            if pageFootnotes != nil { return }
             let maximum = y == output.top ? capacity : regionNoteMaximum
             guard let plan = notes.plan(pending: pendingNotes, references: regionReferences, maximumHeight: maximum, atomicHeight: regionNoteMaximum),
                   pendingNotes.isEmpty || !plan.fragments.isEmpty else {
@@ -567,7 +582,27 @@ struct Paginator {
             y = output.top
             regionNoteMaximum = noteMaximum
         }
+        func advancePage(to target: Int? = nil) throws {
+            try finishRegion()
+            page = max(page + 1, target ?? (page + 1)); column = 0; y = output.top
+            regionNoteMaximum = noteMaximum
+        }
         func ensureRoom(_ height: Double, before: Double = 0, references: [FootnoteReference], message: String) throws {
+            if let constraints = pageFootnotes {
+                guard height <= capacity + 0.00001 else { throw NativePDFError.unsupported(message) }
+                if floor(references) > page { try advancePage(to: floor(references)) }
+                if y > output.top, !fits(before + height, references: references) { try advanceRegion() }
+                while y == output.top {
+                    if constraints.noteOnly.contains(page) { try advancePage(); continue }
+                    if height > end - output.top + 0.00001, !references.isEmpty {
+                        output.pageNoteBudgetRequests[page] = min(output.pageNoteBudgetRequests[page] ?? capacity, max(0, capacity - height))
+                    }
+                    if fits(height, references: references) { return }
+                    try advanceRegion()
+                }
+                guard fits(before + height, references: references) else { throw NativePDFError.unsupported(message) }
+                return
+            }
             if y > output.top, !fits(before + height, references: references) { try advanceRegion() }
             // Older continuations have priority. If a body keep/new reference
             // cannot coexist with them, emit a note-only region and retry.
@@ -699,6 +734,16 @@ struct Paginator {
             var index = 0
             while index < lines.count {
                 let padding = block.kind.isVerbatim ? style.verbatimPadding : 0
+                if pageFootnotes != nil {
+                    let remaining = lines.count - index
+                    let count = remaining <= 3 ? remaining : 2
+                    let refs = lines[index..<(index + count)].flatMap { references($0.runs) }
+                    if floor(refs) > page { try advancePage(to: floor(refs)) }
+                    if y == output.top {
+                        try ensureRoom(Double(count) * style[block.kind].leading + 2 * padding, references: refs,
+                            message: "A text fragment cannot fit above the page footnote area.")
+                    }
+                }
                 let fragmentTop = y
                 if y == output.top {
                     let remaining = lines.count - index

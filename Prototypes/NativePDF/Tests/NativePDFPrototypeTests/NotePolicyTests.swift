@@ -157,7 +157,7 @@ struct NotePolicyTests {
         let layout = try render("Reference footnote:[A note.].", sink: expression, placement: .sectionEndnotes)
         #expect(layout.notePlacement == .documentEndnotes && layout.noteSink == sink)
         #expect(try render("Reference footnote:[A note.].", sink: "sink(kind:\"footnote\",scope:\"page\")").footnotes.count == 1)
-        #expect(throws: NativePDFError.self) { try render("Body.", sink: "sink(kind:\"footnote\",scope:\"page\")", columns: 2) }
+        #expect(try render("Body.", sink: "sink(kind:\"footnote\",scope:\"page\")", columns: 2).pageCount == 1)
     }
 
     @Test(arguments: ["pages[sink(kind:\"endnote\",scope:\"doc\")]", "sink(kind:\"endnote\",scope:\"part\")",

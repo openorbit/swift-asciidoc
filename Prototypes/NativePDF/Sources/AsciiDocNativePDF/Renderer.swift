@@ -32,6 +32,7 @@ public struct NativePDFOptions: Sendable {
     public var columnGap: Double
     public var decoration: NativePDFDecoration
     public var metadata: NativePDFMetadata
+    public var maximumPageNotePasses: Int
     public var maximumLayoutPasses: Int
     /// A literal XAD sink overrides the native placement option.
     public var noteSink: NativePDFNoteSink?
@@ -39,9 +40,9 @@ public struct NativePDFOptions: Sendable {
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
-                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil, maximumLayoutPasses: Int = 8) {
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil, maximumLayoutPasses: Int = 8, maximumPageNotePasses: Int = 128) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
-        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink; self.maximumLayoutPasses = maximumLayoutPasses
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink; self.maximumLayoutPasses = maximumLayoutPasses; self.maximumPageNotePasses = maximumPageNotePasses
     }
 }
 
@@ -63,6 +64,7 @@ public struct NativePDFRenderer: Sendable {
     public init(options: NativePDFOptions = .init()) { self.options = options }
 
     public func render(_ document: AdocDocument, sourceURL: URL? = nil) throws -> NativePDFResult {
+        guard (1...1024).contains(options.maximumPageNotePasses) else { throw NativePDFError.invalidStyle("Page note passes must be between 1 and 1024.") }
         let files = try options.fonts ?? NativePDFFontSet.bundled()
         let style = try NativePDFStyle.resolve(document, base: options.style, fonts: files)
         let geometry = try options.pageGeometry ?? PageGeometry.resolve(document, columns: options.columns, columnGap: options.columnGap)
@@ -81,7 +83,7 @@ public struct NativePDFRenderer: Sendable {
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
         var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
-            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement)
+            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses)
         layout.noteSink = options.noteSink
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata

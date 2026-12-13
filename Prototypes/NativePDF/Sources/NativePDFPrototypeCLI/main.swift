@@ -43,6 +43,7 @@ struct PrototypeCommand {
         print("Note continuation specimen pages: \(result.noteContinuationSpecimenPages)")
         print("Endnote specimen pages: \(result.documentEndnoteSpecimenPages) (document), \(result.sectionEndnoteSpecimenPages) (section)")
         print("XAD note-policy specimen pages: \(result.counterNoteSpecimenPages) (counter), \(result.sinkNoteSpecimenPages) (sink)")
+        print("Page-wide footnote specimen pages: \(result.pageFootnoteSpecimenPages)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")
