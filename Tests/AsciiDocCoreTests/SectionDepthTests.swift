@@ -47,4 +47,57 @@ struct SectionDepthTests {
         }
         #expect(paragraph.text.plain == "Deep text.")
     }
+
+    @Test(arguments: ["[[sibling,Sibling reference]]", "[#sibling]", "[[sibling,Sibling reference]]\n[.important]\n.Caption"])
+    func siblingMetadataDoesNotTurnItIntoAChild(_ metadata: String) throws {
+        let source = "= Document\n\n== First\n\n=== Nested\n\nNested text.\n\n" + metadata + "\n== Sibling\n\nSibling text."
+        let document = AdocParser().parse(text: source)
+        #expect(document.blocks.count == 2)
+        guard case .section(let first) = document.blocks.first,
+              case .section(let sibling) = document.blocks.last else {
+            Issue.record("Expected sibling sections"); return
+        }
+        #expect(first.title.plain == "First" && first.blocks.count == 1)
+        #expect(sibling.title.plain == "Sibling" && sibling.id == "sibling")
+        if metadata.contains("important") { #expect(sibling.meta.roles.contains("important")) }
+        if metadata.contains("Sibling reference") {
+            #expect(sibling.reftext?.plain == (metadata.contains("Caption") ? "Caption" : "Sibling reference"))
+            #expect(sibling.meta.reftext?.plain == "Sibling reference")
+        }
+    }
+
+    @Test
+    func anchoredSiblingStartsAfterThePreviousAttributeScopeCloses() throws {
+        let source = """
+        = Document
+        :flag: global
+
+        == First
+        [attrs]
+        ----
+        :flag: scoped
+        ----
+
+        === Nested
+
+        {flag}
+
+        [[sibling]]
+        == Sibling
+
+        {flag}
+        """
+        let document = AdocParser().parse(text: source, xadOptions: .init(enabled: true))
+        #expect(document.blocks.count == 2)
+        guard case .section(let first) = document.blocks.first,
+              case .section(let nested) = first.blocks.first,
+              case .paragraph(let scoped) = nested.blocks.first,
+              case .section(let sibling) = document.blocks.last,
+              case .paragraph(let restored) = sibling.blocks.first else {
+            Issue.record("Expected nested and sibling paragraphs"); return
+        }
+        #expect(scoped.text.plain == "scoped")
+        #expect(restored.text.plain == "global")
+    }
+
 }

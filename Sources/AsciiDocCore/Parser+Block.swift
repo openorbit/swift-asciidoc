@@ -271,11 +271,20 @@ extension AdocParser {
         it: inout TokenIter,
         env: inout AttrEnv,
         warnings: inout [AdocWarning],
+        stopBeforeMetadata: Bool = false,
         stop: (Token) -> Bool
     ) -> [AdocBlock] {
         var blocks: [AdocBlock] = []
 
         while let tok = it.peek(), !stop(tok) {
+            if stopBeforeMetadata {
+                // A sibling/ancestor section may begin with an anchor, role,
+                // title, or attribute list. Leave that metadata for its caller
+                // so the section is parsed after the current scope has closed.
+                var upcoming = it
+                _ = consumeBlockMeta(it: &upcoming, env: env)
+                if let next = upcoming.peek(), stop(next) { break }
+            }
             let before = it.index
 
 

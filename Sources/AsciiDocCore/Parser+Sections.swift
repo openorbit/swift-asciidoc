@@ -63,7 +63,7 @@ extension AdocParser {
         }
 
         // Body: everything until we see a section with level <= this one
-        let bodyBlocks = parseBlocks(it: &it, env: &env, warnings: &warnings) { nextTok in
+        let bodyBlocks = parseBlocks(it: &it, env: &env, warnings: &warnings, stopBeforeMetadata: true) { nextTok in
             if case .atxSection(let nextLevel, _) = nextTok.kind {
                 return nextLevel <= level  // stop at same or higher ATX-level
             }
