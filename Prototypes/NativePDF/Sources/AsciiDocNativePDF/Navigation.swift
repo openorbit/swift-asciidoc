@@ -4,7 +4,7 @@ import Foundation
 import AsciiDocCore
 
 struct LinkTarget: Equatable, Codable, Sendable {
-    enum Kind: String, Codable, Sendable { case uri, internalID, registryID }
+    enum Kind: String, Codable, Sendable { case uri, internalID, registryID, footnote, footnoteBacklink }
     let kind: Kind
     let value: String
 
@@ -38,7 +38,7 @@ extension AdocBlock {
     var nativeReference: BlockReference? {
         func reference(_ id: String?, _ meta: AdocBlockMeta, title: AdocText?, reftext: AdocText?) -> BlockReference? {
             guard let id = id ?? meta.id else { return nil }
-            let label = (reftext ?? meta.reftext ?? title)?.inlines.plainText() ?? id
+            let label = (reftext ?? meta.reftext ?? title)?.inlines.nativeLabelText ?? id
             return .init(id: id, label: label.isEmpty ? id : label, explicitLabel: reftext != nil || meta.reftext != nil)
         }
         switch self {
@@ -111,7 +111,7 @@ enum NavigationResolver {
     struct Start { let page: Int; let column: Int; let x: Double; let top: Double }
     static func start(_ id: Int, layout: PageLayout, fonts: FontCatalog) -> Start? {
         var values = layout.lines.filter { $0.blockID == id }.map { line in
-            let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: line.size) }.max() ?? line.size
+            let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: $0.fontSize(line.size)) + line.baseline - $0.baseline(line.baseline, size: line.size) }.max() ?? line.size
             return Start(page: line.page, column: line.column, x: line.marker?.x ?? line.x,
                 top: max(0, line.baseline - ascent))
         }
@@ -132,7 +132,7 @@ enum NavigationResolver {
             }
             if let level = block.bookmarkLevel {
                 while let last = bookmarkStack.last, layout.bookmarks[last].level >= level { bookmarkStack.removeLast() }
-                let title = block.runs.map(\.text).joined().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                let title = block.runs.filter { $0.footnote == nil }.map(\.text).joined().split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 guard !title.isEmpty else { throw NativePDFError.unsupported("Section bookmarks need a nonempty title.") }
                 layout.bookmarks.append(.init(title: title, level: level, parent: bookmarkStack.last,
                     page: first.page, column: first.column, x: first.x, top: first.top))
@@ -144,11 +144,17 @@ enum NavigationResolver {
             var previous: Int?
             for run in line.runs {
                 let font = fonts[run.style].pdf
-                let width = font.width(of: run.text, size: line.size)
+                let size = run.fontSize(line.size)
+                let baseline = run.baseline(line.baseline, size: line.size)
+                let width = font.width(of: run.text, size: size)
                 defer { x += width }
                 guard let target = run.link, width > 0 else { previous = nil; continue }
-                let top = max(0, line.baseline - font.ascent(forSize: line.size))
-                let bottom = min(layout.height, line.baseline + font.descent(forSize: line.size))
+                let top = max(0, baseline - font.ascent(forSize: size))
+                let bottom = min(layout.height, baseline + font.descent(forSize: size))
+                if let reference = run.footnote, !layout.noteDestinations.contains(where: { $0.id == "back-" + reference.occurrenceID }) {
+                    layout.noteDestinations.append(.init(id: "back-" + reference.occurrenceID, label: run.text, blockID: line.blockID,
+                        page: line.page, column: line.column, x: x, top: top))
+                }
                 if let index = previous, layout.links[index].target == target,
                    abs(layout.links[index].top - top) < 0.00001,
                    abs(layout.links[index].height - (bottom - top)) < 0.00001 {

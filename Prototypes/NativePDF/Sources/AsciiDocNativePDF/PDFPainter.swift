@@ -63,6 +63,14 @@ enum PDFPainter {
                             to: .init(x: fragment.x + 12, y: layout.height - fragment.top)))
                     }
                 }
+                var noteRegions: Set<Int> = []
+                for note in layout.footnotes where note.page == number && noteRegions.insert(note.column).inserted {
+                    context.setStrokeColor(style.mutedColor.pdf)
+                    context.setLineWidth(0.5)
+                    let x = layout.columnX(note.column)
+                    let y = layout.height - note.separatorTop
+                    context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + min(72, layout.columnWidth / 3), y: y)))
+                }
                 for entry in layout.generatedEntries {
                     let pageNumber = layout.lines[entry.numberLineIndex]
                     guard pageNumber.page == number, let index = entry.labelLineIndices.last else { continue }
@@ -97,12 +105,14 @@ enum PDFPainter {
                         }
                         var x = line.x
                         for run in line.runs {
-                            let width = fonts[run.style].pdf.width(of: run.text, size: line.size)
+                            let size = run.fontSize(line.size)
+                            let baseline = run.baseline(line.baseline, size: line.size)
+                            let width = fonts[run.style].pdf.width(of: run.text, size: size)
                             let generated = line.kind == .generatedEntry || line.kind == .generatedPageNumber
                             context.setFillColor((run.link != nil && !generated) || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)
-                            context.setFont(fonts[run.style].pdf, size: line.size)
-                            context.show(run.text, at: .init(x: x, y: layout.height - line.baseline))
-                            if run.link != nil && !generated {
+                            context.setFont(fonts[run.style].pdf, size: size)
+                            context.show(run.text, at: .init(x: x, y: layout.height - baseline))
+                            if run.link != nil && !generated && run.link?.kind != .footnote && run.link?.kind != .footnoteBacklink {
                                 context.setStrokeColor(teal)
                                 context.setLineWidth(0.5)
                                 let y = layout.height - line.baseline - line.size * 0.12
@@ -138,6 +148,13 @@ enum PDFPainter {
             case .registryID:
                 guard let destination = layout.registeredObjects.first(where: { $0.object.id == link.target.value }) else {
                     throw NativePDFError.unsupported("Missing generated-list destination: \(link.target.value)")
+                }
+                target = .destination(.init(pageIndex: destination.page,
+                    point: .init(x: destination.x, y: layout.height - destination.top)))
+            case .footnote, .footnoteBacklink:
+                let id = (link.target.kind == .footnoteBacklink ? "back-" : "") + link.target.value
+                guard let destination = layout.noteDestinations.first(where: { $0.id == id }) else {
+                    throw NativePDFError.unsupported("Missing footnote destination: \(id)")
                 }
                 target = .destination(.init(pageIndex: destination.page,
                     point: .init(x: destination.x, y: layout.height - destination.top)))

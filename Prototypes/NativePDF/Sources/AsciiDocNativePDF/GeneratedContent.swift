@@ -220,6 +220,7 @@ enum GeneratedContent {
                 guard let request = block.generatedList else { expanded.append(block); continue }
                 var heading = FlowBlock(id: block.id, kind: .heading, runs: [.init(text: request.title, style: .bold)])
                 heading.references = block.references
+                heading.footnotes = block.footnotes
                 expanded.append(heading)
                 let selected = try selected(request, from: objects, counters: counters)
                 if selected.isEmpty {

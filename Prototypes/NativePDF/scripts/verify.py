@@ -76,13 +76,25 @@ def verify_flow(pdf, layout, expected_pages=2):
         first_x = marker["x"] if marker else line["x"]
         if marker:
             first_word = marker["text"]
-        starts = [word for word in words if ("".join(word.itertext()).split() or [None])[0] == first_word
+        first_words = {first_word}
+        first_baseline = line["baseline"]
+        last_baseline = line["baseline"]
+        if any(run.get("footnote") for run in line["runs"]):
+            # Poppler can separate a raised numeral from the adjoining word.
+            # Check its emitted size/position separately in verify_footnotes.
+            if not marker:
+                first_words.add(line["runs"][0]["text"].split()[0])
+                if line["runs"][0].get("footnote"):
+                    first_baseline -= line["size"] * 0.3
+            if line["runs"][-1].get("footnote"):
+                last_baseline -= line["size"] * 0.3
+        starts = [word for word in words if ("".join(word.itertext()).split() or [None])[0] in first_words
                   and abs(float(word.attrib["xMin"]) - first_x) < 0.05
-                  and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
+                  and float(word.attrib["yMin"]) <= first_baseline <= float(word.attrib["yMax"])]
         assert len(starts) == 1, f"Painted text edge differs from the hanging indent in {pdf}: {first_word!r}"
         if not marker:
             ends = [word for word in words if abs(float(word.attrib["xMax"]) - line["x"] - line["width"]) < 0.05
-                    and float(word.attrib["yMin"]) <= line["baseline"] <= float(word.attrib["yMax"])]
+                    and float(word.attrib["yMin"]) <= last_baseline <= float(word.attrib["yMax"])]
             assert ends, f"Painted text width differs from measurement in {pdf}: {text!r}"
         if line["kind"] in ("listing", "literal"):
             exact = [word for word in starts if "".join(word.itertext()) == text
@@ -105,7 +117,7 @@ def verify_flow(pdf, layout, expected_pages=2):
         fragments = defaultdict(list)
         for line in lines:
             fragments[(line["page"], line["column"])].append(line)
-        if lines[0]["kind"] != "table" and len(fragments) > 1:
+        if lines[0]["kind"] not in ("table", "footnote") and len(fragments) > 1:
             assert all(len(fragment) >= 2 for fragment in fragments.values()), "Single-line paragraph fragment at a region boundary"
     return {"pages": pages, "embedded_fonts": len(embedded), "positioned_lines": len(layout["lines"]),
             "used_regions": len({(line["page"], line["column"]) for line in layout["lines"]}),
@@ -343,6 +355,7 @@ def verify_navigation(pdf, layout):
     reader = PdfReader(str(pdf), strict=True)
     destinations = {item["id"]: item for item in layout["destinations"]}
     objects = {item["object"]["id"]: item for item in layout["registeredObjects"]}
+    notes = {item["id"]: item for item in layout["noteDestinations"]}
     def reference(value):
         return value.idnum if hasattr(value, "idnum") else value.indirect_reference.idnum
     def destination(actual, expected):
@@ -369,8 +382,10 @@ def verify_navigation(pdf, layout):
                 assert "/Dest" not in value
             else:
                 assert "/A" not in value
-                target = objects if link["target"]["kind"] == "registryID" else destinations
-                destination(value["/Dest"], target[link["target"]["value"]])
+                kind = link["target"]["kind"]
+                target = {"registryID": objects, "internalID": destinations, "footnote": notes, "footnoteBacklink": notes}[kind]
+                key = ("back-" if kind == "footnoteBacklink" else "") + link["target"]["value"]
+                destination(value["/Dest"], target[key])
             annotations += 1
     flattened = []
     def flatten(items, parent=None):
@@ -472,6 +487,60 @@ def verify_generated(layout):
             "counter_scopes_formats_and_collection_order_verified": True}
 
 
+def verify_footnotes(pdf, layout):
+    reader = PdfReader(str(pdf), strict=True)
+    regions = defaultdict(list)
+    refs = {}
+    for number, page in enumerate(reader.pages):
+        emitted = []
+        def visit(text, cm, tm, font, size):
+            emitted.append((text.strip(), tm[4], tm[5], size))
+        page.extract_text(visitor_text=visit)
+        for line in layout["lines"]:
+            if line["page"] != number:
+                continue
+            for run in line["runs"]:
+                if ref := run.get("footnote"):
+                    assert ref["occurrenceID"] not in refs, "A footnote marker was split across lines"
+                    refs[ref["occurrenceID"]] = (line, ref)
+                    link = next(item for item in layout["links"] if item["target"] == run["link"])
+                    expected_y = layout["height"] - line["baseline"] + line["size"] * 0.3
+                    matches = [item for item in emitted if item[0] == run["text"] and abs(item[1] - link["x"]) < 0.0001
+                               and abs(item[2] - expected_y) < 0.0001 and abs(item[3] - line["size"] * 0.7) < 0.0001]
+                    assert len(matches) == 1, "Superscript size or baseline differs in the emitted PDF"
+    accounted = set()
+    for note in layout["footnotes"]:
+        region = (note["page"], note["column"])
+        regions[region].append(note)
+        rows = [layout["lines"][index] for index in note["lineIndices"]]
+        assert rows and all(row["kind"] == "footnote" and (row["page"], row["column"]) == region for row in rows)
+        assert all(row["indent"] > 0 for row in rows[1:]), "Missing hanging indent in a wrapped note"
+        assert rows[0]["indent"] == 0
+        assert rows[0]["runs"][0]["text"] == str(note["number"]) + ". "
+        assert rows[0]["runs"][0]["link"] == {"kind": "footnoteBacklink", "value": note["referenceIDs"][0]}
+        for occurrence in note["referenceIDs"]:
+            line, ref = refs[occurrence]
+            assert (line["page"], line["column"]) == region and ref["noteID"] == note["id"] and ref["number"] == note["number"]
+            assert occurrence not in accounted
+            accounted.add(occurrence)
+    assert accounted == set(refs), "Missing note body for a reference"
+    for (page, column), group in regions.items():
+        assert len({note["id"] for note in group}) == len(group), "A named note body was repeated in one region"
+        top = min(note["separatorTop"] for note in group) - 3
+        body_lines = [line for line in layout["lines"] if line["page"] == page and line["column"] == column and line["kind"] != "footnote"]
+        assert all(line["baseline"] + line["leading"] - line["size"] <= top + 0.00001 for line in body_lines), "Body text overlaps the note sink"
+        for box in layout["images"] + layout["tableRows"] + layout["verbatimFragments"]:
+            if (box["page"], box["column"]) == (page, column):
+                assert box["top"] + box["height"] <= top + 0.00001, "A block overlaps the note sink"
+        assert abs(group[-1]["top"] + group[-1]["height"] - layout["height"] + layout["bottom"]) < 0.00001
+        assert [int(note["referenceIDs"][0].split("-")[-1]) for note in group] == sorted(int(note["referenceIDs"][0].split("-")[-1]) for note in group)
+    assert len({note["id"] for note in layout["footnotes"]}) == 7
+    assert len([note for note in layout["footnotes"] if note["id"] == "1"]) == 3
+    return {"footnote_bodies": len(layout["footnotes"]), "references": len(refs), "note_regions": len(regions),
+            "no_body_note_overlap": True, "superscript_positions_verified_in_pdf": True,
+            "same_region_reuse_and_cross_region_repetition_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -495,6 +564,13 @@ def verify(directory):
     generated = verify_flow(directory / "native-generated.pdf", metrics["generatedLayout"], expected_pages=None)
     generated.update(verify_navigation(directory / "native-generated.pdf", metrics["generatedLayout"]))
     generated.update(verify_generated(metrics["generatedLayout"]))
+    footnotes = {}
+    for name, key in [("native-footnotes", "footnoteLayout"), ("native-footnotes-single", "singleFootnoteLayout")]:
+        pdf = directory / (name + ".pdf")
+        result = verify_flow(pdf, metrics[key], expected_pages=None)
+        result.update(verify_navigation(pdf, metrics[key]))
+        result.update(verify_footnotes(pdf, metrics[key]))
+        footnotes[name] = result
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -543,7 +619,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

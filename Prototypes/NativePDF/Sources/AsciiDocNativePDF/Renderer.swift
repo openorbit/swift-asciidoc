@@ -75,7 +75,7 @@ public struct NativePDFRenderer: Sendable {
             counters: counters, maximumPasses: options.maximumLayoutPasses)
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
-        if metadata.title == nil { metadata.title = document.header?.title?.inlines.plainText() }
+        if metadata.title == nil { metadata.title = document.header?.title?.inlines.nativeLabelText }
         let data = try PDFPainter.render(layout, fonts: fonts, images: images, style: style,
             decoration: options.decoration, metadata: metadata)
         let encoder = JSONEncoder()

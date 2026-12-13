@@ -21,7 +21,7 @@ final class FontCatalog {
     }
     subscript(_ style: FontStyle) -> FontFace { faces[style]! }
     func width(_ runs: [StyledRun], size: Double) -> Double {
-        runs.reduce(0) { $0 + self[$1.style].pdf.width(of: $1.text, size: size) }
+        runs.reduce(0) { $0 + self[$1.style].pdf.width(of: $1.text, size: $1.fontSize(size)) }
     }
 }
 

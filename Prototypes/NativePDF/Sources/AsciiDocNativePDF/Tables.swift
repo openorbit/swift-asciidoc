@@ -9,7 +9,9 @@ struct TableRequest {
     let weights: [Double]
     let alignments: [AdocTableColumnAlignment]
 
-    init(_ table: AdocTable) throws {
+    var cellRuns: [[[StyledRun]]]? = nil
+
+    init(_ table: AdocTable, footnotes: FootnoteCollector? = nil) throws {
         guard let first = table.rows.first, !first.cells.isEmpty,
               table.rows.allSatisfy({ $0.cells.count == first.cells.count }),
               (0...table.rows.count).contains(table.headerRowCount),
@@ -43,6 +45,29 @@ struct TableRequest {
         }
         rows = table.rows
         headerRowCount = table.headerRowCount
+        if let footnotes {
+            cellRuns = try rows.enumerated().map { rowIndex, row in
+                try row.cells.map { cell in
+                    let runs = try Self.runs(cell, header: rowIndex < table.headerRowCount, footnotes: footnotes)
+                    guard rowIndex >= table.headerRowCount || !runs.contains(where: { $0.footnote != nil }) else {
+                        throw NativePDFError.unsupported("Footnotes in repeated table headers are unsupported.")
+                    }
+                    return runs
+                }
+            }
+        }
+    }
+
+    private static func runs(_ cell: AdocTableCell, header: Bool, footnotes: FootnoteCollector? = nil) throws -> [StyledRun] {
+        let fontStyle: FontStyle = switch cell.style {
+        case .header, .strong: .bold
+        case .emphasis: .italic
+        case .monospace: .code
+        default: header ? .bold : .regular
+        }
+        let text = cell.text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        return try cell.style == .monospace ? [StyledRun(text: text, style: .code)] :
+            SemanticFlow.runs(AdocText(plain: text).inlines, style: fontStyle, footnotes: footnotes)
     }
 
     // A deliberately bounded subset of AsciiDoc cols: positive integer weights,
@@ -84,15 +109,7 @@ struct TableRequest {
         let breaker = LineBreaker(fonts: fonts)
         let measured = try rows.enumerated().map { rowIndex, row -> MeasuredTableRow in
             let cells = try row.cells.enumerated().map { column, cell -> MeasuredTableCell in
-                let fontStyle: FontStyle = switch cell.style {
-                case .header, .strong: .bold
-                case .emphasis: .italic
-                case .monospace: .code
-                default: rowIndex < headerRowCount ? .bold : .regular
-                }
-                let text = cell.text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-                let runs = try cell.style == .monospace ? [StyledRun(text: text, style: .code)] :
-                    SemanticFlow.runs(AdocText(plain: text).inlines, style: fontStyle)
+                let runs = try cellRuns?[rowIndex][column] ?? Self.runs(cell, header: rowIndex < headerRowCount)
                 let resolved = try NavigationResolver.resolve(runs, labels: references)
                 var lines = try breaker.wrap(resolved, size: style[.tableCell].size, width: widths[column] - 2 * style.tablePadding)
                 if lines.isEmpty { lines = [[]] }

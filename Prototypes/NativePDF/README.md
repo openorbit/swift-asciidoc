@@ -17,11 +17,11 @@ The supported subset is document titles, section headings, paragraphs, listings
 and literal blocks with captions, local PNG/JPEG block images, rectangular tables, nested
 plain bulleted and decimal numbered lists with continuation paragraphs, clickable
 links, local cross-references, nested section bookmarks, generated contents/object
-lists, and named XAD counters,
+lists, named XAD counters, and region-bottom footnotes,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
-footnotes, hyphenation, justification, bidi, font fallback, and
+continued notes/endnotes, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
 
 ## Document API and CLI
@@ -171,13 +171,17 @@ The default output is `output/pdf/native-pdf-prototype/`:
   tables, a named requirements collection, and independently scoped counters.
 - `native-navigation.pdf`: a two-page specimen with 19 annotations, five nested
   bookmarks, forward/back references, mixed link styles, and a linked table.
+- `native-footnotes.pdf`: a two-page specimen with column-bottom notes, forward
+  named references, repeated notes, styled bodies, and table/caption notes.
+- `native-footnotes-single.pdf`: the same content in three single-column pages,
+  with notes at the page bottom.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all nine specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all eleven specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
-  entries, convergence evidence, verbatim sources/fragments,
+  entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
 - `verification.json` / `probe-extraction.txt`: Poppler geometry and extraction results.
 
@@ -190,6 +194,8 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-images.pdf /
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-tables.pdf /tmp/native-tables
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-generated.pdf /tmp/native-generated
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-navigation.pdf /tmp/native-navigation
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes.pdf /tmp/native-footnotes
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes-single.pdf /tmp/native-footnotes-single
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -235,7 +241,7 @@ margins and are omitted where they cannot fit.
 
 The renderer interprets `columnbreak::[]` and `pagebreak::[]` block macros.
 A page break advances to the first column of the next page. Breaks at an empty
-region coalesce, and trailing breaks do not add blank pages. These are native
+region coalesce, and trailing breaks do not add blank pages. These are
 native renderer controls; the production converters do not acquire these semantics.
 
 The bundled column specimen exercises both explicit controls and automatic
@@ -611,15 +617,64 @@ conversion, with core regressions for numbers/booleans in dictionaries and array
 The document CLI also verifies that invalid boolean counter starts preserve an
 existing output, and that successful scope fallbacks report their warnings.
 
+## Footnotes
+
+Anonymous notes use `footnote:[Note text.]`. A named definition uses
+`footnote:source[Note text.]`; `footnote:source[]` references it, including before
+the definition. Numbers are assigned at the first reference, in document order,
+and remain decimal and document-scoped. Reusing the renderer or repeating
+pagination for generated lists does not increment them again. Missing named
+notes, duplicate definitions, empty anonymous notes, and nested notes fail.
+
+Notes can appear in supported text blocks, headings, lists, table body cells,
+and captions. Body text supports the same inline styles, URI links, and local
+cross-references as prose. The core inline parser now matches bracket pairs
+inside a footnote, so embedded link/xref macros do not truncate its body.
+Footnote content and reference markers are omitted from generated-list titles,
+reference labels, PDF metadata titles, and section bookmarks.
+
+Each reference uses a measured superscript numeral with a link to its local
+note body. A short rule separates notes from the main flow. Wrapped notes use a
+hanging indent. The body's number links back to its first reference in that
+region. A named note is emitted once per region containing references to it;
+references in another region repeat its body with the same number. Repeated
+references in one region all link to that shared body.
+
+A region is the page body for single-column documents and the current body
+column for multi-column documents. Notes sit at its bottom and reserve space
+before reference lines are admitted. Paragraph widow/orphan rules, heading and
+short-parent keeps, atomic table rows/repeated headers, and complete figures
+include their notes when checking available space. Tall figures scale within
+the space left after their caption and notes. Reservations from rejected lines
+do not shorten the previous region. Explicit breaks and the final region flush
+all accepted notes. Each note stays intact with its references.
+
+`style[.footnote]` supplies note size (8.8 pt), leading (12 pt), and spacing
+between bodies (4 pt); the separator and clearance use a fixed 10 pt allowance.
+The debug JSON records `footnotes`, their source occurrence IDs and line indices,
+and `noteDestinations`. The independent validator checks emitted superscript
+sizes/baselines, every annotation's rectangle and page/XYZ target, hanging
+indents, bottom alignment, source extraction, named-note reuse, and absence of
+body/image/table overlap with the note area.
+
+This is the initial region-bottom policy, not full XAD Layout DSL sink
+execution. Configurable note counters/scopes/formats, full-width sinks spanning
+multiple body columns, chapter/document endnotes, continued/split notes, nested
+notes, and notes in repeated table headers remain unsupported. A note that
+cannot fit with its reference in a fresh region throws before returning a PDF.
+Footnotes inside link labels also fail as nested links; verbatim blocks and
+monospace table cells retain their source literally.
+
 ## Baseline findings and fork results
 
-On macOS, 89 renderer swift-testing tests and all 216 core parser tests pass.
+On macOS, 101 renderer swift-testing tests and all 218 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
-the seven two-page specimens, the three-page generated-list specimen, both
-one-page styled outputs, and four embedded,
-subset fonts with ToUnicode maps in each. All twenty rendered pages were visually
-inspected. CLI smoke checks also confirm one requested output, clear errors,
-preservation of an existing output after failure, and same-path input protection.
+the seven original two-page specimens, the three-page generated-list specimen,
+both one-page styled outputs, the two-page column-note specimen, and the
+three-page single-column note specimen, with four embedded, subset fonts and
+ToUnicode maps in each. The typography probe adds one page. All twenty-five
+rendered pages have been visually inspected, including all five new note pages.
+CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
 

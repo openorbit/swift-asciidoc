@@ -5,7 +5,7 @@ import AsciiDocCore
 import SwiftPDF
 
 public enum NativePDFTextRole: String, Codable, CaseIterable, Sendable {
-    case title, heading, body, caption, listing, literal, imageCaption, tableCell, contentsEntry
+    case title, heading, body, caption, listing, literal, imageCaption, tableCell, contentsEntry, footnote
 }
 
 public struct NativePDFTextStyle: Codable, Equatable, Sendable {
@@ -71,6 +71,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
             .literal: .init(size: 9.2, leading: 14, spaceBefore: 6, spaceAfter: 12),
             .imageCaption: .init(size: 10, leading: 15, spaceBefore: 8, spaceAfter: 12),
             .tableCell: .init(size: 10, leading: 15, spaceBefore: 6, spaceAfter: 12),
+            .footnote: .init(size: 8.8, leading: 12, spaceAfter: 4),
             .contentsEntry: .init(size: 10.5, leading: 16, spaceAfter: 5)]
     }
 
@@ -203,6 +204,7 @@ extension NativePDFStyle {
         case .literal: self[.literal as NativePDFTextRole]
         case .image: self[.imageCaption]
         case .table: self[.tableCell]
+        case .footnote: self[.footnote as NativePDFTextRole]
         case .generatedEntry, .generatedPageNumber: self[.contentsEntry]
         default: .init(size: 0, leading: 0, spaceAfter: 0)
         }

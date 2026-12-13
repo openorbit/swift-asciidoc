@@ -7,10 +7,13 @@ struct StyledRun: Equatable, Codable, Sendable {
     var text: String
     var style: FontStyle
     var link: LinkTarget? = nil
+    var footnote: FootnoteReference? = nil
+    func fontSize(_ size: Double) -> Double { footnote == nil ? size : size * 0.7 }
+    func baseline(_ baseline: Double, size: Double) -> Double { footnote == nil ? baseline : baseline - size * 0.3 }
 }
 
 enum BlockKind: String, Codable, Equatable {
-    case title, heading, paragraph, caption, listing, literal, image, table, generatedList, generatedEntry, generatedPageNumber, pageBreak, columnBreak
+    case title, heading, paragraph, caption, listing, literal, image, table, generatedList, generatedEntry, generatedPageNumber, footnote, pageBreak, columnBreak
     var isBreak: Bool { self == .pageBreak || self == .columnBreak }
     var isVerbatim: Bool { self == .listing || self == .literal }
     var isHeading: Bool { self == .title || self == .heading || self == .caption }
@@ -35,6 +38,7 @@ struct FlowBlock {
     var registryWarnings: [String] = []
     var generatedList: GeneratedListRequest? = nil
     var generatedEntry: GeneratedEntry? = nil
+    var footnotes: [FootnoteDefinition] = []
 }
 
 struct ListLevel {
@@ -93,6 +97,8 @@ struct PageLayout: Codable {
     var registeredObjects: [PositionedRegisteredObject] = []
     var generatedEntries: [PositionedGeneratedEntry] = []
     var generation: GenerationReport? = nil
+    var footnotes: [PositionedFootnote] = []
+    var noteDestinations: [PositionedDestination] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
     var contentWidth: Double { width - left - right }
     var columnWidth: Double { (contentWidth - Double(columns - 1) * columnGap) / Double(columns) }
@@ -104,9 +110,10 @@ enum SemanticFlow {
         let counters = try counters ?? CounterConfiguration.resolve(document)
         var result: [FlowBlock] = []
         var nextListID = 0
+        let footnotes = FootnoteCollector()
         func append(_ kind: BlockKind, _ inlines: [AdocInline], path: [ListLevel] = [], itemID: Int? = nil) throws {
             result.append(FlowBlock(id: result.count, kind: kind,
-                runs: try runs(inlines, style: kind == .paragraph ? .regular : kind == .caption ? .italic : .bold),
+                runs: try runs(inlines, style: kind == .paragraph ? .regular : kind == .caption ? .italic : .bold, footnotes: footnotes),
                 listPath: path, listItemID: itemID, spacingAfter: path.isEmpty ? nil : style.listItemSpacing))
         }
         func register(_ block: AdocBlock, first: Int, depth: Int) throws {
@@ -115,13 +122,13 @@ enum SemanticFlow {
             let meta: AdocBlockMeta
             let canShowLabel: Bool
             switch block {
-            case .section(let x): kind = "heading"; title = x.title.inlines.plainText(); meta = x.meta; canShowLabel = true
-            case .blockMacro(let x) where x.name == "image": kind = "figure"; title = x.title?.inlines.plainText() ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
-            case .listing(let x): kind = "listing"; title = x.title?.inlines.plainText() ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
-            case .literalBlock(let x): kind = "literal"; title = x.title?.inlines.plainText() ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
-            case .table(let x): kind = "table"; title = x.title?.inlines.plainText() ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
-            case .paragraph(let x): kind = "paragraph"; title = (x.title ?? x.meta.title ?? x.text).inlines.plainText(); meta = x.meta; canShowLabel = true
-            case .list(let x): kind = "list"; title = x.title?.inlines.plainText() ?? ""; meta = x.meta; canShowLabel = false
+            case .section(let x): kind = "heading"; title = x.title.inlines.nativeLabelText; meta = x.meta; canShowLabel = true
+            case .blockMacro(let x) where x.name == "image": kind = "figure"; title = x.title?.inlines.nativeLabelText ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
+            case .listing(let x): kind = "listing"; title = x.title?.inlines.nativeLabelText ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
+            case .literalBlock(let x): kind = "literal"; title = x.title?.inlines.nativeLabelText ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
+            case .table(let x): kind = "table"; title = x.title?.inlines.nativeLabelText ?? ""; meta = x.meta; canShowLabel = !title.isEmpty
+            case .paragraph(let x): kind = "paragraph"; title = (x.title ?? x.meta.title ?? x.text).inlines.nativeLabelText; meta = x.meta; canShowLabel = true
+            case .list(let x): kind = "list"; title = x.title?.inlines.nativeLabelText ?? ""; meta = x.meta; canShowLabel = false
             default: return
             }
             let collection = meta.attributes["collect"].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
@@ -187,7 +194,7 @@ enum SemanticFlow {
                 let itemID = result.count
                 try append(.paragraph, item.principal.inlines, path: itemPath, itemID: itemID)
                 if let id = item.id ?? item.meta.id {
-                    result[itemID].references.append(.init(id: id, label: (item.reftext ?? item.meta.reftext)?.inlines.plainText() ?? id,
+                    result[itemID].references.append(.init(id: id, label: (item.reftext ?? item.meta.reftext)?.inlines.nativeLabelText ?? id,
                         explicitLabel: item.reftext != nil || item.meta.reftext != nil))
                 }
                 result[itemID].marker = markers[index]
@@ -209,11 +216,11 @@ enum SemanticFlow {
                 result.append(.init(id: result.count, kind: .generatedList, runs: [], generatedList: try GeneratedListRequest(macro)))
             case .blockMacro(let macro) where macro.name == "image":
                 result.append(.init(id: result.count, kind: .image,
-                    runs: try runs(macro.title?.inlines ?? [], style: .italic),
+                    runs: try runs(macro.title?.inlines ?? [], style: .italic, footnotes: footnotes),
                     listPath: path, listItemID: itemID, image: try ImageRequest(macro)))
             case .table(let table):
-                let request = try TableRequest(table)
                 if let title = table.title { try append(.caption, title.inlines, path: path, itemID: itemID) }
+                let request = try TableRequest(table, footnotes: footnotes)
                 result.append(.init(id: result.count, kind: .table, runs: [],
                     listPath: path, listItemID: itemID, table: request))
             case .blockMacro(let macro) where macro.name == "pagebreak" || macro.name == "columnbreak":
@@ -255,35 +262,40 @@ enum SemanticFlow {
         try counters.apply(to: &result)
         let labels = try NavigationResolver.labels(result)
         for index in result.indices { result[index].runs = try NavigationResolver.resolve(result[index].runs, labels: labels) }
+        let definitions = try footnotes.definitions(labels: labels)
+        if !result.isEmpty { result[0].footnotes = definitions }
         return result
     }
 
-    static func runs(_ nodes: [AdocInline], style: FontStyle) throws -> [StyledRun] {
+    static func runs(_ nodes: [AdocInline], style: FontStyle, footnotes: FootnoteCollector? = nil) throws -> [StyledRun] {
         func restyled(_ children: [AdocInline], as next: FontStyle) throws -> [StyledRun] {
             guard style == .regular || style == next else {
                 throw NativePDFError.unsupported("Combined inline font styles are outside this renderer.")
             }
-            return try runs(children, style: next)
+            return try runs(children, style: next, footnotes: footnotes)
         }
         return try nodes.flatMap { node -> [StyledRun] in
             switch node {
             case .text(let text, _): return [.init(text: text, style: style)]
+            case .footnote(let content, let ref, _, _):
+                guard let footnotes else { throw NativePDFError.unsupported("Nested footnotes are unsupported.") }
+                return [try footnotes.reference(content: content, name: ref)]
             case .strong(let children, _): return try restyled(children, as: .bold)
             case .emphasis(let children, _): return try restyled(children, as: .italic)
             case .mono(let children, _): return try restyled(children, as: .code)
             case .inlineMacro(let name, let target, let body, let span) where ["http", "https", "mailto"].contains(name):
                 return try runs([.link(target: name + ":" + (target ?? ""),
-                    text: AdocText(plain: body).inlines, span: span)], style: style)
+                    text: AdocText(plain: body).inlines, span: span)], style: style, footnotes: footnotes)
             case .link(let target, let text, _):
                 let link = try LinkTarget.link(target)
-                let values = text.isEmpty ? [StyledRun(text: target, style: style)] : try runs(text, style: style)
+                let values = text.isEmpty ? [StyledRun(text: target, style: style)] : try runs(text, style: style, footnotes: footnotes)
                 return try values.map { run in
                     guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
                     var run = run; run.link = link; return run
                 }
             case .xref(let target, let text, _):
                 let link = try LinkTarget.local(target.raw)
-                let values = text.isEmpty ? [StyledRun(text: "", style: style)] : try runs(text, style: style)
+                let values = text.isEmpty ? [StyledRun(text: "", style: style)] : try runs(text, style: style, footnotes: footnotes)
                 return try values.map { run in
                     guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
                     var run = run; run.link = link; return run
@@ -308,9 +320,9 @@ struct LineBreaker {
                 let value = character == "\t" ? "    " : String(character)
                 if !newline, let last = tokens.indices.last, !tokens[last].newline,
                    tokens[last].whitespace == whitespace {
-                    Self.append(.init(text: value, style: run.style, link: run.link), to: &tokens[last].runs)
+                    Self.append(.init(text: value, style: run.style, link: run.link, footnote: run.footnote), to: &tokens[last].runs)
                 } else {
-                    tokens.append(([.init(text: value, style: run.style, link: run.link)], whitespace, newline))
+                    tokens.append(([.init(text: value, style: run.style, link: run.link, footnote: run.footnote)], whitespace, newline))
                 }
             }
         }
@@ -337,8 +349,9 @@ struct LineBreaker {
                         line = token.runs
                     } else {
                         for run in token.runs {
-                            for character in run.text {
-                                let fragment = StyledRun(text: String(character), style: run.style, link: run.link)
+                            let fragments = run.footnote == nil ? run.text.map(String.init) : [run.text]
+                            for text in fragments {
+                                let fragment = StyledRun(text: text, style: run.style, link: run.link, footnote: run.footnote)
                                 let candidate = merged(line, [fragment])
                                 if fonts.width(candidate, size: size) > width {
                                     guard !line.isEmpty else { throw NativePDFError.cannotFitGrapheme(fragment.text) }
@@ -360,7 +373,7 @@ struct LineBreaker {
     }
 
     private static func append(_ run: StyledRun, to runs: inout [StyledRun]) {
-        if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link { runs[last].text += run.text }
+        if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link, runs[last].footnote == run.footnote { runs[last].text += run.text }
         else { runs.append(run) }
     }
 }
@@ -411,6 +424,9 @@ struct Paginator {
             measuredTables[index] = table
             output.tableSources.append(table.source(blockID: blocks[index].id))
         }
+        let notes = try MeasuredFootnotes(blocks.flatMap(\.footnotes), fonts: fonts, width: output.columnWidth, style: style[.footnote as NativePDFTextRole])
+        func references(_ runs: [StyledRun]) -> [FootnoteReference] { runs.compactMap(\.footnote) }
+        func rowReferences(_ row: MeasuredTableRow) -> [FootnoteReference] { row.cells.flatMap { $0.lines.flatMap { references($0) } } }
         var measuredImages: [Int: MeasuredImage] = [:]
         for index in blocks.indices where blocks[index].kind == .image {
             guard let imageCatalog, let request = blocks[index].image else {
@@ -433,23 +449,27 @@ struct Paginator {
                 if offset > 0 { reserved += style[blocks[prior].kind].spaceBefore }
             }
             if !prefix.isEmpty { reserved += style[blocks[index].kind].spaceBefore }
+            let keepNotes = (prefix + [index]).flatMap { prepared[$0].flatMap { references($0.runs) } }
             measuredImages[index] = try imageCatalog.fit(request,
-                width: output.columnWidth - indents[index], maximumHeight: capacity - reserved,
+                width: output.columnWidth - indents[index], maximumHeight: capacity - reserved - notes.height(keepNotes),
                 captionHeight: Double(prepared[index].count) * style[blocks[index].kind].leading, captionGap: style.imageCaptionGap)
         }
         // Compute keeps backwards so a short parent can stay with the start of
         // a nested list or continuation, without keeping an entire long item.
+        var minimumReferences = Array(repeating: [FootnoteReference](), count: blocks.count)
         var minimums = Array(repeating: 0.0, count: blocks.count)
         var nextContent: Int?
         for index in blocks.indices.reversed() {
             let block = blocks[index]
             if block.kind.isBreak { nextContent = nil; continue }
             if let table = measuredTables[index] {
+                minimumReferences[index] = table.rows.prefix(table.headerRowCount + 1).flatMap { rowReferences($0) }
                 minimums[index] = table.minimumHeight
                 nextContent = index
                 continue
             }
             if let image = measuredImages[index] {
+                minimumReferences[index] = prepared[index].flatMap { references($0.runs) }
                 minimums[index] = image.totalHeight
                 nextContent = index
                 continue
@@ -457,8 +477,10 @@ struct Paginator {
             guard !prepared[index].isEmpty else { continue }
             let keep = block.kind.isHeading || (block.keepWithNext && prepared[index].count <= 2)
             let count = keep || block.kind == .generatedEntry ? prepared[index].count : min(2, prepared[index].count)
+            minimumReferences[index] = prepared[index].prefix(count).flatMap { references($0.runs) }
             minimums[index] = Double(count) * style[block.kind].leading + (block.kind.isVerbatim ? 2 * style.verbatimPadding : 0)
             if keep, let next = nextContent {
+                minimumReferences[index] += minimumReferences[next]
                 minimums[index] += after(block) + style[blocks[next].kind].spaceBefore + minimums[next]
             }
             nextContent = index
@@ -467,14 +489,28 @@ struct Paginator {
         var column = 0
         var y = output.top
         let end = output.height - output.bottom
+        var regionReferences: [FootnoteReference] = []
+        func combined(_ additional: [FootnoteReference]) -> [FootnoteReference] {
+            var seen = Set(regionReferences.map(\.occurrenceID))
+            return regionReferences + additional.filter { seen.insert($0.occurrenceID).inserted }
+        }
+        func fits(_ height: Double, references additional: [FootnoteReference] = []) -> Bool {
+            y + height + notes.height(combined(additional)) <= end + 0.00001
+        }
+        func admit(_ additional: [FootnoteReference]) { regionReferences = combined(additional) }
+        func finishRegion() {
+            notes.place(regionReferences, page: page, column: column, layout: &output, fonts: fonts)
+            regionReferences = []
+        }
         func advanceRegion() {
+            finishRegion()
             column += 1
             if column == output.columns { column = 0; page += 1 }
             y = output.top
         }
         for (blockIndex, block) in blocks.enumerated() {
             if block.kind == .pageBreak {
-                if y > output.top || column > 0 { page += 1; column = 0; y = output.top }
+                if y > output.top || column > 0 { finishRegion(); page += 1; column = 0; y = output.top }
                 continue
             }
             if block.kind == .columnBreak {
@@ -483,10 +519,14 @@ struct Paginator {
             }
             if let table = measuredTables[blockIndex] {
                 let before = y > output.top ? style[block.kind].spaceBefore : 0
-                if y > output.top, y + before + table.minimumHeight > end + 0.00001 { advanceRegion() }
+                if y > output.top, !fits(before + table.minimumHeight, references: minimumReferences[blockIndex]) { advanceRegion() }
+                guard fits((y > output.top ? style[block.kind].spaceBefore : 0) + table.minimumHeight, references: minimumReferences[blockIndex]) else {
+                    throw NativePDFError.unsupported("A table row, headers, and footnotes cannot fit in a fresh column.")
+                }
                 if y > output.top { y += style[block.kind].spaceBefore }
                 func placeRow(_ index: Int, repeated: Bool = false) {
                     let row = table.rows[index]
+                    admit(rowReferences(row))
                     let regionX = output.columnX(column) + indents[blockIndex]
                     var x = regionX
                     var cells: [PositionedTableCell] = []
@@ -530,8 +570,12 @@ struct Paginator {
                 }
                 for index in 0..<table.headerRowCount { placeRow(index) }
                 for index in table.headerRowCount..<table.rows.count {
-                    if y + table.rows[index].height > end + 0.00001 {
+                    if !fits(table.rows[index].height, references: rowReferences(table.rows[index])) {
                         advanceRegion()
+                        let headers = table.rows.prefix(table.headerRowCount).reduce(0) { $0 + $1.height }
+                        guard fits(headers + table.rows[index].height, references: rowReferences(table.rows[index])) else {
+                            throw NativePDFError.unsupported("A table row, headers, and footnotes cannot fit in a fresh column.")
+                        }
                         for header in 0..<table.headerRowCount { placeRow(header, repeated: true) }
                     }
                     placeRow(index)
@@ -542,7 +586,11 @@ struct Paginator {
             if let image = measuredImages[blockIndex], let request = block.image {
                 guard image.totalHeight <= capacity + 0.00001 else { throw NativePDFError.invalidPageGeometry }
                 let before = y > output.top ? style[block.kind].spaceBefore : 0
-                if y > output.top, y + before + image.totalHeight > end + 0.00001 { advanceRegion() }
+                if y > output.top, !fits(before + image.totalHeight, references: minimumReferences[blockIndex]) { advanceRegion() }
+                guard fits((y > output.top ? style[block.kind].spaceBefore : 0) + image.totalHeight, references: minimumReferences[blockIndex]) else {
+                    throw NativePDFError.unsupported("A figure and its footnotes cannot fit in a fresh column.")
+                }
+                admit(minimumReferences[blockIndex])
                 if y > output.top { y += style[block.kind].spaceBefore }
                 let regionX = output.columnX(column) + indents[blockIndex]
                 let regionWidth = output.columnWidth - indents[blockIndex]
@@ -582,14 +630,23 @@ struct Paginator {
                 throw NativePDFError.unsupported("Block keep group is taller than a column.")
             }
             let before = y > output.top ? style[block.kind].spaceBefore : 0
-            if y > output.top, y + before + minimum > end + 0.00001 { advanceRegion() }
+            if y > output.top, !fits(before + minimum, references: minimumReferences[blockIndex]) { advanceRegion() }
+            guard fits((y > output.top ? style[block.kind].spaceBefore : 0) + minimum, references: minimumReferences[blockIndex]) else {
+                throw NativePDFError.unsupported("A block keep group and its footnotes cannot fit in a fresh column.")
+            }
             if y > output.top { y += style[block.kind].spaceBefore }
             let firstLineIndex = output.lines.count
             var index = 0
             while index < lines.count {
                 let padding = block.kind.isVerbatim ? style.verbatimPadding : 0
                 let fragmentTop = y
-                var fit = Int(max(0, min(Double(lines.count - index), (end - y - 2 * padding) / style[block.kind].leading)))
+                var fit = 0
+                var candidateReferences: [FootnoteReference] = []
+                for candidate in index..<lines.count {
+                    candidateReferences += references(lines[candidate].runs)
+                    guard fits(Double(candidate - index + 1) * style[block.kind].leading + 2 * padding, references: candidateReferences) else { break }
+                    fit += 1
+                }
                 if fit == 0 {
                     guard y > output.top else { throw NativePDFError.unsupported("A text row cannot fit in a fresh column.") }
                     advanceRegion(); continue
@@ -605,6 +662,7 @@ struct Paginator {
                     if remaining - fit == 1 { fit -= 1 }
                 }
                 let take = min(fit, remaining)
+                admit(lines[index..<(index + take)].flatMap { references($0.runs) })
                 if block.kind.isVerbatim {
                     output.verbatimFragments.append(.init(blockID: block.id, page: page, column: column,
                         x: output.columnX(column) + indents[blockIndex], top: fragmentTop,
@@ -652,6 +710,7 @@ struct Paginator {
             }
             y += after(block)
         }
+        finishRegion()
         guard !output.lines.isEmpty || !output.images.isEmpty else { throw NativePDFError.unsupported("Document has no renderable content.") }
         output.imageAssets = imageCatalog?.records ?? []
         try NavigationResolver.position(blocks, layout: &output, fonts: fonts)
