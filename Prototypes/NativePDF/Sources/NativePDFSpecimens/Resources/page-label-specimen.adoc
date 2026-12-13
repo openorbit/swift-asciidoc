@@ -1,0 +1,26 @@
+= Exact viewer labels
+:page.masters: {default:{size:"A5",margins:{top:"54pt",bottom:"48pt",left:"40pt",right:"40pt"}}}
+:counters: {page:{start:4,format:"Å-{n} ({n})"}}
+
+== An authored label format
+
+Page labels in the viewer should match the document's *printed labels*, including _Unicode text_, punctuation, and repeated numbers.
+
+A native PDF numbering range can represent a prefix followed by a number. For other formats the renderer writes an exact fixed label for each page.
+
+The footer on this page is painted from the same numbering policy that supplies the PDF metadata. Body text remains ordinary searchable content.
+
+[source,swift]
+----
+let format = "Å-{n} ({n})"
+----
+
+pagebreak::[]
+
+== The following page
+
+The label advances while retaining the complete authored format. No suffix or repeated number is discarded to fit a viewer's built-in numbering range.
+
+This source also has a regression variant using a simple Unicode prefix. That variant uses one compact numbering range for the whole document.
+
+Neither representation changes page order, the page count, annotation destinations, or the document outline.

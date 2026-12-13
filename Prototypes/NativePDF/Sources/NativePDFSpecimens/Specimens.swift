@@ -21,6 +21,7 @@ public struct PrototypeResult {
     public let counterNoteSpecimenPages: Int
     public let sinkNoteSpecimenPages: Int
     public let pageFootnoteSpecimenPages: Int
+    public let pageLabelSpecimenPages: Int
     public let bookSpecimenPages: Int
     public let runningSpecimenPages: Int
     public let generatedSpecimenPages: Int
@@ -33,11 +34,11 @@ public struct PrototypeResult {
 public enum NativePDFSpike {
     public static func run(outputDirectory: URL, input: URL? = nil, columns: Int = 1, columnGap: Double = 24) throws -> PrototypeResult {
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        var report: [String: Any] = ["swiftPDFRevision": "e37e46a8f44ac8a39ed1e494a607acd18b620003",
+        var report: [String: Any] = ["swiftPDFRevision": "64ef00b04f4adb301859c31e5211ad62f4effc09",
             "fontRevision": "ffebf8c1ee449e544955a7e813c54f9b73848eac"]
         let decoration = NativePDFDecoration(header: "ASCIIDOC / NATIVE PDF PROTOTYPE",
             footer: "SEMANTIC FLOW / EMBEDDED NOTO FONTS", pageNumbers: true, columnRules: true)
-        func specimen(_ name: String, output: String, key: String, columns: Int = 2, gap: Double = 24, url: URL? = nil, notes: NativePDFNotePlacement = .footnotes, sink: NativePDFNoteSink? = nil, running: Bool = false, book: NativePDFBookLayout? = nil) throws -> Int {
+        func specimen(_ name: String, output: String, key: String, columns: Int = 2, gap: Double = 24, url: URL? = nil, notes: NativePDFNotePlacement = .footnotes, sink: NativePDFNoteSink? = nil, running: Bool = false, book: NativePDFBookLayout? = nil, numbering: NativePDFPageNumbering? = nil) throws -> Int {
             let url = try url ?? resource(name, extension: "adoc")
             let document = AdocParser().parse(text: try String(contentsOf: url, encoding: .utf8),
                 preprocessorOptions: .init(sourceURL: url), xadOptions: .init(enabled: true))
@@ -47,7 +48,7 @@ public enum NativePDFSpike {
                 versoHeader: "{document}", suppressFirstPage: true))
             let result = try NativePDFRenderer(options: .init(columns: columns, columnGap: gap,
                 decoration: book != nil ? bookFurniture : running ? furniture : decoration, notePlacement: notes, noteSink: sink,
-                pageNumbering: running ? .init(style: .lowerRoman, start: 5) : nil, bookLayout: book))
+                pageNumbering: numbering ?? (running ? .init(style: .lowerRoman, start: 5) : nil), bookLayout: book))
                 .render(document, sourceURL: url)
             try result.data.write(to: outputDirectory.appendingPathComponent(output))
             report[key] = try JSONSerialization.jsonObject(with: result.layoutJSON)
@@ -78,6 +79,9 @@ public enum NativePDFSpike {
         let bookPages = try specimen("book-specimen", output: "native-book.pdf", key: "bookLayout", columns: 1,
             sink: NativePDFNoteSink(expression: "sink(kind:\"footnote\",scope:\"page\")"),
             book: .init(bodyStartID: "body", chapterStarts: .recto))
+        let labelPages = try specimen("page-label-specimen", output: "native-page-labels.pdf", key: "pageLabelLayout", columns: 1)
+        _ = try specimen("page-label-specimen", output: "native-page-label-prefix.pdf", key: "pageLabelPrefixLayout", columns: 1,
+            numbering: .init(start: 4, format: "Å-{n}"))
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }
@@ -89,7 +93,7 @@ public enum NativePDFSpike {
             .write(to: outputDirectory.appendingPathComponent("metrics.json"))
         return .init(pages: pages, columnSpecimenPages: columnPages, listSpecimenPages: listPages,
             verbatimSpecimenPages: verbatimPages, imageSpecimenPages: imagePages, tableSpecimenPages: tablePages,
-            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, documentEndnoteSpecimenPages: documentEndnotePages, sectionEndnoteSpecimenPages: sectionEndnotePages, counterNoteSpecimenPages: counterNotePages, sinkNoteSpecimenPages: sinkNotePages, pageFootnoteSpecimenPages: pageNotePages, bookSpecimenPages: bookPages, runningSpecimenPages: runningPages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
+            styledSpecimenPages: styledPages, navigationSpecimenPages: navigationPages, footnoteSpecimenPages: footnotePages, singleColumnFootnoteSpecimenPages: singleFootnotePages, noteContinuationSpecimenPages: continuationPages, documentEndnoteSpecimenPages: documentEndnotePages, sectionEndnoteSpecimenPages: sectionEndnotePages, counterNoteSpecimenPages: counterNotePages, sinkNoteSpecimenPages: sinkNotePages, pageFootnoteSpecimenPages: pageNotePages, pageLabelSpecimenPages: labelPages, bookSpecimenPages: bookPages, runningSpecimenPages: runningPages, generatedSpecimenPages: generatedPages, outputDirectory: outputDirectory,
             widthMismatches: probes.filter { abs($0.widthDiscrepancy) > 0.02 }.count,
             multiScalarClusters: probes.flatMap(\.glyphs).filter { $0.clusterText.unicodeScalars.count > 1 }.count)
     }

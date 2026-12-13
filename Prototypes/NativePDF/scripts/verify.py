@@ -22,6 +22,9 @@ def verify_flow(pdf, layout, expected_pages=2):
     pages = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     assert pages == max(line["page"] for line in layout["lines"]) + 1
     assert expected_pages is None or pages == expected_pages, f"Unexpected page count in {pdf}: {pages}"
+    reader = PdfReader(str(pdf), strict=True)
+    assert reader.page_labels == layout["pageLabels"], f"Viewer labels differ from printed labels in {pdf}"
+    assert "/PageLabels" in reader.trailer["/Root"]
     fonts = command("pdffonts", str(pdf))
     embedded = [line for line in fonts.splitlines() if re.search(r"\byes\s+yes\s+yes\s+\d+\s+\d+\s*$", line)]
     assert len(embedded) == 4, f"Expected four embedded, subset, Unicode-mapped fonts:\n{fonts}"
@@ -135,6 +138,7 @@ def verify_flow(pdf, layout, expected_pages=2):
             "used_regions": len({(line["page"], line["column"]) for line in layout["lines"]}),
             "list_items": len(items), "max_list_depth": max(line["listDepth"] for line in layout["lines"]),
             "items_crossing_regions": sum(len({(line["page"], line["column"]) for line in lines}) > 1 for lines in items.values()),
+            "viewer_labels_match_printed_labels": True,
             "text_edges_match_pdf": True,
             "source_lines_preserved_in_order": True}
 
@@ -841,6 +845,11 @@ def verify_book(pdf, layout, *, decorated):
     for anchor, physical in [("preface", 1), ("body", 2), ("layout", 4), ("destinations", 6)]:
         assert destinations[anchor]["page"] == physical
         assert destinations[anchor]["column"] == 0
+    tree = reader.trailer["/Root"]["/PageLabels"]
+    nums = tree["/Nums"]
+    assert list(nums[::2]) == [0, 2]
+    assert nums[1]["/S"] == "/r" and nums[1]["/St"] == 1
+    assert nums[3]["/S"] == "/D" and nums[3]["/St"] == 1
     objects = {obj["object"]["id"]: obj for obj in layout["registeredObjects"]}
     printed = []
     for entry in layout["generatedEntries"]:
@@ -941,6 +950,27 @@ def verify(directory):
     verify_navigation(book_cli, book_layout)
     verify_book(book_cli, book_layout, decorated=False)
     book["document_cli_book_options_verified"] = True
+    labels = {}
+    for name, key, expected, compact in [
+        ("native-page-labels", "pageLabelLayout", ["Å-4 (4)", "Å-5 (5)"], False),
+        ("native-page-label-prefix", "pageLabelPrefixLayout", ["Å-4", "Å-5"], True)
+    ]:
+        pdf = directory / (name + ".pdf")
+        layout = metrics[key]
+        result = verify_flow(pdf, layout, expected_pages=2)
+        result.update(verify_navigation(pdf, layout))
+        reader = PdfReader(str(pdf), strict=True)
+        assert reader.page_labels == expected
+        nums = reader.trailer["/Root"]["/PageLabels"]["/Nums"]
+        assert list(nums[::2]) == ([0] if compact else [0, 1])
+        if compact:
+            assert nums[1]["/S"] == "/D" and nums[1]["/St"] == 4 and nums[1]["/P"] == "Å-"
+        else:
+            assert all("/S" not in item and "/St" not in item for item in nums[1::2])
+            assert [item["/P"] for item in nums[1::2]] == expected
+        result["exact_unicode_viewer_labels"] = True
+        result["compact_range"] = compact
+        labels[name] = result
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -989,7 +1019,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

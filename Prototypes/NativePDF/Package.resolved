@@ -1,5 +1,5 @@
 {
-  "originHash" : "35dcd94e253f0dfb79fb8fc1ce7dbcbfb715c08922a946631a5752ef555cbb4f",
+  "originHash" : "c7d3286f456406f845e40d36e78d1506000e64b3b0b386fdb0aef2f0ea4b2f97",
   "pins" : [
     {
       "identity" : "pathkit",
@@ -60,7 +60,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/lorrden/swift-pdf.git",
       "state" : {
-        "revision" : "e37e46a8f44ac8a39ed1e494a607acd18b620003"
+        "revision" : "64ef00b04f4adb301859c31e5211ad62f4effc09"
       }
     },
     {

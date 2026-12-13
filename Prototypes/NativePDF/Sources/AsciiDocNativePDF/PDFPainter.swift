@@ -13,6 +13,7 @@ enum PDFPainter {
         let teal = style.accentColor.pdf
         pdf.useFlateCompression()
         let pages = (0..<layout.pageCount).map { _ in pdf.addPage(width: layout.width, height: layout.height) }
+        try pdf.setPageLabels(PDFPageLabelBridge.ranges(for: layout))
         for number in 0..<layout.pageCount {
             guard !layout.blankPages.contains(number) else { continue }
             let page = pages[number]

@@ -21,7 +21,7 @@ lists, named XAD counters, region-bottom footnotes, and document/section endnote
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 literal note-sink policy selection, section-aware running content, printed page labels,
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
-chapter starts, and sequential column flow. Combined font styles and unsupported content fail
+chapter starts, PDF viewer page labels, and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
@@ -197,11 +197,15 @@ The default output is `output/pdf/native-pdf-prototype/`:
 - `native-book.pdf`: seven pages with Roman front matter, a body-numbering restart,
   recto chapter openings, blank versos, contents, figures, and note destinations.
 - `native-book-cli.pdf`: the same book body layout from the document CLI.
+- `native-page-labels.pdf`: two pages with a Unicode label format containing
+  a repeated number and a suffix, preserved exactly in viewer metadata.
+- `native-page-label-prefix.pdf`: the same source with a simple Unicode prefix
+  encoded as one compact numbering range.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all nineteen specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all twenty-one specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -226,6 +230,8 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-sinks.p
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-footnotes.pdf /tmp/native-page-footnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-running.pdf /tmp/native-running
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-book.pdf /tmp/native-book
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-labels.pdf /tmp/native-page-labels
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-label-prefix.pdf /tmp/native-page-label-prefix
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -355,8 +361,8 @@ The reserved page counter cannot be mapped to semantic objects. Its scope is
 front-matter/body boundary. Unknown scopes retain the usual warning and fall
 back to `doc`. Printed labels feed running templates, static page-number
 furniture, and generated contents/object lists. Navigation retains physical page
-indices. The book policy below can restart numbering at the body boundary. This does
-not emit a PDF viewer `/PageLabels` dictionary.
+indices. The book policy below can restart numbering at the body boundary. Final labels
+also supply PDF viewer `/PageLabels` metadata, as described below.
 
 With `duplex:true`, `left`/`right` describe recto margins and mirror on verso.
 Alternatively, use `inner`/`outer` for a left-to-right binding edge. Explicit
@@ -461,7 +467,7 @@ swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
 before replacing the requested output. Custom front-matter numbering is
 currently configured through the Swift API. This is a native book policy, not
 an implementation of XAD layout-program page sequences or arbitrary scoped
-page-counter resets. PDF viewer `/PageLabels` metadata remains future work.
+page-counter resets. Final numbering sequences also supply PDF viewer labels.
 
 `native-book.pdf` has two Roman-numbered front-matter pages, body chapters
 labelled 1/3/5, and two empty versos: seven physical pages. The independent
@@ -470,6 +476,36 @@ operations or annotations, and check remapped images, panels, and table-cell
 rectangles against the emitted PDF. The CLI generates the same body layout in
 `native-book-cli.pdf`. Debug JSON records `blankPages`, `pageSequences` (name,
 start page, count, numbering policy), and each frame's `sequence`/`isBlank` flags.
+
+## PDF viewer page labels
+
+Every rendered document now emits a `/PageLabels` number tree, using the final
+`pageSequences` and `pageLabels`. This is automatic and independent of whether
+headers, footers, or printed page numbers are enabled. A book's viewer labels
+restart at the same physical body boundary as its printed numbering. Counted
+blank versos retain their labels while remaining empty and unannotated.
+
+Decimal and Roman numbering with a format ending in one `{n}` token uses a
+compact range per sequence, with the corresponding PDF numbering style,
+positive start, and optional prefix. Formats with a suffix or repeated `{n}`
+use exact prefix-only labels for individual pages. For example,
+`Å-{n} ({n})` yields viewer labels `Å-4 (4)`, `Å-5 (5)`, without dropping any
+part of the authored format. Prefixes use UTF-16BE PDF text strings. The
+[W3C PDF17 technique](https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF17)
+illustrates the standard page-label dictionaries.
+
+Labels do not change physical page indices, Link annotation destinations,
+outline destinations, or body layout. The renderer checks that the metadata
+policies reproduce the exact finalized labels before writing the PDF. This
+does not add tagged-PDF structure or change text-extraction order.
+
+The independent verifier reads every document's labels through pypdf and
+compares them with finalized printed labels. It checks compact Roman/decimal
+book ranges, body restarts, counted blanks, a Unicode prefix, and a format with
+both a repeated token and suffix. A macOS PDFKit reader check also confirms the
+book, document CLI, running-text specimen, and both custom-format specimens;
+`pdfkit-page-labels.txt` records that check in the output directory. Other viewer
+UIs and Linux/Windows reader behavior have not been checked here.
 
 ## List layout
 
@@ -1118,17 +1154,17 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 164 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 169 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
 three-page single-column note specimen, the continued-note specimen, and both
 three-page endnote specimens, both XAD note-policy specimens, and the two-page
 full-width page-sink specimen, the four-page running-content specimen, and both
-seven-page book outputs, with
+seven-page book outputs and both two-page page-label formats, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All seven book specimen pages (including both blank versos) have been visually
-reviewed alongside the previously inspected baseline specimens.
+adds one page. All four custom-label pages have been visually reviewed; the
+book specimen remains pixel-identical to its previously reviewed seven pages.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
@@ -1167,11 +1203,11 @@ work. Linux and Windows execution remain unverified.
 ## Provenance and licenses
 
 - [swift-pdf](https://github.com/lorrden/swift-pdf) is pinned to commit
-  `e37e46a8f44ac8a39ed1e494a607acd18b620003`, under its MIT license. This fork of
+  `64ef00b04f4adb301859c31e5211ad62f4effc09`, under its MIT license. This fork of
   [tripleclabs/swift-pdf](https://github.com/tripleclabs/swift-pdf) starts at
   `4c31650b77366a61cc6c63815d5a0efacc8c8f11` and adds the font-emission fix above
   plus logical text scopes, complete image identity, font descent metrics,
-  Link annotations, and Unicode outlines.
+  Link annotations, Unicode outlines, and viewer page-label number trees.
   It is fetched by this separate package only, without a local override.
 - Specimen fonts are unmodified Noto Serif Regular/Bold/Italic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),
