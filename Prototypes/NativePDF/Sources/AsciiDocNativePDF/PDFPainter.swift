@@ -14,6 +14,7 @@ enum PDFPainter {
         pdf.useFlateCompression()
         let pages = (0..<layout.pageCount).map { _ in pdf.addPage(width: layout.width, height: layout.height) }
         for number in 0..<layout.pageCount {
+            guard !layout.blankPages.contains(number) else { continue }
             let page = pages[number]
             let left = layout.pageLeft(number), right = layout.pageRight(number)
             page.draw { context in

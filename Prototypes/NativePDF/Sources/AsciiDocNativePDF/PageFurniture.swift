@@ -3,7 +3,7 @@
 import Foundation
 import AsciiDocCore
 
-/// Printed labels for one continuous document sequence. Page parity always
+/// Printed labels for one continuous sequence of pages. Page parity always
 /// follows physical sheets, independently of the starting label.
 public struct NativePDFPageNumbering: Sendable {
     public enum Style: String, Sendable { case decimal, lowerRoman, upperRoman }
@@ -41,7 +41,7 @@ public struct NativePDFPageNumbering: Sendable {
     }
     static func resolve(_ counters: CounterConfiguration) throws -> Self {
         guard let policy = counters.policies["page"] else { return .init() }
-        guard !policy.withinSection else { throw NativePDFError.unsupported("Page numbering restarts are not supported.") }
+        guard !policy.withinSection else { throw NativePDFError.unsupported("Section-scoped page counters are unsupported; use bookLayout for a body-numbering restart.") }
         let result = Self(start: policy.start, format: policy.format)
         _ = try result.label(page: 0)
         return result
@@ -83,6 +83,8 @@ struct PageFrame: Codable {
     let label: String
     let chapter: String
     let section: String
+    var sequence: String = "document"
+    var isBlank: Bool = false
 }
 
 struct PositionedRunningText: Codable {
@@ -129,8 +131,10 @@ enum PageFurniture {
                       geometry: PageGeometry, numbering: NativePDFPageNumbering, decoration: NativePDFDecoration,
                       fonts: FontCatalog, style: NativePDFStyle) throws {
         try geometry.validate()
-        let labels = try (0..<layout.pageCount).map { try numbering.label(page: $0) }
-        layout.pageLabels = labels
+        if layout.pageLabels.isEmpty {
+            try PageSequences.resolve(&layout, numbering: numbering, book: nil, fonts: fonts)
+        }
+        let labels = layout.pageLabels
         var running = decoration.running
         if running == nil {
             let header = document.attributes["running.header"] ?? nil
@@ -175,9 +179,11 @@ enum PageFurniture {
             }
             for heading in onPage where firstBody.map({ before(heading.start.column, heading.start.top, $0.0, $0.1) }) ?? true { update(heading) }
             let frame = PageFrame(page: page, side: page % 2 == 0 ? "recto" : "verso", left: margins.left,
-                right: margins.right, label: labels[page], chapter: chapter, section: section)
+                right: margins.right, label: labels[page], chapter: chapter, section: section,
+                sequence: layout.pageSequences.first { page >= $0.startPage && page < $0.startPage + $0.pageCount }?.name ?? "document",
+                isBlank: layout.blankPages.contains(page))
             layout.pageFrames.append(frame)
-            if let running, !(running.suppressFirstPage && page == 0) {
+            if let running, !frame.isBlank, !(running.suppressFirstPage && page == 0) {
                 let values = ["document": title, "chapter": chapter, "section": section, "page": labels[page],
                               "pages": String(layout.pageCount), "last-page": labels.last ?? ""]
                 let recto = page % 2 == 0

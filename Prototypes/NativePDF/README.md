@@ -20,7 +20,8 @@ links, local cross-references, nested section bookmarks, generated contents/obje
 lists, named XAD counters, region-bottom footnotes, and document/section endnotes,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 literal note-sink policy selection, section-aware running content, printed page labels,
-mirrored duplex margins, and sequential column flow. Combined font styles and unsupported content fail
+mirrored duplex margins, front-matter/body numbering sequences, optional recto
+chapter starts, and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
@@ -193,11 +194,14 @@ The default output is `output/pdf/native-pdf-prototype/`:
   table/figure references, and column rules ending above the sink.
 - `native-running.pdf`: four A5 pages with side-specific running text, mirrored
   margins, Roman labels in contents, and shifted links/note destinations.
+- `native-book.pdf`: seven pages with Roman front matter, a body-numbering restart,
+  recto chapter openings, blank versos, contents, figures, and note destinations.
+- `native-book-cli.pdf`: the same book body layout from the document CLI.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all eighteen specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all nineteen specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -221,6 +225,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-counter
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-sinks.pdf /tmp/native-note-sinks
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-footnotes.pdf /tmp/native-page-footnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-running.pdf /tmp/native-running
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-book.pdf /tmp/native-book
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -346,11 +351,12 @@ a positive integer start, and literal text with `{n}`. Roman labels are limited
 to 1...3999 and integer overflow fails explicitly. Without an explicit API
 numbering option, `counters.page` supplies the start/format with decimal digits.
 The reserved page counter cannot be mapped to semantic objects. Its scope is
-`doc`; section restarts fail. Unknown scopes retain the usual warning and fall
+`doc`; arbitrary section restarts fail. The book policy below supplies an explicit
+front-matter/body boundary. Unknown scopes retain the usual warning and fall
 back to `doc`. Printed labels feed running templates, static page-number
 furniture, and generated contents/object lists. Navigation retains physical page
-indices. This step does not emit a PDF viewer `/PageLabels` dictionary or add
-front-matter numbering sequences/restarts.
+indices. The book policy below can restart numbering at the body boundary. This does
+not emit a PDF viewer `/PageLabels` dictionary.
 
 With `duplex:true`, `left`/`right` describe recto margins and mirror on verso.
 Alternatively, use `inner`/`outer` for a left-to-right binding edge. Explicit
@@ -359,7 +365,8 @@ and `bottom`, inheriting unspecified values from the common margins. Binding mar
 also accepts `versoLeft`/`versoRight` overrides. Both sides must retain equal
 horizontal margin totals and identical top/bottom margins, so body width,
 column widths, and body height stay constant. Unsupported side dimensions fail.
-No automatic blank page is inserted before chapters. The renderer translates
+Without a book policy, chapter pagination follows source flow and explicit breaks.
+The renderer translates
 body text, markers, images, table cells, verbatim panels, note areas, links,
 bookmarks, and destinations together after pagination has converged.
 
@@ -370,6 +377,99 @@ painted running text with its recorded positions, checks every source line,
 and verifies annotations and outline destinations on the mirrored pages.
 Debug JSON includes per-page `pageFrames` (side, margins, label, chapter,
 section), `pageLabels`, and `runningText` (full/painted text, truncation, bounds).
+
+## Front matter and chapter starts
+
+`NativePDFOptions.bookLayout` splits the document at an anchored top-level
+semantic section. It keeps prefaces and other earlier sections in front matter,
+then restarts the body's page numbering independently:
+
+```swift
+let renderer = NativePDFRenderer(options: .init(
+    decoration: .init(running: .init(header: "{section}", footer: "{page}")),
+    pageNumbering: .init(style: .decimal, start: 1),
+    bookLayout: .init(
+        bodyStartID: "body",
+        frontMatterNumbering: .init(style: .lowerRoman, start: 1),
+        chapterStarts: .recto
+    )
+))
+```
+
+The body section has an anchor such as `[[body]]` before `== First chapter`.
+A missing ID, a nested section, or an ID on another block fails explicitly.
+The boundary is selected by identity, not by heading text or a guessed page
+number. The body always starts on a new page in the first column. Sections
+before that boundary keep their authored page-flow behavior.
+
+Front matter defaults to lower Roman numbering from one. The body uses
+`pageNumbering`, or the existing document-wide `counters.page` policy, with
+decimal numbering from one as the fallback. Each policy supports its own
+start/format. If the body is the first content, the empty front-matter sequence
+is omitted. A document title before the body is front matter. The opt-in book
+policy does not change semantic heading, figure, listing, table, or note counters.
+
+`chapterStarts` applies to the body section and subsequent top-level semantic
+sections, including their subtrees. It has three choices:
+
+| Policy | Behavior |
+| --- | --- |
+| `.flow` | Start the body on a new page, then let later chapters flow normally. |
+| `.page` (default) | Start each body chapter on a fresh page in the first column. |
+| `.recto` | Start each body chapter on a fresh physical recto page, inserting a blank verso when needed. |
+
+Nested headings do not acquire chapter breaks. Authored `pagebreak::[]` controls
+coalesce with automatic chapter breaks, and a trailing break does not add a
+blank page. Recto is determined by the physical page index; changing the printed
+numbering start does not change sheet parity. Recto starts work with symmetric
+margins too; `page.masters.default.duplex:true` independently enables mirroring.
+
+Alignment blanks count in the sequence to which they belong. With one page of
+front matter and two short recto chapters, the labels are `i`, `ii` (blank),
+`1`, `2` (blank), `3`. No blank is appended after the final chapter. Blanks have
+no headers, footers, rules, body content, notes, or annotations. This remains
+true with either static decorations or running templates enabled. `{pages}`
+counts all physical pages, including blanks, and `{last-page}` is still the
+last printed label of the whole document. For simple book folios, use `{page}`.
+
+Chapter breaks are applied after section endnote collection, keeping the prior
+section's Notes before the next chapter. Long note continuations can consume
+body regions without placing a chapter in the second column. Recto blanks are
+inserted after note reflow, so they never become note sinks or receive queued
+continuations. Notes may continue across a numbering boundary with their
+existing note identity and counter; the book policy changes page numbering.
+
+Generated contents/object lists, numbering sequences, and recto alignment
+resolve inside the same bounded layout iteration. Both Roman-label width and
+inserted-page shifts participate in convergence. Printed labels use their
+sequence, while annotations and outlines retain final physical destinations.
+Images, table cells, verbatim panels, note fragments, and all navigation
+positions are remapped together before mirrored margins and running text are
+resolved. The maximum layout-pass option and explicit convergence failures
+remain in force.
+
+The document CLI exposes the body anchor and chapter-start policy:
+
+```sh
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --body-start body --chapter-starts recto \
+  input.adoc output.pdf
+```
+
+`--body-start` alone uses fresh-page chapter starts. `--chapter-starts` requires
+`--body-start`; duplicate options, invalid policies, and bad boundaries fail
+before replacing the requested output. Custom front-matter numbering is
+currently configured through the Swift API. This is a native book policy, not
+an implementation of XAD layout-program page sequences or arbitrary scoped
+page-counter resets. PDF viewer `/PageLabels` metadata remains future work.
+
+`native-book.pdf` has two Roman-numbered front-matter pages, body chapters
+labelled 1/3/5, and two empty versos: seven physical pages. The independent
+checks compare final labels and targets, verify that blank pages have no paint
+operations or annotations, and check remapped images, panels, and table-cell
+rectangles against the emitted PDF. The CLI generates the same body layout in
+`native-book-cli.pdf`. Debug JSON records `blankPages`, `pageSequences` (name,
+start page, count, numbering policy), and each frame's `sequence`/`isBlank` flags.
 
 ## List layout
 
@@ -1018,16 +1118,17 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 154 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 164 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
 three-page single-column note specimen, the continued-note specimen, and both
 three-page endnote specimens, both XAD note-policy specimens, and the two-page
-full-width page-sink specimen and the four-page running-content specimen, with
+full-width page-sink specimen, the four-page running-content specimen, and both
+seven-page book outputs, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All four running-content pages have been visually reviewed alongside the
-previously inspected baseline specimens.
+adds one page. All seven book specimen pages (including both blank versos) have been visually
+reviewed alongside the previously inspected baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

@@ -817,6 +817,70 @@ def verify_running(pdf, layout):
     return {"running_bands": 6, "physical_parity_independent_of_labels": True,
             "painted_running_text_matches_geometry": True, "contents_use_printed_labels": True}
 
+def verify_book(pdf, layout, *, decorated):
+    reader = PdfReader(str(pdf), strict=True)
+    assert len(reader.pages) == 7
+    assert layout["blankPages"] == [3, 5]
+    assert layout["pageLabels"] == ["i", "ii", "1", "2", "3", "4", "5"]
+    assert [(seq["name"], seq["startPage"], seq["pageCount"]) for seq in layout["pageSequences"]] == [
+        ("frontMatter", 0, 2), ("body", 2, 5)]
+    blank = set(layout["blankPages"])
+    painting = {b"Tj", b"TJ", b"'", b'"', b"Do", b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*", b"sh"}
+    for number in blank:
+        page = reader.pages[number]
+        assert not (page.extract_text() or "").strip()
+        assert not page.get("/Annots")
+        stream = page.get_contents()
+        assert stream is None or not any(operator in painting for _, operator in stream.operations)
+    assert [frame["page"] for frame in layout["pageFrames"] if frame["isBlank"]] == sorted(blank)
+    for items in [layout["lines"], layout["images"], layout["tableRows"], layout["verbatimFragments"],
+                  layout["links"], layout["destinations"], layout["bookmarks"], layout["footnotes"],
+                  layout["pageFootnoteAreas"], layout["noteDestinations"]]:
+        assert all(item["page"] not in blank for item in items)
+    destinations = {item["id"]: item for item in layout["destinations"]}
+    for anchor, physical in [("preface", 1), ("body", 2), ("layout", 4), ("destinations", 6)]:
+        assert destinations[anchor]["page"] == physical
+        assert destinations[anchor]["column"] == 0
+    objects = {obj["object"]["id"]: obj for obj in layout["registeredObjects"]}
+    printed = []
+    for entry in layout["generatedEntries"]:
+        target = objects[entry["objectID"]]
+        assert entry["displayedPage"] == target["page"] + 1
+        assert entry["displayedLabel"] == layout["pageLabels"][target["page"]]
+        assert "".join(run["text"] for run in layout["lines"][entry["numberLineIndex"]]["runs"]) == entry["displayedLabel"]
+        printed.append(entry["displayedLabel"])
+    assert set(printed) == {"ii", "1", "3", "5"}
+    if decorated:
+        assert layout["runningText"] and all(item["page"] not in blank for item in layout["runningText"])
+        raw = command("pdftotext", "-raw", str(pdf), "-").split("\f")
+        for item in layout["runningText"]:
+            assert item["text"] in " ".join(raw[item["page"]].split())
+    # Match the remapped panel and cell rectangles against actual path operators.
+    for number, page in enumerate(reader.pages):
+        content = page.get_contents()
+        rectangles = [tuple(map(float, operands)) for operands, operator in (content.operations if content is not None else []) if operator == b"re"]
+        boxes = [cell | {"top": row["top"], "height": row["height"]}
+                 for row in layout["tableRows"] if row["page"] == number for cell in row["cells"]]
+        boxes += [box for box in layout["verbatimFragments"] if box["page"] == number]
+        for box in boxes:
+            expected = (box["x"], layout["height"] - box["top"] - box["height"], box["width"], box["height"])
+            assert any(max(abs(a-b) for a,b in zip(rect, expected)) < 0.0001 for rect in rectangles), "A panel or cell did not follow its remapped text"
+    with tempfile.TemporaryDirectory(prefix="native-book-image-check-") as temporary:
+        xml = Path(temporary) / "images"
+        command("pdftohtml", "-xml", "-hidden", "-zoom", "1", "-q", str(pdf), str(xml))
+        root = ET.parse(xml.with_suffix(".xml")).getroot()
+        for number, page in enumerate(root.findall("page")):
+            painted = page.findall("image")
+            images = [image for image in layout["images"] if image["page"] == number]
+            assert len(painted) == len(images)
+            for actual, expected in zip(painted, images):
+                assert all(abs(float(actual.attrib[key]) - expected[field]) <= 1
+                           for key, field in [("left","x"),("top","top"),("width","width"),("height","height")])
+    return {"pages": 7, "blank_alignment_pages": 2, "front_matter_and_body_sequences": True,
+            "printed_contents_labels_match_final_targets": True, "blank_pages_have_no_painted_content_or_annotations": True,
+            "remapped_images_panels_and_table_cells_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -865,6 +929,18 @@ def verify(directory):
     running = verify_flow(running_pdf, metrics["runningLayout"], expected_pages=4)
     running.update(verify_navigation(running_pdf, metrics["runningLayout"]))
     running.update(verify_running(running_pdf, metrics["runningLayout"]))
+    book_pdf = directory / "native-book.pdf"
+    book_layout = metrics["bookLayout"]
+    book = verify_flow(book_pdf, book_layout, expected_pages=7)
+    book.update(verify_navigation(book_pdf, book_layout))
+    book.update(verify_footnotes(book_pdf, book_layout, standard=False))
+    book.update(verify_verbatim(book_layout))
+    book.update(verify_book(book_pdf, book_layout, decorated=True))
+    book_cli = directory / "native-book-cli.pdf"
+    verify_flow(book_cli, book_layout, expected_pages=7)
+    verify_navigation(book_cli, book_layout)
+    verify_book(book_cli, book_layout, decorated=False)
+    book["document_cli_book_options_verified"] = True
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -913,7 +989,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

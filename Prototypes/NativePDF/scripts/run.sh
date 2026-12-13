@@ -11,4 +11,7 @@ fi
 swift run --package-path "${PACKAGE_DIR}" native-pdf-prototype "${OUTPUT_DIR}"
 swift run --package-path "${PACKAGE_DIR}" asciidoc-native-pdf \
   "${PACKAGE_DIR}/Sources/NativePDFSpecimens/Resources/styled-specimen.adoc" "${OUTPUT_DIR}/native-document.pdf"
+swift run --package-path "${PACKAGE_DIR}" asciidoc-native-pdf \
+  --body-start body --chapter-starts recto --note-sink 'sink(kind:"footnote",scope:"page")' \
+  "${PACKAGE_DIR}/Sources/NativePDFSpecimens/Resources/book-specimen.adoc" "${OUTPUT_DIR}/native-book-cli.pdf"
 uv run --no-project --with pypdf==7.3.1 python3 "${SCRIPT_DIR}/verify.py" "${OUTPUT_DIR}"

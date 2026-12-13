@@ -171,7 +171,7 @@ struct PositionedTableCell: Codable {
 struct PositionedTableRow: Codable {
     let blockID: Int
     let sourceRow: Int
-    let page: Int
+    var page: Int
     let column: Int
     var x: Double
     let top: Double

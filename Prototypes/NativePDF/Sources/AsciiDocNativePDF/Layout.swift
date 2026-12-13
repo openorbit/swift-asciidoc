@@ -33,6 +33,7 @@ struct FlowBlock {
     var image: ImageRequest? = nil
     var table: TableRequest? = nil
     var references: [BlockReference] = []
+    var startsNewPage: Bool = false
     var bookmarkLevel: Int? = nil
     var objects: [RegisteredObject] = []
     var registryWarnings: [String] = []
@@ -56,7 +57,7 @@ struct PositionedMarker: Codable {
 struct PositionedLine: Codable {
     let blockID: Int
     let kind: BlockKind
-    let page: Int
+    var page: Int
     let column: Int
     var x: Double
     let baseline: Double
@@ -86,6 +87,8 @@ struct PageLayout: Codable {
     let bottom: Double
     let columns: Int
     let columnGap: Double
+    var blankPages: [Int] = []
+    var pageSequences: [PositionedPageSequence] = []
     var pageFrames: [PageFrame] = []
     var pageLabels: [String] = []
     var runningText: [PositionedRunningText] = []
@@ -732,8 +735,14 @@ struct Paginator {
             guard minimum <= capacity + 0.00001 else {
                 throw NativePDFError.unsupported("Block keep group is taller than a column.")
             }
-            try ensureRoom(minimum, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
-                message: "A block keep group and initial footnote fragments cannot fit in a fresh column.")
+            repeat {
+                try ensureRoom(minimum, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                    message: "A block keep group and initial footnote fragments cannot fit in a fresh column.")
+                // Note continuations can consume the first body column. A book
+                // chapter must still open at the first column of a fresh page.
+                if block.startsNewPage, column > 0 { try advancePage() }
+                else { break }
+            } while true
             if y > output.top { y += style[block.kind].spaceBefore }
             let firstLineIndex = output.lines.count
             var index = 0

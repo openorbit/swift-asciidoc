@@ -45,6 +45,7 @@ struct PrototypeCommand {
         print("XAD note-policy specimen pages: \(result.counterNoteSpecimenPages) (counter), \(result.sinkNoteSpecimenPages) (sink)")
         print("Page-wide footnote specimen pages: \(result.pageFootnoteSpecimenPages)")
         print("Running text specimen pages: \(result.runningSpecimenPages)")
+        print("Book specimen pages: \(result.bookSpecimenPages)")
         print("Probe width mismatches: \(result.widthMismatches)")
         print("Multi-scalar glyph clusters: \(result.multiScalarClusters)")
         print("Output: \(result.outputDirectory.path)")

@@ -20,7 +20,7 @@ struct VerbatimSource: Codable {
 
 struct VerbatimFragment: Codable {
     let blockID: Int
-    let page: Int
+    var page: Int
     let column: Int
     var x: Double
     let top: Double

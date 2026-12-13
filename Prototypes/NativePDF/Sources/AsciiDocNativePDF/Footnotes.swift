@@ -69,7 +69,7 @@ struct PositionedFootnote: Codable {
     let sequenceID: String
     let numberLabel: String?
     let counter: String?
-    let page: Int
+    var page: Int
     let column: Int
     let top: Double
     let height: Double

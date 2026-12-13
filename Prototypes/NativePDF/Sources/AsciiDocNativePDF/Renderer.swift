@@ -41,18 +41,19 @@ public struct NativePDFOptions: Sendable {
     /// Printed labels in running text and contents; defaults to counters.page
     /// or decimal numbering from one. Does not alter physical navigation indices.
     public var pageNumbering: NativePDFPageNumbering?
+    public var bookLayout: NativePDFBookLayout?
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
                 decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true,
                 notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil,
                 maximumLayoutPasses: Int = 8, maximumPageNotePasses: Int = 128,
-                pageNumbering: NativePDFPageNumbering? = nil) {
+                pageNumbering: NativePDFPageNumbering? = nil, bookLayout: NativePDFBookLayout? = nil) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
         self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata
         self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink
         self.maximumLayoutPasses = maximumLayoutPasses; self.maximumPageNotePasses = maximumPageNotePasses
-        self.pageNumbering = pageNumbering
+        self.pageNumbering = pageNumbering; self.bookLayout = bookLayout
     }
 }
 
@@ -87,14 +88,16 @@ public struct NativePDFRenderer: Sendable {
            let name = counters.mapping["footnote"], counters.policies[name]?.withinSection == true {
             throw NativePDFError.unsupported("Section-scoped note counters require footnotes or section endnotes; document endnotes need document-wide numbering.")
         }
-        let blocks = try EndnoteFlow.collect(semantic, placement: placement)
+        let collected = try EndnoteFlow.collect(semantic, placement: placement)
+        let book = try options.bookLayout.map { try BookLayoutPlan($0, blocks: collected) }
+        let blocks = book?.prepare(collected) ?? collected
         let images: ImageCatalog?
         if blocks.contains(where: { $0.kind == .image }) {
             guard let sourceURL else { throw NativePDFError.unsupported("Local block images require the source document URL.") }
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
         var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
-            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses, numbering: numbering)
+            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses, numbering: numbering, book: book)
         try PageFurniture.apply(to: &layout, blocks: semantic, document: document, geometry: geometry,
             numbering: numbering, decoration: options.decoration, fonts: fonts, style: style)
         layout.noteSink = options.noteSink

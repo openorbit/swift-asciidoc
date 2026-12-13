@@ -26,7 +26,7 @@ struct RegisteredObject: Codable, Equatable {
 
 struct PositionedRegisteredObject: Codable, Equatable {
     let object: RegisteredObject
-    let page: Int
+    var page: Int
     let column: Int
     var x: Double
     let top: Double
@@ -250,22 +250,21 @@ enum GeneratedContent {
     }
 
     static func layout(_ base: [FlowBlock], fonts: FontCatalog, images: ImageCatalog?, style: NativePDFStyle,
-                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes, pageFootnotes: Bool = false, maximumPageNotePasses: Int = 128, numbering: NativePDFPageNumbering = .init()) throws -> PageLayout {
+                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes, pageFootnotes: Bool = false, maximumPageNotePasses: Int = 128, numbering: NativePDFPageNumbering = .init(), book: BookLayoutPlan? = nil) throws -> PageLayout {
         guard (1...32).contains(maximumPasses) else { throw NativePDFError.unsupported("Maximum layout passes must be 1...32.") }
         let objects = base.flatMap(\.objects)
         let hasLists = base.contains { $0.generatedList != nil }
         var previous: [String: PositionedRegisteredObject] = [:]
         var previousSignature: Data?
         var seen: Set<Data> = []
-        var previousPageCount = 1
+        var previousLabels = [try (book?.options.frontMatterNumbering ?? numbering).label(page: 0)]
         var warnings = counters.warnings
         for block in base { warnings += block.registryWarnings }
         for pass in 1...(hasLists ? maximumPasses : 1) {
             var nextID = (base.map(\.id).max() ?? -1) + 1
             var expanded: [FlowBlock] = []
-            let numberWidth = try (0..<previousPageCount).map {
-                fonts[.regular].pdf.width(of: try numbering.label(page: $0), size: style[.contentsEntry].size)
-            }.max() ?? 0
+            let candidates = previousLabels + [try numbering.label(page: 0)]
+            let numberWidth = candidates.map { fonts[.regular].pdf.width(of: $0, size: style[.contentsEntry].size) }.max() ?? 0
             for block in base {
                 guard let request = block.generatedList else { expanded.append(block); continue }
                 var heading = FlowBlock(id: block.id, kind: .heading, runs: [.init(text: request.title, style: .bold)])
@@ -284,7 +283,7 @@ enum GeneratedContent {
                         generatedEntry: .init(listID: block.id, objectID: object.id,
                             depth: request.source == "heading" ? max(0, object.level - 1) : 0,
                             targetPage: (previous[object.id]?.page ?? 0) + 1, numberColumnWidth: numberWidth,
-                            targetLabel: try numbering.label(page: previous[object.id]?.page ?? 0))))
+                            targetLabel: previousLabels[previous[object.id]?.page ?? 0])))
                     nextID += 1
                 }
             }
@@ -294,6 +293,8 @@ enum GeneratedContent {
             } else {
                 result = try Paginator(fonts: fonts, imageCatalog: images, style: style, notePlacement: notePlacement).layout(expanded, geometry: geometry)
             }
+            try book?.align(&result, fonts: fonts)
+            try PageSequences.resolve(&result, numbering: numbering, book: book, fonts: fonts)
             for object in objects {
                 guard let start = NavigationResolver.start(object.blockID, layout: result, fonts: fonts) else {
                     throw NativePDFError.unsupported("Registered object has no rendered destination: \(object.id)")
@@ -301,14 +302,16 @@ enum GeneratedContent {
                 result.registeredObjects.append(.init(object: object, page: start.page, column: start.column, x: start.x, top: start.top))
             }
             let positions = Dictionary(uniqueKeysWithValues: result.registeredObjects.map { ($0.object.id, $0) })
-            let labelsMatch = try result.generatedEntries.allSatisfy {
+            let labelsMatch = result.generatedEntries.allSatisfy {
                 guard let target = positions[$0.objectID] else { return false }
-                let label = try numbering.label(page: target.page)
+                let label = result.pageLabels[target.page]
                 return $0.displayedPage == target.page + 1 && $0.displayedLabel == label
             }
             struct Signature: Encodable {
                 let objects: [PositionedRegisteredObject]
                 let pageCount: Int
+                let pageLabels: [String]
+                let blankPages: [Int]
                 let lines: [PositionedLine]
             }
             // Page text is checked against actual destinations separately. Its
@@ -316,13 +319,13 @@ enum GeneratedContent {
             let lines = result.lines.filter { $0.kind != .generatedPageNumber }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            let signature = try encoder.encode(Signature(objects: result.registeredObjects, pageCount: result.pageCount, lines: lines))
+            let signature = try encoder.encode(Signature(objects: result.registeredObjects, pageCount: result.pageCount, pageLabels: result.pageLabels, blankPages: result.blankPages, lines: lines))
             if !hasLists || (signature == previousSignature && labelsMatch) {
                 result.generation = .init(passes: pass, stabilized: true, warnings: warnings)
                 return result
             }
             guard seen.insert(signature).inserted else { throw NativePDFError.layoutDidNotConverge(pass) }
-            previousSignature = signature; previous = positions; previousPageCount = result.pageCount
+            previousSignature = signature; previous = positions; previousLabels = result.pageLabels
         }
         throw NativePDFError.layoutDidNotConverge(maximumPasses)
     }

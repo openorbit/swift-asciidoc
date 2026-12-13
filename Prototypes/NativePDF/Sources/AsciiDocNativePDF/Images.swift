@@ -68,7 +68,7 @@ struct MeasuredImage {
 struct PositionedImage: Codable {
     let blockID: Int
     let assetKey: String
-    let page: Int
+    var page: Int
     let column: Int
     var x: Double
     let top: Double
