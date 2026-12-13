@@ -19,7 +19,7 @@ plain bulleted and decimal numbered lists with continuation paragraphs, clickabl
 links, local cross-references, nested section bookmarks, generated contents/object
 lists, named XAD counters, region-bottom footnotes, and document/section endnotes,
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
-and sequential column flow. Combined font styles and unsupported content fail
+literal note-sink policy selection, and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, duplex, column balancing, spanning or nested table cells,
 part-scoped sinks, hyphenation, justification, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
@@ -182,11 +182,15 @@ The default output is `output/pdf/native-pdf-prototype/`:
   collection, styled entries, shared named notes, and long entries crossing regions.
 - `native-section-endnotes.pdf`: the same source with separate preamble and
   top-level section collections, over three pages.
+- `native-note-counters.pdf`: two pages sharing a zero-based named counter
+  between listings, a table, and formatted page-footnote references.
+- `native-note-sinks.pdf`: three pages using a literal chapter sink, section
+  counter resets, and scoped identities for repeated named definitions.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all fourteen specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all sixteen specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -206,6 +210,8 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-footnotes-si
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-continuation.pdf /tmp/native-note-continuation
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document-endnotes.pdf /tmp/native-document-endnotes
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-section-endnotes.pdf /tmp/native-section-endnotes
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-counters.pdf /tmp/native-note-counters
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-note-sinks.pdf /tmp/native-note-sinks
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -631,8 +637,9 @@ existing output, and that successful scope fallbacks report their warnings.
 
 Anonymous notes use `footnote:[Note text.]`. A named definition uses
 `footnote:source[Note text.]`; `footnote:source[]` references it, including before
-the definition. Numbers are assigned at the first reference, in document order,
-and remain decimal and document-scoped. Reusing the renderer or repeating
+the definition. By default, numbers are assigned at the first reference in
+document order and remain decimal and document-scoped. XAD counter policies
+below can change their starts, formats, and numbering scopes. Reusing the renderer or repeating
 pagination for generated lists does not increment them again. Missing named
 notes, duplicate definitions, empty anonymous notes, and nested notes fail.
 
@@ -692,8 +699,8 @@ multiple long notes on one line, three-line reference groups, invalid limits,
 and impossible continuation geometry.
 
 This remains a region-bottom policy without full XAD Layout DSL sink execution.
-Configurable note counters/scopes/formats, full-width sinks spanning multiple
-body columns, part-scoped sinks, nested notes, and notes in repeated
+Full-width sinks spanning multiple body columns, part-scoped sinks, nested
+notes, and notes in repeated
 table headers remain unsupported. Footnotes inside link labels also fail as
 nested links; verbatim blocks and monospace table cells retain source literally.
 
@@ -722,7 +729,8 @@ belong to a separate preamble collection. A named note appears once per
 collection that references it; document mode shares one entry across the whole
 document. Each collection sorts entries by their document-wide number. Numbers
 continue to come from first references in semantic source order, including
-forward definitions, rather than restarting for each section.
+forward definitions. They do not restart per section unless an XAD counter
+policy explicitly requests it.
 
 Each reference links to its collected entry. The entry's number links back to
 the first reference in that collection. Notes in section headings, lists,
@@ -765,20 +773,99 @@ shorthand IDs, roles/titles/reftext, and restoration of scoped attributes.
 
 These policies do not evaluate XAD's complete sink DSL. Top-level section
 collections supply the current chapter-like boundary; arbitrary chapter/part
-roles, custom sink locations, mixed footnote/endnote routing, numbering scopes
-and formats, nested notes, and notes in repeated table headers remain future work.
+roles, custom sink locations, mixed footnote/endnote routing, additional
+numbering scopes/format tokens, nested notes, and notes in repeated table
+headers remain future work.
+
+## XAD note counters and literal sinks
+
+Inline notes use the semantic `footnote` key in the existing counter map,
+regardless of their final placement. For example:
+
+```asciidoc
+:counters: {notes:{within:"section",start:0,format:"({n})"}}
+:counter-map: {footnote:"notes"}
+```
+
+This supports `within:"doc"` or `within:"section"`, any representable integer
+start, and the existing `{n}` plus literal-text format. Unknown scopes use the
+document fallback with a warning. A note label must be nonempty single-line
+text without outer whitespace/control characters. Internal spaces are supported:
+`format:"Note {n}"` remains one atomic superscript marker through wrapping.
+Bare numeric entry labels receive a period and space; other labels are emitted
+as formatted, followed by a space. Continuation labels retain that same format.
+Note labels cannot be suppressed by `counter-placement.footnote:"none"` or
+`objects.footnote.label.show:false`, because references/back-links need them.
+
+Notes and block objects can map to the same series. One source-order pass
+assigns values to each object before its inline references, including caption
+and table-cell notes. Repeated named references within the same numbering scope
+do not increment the sequence. Generated-content/layout passes never increment
+it again. Notes remain separate from the object registry: sharing a counter
+does not add inline notes to `listof::counter[]` object lists.
+
+For section-scoped note counters, the preamble and each top-level section are
+separate numbering scopes; subsections do not reset them. A named definition
+can be reused across scopes, but receives a separate numbered identity in each.
+It is numbered at its first reference in that scope and shares that entry on
+later references there. Link IDs and layout block IDs are independent of the
+displayed number, including zero/negative starts and repeated numbers. A flat
+document-endnote collection rejects section-scoped note counters; choose
+section endnotes/footnotes or a document-scoped counter instead. Chapter page
+breaks remain an author/layout choice for footnote numbering resets.
+
+The native bridge also accepts one literal declaration from the existing XAD
+Layout DSL parser, without executing a complete layout tree:
+
+```swift
+let sink = try NativePDFNoteSink(
+    expression: #"sink(kind:"endnote", scope:"chapter")"#
+)
+let renderer = NativePDFRenderer(options: .init(noteSink: sink))
+```
+
+`NativePDFNoteSink(node:)` accepts a caller-selected `LayoutNode` from an already
+parsed template. It validates the same literal arguments. A sink in options
+overrides `notePlacement`; it is not read from an invented document attribute.
+
+| Literal declaration | Native policy |
+| --- | --- |
+| `sink(kind:"footnote", scope:"page")` | Single-column page-bottom footnotes |
+| `sink(kind:"endnote", scope:"doc")` | One document-endnote collection |
+| `sink(kind:"endnote", scope:"chapter")` | Top-level section/subtree collections |
+
+A page sink requires one body column. Native `notePlacement: .footnotes` still
+supports column-bottom notes, but those are not silently treated as a full-width
+XAD page sink. Wrapped programs, children, duplicate/unknown arguments, variable
+expressions, part scopes, and unsupported kind/scope combinations fail. This
+bridge selects a policy; it does not place arbitrary sinks, evaluate grids/page
+masters from a layout program, or infer note routing from surrounding nodes.
+
+The CLI accepts the same literal declaration:
+
+```sh
+swift run --package-path Prototypes/NativePDF asciidoc-native-pdf \
+  --note-sink 'sink(kind:"endnote",scope:"chapter")' input.adoc output.pdf
+```
+
+`--note-sink` and `--notes` are mutually exclusive. Unsupported declarations,
+page sinks with multiple body columns, and incompatible numbering/placement
+fail before an existing output is replaced. Debug JSON includes `noteSink`,
+`numberLabel`, and `counter` on note sources/references/entries. Independent
+checks compare the emitted markers, body labels, shared sequence values,
+section resets, scoped named reuse, source coverage, and final link targets.
 
 ## Baseline findings and fork results
 
-On macOS, 121 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 131 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
 three-page single-column note specimen, the continued-note specimen, and both
-three-page endnote specimens, with
+three-page endnote specimens, and both XAD note-policy specimens, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All six endnote pages have been visually reviewed alongside the
-previously inspected baseline specimens.
+adds one page. All five XAD note-policy pages have been visually reviewed
+alongside the previously inspected baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

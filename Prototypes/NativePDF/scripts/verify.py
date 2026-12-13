@@ -487,7 +487,13 @@ def verify_generated(layout):
             "counter_scopes_formats_and_collection_order_verified": True}
 
 
-def verify_footnotes(pdf, layout, continued=False):
+def note_body_label(value):
+    number = str(value["number"])
+    label = value.get("numberLabel", number)
+    return label + (". " if label == number else " ")
+
+
+def verify_footnotes(pdf, layout, continued=False, standard=True):
     reader = PdfReader(str(pdf), strict=True)
     regions = defaultdict(list)
     refs = {}
@@ -529,7 +535,7 @@ def verify_footnotes(pdf, layout, continued=False):
         else:
             assert note.get("continuationLineIndex") is None and rows[0]["indent"] == 0
             label = rows[0]["runs"][0]
-            assert label["text"] == str(note["number"]) + ". "
+            assert label["text"] == note_body_label(note)
         assert label["link"] == {"kind": "footnoteBacklink", "value": note["backlinkReferenceID"]}
         actual = []
         for index, row in enumerate(rows):
@@ -578,7 +584,7 @@ def verify_footnotes(pdf, layout, continued=False):
         assert splits > 0 and note_only and any(note["column"] == 1 and note["continuesFromPrevious"] for note in layout["footnotes"])
         assert any(note["continuesFromPrevious"] and note["referenceIDs"] for note in layout["footnotes"]), "Named reuse restarted an active continuation"
         assert any(note["page"] > 0 for note in layout["footnotes"])
-    else:
+    elif standard:
         assert len(sources) == 7 and len([note for note in layout["footnotes"] if note["id"] == "1"]) == 3
     return {"footnote_fragments": len(layout["footnotes"]), "references": len(refs), "note_regions": len(regions),
             "split_sequences": splits, "note_only_regions": len(note_only), "complete_source_coverage_in_order": True,
@@ -586,7 +592,7 @@ def verify_footnotes(pdf, layout, continued=False):
             "same_region_reuse_and_cross_region_repetition_verified": True}
 
 
-def verify_endnotes(pdf, layout):
+def verify_endnotes(pdf, layout, standard=True):
     assert layout["notePlacement"] in ("document-endnotes", "section-endnotes")
     assert not layout["footnotes"] and not layout["footnoteSources"], "Endnotes reserved a bottom note area"
     sources = {source["blockID"]: source for source in layout["endnoteSources"]}
@@ -607,7 +613,7 @@ def verify_endnotes(pdf, layout):
         assert rows and all(row["kind"] == "endnote" and row["blockID"] == note["blockID"] for row in rows)
         first = rows[0]
         label = first["runs"][0]
-        assert label["text"] == str(entry["number"]) + ". "
+        assert label["text"] == note_body_label(entry)
         assert label["link"] == {"kind": "footnoteBacklink", "value": entry["backlinkReferenceID"]}
         assert entry["backlinkReferenceID"] == entry["referenceIDs"][0]
         actual = []
@@ -657,11 +663,59 @@ def verify_endnotes(pdf, layout):
     for entry in layout["generatedEntries"]:
         assert entry["displayedPage"] == objects[entry["objectID"]]["page"] + 1
     assert all(item["title"] != "Notes" for item in layout["bookmarks"])
-    assert spanning > 0 and len(sources) == (5 if layout["notePlacement"] == "document-endnotes" else 6)
-    assert len(groups) == (1 if layout["notePlacement"] == "document-endnotes" else 3)
+    if standard:
+        assert spanning > 0 and len(sources) == (5 if layout["notePlacement"] == "document-endnotes" else 6)
+        assert len(groups) == (1 if layout["notePlacement"] == "document-endnotes" else 3)
     return {"endnote_entries": len(layout["endnotes"]), "collections": len(groups), "references": len(references),
             "entries_crossing_regions": spanning, "complete_source_coverage_in_order": True,
             "scope_boundaries_and_named_reuse_verified": True, "final_contents_pages_verified": True}
+
+
+def verify_note_policies(directory, metrics):
+    foot = metrics["noteCounterLayout"]
+    chapter = metrics["noteSinkLayout"]
+    results = {}
+    for name, layout in [("native-note-counters", foot), ("native-note-sinks", chapter)]:
+        pdf = directory / (name + ".pdf")
+        result = verify_flow(pdf, layout, expected_pages=None)
+        result.update(verify_navigation(pdf, layout))
+        result.update(verify_footnotes(pdf, layout, standard=False) if layout["notePlacement"] == "footnotes" else verify_endnotes(pdf, layout, standard=False))
+        results[name] = result
+    assert foot["noteSink"] == {"kind": "footnote", "scope": "page"} and foot["columns"] == 1
+    assert chapter["noteSink"] == {"kind": "endnote", "scope": "chapter"} and chapter["notePlacement"] == "section-endnotes"
+    objects = [item["object"] for item in foot["registeredObjects"] if item["object"].get("counter") == "items"]
+    assert [item["number"] for item in objects] == [0, 3]
+    assert [note["number"] for note in foot["footnoteSources"]] == [1, 2, 4, 5]
+    assert [note["numberLabel"] for note in foot["footnoteSources"]] == ["Item 1", "Item 2", "Item 4", "Item 5"]
+    assert all(note["counter"] == "items" for note in foot["footnoteSources"])
+    entries = [note["entry"] for note in chapter["endnotes"]]
+    assert [note["number"] for note in entries] == [0, 0, 1, 0, 1]
+    assert [note["numberLabel"] for note in entries] == ["(0)", "(0)", "(1)", "(0)", "(1)"]
+    assert len({note["noteID"] for note in entries}) == 5
+    assert all(note["counter"] == "notes" for note in entries)
+    assert entries[1]["referenceIDs"] == ["reference-1", "reference-2"]
+    for layout in (foot, chapter):
+        occurrences = {}
+        reader = PdfReader(str(directory / ("native-note-counters.pdf" if layout is foot else "native-note-sinks.pdf")), strict=True)
+        for number, page in enumerate(reader.pages):
+            emitted = []
+            def visit(text, cm, tm, font, size):
+                emitted.append((text.strip(), tm[4], tm[5], size))
+            page.extract_text(visitor_text=visit)
+            for line in layout["lines"]:
+                if line["page"] != number:
+                    continue
+                for run in line["runs"]:
+                    if ref := run.get("footnote"):
+                        assert ref["occurrenceID"] not in occurrences, "A formatted marker was split"
+                        occurrences[ref["occurrenceID"]] = ref
+                        assert run["text"] == ref["numberLabel"]
+                        link = next(item for item in layout["links"] if item["target"] == run["link"])
+                        y = layout["height"] - line["baseline"] + line["size"] * 0.3
+                        assert any(text == run["text"] and abs(x - link["x"]) < 0.0001 and abs(baseline - y) < 0.0001 and abs(size - line["size"] * 0.7) < 0.0001
+                                   for text, x, baseline, size in emitted), "A formatted superscript changed in the PDF"
+    results["shared_source_sequence_and_section_resets_verified"] = True
+    return results
 
 
 def verify(directory):
@@ -706,6 +760,7 @@ def verify(directory):
         result.update(verify_navigation(pdf, metrics[key]))
         result.update(verify_endnotes(pdf, metrics[key]))
         endnotes[name] = result
+    note_policies = verify_note_policies(directory, metrics)
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -754,7 +809,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

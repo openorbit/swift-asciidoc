@@ -103,6 +103,7 @@ struct PageLayout: Codable {
     var footnoteMaximumFraction: Double = 0.4
     var noteDestinations: [PositionedDestination] = []
     var notePlacement: NativePDFNotePlacement = .footnotes
+    var noteSink: NativePDFNoteSink? = nil
     var endnotes: [PositionedEndnote] = []
     var endnoteSources: [EndnoteSource] = []
     var pageCount: Int { max(lines.map(\.page).max() ?? -1, images.map(\.page).max() ?? -1) + 1 }
@@ -265,11 +266,21 @@ enum SemanticFlow {
         }
         if let title = document.header?.title { try append(.title, title.inlines) }
         try visit(document.blocks)
-        try counters.apply(to: &result)
+        let noteNumbers = try counters.apply(to: &result)
         let labels = try NavigationResolver.labels(result)
         for index in result.indices { result[index].runs = try NavigationResolver.resolve(result[index].runs, labels: labels) }
         let definitions = try footnotes.definitions(labels: labels)
-        if !result.isEmpty { result[0].footnotes = definitions }
+        let numbered: [FootnoteDefinition]
+        if noteNumbers.isEmpty { numbered = definitions }
+        else {
+            let source = Dictionary(uniqueKeysWithValues: definitions.map { ($0.id, $0) })
+            numbered = try noteNumbers.map { assignment in
+                guard let original = source[assignment.definitionID] else { throw NativePDFError.unsupported("Missing numbered note definition.") }
+                return .init(id: assignment.id, number: assignment.number, runs: original.runs,
+                    numberLabel: assignment.label, counter: assignment.counter, ordinal: assignment.ordinal)
+            }
+        }
+        if !result.isEmpty { result[0].footnotes = numbered }
         return result
     }
 
@@ -320,6 +331,12 @@ struct LineBreaker {
     func wrap(_ runs: [StyledRun], size: Double, width: Double) throws -> [[StyledRun]] {
         var tokens: [(runs: [StyledRun], whitespace: Bool, newline: Bool)] = []
         for run in runs {
+            if run.footnote != nil {
+                if let last = tokens.indices.last, !tokens[last].whitespace, !tokens[last].newline {
+                    Self.append(run, to: &tokens[last].runs)
+                } else { tokens.append(([run], false, false)) }
+                continue
+            }
             for character in run.text {
                 let newline = character == "\n"
                 let whitespace = character.isWhitespace && character != "\u{00A0}" && character != "\u{202F}"
@@ -428,7 +445,7 @@ struct Paginator {
             }
             let lines = try breaker.wrap(block.runs, size: style[block.kind].size, width: width)
             if let entry = block.endnote {
-                output.endnoteSources.append(.init(blockID: block.id, noteID: entry.noteID, number: entry.number, runs: block.runs))
+                output.endnoteSources.append(.init(blockID: block.id, noteID: entry.noteID, number: entry.number, runs: block.runs, numberLabel: entry.numberLabel, counter: entry.counter))
                 let labelWidth = fonts[.regular].pdf.width(of: entry.label, size: style[block.kind].size)
                 return lines.enumerated().map { index, runs in
                     guard index == 0 else { return PreparedLine(runs: runs) }

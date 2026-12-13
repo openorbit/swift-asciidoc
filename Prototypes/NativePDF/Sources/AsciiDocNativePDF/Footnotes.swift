@@ -4,15 +4,24 @@ import Foundation
 import AsciiDocCore
 
 struct FootnoteReference: Equatable, Codable, Sendable {
-    let noteID: String
+    var noteID: String
     let occurrenceID: String
-    let number: Int
+    var number: Int
+    var numberLabel: String? = nil
+    var counter: String? = nil
+    var displayLabel: String { numberLabel ?? String(number) }
 }
 
 struct FootnoteDefinition {
     let id: String
     let number: Int
     let runs: [StyledRun]
+    var numberLabel: String? = nil
+    var counter: String? = nil
+    var ordinal: Int = 0
+    var displayLabel: String { numberLabel ?? String(number) }
+    var bodyLabel: String { NoteLabels.body(displayLabel, number: number) }
+    var layoutBlockID: Int { -ordinal }
 }
 
 /// Resolve named references after lowering the whole document, including forward
@@ -49,7 +58,7 @@ final class FootnoteCollector {
             guard !resolved.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw NativePDFError.unsupported("Footnotes need nonempty text.")
             }
-            return .init(id: id, number: Int(id)!, runs: resolved)
+            return .init(id: id, number: Int(id)!, runs: resolved, ordinal: Int(id)!)
         }
     }
 }
@@ -58,6 +67,8 @@ struct PositionedFootnote: Codable {
     let id: String
     let number: Int
     let sequenceID: String
+    let numberLabel: String?
+    let counter: String?
     let page: Int
     let column: Int
     let top: Double
@@ -77,6 +88,8 @@ struct FootnoteSource: Codable {
     let id: String
     let number: Int
     let lines: [[StyledRun]]
+    let numberLabel: String?
+    let counter: String?
 }
 
 struct MeasuredFootnotes {
@@ -104,7 +117,7 @@ struct MeasuredFootnotes {
         self.style = style
         var notes: [String: Note] = [:]
         for definition in definitions {
-            let label = "\(definition.number). "
+            let label = definition.bodyLabel
             let gutter = fonts[.regular].pdf.width(of: label, size: style.size)
             guard width - gutter >= 24 else { throw NativePDFError.unsupported("Footnote labels leave no usable text width.") }
             let lines = try LineBreaker(fonts: fonts).wrap(definition.runs, size: style.size, width: width - gutter)
@@ -118,8 +131,8 @@ struct MeasuredFootnotes {
     }
 
     var sources: [FootnoteSource] {
-        notes.values.sorted { $0.definition.number < $1.definition.number }.map {
-            .init(id: $0.definition.id, number: $0.definition.number, lines: $0.lines)
+        notes.values.sorted { $0.definition.ordinal < $1.definition.ordinal }.map {
+            .init(id: $0.definition.id, number: $0.definition.number, lines: $0.lines, numberLabel: $0.definition.numberLabel, counter: $0.definition.counter)
         }
     }
     func height(_ plan: Plan) -> Double {
@@ -186,7 +199,7 @@ struct MeasuredFootnotes {
             let continues = end < note.lines.count
             let backlink = LinkTarget(kind: .footnoteBacklink, value: request.backlinkReferenceID)
             func line(_ runs: [StyledRun], indent: Double) {
-                layout.lines.append(.init(blockID: -note.definition.number, kind: .footnote, page: page, column: column,
+                layout.lines.append(.init(blockID: note.definition.layoutBlockID, kind: .footnote, page: page, column: column,
                     x: x + indent, baseline: y + style.size, size: style.size, leading: style.leading,
                     width: fonts.width(runs, size: style.size), indent: indent, availableWidth: layout.columnWidth - indent, rightInset: 0,
                     sourceLine: nil, sourceFragment: nil, listID: nil, listItemID: nil, listDepth: 0, marker: nil, runs: runs))
@@ -203,13 +216,13 @@ struct MeasuredFootnotes {
                 if index == 0 { runs.insert(.init(text: note.label, style: .regular, link: backlink), at: 0) }
                 line(runs, indent: index == 0 ? 0 : note.gutter)
             }
-            layout.footnotes.append(.init(id: request.id, number: note.definition.number, sequenceID: request.sequenceID,
+            layout.footnotes.append(.init(id: request.id, number: note.definition.number, sequenceID: request.sequenceID, numberLabel: note.definition.numberLabel, counter: note.definition.counter,
                 page: page, column: column, top: top, height: y - top, separatorTop: separator,
                 referenceIDs: fragment.referenceIDs, backlinkReferenceID: request.backlinkReferenceID,
                 sourceStart: request.start, sourceEnd: end, continuesFromPrevious: continued, continuesOnNext: continues,
                 continuationLineIndex: headingIndex, lineIndices: Array(first..<layout.lines.count)))
             for ref in fragment.referenceIDs {
-                layout.noteDestinations.append(.init(id: ref, label: note.label, blockID: -note.definition.number,
+                layout.noteDestinations.append(.init(id: ref, label: note.label, blockID: note.definition.layoutBlockID,
                     page: page, column: column, x: x, top: top))
             }
             if continues { var next = request; next.start = end; pending.append(next) }

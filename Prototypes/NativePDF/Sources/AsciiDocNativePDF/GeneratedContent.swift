@@ -151,23 +151,61 @@ struct CounterConfiguration {
         return result
     }
 
-    func apply(to blocks: inout [FlowBlock]) throws {
+    @discardableResult
+    func apply(to blocks: inout [FlowBlock]) throws -> [NoteNumberAssignment] {
         var values: [String: Int] = [:]
+        var scope = "preamble"
+        var numbered: [String: NoteNumberAssignment] = [:]
+        var assignments: [NoteNumberAssignment] = []
+        if placement["footnote"] == "none" || hiddenLabels.contains("footnote") {
+            throw NativePDFError.unsupported("Note labels must remain visible for references and back-links.")
+        }
+        func next(_ name: String, policy: Policy) throws -> Int {
+            let number: Int
+            if let previous = values[name] {
+                let (value, overflow) = previous.addingReportingOverflow(1)
+                guard !overflow else { throw NativePDFError.unsupported("Counter overflow: \(name)") }
+                number = value
+            } else { number = policy.start }
+            values[name] = number
+            return number
+        }
+        func numberNotes(_ runs: inout [StyledRun]) throws {
+            guard let name = mapping["footnote"], let policy = policies[name] else { return }
+            for index in runs.indices {
+                guard var reference = runs[index].footnote else { continue }
+                let original = reference.noteID
+                let key = policy.withinSection ? "\(original)/\(scope)" : original
+                let assignment: NoteNumberAssignment
+                if let existing = numbered[key] { assignment = existing }
+                else {
+                    let number = try next(name, policy: policy)
+                    let label = policy.format.replacingOccurrences(of: "{n}", with: String(number))
+                    guard !label.isEmpty, label == label.trimmingCharacters(in: .whitespacesAndNewlines),
+                          !label.contains(where: \.isNewline),
+                          !label.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) else {
+                        throw NativePDFError.unsupported("Note counter labels must be nonempty single-line text without outer whitespace or control characters.")
+                    }
+                    assignment = .init(definitionID: original,
+                        id: policy.withinSection ? "note-\(original)-\(scope)" : original,
+                        number: number, label: label, counter: name, ordinal: assignments.count + 1)
+                    numbered[key] = assignment; assignments.append(assignment)
+                }
+                reference.noteID = assignment.id; reference.number = assignment.number
+                reference.numberLabel = assignment.label; reference.counter = name
+                runs[index].text = assignment.label; runs[index].footnote = reference
+            }
+        }
         for blockIndex in blocks.indices {
+            if blocks[blockIndex].objects.contains(where: \.startsSection) {
+                scope = "section-\(blocks[blockIndex].id)"
+                for (name, policy) in policies where policy.withinSection { values[name] = nil }
+            }
             for index in blocks[blockIndex].objects.indices {
                 var item = blocks[blockIndex].objects[index]
-                if item.startsSection {
-                    for (name, policy) in policies where policy.withinSection { values[name] = nil }
-                }
                 let key = item.collection.flatMap { mapping[$0] == nil ? nil : $0 } ?? item.kind
                 if let name = mapping[key], let policy = policies[name] {
-                    let number: Int
-                    if let previous = values[name] {
-                        let (next, overflow) = previous.addingReportingOverflow(1)
-                        guard !overflow else { throw NativePDFError.unsupported("Counter overflow: \(name)") }
-                        number = next
-                    } else { number = policy.start }
-                    values[name] = number
+                    let number = try next(name, policy: policy)
                     item.counter = name; item.number = number
                     item.label = policy.format.replacingOccurrences(of: "{n}", with: String(number))
                     let placementKey = ["figure", "listing", "literal", "table"].contains(item.kind) ? item.kind + "-caption" : key
@@ -181,7 +219,15 @@ struct CounterConfiguration {
                 }
                 blocks[blockIndex].objects[index] = item
             }
+            try numberNotes(&blocks[blockIndex].runs)
+            if var table = blocks[blockIndex].table, var rows = table.cellRuns {
+                for row in rows.indices {
+                    for cell in rows[row].indices { try numberNotes(&rows[row][cell]) }
+                }
+                table.cellRuns = rows; blocks[blockIndex].table = table
+            }
         }
+        return assignments
     }
 }
 

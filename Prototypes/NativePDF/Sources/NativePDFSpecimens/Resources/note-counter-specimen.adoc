@@ -1,0 +1,32 @@
+= Notes, numbered
+:page.masters: {default:{size:"A5",margins:{top:"48pt",bottom:"42pt",left:"30pt",right:"30pt"}}}
+:counters: {items:{within:"doc",start:0,format:"Item {n}"}}
+:counter-map: {listing:"items",table:"items",footnote:"items"}
+
+== One shared sequence
+
+Objects and notes can share a named XAD counter. Object labels advance before references in their captions, and a repeated named note does not consume another value.
+
+.Source with a notefootnote:shared[This named note follows the listing in the shared sequence. Its body contains *bold*, _italic_, and `monospace` text. It retains its number when reused on another page.]
+----
+let note = evidence
+----
+
+An anonymous notefootnote:[A formatted reference is one atomic superscript marker, including the space in its label.] receives the next value.
+
+.Data
+[cols="1,2",options=header]
+|===
+| Object | Evidence
+| Table | A cell referencefootnote:[Table references participate after the table's own label, using the same source-ordered counter.].
+|===
+
+The literal XAD page sink uses this document's single body column. Notes remain at the bottom of their reference page.
+
+pagebreak::[]
+
+== Reuse and progress
+
+The shared note returnsfootnote:shared[] with its existing value. A final new notefootnote:[This new note advances the counter once. Pagination and repeated generated-content passes never advance it again.] continues the same series.
+
+The layout identities are independent of displayed numbers, so zero starts and future section resets cannot overwrite destinations. Counter formats define the marker; links still use stable occurrence IDs.

@@ -33,13 +33,15 @@ public struct NativePDFOptions: Sendable {
     public var decoration: NativePDFDecoration
     public var metadata: NativePDFMetadata
     public var maximumLayoutPasses: Int
+    /// A literal XAD sink overrides the native placement option.
+    public var noteSink: NativePDFNoteSink?
     public var notePlacement: NativePDFNotePlacement
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
-                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, notePlacement: NativePDFNotePlacement = .footnotes, maximumLayoutPasses: Int = 8) {
+                decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true, notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil, maximumLayoutPasses: Int = 8) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
-        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.maximumLayoutPasses = maximumLayoutPasses
+        self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata; self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink; self.maximumLayoutPasses = maximumLayoutPasses
     }
 }
 
@@ -64,16 +66,23 @@ public struct NativePDFRenderer: Sendable {
         let files = try options.fonts ?? NativePDFFontSet.bundled()
         let style = try NativePDFStyle.resolve(document, base: options.style, fonts: files)
         let geometry = try options.pageGeometry ?? PageGeometry.resolve(document, columns: options.columns, columnGap: options.columnGap)
+        let placement = try options.noteSink?.placement(geometry: geometry) ?? options.notePlacement
         let fonts = try FontCatalog(fonts: files)
         let counters = try CounterConfiguration.resolve(document)
-        let blocks = try EndnoteFlow.collect(SemanticFlow.blocks(from: document, style: style, counters: counters), placement: options.notePlacement)
+        let semantic = try SemanticFlow.blocks(from: document, style: style, counters: counters)
+        if placement == .documentEndnotes, !semantic.flatMap(\.footnotes).isEmpty,
+           let name = counters.mapping["footnote"], counters.policies[name]?.withinSection == true {
+            throw NativePDFError.unsupported("Section-scoped note counters require footnotes or section endnotes; document endnotes need document-wide numbering.")
+        }
+        let blocks = try EndnoteFlow.collect(semantic, placement: placement)
         let images: ImageCatalog?
         if blocks.contains(where: { $0.kind == .image }) {
             guard let sourceURL else { throw NativePDFError.unsupported("Local block images require the source document URL.") }
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
         var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
-            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: options.notePlacement)
+            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement)
+        layout.noteSink = options.noteSink
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
         if metadata.title == nil { metadata.title = document.header?.title?.inlines.nativeLabelText }

@@ -142,7 +142,10 @@ references and styled note bodies, and link between references and notes.
 Long notes continue across columns and pages, retain their links and source
 order, and finish in note-only regions when necessary. The API and CLI can also
 collect notes at document end or after each top-level section and its subsections,
-with named reuse, hanging entries, and links in both directions.
+with named reuse, hanging entries, and links in both directions. Notes use XAD
+counter starts, formats, section resets, and shared object/note series. Literal
+XAD note-sink declarations select the supported placement policies through the
+API or CLI; complete layout-program execution remains future work.
 Generated contents, figure/listing/table lists, and named collections share an
 object registry with XAD counter policies and bounded page-number resolution.
 It includes reproducible typography and text
