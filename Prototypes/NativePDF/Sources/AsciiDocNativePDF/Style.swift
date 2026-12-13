@@ -38,6 +38,13 @@ public struct NativePDFColor: Codable, Equatable, Sendable {
 /// Geometry and drawing consume this same resolved style. Document XAD style
 /// values overlay the caller's base; explicit page geometry is a separate option.
 public struct NativePDFStyle: Codable, Equatable, Sendable {
+    public enum ParagraphAlignment: String, Codable, Sendable { case left, justified = "justify" }
+    public var paragraphAlignment: ParagraphAlignment = .left
+    public var hyphenate: Bool = false
+    public var hyphenationLanguage: String = "en-US"
+    /// Maximum extra space per eligible space, as a multiple of the narrowest
+    /// natural space on the line. Lines exceeding the cap remain ragged.
+    public var maximumWordSpaceExpansion: Double = 1.5
     private var text: [NativePDFTextRole: NativePDFTextStyle]
     public var textColor: NativePDFColor = .init(red: 0.12, green: 0.16, blue: 0.19)
     public var accentColor: NativePDFColor = .init(red: 0.10, green: 0.35, blue: 0.38)
@@ -85,6 +92,8 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
+        guard maximumWordSpaceExpansion.isFinite, (0...4).contains(maximumWordSpaceExpansion),
+              (!hyphenate || !hyphenationLanguage.isEmpty) else { throw NativePDFError.invalidStyle("Paragraph word-space expansion must be 0...4 and a hyphenation language is required.") }
         for role in NativePDFTextRole.allCases {
             let value = self[role]
             guard [value.size, value.leading, value.spaceBefore, value.spaceAfter].allSatisfy(\.isFinite),
@@ -113,6 +122,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
 
     static func resolve(_ document: AdocDocument, base: Self, fonts: NativePDFFontSet) throws -> Self {
         var result = base
+        if let language = document.attributes["lang"] ?? nil { result.hyphenationLanguage = language }
         guard let value = document.typedAttributes["style"] else {
             if (document.attributes["style"] ?? nil) != nil { throw NativePDFError.invalidStyle("style requires an XAD object; parse with XAD enabled.") }
             try result.validate()
@@ -152,7 +162,17 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
             }
         }
         if let value = values["line"] {
-            let lines = try object(value, keys: ["leading"], path: "style.line")
+            let lines = try object(value, keys: ["leading", "align", "hyphenate"], path: "style.line")
+            if let value = lines["align"] {
+                guard let alignment = ParagraphAlignment(rawValue: try string(value, path: "style.line.align")) else {
+                    throw NativePDFError.invalidStyle("Paragraph alignment supports left or justify.")
+                }
+                result.paragraphAlignment = alignment
+            }
+            if let value = lines["hyphenate"] {
+                guard case .bool(let enabled) = value else { throw NativePDFError.invalidStyle("style.line.hyphenate must be boolean.") }
+                result.hyphenate = enabled
+            }
             if let value = lines["leading"] {
                 guard case .number(let ratio) = value, ratio.isFinite, ratio >= 1.2 else {
                     throw NativePDFError.invalidStyle("style.line.leading must be a numeric multiplier of at least 1.2.")

@@ -8,6 +8,12 @@ struct StyledRun: Equatable, Codable, Sendable {
     var style: FontStyle
     var link: LinkTarget? = nil
     var footnote: FootnoteReference? = nil
+    /// Logical text is attached once to the first painted fragment of a word.
+    /// Later fragments and the inserted hyphen carry an empty replacement.
+    var sourceText: String? = nil
+    var logicalText: String { sourceText ?? text }
+    var stretchableSpaces: Int { style == .code || footnote != nil ? 0 : text.filter { $0 == " " }.count }
+    func extraWidth(_ spacing: Double) -> Double { Double(stretchableSpaces) * spacing }
     func fontSize(_ size: Double) -> Double { footnote == nil ? size : size * 0.7 }
     func baseline(_ baseline: Double, size: Double) -> Double { footnote == nil ? baseline : baseline - size * 0.3 }
 }
@@ -74,6 +80,11 @@ struct PositionedLine: Codable {
     let listDepth: Int
     var marker: PositionedMarker?
     let runs: [StyledRun]
+    var naturalWidth: Double? = nil
+    var wordSpacing: Double = 0
+    var justificationLimited: Bool = false
+    var hyphenated: Bool = false
+    var logicalText: String { runs.map(\.logicalText).joined() }
     var spansColumns: Bool = false
     var text: String { runs.map(\.text).joined() }
 }
@@ -87,6 +98,7 @@ struct PageLayout: Codable {
     let bottom: Double
     let columns: Int
     let columnGap: Double
+    var paragraphSources: [ParagraphSource] = []
     var blankPages: [Int] = []
     var pageSequences: [PositionedPageSequence] = []
     var pageFrames: [PageFrame] = []
@@ -335,90 +347,13 @@ enum SemanticFlow {
     }
 }
 
-struct LineBreaker {
-    let fonts: FontCatalog
-
-    /// Keep a word together even when its styles change; split oversized words
-    /// only at extended grapheme boundaries, never inside a combining sequence.
-    func wrap(_ runs: [StyledRun], size: Double, width: Double) throws -> [[StyledRun]] {
-        var tokens: [(runs: [StyledRun], whitespace: Bool, newline: Bool)] = []
-        for run in runs {
-            if run.footnote != nil {
-                if let last = tokens.indices.last, !tokens[last].whitespace, !tokens[last].newline {
-                    Self.append(run, to: &tokens[last].runs)
-                } else { tokens.append(([run], false, false)) }
-                continue
-            }
-            for character in run.text {
-                let newline = character == "\n"
-                let whitespace = character.isWhitespace && character != "\u{00A0}" && character != "\u{202F}"
-                let value = character == "\t" ? "    " : String(character)
-                if !newline, let last = tokens.indices.last, !tokens[last].newline,
-                   tokens[last].whitespace == whitespace {
-                    Self.append(.init(text: value, style: run.style, link: run.link, footnote: run.footnote), to: &tokens[last].runs)
-                } else {
-                    tokens.append(([.init(text: value, style: run.style, link: run.link, footnote: run.footnote)], whitespace, newline))
-                }
-            }
-        }
-        var lines: [[StyledRun]] = []
-        var line: [StyledRun] = []
-        var spaces: [StyledRun] = []
-        func merged(_ a: [StyledRun], _ b: [StyledRun]) -> [StyledRun] {
-            var value = a
-            for run in b { Self.append(run, to: &value) }
-            return value
-        }
-        for token in tokens {
-            if token.newline {
-                lines.append(line); line = []; spaces = []
-            } else if token.whitespace {
-                spaces = merged(spaces, token.runs)
-            } else {
-                let candidate = merged(merged(line, line.isEmpty ? [] : spaces), token.runs)
-                if fonts.width(candidate, size: size) <= width {
-                    line = candidate
-                } else {
-                    if !line.isEmpty { lines.append(line); line = [] }
-                    if fonts.width(token.runs, size: size) <= width {
-                        line = token.runs
-                    } else {
-                        for run in token.runs {
-                            let fragments = run.footnote == nil ? run.text.map(String.init) : [run.text]
-                            for text in fragments {
-                                let fragment = StyledRun(text: text, style: run.style, link: run.link, footnote: run.footnote)
-                                let candidate = merged(line, [fragment])
-                                if fonts.width(candidate, size: size) > width {
-                                    guard !line.isEmpty else { throw NativePDFError.cannotFitGrapheme(fragment.text) }
-                                    lines.append(line); line = []
-                                }
-                                guard fonts.width([fragment], size: size) <= width else {
-                                    throw NativePDFError.cannotFitGrapheme(fragment.text)
-                                }
-                                Self.append(fragment, to: &line)
-                            }
-                        }
-                    }
-                }
-                spaces = []
-            }
-        }
-        if !line.isEmpty { lines.append(line) }
-        return lines
-    }
-
-    private static func append(_ run: StyledRun, to runs: inout [StyledRun]) {
-        if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link, runs[last].footnote == run.footnote { runs[last].text += run.text }
-        else { runs.append(run) }
-    }
-}
-
 struct Paginator {
     let fonts: FontCatalog
     var imageCatalog: ImageCatalog? = nil
     var style: NativePDFStyle = .init()
     var notePlacement: NativePDFNotePlacement = .footnotes
     var pageFootnotes: PageFootnoteConstraints? = nil
+    var hyphenator: NativePDFHyphenator? = nil
 
     func layout(_ blocks: [FlowBlock], geometry: PageGeometry = .init()) throws -> PageLayout {
         try geometry.validate()
@@ -455,6 +390,10 @@ struct Paginator {
                     language: block.language, source: source,
                     expandedLines: try VerbatimBreaker.expandedLines(source, tabWidth: style.verbatimTabWidth), tabWidth: style.verbatimTabWidth))
                 return try VerbatimBreaker(fonts: fonts, style: style).wrap(source, size: style[block.kind].size, width: width)
+            }
+            if block.kind == .paragraph {
+                output.paragraphSources.append(.init(blockID: block.id, runs: block.runs))
+                return try breaker.detailed(block.runs, size: style[block.kind].size, width: width, hyphenator: hyphenator)
             }
             let lines = try breaker.wrap(block.runs, size: style[block.kind].size, width: width)
             if let entry = block.endnote {
@@ -803,15 +742,19 @@ struct Paginator {
                         let width = fonts[.regular].pdf.width(of: text, size: style[block.kind].size)
                         marker = .init(text: text, x: x - style.listMarkerGap - width, width: width)
                     }
+                    let available = output.columnWidth - indent - padding - (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0)
+                    let paragraph = block.kind == .paragraph ? ParagraphGeometry.resolve(line, width: available, size: style[block.kind].size, fonts: fonts, style: style) : nil
                     output.lines.append(PositionedLine(blockID: block.id, kind: block.kind, page: page, column: column,
                         x: x, baseline: y + style[block.kind].size,
                         size: style[block.kind].size, leading: style[block.kind].leading,
-                        width: fonts.width(line.runs, size: style[block.kind].size), indent: indent,
+                        width: paragraph?.width ?? fonts.width(line.runs, size: style[block.kind].size), indent: indent,
                         availableWidth: output.columnWidth - indent - padding - (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0),
                         rightInset: padding + (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0),
                         sourceLine: line.sourceLine, sourceFragment: line.sourceFragment,
                         listID: block.listPath.last?.id, listItemID: block.listItemID,
-                        listDepth: block.listPath.count, marker: marker, runs: line.runs))
+                        listDepth: block.listPath.count, marker: marker, runs: paragraph?.runs ?? line.runs,
+                        naturalWidth: paragraph?.naturalWidth, wordSpacing: paragraph?.wordSpacing ?? 0,
+                        justificationLimited: paragraph?.limited ?? false, hyphenated: line.hyphenated))
                     y += style[block.kind].leading
                 }
                 y += padding

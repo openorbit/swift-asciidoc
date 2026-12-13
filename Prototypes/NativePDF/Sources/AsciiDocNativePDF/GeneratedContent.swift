@@ -250,7 +250,7 @@ enum GeneratedContent {
     }
 
     static func layout(_ base: [FlowBlock], fonts: FontCatalog, images: ImageCatalog?, style: NativePDFStyle,
-                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes, pageFootnotes: Bool = false, maximumPageNotePasses: Int = 128, numbering: NativePDFPageNumbering = .init(), book: BookLayoutPlan? = nil) throws -> PageLayout {
+                       geometry: PageGeometry, counters: CounterConfiguration, maximumPasses: Int, notePlacement: NativePDFNotePlacement = .footnotes, pageFootnotes: Bool = false, maximumPageNotePasses: Int = 128, numbering: NativePDFPageNumbering = .init(), book: BookLayoutPlan? = nil, hyphenator: NativePDFHyphenator? = nil) throws -> PageLayout {
         guard (1...32).contains(maximumPasses) else { throw NativePDFError.unsupported("Maximum layout passes must be 1...32.") }
         let objects = base.flatMap(\.objects)
         let hasLists = base.contains { $0.generatedList != nil }
@@ -289,9 +289,9 @@ enum GeneratedContent {
             }
             var result: PageLayout
             if pageFootnotes {
-                result = try PageFootnoteLayout(fonts: fonts, images: images, style: style, maximumPasses: maximumPageNotePasses).layout(expanded, geometry: geometry)
+                result = try PageFootnoteLayout(fonts: fonts, images: images, style: style, maximumPasses: maximumPageNotePasses, hyphenator: hyphenator).layout(expanded, geometry: geometry)
             } else {
-                result = try Paginator(fonts: fonts, imageCatalog: images, style: style, notePlacement: notePlacement).layout(expanded, geometry: geometry)
+                result = try Paginator(fonts: fonts, imageCatalog: images, style: style, notePlacement: notePlacement, hyphenator: hyphenator).layout(expanded, geometry: geometry)
             }
             try book?.align(&result, fonts: fonts)
             try PageSequences.resolve(&result, numbering: numbering, book: book, fonts: fonts)

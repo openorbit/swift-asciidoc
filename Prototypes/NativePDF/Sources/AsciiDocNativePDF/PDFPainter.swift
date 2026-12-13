@@ -122,7 +122,7 @@ enum PDFPainter {
                         for run in line.runs {
                             let size = run.fontSize(line.size)
                             let baseline = run.baseline(line.baseline, size: line.size)
-                            let width = fonts[run.style].pdf.width(of: run.text, size: size)
+                            let width = fonts[run.style].pdf.width(of: run.text, size: size) + run.extraWidth(line.wordSpacing)
                             let generated = line.kind == .generatedEntry || line.kind == .generatedPageNumber
                             context.setFillColor((run.link != nil && !generated) || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)
                             context.setFont(fonts[run.style].pdf, size: size)
@@ -137,7 +137,9 @@ enum PDFPainter {
                         }
                     }
                     if let marker = line.marker {
-                        context.withActualText(marker.text + " " + line.text, paint)
+                        context.withActualText(marker.text + " " + line.logicalText, paint)
+                    } else if line.wordSpacing > 0 || line.runs.contains(where: { $0.sourceText != nil }) {
+                        context.withActualText(line.logicalText, paint)
                     } else {
                         paint(context)
                     }

@@ -24,6 +24,7 @@ struct PageFootnoteLayout {
     let images: ImageCatalog?
     let style: NativePDFStyle
     let maximumPasses: Int
+    var hyphenator: NativePDFHyphenator? = nil
 
     func layout(_ blocks: [FlowBlock], geometry: PageGeometry) throws -> PageLayout {
         let capacity = geometry.height - geometry.top - geometry.bottom
@@ -34,7 +35,7 @@ struct PageFootnoteLayout {
         var observed: [String: Int] = [:]
         for pass in 1...maximumPasses {
             var body = try Paginator(fonts: fonts, imageCatalog: images, style: style,
-                pageFootnotes: constraints).layout(blocks, geometry: geometry)
+                pageFootnotes: constraints, hyphenator: hyphenator).layout(blocks, geometry: geometry)
             var refs: [Int: [FootnoteReference]] = [:]
             var retry = false
             for line in body.lines {

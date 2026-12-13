@@ -21,9 +21,10 @@ lists, named XAD counters, region-bottom footnotes, and document/section endnote
 regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
 literal note-sink policy selection, section-aware running content, printed page labels,
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
-chapter starts, PDF viewer page labels, and sequential column flow. Combined font styles and unsupported content fail
+chapter starts, PDF viewer page labels, optional paragraph hyphenation/justification,
+and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
-part-scoped sinks, hyphenation, justification, bidi, font fallback, and
+part-scoped sinks, paragraph-wide line optimization, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
 
 ## Document API and CLI
@@ -201,11 +202,13 @@ The default output is `output/pdf/native-pdf-prototype/`:
   a repeated number and a suffix, preserved exactly in viewer metadata.
 - `native-page-label-prefix.pdf`: the same source with a simple Unicode prefix
   encoded as one compact numbering range.
+- `native-paragraphs.pdf`: two A5 pages with measured discretionary hyphens,
+  bounded justification, logical source text, links, lists, and page notes.
 - `native-styled.pdf`: a one-page specimen using the XAD style bridge.
 - `native-document.pdf`: the same styled content from the document-only CLI,
   without the harness decorations.
 - `typography-probes.pdf`: kerning, ligature, combining-mark, and accented-text probes.
-- `metrics.json`: all twenty-one specimen layouts' page/column positions, image asset/placement
+- `metrics.json`: all twenty-two specimen layouts' page/column positions, image asset/placement
   records, destinations, bookmarks, link rectangles, object registries, generated
   entries, convergence evidence, footnote regions/destinations, verbatim sources/fragments,
   and independent HarfBuzz evidence.
@@ -232,6 +235,7 @@ pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-running.pdf 
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-book.pdf /tmp/native-book
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-labels.pdf /tmp/native-page-labels
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-page-label-prefix.pdf /tmp/native-page-label-prefix
+pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-paragraphs.pdf /tmp/native-paragraphs
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/native-document.pdf /tmp/native-document
 pdftoppm -scale-to 1200 -png output/pdf/native-pdf-prototype/typography-probes.pdf /tmp/typography-probes
 ```
@@ -506,6 +510,98 @@ both a repeated token and suffix. A macOS PDFKit reader check also confirms the
 book, document CLI, running-text specimen, and both custom-format specimens;
 `pdfkit-page-labels.txt` records that check in the output directory. Other viewer
 UIs and Linux/Windows reader behavior have not been checked here.
+
+## Paragraph hyphenation and justification
+
+Both features are opt-in. The default remains ragged body paragraphs without
+automatic hyphenation. Enable them through the resolved style:
+
+```swift
+var style = NativePDFStyle()
+style.paragraphAlignment = .justified
+style.hyphenate = true
+style.hyphenationLanguage = "en-US"
+style.maximumWordSpaceExpansion = 1.5
+let renderer = NativePDFRenderer(options: .init(style: style))
+```
+
+The native XAD bridge accepts `style.line.align` (`left` or `justify`) and boolean
+`style.line.hyphenate`; the document's ordinary `lang` attribute selects the
+hyphenation language. These paragraph properties are native style extensions,
+not execution of XAD layout programs:
+
+```asciidoc
+= Measured prose
+:lang: en-US
+:style: {line:{align:"justify",hyphenate:true}}
+
+Body paragraphs use measured discretionary breaks and bounded word spacing.
+```
+
+Automatic hyphenation and justification apply to body paragraphs, including
+list items and continuation paragraphs. Headings, captions, generated lists,
+verbatim blocks, table cells, and note bodies keep their existing policies.
+Justification excludes the paragraph's final line and lines ending at an authored
+hard break. A column/page boundary does not itself make a line final. Paragraph
+keeps, widow/orphan rules, list gutters, and note reflow still apply.
+
+Only ordinary U+0020 spaces outside inline code are stretched. Nonbreaking
+U+00A0/U+202F spaces retain their semantics. Inline code retains its internal
+spacing. The extra space is uniform across eligible spaces on a line and cannot
+exceed `maximumWordSpaceExpansion` times that line's narrowest natural space;
+the default 1.5 permits at most 2.5 times the natural space in total. The option
+accepts finite values of 0...4. A line that cannot fill its measure within that
+limit remains ragged, with `justificationLimited` recorded in the layout.
+
+The bundled Liang patterns support American English (`en-US`, `en_US`, or `en`).
+They include the upstream exception list and use left/right minima of 2/3
+extended graphemes. Other languages fail clearly while automatic hyphenation is
+enabled unless the caller supplies a matching `NativePDFHyphenator`:
+
+```swift
+let dictionary = try NativePDFHyphenator(
+    language: "sv", patterns: patternText, exceptions: exceptionWords,
+    leftMinimum: 2, rightMinimum: 2
+)
+style.hyphenationLanguage = "sv"
+let renderer = NativePDFRenderer(options: .init(style: style, hyphenator: dictionary))
+```
+
+Caller pattern data is whitespace-separated Liang data, such as `hy3phen`, not a
+TeX program. Exceptions use `hy-phen-ation`; an exception without hyphens forbids
+breaks. Data is bounded and validated. Language matching is explicit and uses
+the document-level attribute; per-span language changes are future work. There
+is no dependency on an installed spellchecker, TeX executable, or OS hyphenator.
+
+Body prose also honors authored U+00AD soft-hyphen hints without an automatic
+dictionary. They remain invisible unless selected as a break. Automatic breaks
+avoid inline code, acronyms, numeric tokens, and URL-like words. Words attached
+to note markers stay together. The existing grapheme-safe emergency wrapping
+remains available for oversized tokens without a usable discretionary break.
+The algorithm is greedy with measured break candidates; it does not add
+paragraph-wide optimization, hyphen ladders, justification by glyph scaling,
+space shrinking, or general Unicode line-breaking/bidi support.
+
+Inserted hyphens are painted but do not become source text. The complete logical
+word is attached to its first fragment through `ActualText`; subsequent fragments
+have empty replacements, including across columns/pages. ActualText-aware copy
+and search see the word once. Selection can therefore locate it at that first
+fragment. Poppler and macOS PDFKit were checked; this does not establish reading
+order in all readers or change the existing PDFKit list-order limitation.
+
+Painting and navigation share the same run advances, including expanded spaces,
+so link rectangles and note-reference destinations follow the justified text.
+Debug JSON retains `paragraphSources`, per-run logical `sourceText` replacements,
+`naturalWidth`, `wordSpacing`, `justificationLimited`, and `hyphenated` flags.
+
+`native-paragraphs.pdf` exercises two A5 pages and four body columns, styled and
+linked prose, manual hints, a list crossing a column boundary, literal code,
+nonbreaking spaces, and full-width page notes. The verifier checks 17 hyphenated
+and 45 justified lines, complete logical source coverage, final-line policy,
+annotations, and painted text edges. It independently reads 53 logical text
+spans and 180 expanded spaces from PDF text-position operators and embedded CID
+font widths. A PDFKit whole-word extraction check is recorded in
+`pdfkit-paragraph-extraction.txt` in the output directory.
 
 ## List layout
 
@@ -1154,17 +1250,18 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 169 renderer swift-testing tests and all 220 core parser tests pass.
+On macOS, 182 renderer swift-testing tests and all 220 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
 three-page single-column note specimen, the continued-note specimen, and both
 three-page endnote specimens, both XAD note-policy specimens, and the two-page
 full-width page-sink specimen, the four-page running-content specimen, and both
-seven-page book outputs and both two-page page-label formats, with
+seven-page book outputs, both two-page page-label formats, and the two-page
+paragraph typography specimen, with
 four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All four custom-label pages have been visually reviewed; the
-book specimen remains pixel-identical to its previously reviewed seven pages.
+adds one page. Both paragraph typography pages have been visually reviewed
+alongside the previously reviewed baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
@@ -1216,6 +1313,15 @@ work. Linux and Windows execution remain unverified.
   `hinted/ttf/NotoSansMono/NotoSansMono-Regular.ttf`. Copyright 2018 The Noto Project
   Authors; SIL Open Font License 1.1. The original full license and file checksums
   are in `Sources/AsciiDocNativePDF/Resources/Fonts/LICENSE` and `SHA256SUMS`.
+- The unmodified American English patterns and exception list come from
+  [hyphenation/tex-hyphen](https://github.com/hyphenation/tex-hyphen/blob/5684c0f51c0b81133db2efbe60a408b4155a3ff5/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex),
+  pinned to `5684c0f51c0b81133db2efbe60a408b4155a3ff5`.
+  Copyright 1990, 2004, 2005 Gerard D.C. Kuiken; the file retains its original
+  permissive copying/distribution notice and Donald E. Knuth's exception list.
+  The full notices, source provenance, and SHA256SUMS are retained under
+  `Sources/AsciiDocNativePDF/Resources/Hyphenation`. This data has its own license
+  and is not covered by the renderer's Apache-2.0 license. Only data is read;
+  no TeX code is executed.
 - Renderer code follows the repository's Apache-2.0 license. HarfBuzz is a system
   library and is not vendored here.
 - The image fixtures are original diagrams generated by

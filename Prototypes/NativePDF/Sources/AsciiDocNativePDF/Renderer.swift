@@ -42,18 +42,19 @@ public struct NativePDFOptions: Sendable {
     /// or decimal numbering from one. Does not alter physical navigation indices.
     public var pageNumbering: NativePDFPageNumbering?
     public var bookLayout: NativePDFBookLayout?
+    public var hyphenator: NativePDFHyphenator?
     public var sectionBookmarks: Bool
     public init(style: NativePDFStyle = .init(), fonts: NativePDFFontSet? = nil,
                 pageGeometry: NativePDFPageGeometry? = nil, columns: Int = 1, columnGap: Double = 24,
                 decoration: NativePDFDecoration = .init(), metadata: NativePDFMetadata = .init(), sectionBookmarks: Bool = true,
                 notePlacement: NativePDFNotePlacement = .footnotes, noteSink: NativePDFNoteSink? = nil,
                 maximumLayoutPasses: Int = 8, maximumPageNotePasses: Int = 128,
-                pageNumbering: NativePDFPageNumbering? = nil, bookLayout: NativePDFBookLayout? = nil) {
+                pageNumbering: NativePDFPageNumbering? = nil, bookLayout: NativePDFBookLayout? = nil, hyphenator: NativePDFHyphenator? = nil) {
         self.style = style; self.fonts = fonts; self.pageGeometry = pageGeometry
         self.columns = columns; self.columnGap = columnGap; self.decoration = decoration; self.metadata = metadata
         self.sectionBookmarks = sectionBookmarks; self.notePlacement = notePlacement; self.noteSink = noteSink
         self.maximumLayoutPasses = maximumLayoutPasses; self.maximumPageNotePasses = maximumPageNotePasses
-        self.pageNumbering = pageNumbering; self.bookLayout = bookLayout
+        self.pageNumbering = pageNumbering; self.bookLayout = bookLayout; self.hyphenator = hyphenator
     }
 }
 
@@ -78,6 +79,10 @@ public struct NativePDFRenderer: Sendable {
         guard (1...1024).contains(options.maximumPageNotePasses) else { throw NativePDFError.invalidStyle("Page note passes must be between 1 and 1024.") }
         let files = try options.fonts ?? NativePDFFontSet.bundled()
         let style = try NativePDFStyle.resolve(document, base: options.style, fonts: files)
+        let hyphenator = try style.hyphenate ? (options.hyphenator ?? NativePDFHyphenator.bundled(language: style.hyphenationLanguage)) : nil
+        if let hyphenator, hyphenator.language != NativePDFHyphenator.normalized(style.hyphenationLanguage) {
+            throw NativePDFError.invalidStyle("The supplied hyphenator does not match the document language.")
+        }
         let geometry = try options.pageGeometry ?? PageGeometry.resolve(document, columns: options.columns, columnGap: options.columnGap)
         let placement = try options.noteSink?.placement(geometry: geometry) ?? options.notePlacement
         let fonts = try FontCatalog(fonts: files)
@@ -97,7 +102,7 @@ public struct NativePDFRenderer: Sendable {
             images = try ImageCatalog(document: document, sourceURL: sourceURL)
         } else { images = nil }
         var layout = try GeneratedContent.layout(blocks, fonts: fonts, images: images, style: style, geometry: geometry,
-            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses, numbering: numbering, book: book)
+            counters: counters, maximumPasses: options.maximumLayoutPasses, notePlacement: placement, pageFootnotes: options.noteSink?.kind == "footnote", maximumPageNotePasses: options.maximumPageNotePasses, numbering: numbering, book: book, hyphenator: hyphenator)
         try PageFurniture.apply(to: &layout, blocks: semantic, document: document, geometry: geometry,
             numbering: numbering, decoration: options.decoration, fonts: fonts, style: style)
         layout.noteSink = options.noteSink

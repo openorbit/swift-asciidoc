@@ -7,6 +7,8 @@ struct PreparedLine {
     var sourceLine: Int? = nil
     var sourceFragment: Int? = nil
     var extraIndent: Double = 0
+    var endsParagraph: Bool = true
+    var hyphenated: Bool = false
 }
 
 struct VerbatimSource: Codable {

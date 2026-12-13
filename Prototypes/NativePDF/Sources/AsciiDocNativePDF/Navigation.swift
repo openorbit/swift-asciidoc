@@ -148,7 +148,7 @@ enum NavigationResolver {
                 let font = fonts[run.style].pdf
                 let size = run.fontSize(line.size)
                 let baseline = run.baseline(line.baseline, size: line.size)
-                let width = font.width(of: run.text, size: size)
+                let width = font.width(of: run.text, size: size) + run.extraWidth(line.wordSpacing)
                 defer { x += width }
                 guard let target = run.link, width > 0 else { previous = nil; continue }
                 let top = max(0, baseline - font.ascent(forSize: size))

@@ -47,7 +47,7 @@ def verify_flow(pdf, layout, expected_pages=2):
         assert abs(line["availableWidth"] + line["indent"] + line["rightInset"] - measure) < 0.00001
         assert line["width"] <= line["availableWidth"] + 0.001
         assert layout["top"] <= line["baseline"] < layout["height"] - layout["bottom"]
-        expected = " ".join("".join(run["text"] for run in line["runs"]).split())
+        expected = " ".join("".join(run.get("sourceText", run["text"]) for run in line["runs"]).split())
         if marker := line.get("marker"):
             assert abs(marker["x"] + marker["width"] + 8 - line["x"]) < 0.00001
             assert marker["x"] >= column_x(line["column"], line["page"]) - 0.00001
@@ -78,7 +78,7 @@ def verify_flow(pdf, layout, expected_pages=2):
     list_indents = defaultdict(set)
     for line in layout["lines"]:
         words = pdf_pages[line["page"]].findall(".//h:word", ns)
-        text = "".join(run["text"] for run in line["runs"])
+        text = "".join(run.get("sourceText", run["text"]) for run in line["runs"])
         blocks[line["blockID"]].append(line)
         if line.get("listItemID") is not None:
             items[line["listItemID"]].append(line)
@@ -890,6 +890,90 @@ def verify_book(pdf, layout, *, decorated):
             "remapped_images_panels_and_table_cells_verified": True}
 
 
+def verify_paragraphs(pdf, layout):
+    body = [line for line in layout["lines"] if line["kind"] == "paragraph"]
+    assert sum(line["hyphenated"] for line in body) >= 10
+    assert sum(line["wordSpacing"] > 0 for line in body) >= 30
+    assert any(line["justificationLimited"] for line in body)
+    sources = {source["blockID"]: source for source in layout["paragraphSources"]}
+    for block, source in sources.items():
+        rows = [line for line in body if line["blockID"] == block]
+        expected = "".join(run["text"] for run in source["runs"]).replace("\u00ad", "")
+        actual = " ".join("".join(run.get("sourceText", run["text"]) for run in line["runs"]) for line in rows)
+        assert " ".join(expected.split()) == " ".join(actual.split()), "Hyphenation lost or duplicated logical paragraph text"
+        assert rows[-1]["wordSpacing"] == 0
+    assert all(line["wordSpacing"] == 0 and not line["hyphenated"] for line in layout["lines"] if line["kind"] != "paragraph")
+    raw = command("pdftotext", "-raw", str(pdf), "-")
+    for word in ["internationalization", "representation", "communication", "hyphenation", "cafe\u0301"]:
+        assert word in raw, f"Whole-word source missing from PDF extraction: {word}"
+
+    reader = PdfReader(str(pdf), strict=True)
+    def cid_width(page, name, cid):
+        font = page["/Resources"]["/Font"][name]["/DescendantFonts"][0].get_object()
+        values = font.get("/W", [])
+        index = 0
+        while index < len(values):
+            first = int(values[index]); second = values[index+1]; index += 2
+            if isinstance(second, list):
+                if first <= cid < first + len(second): return float(second[cid-first])
+            else:
+                width = float(values[index]); index += 1
+                if first <= cid <= int(second): return width
+        return float(font.get("/DW", 1000))
+    checked_lines = checked_gaps = 0
+    for number, page in enumerate(reader.pages):
+        # An outer ActualText span contains one BT/ET group per painted run.
+        spans, active, block = [], None, None
+        for operands, operator in page.get_contents().operations:
+            if operator == b"BDC" and "/ActualText" in operands[1]: active = {"text": str(operands[1]["/ActualText"]), "blocks": []}
+            elif operator == b"BT" and active is not None: block = {"positions": []}
+            elif operator == b"Tf" and block is not None: block.update(font=operands[0], size=float(operands[1]))
+            elif operator == b"Tm" and block is not None: block["positions"].append(tuple(map(float, operands[4:6])))
+            elif operator == b"Tj" and block is not None:
+                value = operands[0]
+                encoded = value.original_bytes if hasattr(value, "original_bytes") else bytes(value)
+                block["lastCID"] = int.from_bytes(encoded[-2:], "big")
+            elif operator == b"ET" and block is not None:
+                active["blocks"].append(block); block = None
+            elif operator == b"EMC" and active is not None: spans.append(active); active = None
+        for line in body:
+            if line["page"] != number or (line["wordSpacing"] == 0 and not any("sourceText" in run for run in line["runs"])): continue
+            logical = "".join(run.get("sourceText", run["text"]) for run in line["runs"])
+            if line.get("marker"): logical = line["marker"]["text"] + " " + logical
+            expected_x = line.get("marker", {}).get("x", line["x"])
+            expected_y = layout["height"] - line["baseline"]
+            matches = [span for span in spans if span["text"] == logical and span["blocks"]
+                       and abs(span["blocks"][0]["positions"][0][0] - expected_x) < 0.0001
+                       and abs(span["blocks"][0]["positions"][0][1] - expected_y) < 0.0001]
+            assert len(matches) == 1, "Missing logical source span for a typographic line"
+            blocks = matches[0]["blocks"][1:] if line.get("marker") else matches[0]["blocks"]
+            assert len(blocks) == len(line["runs"])
+            x = line["x"]
+            natural = 0
+            for index, (painted, run) in enumerate(zip(blocks, line["runs"])):
+                first, last = painted["positions"][0], painted["positions"][-1]
+                assert abs(first[0] - x) < 0.0001
+                width = last[0] - first[0] + cid_width(page, painted["font"], painted["lastCID"]) * painted["size"] / 1000
+                natural += width
+                spaces = run["text"].count(" ") if run["style"] != "code" and not run.get("footnote") else 0
+                extra = spaces * line["wordSpacing"]
+                if spaces and line["wordSpacing"] > 0:
+                    space_width = width / spaces
+                    assert line["wordSpacing"] <= 1.5 * space_width + 0.0001
+                    checked_gaps += spaces
+                x += width + extra
+                if index + 1 < len(blocks): assert abs(blocks[index+1]["positions"][0][0] - x) < 0.02
+            assert abs(x - line["x"] - line["width"]) < 0.02
+            assert abs(natural - line["naturalWidth"]) < 0.02
+            checked_lines += 1
+    assert checked_lines >= 40 and checked_gaps >= 100
+    return {"hyphenated_lines": sum(line["hyphenated"] for line in body),
+            "justified_lines": sum(line["wordSpacing"] > 0 for line in body),
+            "independently_checked_painted_lines": checked_lines, "independently_checked_stretched_spaces": checked_gaps,
+            "logical_paragraph_source_preserved": True, "whole_words_survive_pdf_extraction": True,
+            "last_lines_are_ragged": True, "word_spacing_and_link_geometry_verified": True}
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -971,6 +1055,12 @@ def verify(directory):
         result["exact_unicode_viewer_labels"] = True
         result["compact_range"] = compact
         labels[name] = result
+    paragraph_pdf = directory / "native-paragraphs.pdf"
+    paragraph_layout = metrics["paragraphLayout"]
+    paragraphs = verify_flow(paragraph_pdf, paragraph_layout, expected_pages=2)
+    paragraphs.update(verify_navigation(paragraph_pdf, paragraph_layout))
+    paragraphs.update(verify_footnotes(paragraph_pdf, paragraph_layout, standard=False))
+    paragraphs.update(verify_paragraphs(paragraph_pdf, paragraph_layout))
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -1019,7 +1109,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))
