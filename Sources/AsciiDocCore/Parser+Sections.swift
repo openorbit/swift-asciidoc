@@ -10,8 +10,13 @@ extension AdocParser {
         titleRange: Range<String.Index>,
         it: inout TokenIter,
         env: inout AttrEnv,
-        warnings: inout [AdocWarning]
+        warnings: inout [AdocWarning],
+        bibliographyStyle: Bool = false
     ) -> AdocSection? {
+        let previousBibliography = env.bibliographySection
+        env.bibliographySection = previousBibliography || bibliographyStyle
+        defer { env.bibliographySection = previousBibliography }
+
         // Consume the section title line
         it.consume()
 

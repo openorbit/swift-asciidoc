@@ -24,11 +24,64 @@ literal note-sink policy selection, section-aware running content, printed page 
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
 chapter starts, PDF viewer page labels, object caption presentation, optional
 paragraph hyphenation/justification,
-inline and display equations,
+inline and display equations, authored bibliographies with linked citations,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, paragraph-wide line optimization, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
+
+## Authored bibliographies
+
+Native PDF accepts the existing AsciiDoc bibliography syntax on an unordered list
+or a section. A bibliography section also applies to unordered lists in its
+subsections; the following sibling section returns to ordinary list handling.
+The role form `[.bibliography]` works too.
+
+```asciidoc
+See <<knuth:1984>> and <<lamport,an explicit citation>>.
+
+[bibliography]
+== References
+
+* [[[knuth:1984,Knuth 1984]]] Donald E. Knuth. _The TeXbook_. 1984.
+* [[[lamport,2]]] Leslie Lamport. _LaTeX: A Document Preparation System_. 1994.
++
+A continuation paragraph belonging to the same entry.
+* [[[other]]] An entry whose key is also its label.
+```
+
+Default citations and entry labels are `[Knuth 1984]`, `[2]`, and `[other]`.
+Explicit citation text stays as authored. Keys may contain colons or file-like
+suffixes when they identify actual local entries; cross-document references are
+unsupported. Duplicate keys, collisions with other block IDs, and missing
+references fail explicitly, before the CLI replaces an existing output.
+
+Each bibliography list measures its widest label and aligns all entry text to a
+shared hanging indent. A label appears only on the entry's first line; wrapping,
+paragraph continuations, column/page breaks, and widow/orphan handling preserve
+the text column. Labels are right-aligned in their gutter. Unanchored items keep
+their position without acquiring a label. Optional list titles stay with their
+first entry. Entries can contain ordinary inline styles, equations, links,
+citations, and notes, with citations also supported inside tables and all three
+note placements. Final PDF destinations target the start of each labeled entry.
+
+Through the Swift API, the `.bibliography` text role controls size, leading, and
+entry spacing. `bibliographyMinimumLabelWidth`, `bibliographyLabelGap`, and
+`bibliographyParagraphSpacing` control the label gutter and continuation spacing
+in points. Bibliography text remains left-aligned; optional paragraph hyphenation
+also applies to these entries. An oversized label or unusably narrow text column
+fails instead of overlapping the entry body. Debug JSON includes
+`bibliographyEntries`, recording each key, label, semantic paragraph, and final
+line indices after page numbering, duplex translation, and endnote placement.
+
+This handles authored entries in source order. It does not sort, automatically
+number, collapse citation clusters, format author/date records, or import a
+bibliographic database. Continuation blocks currently support plain paragraphs;
+nested lists, tables, and listings inside entries fail explicitly. Labels use
+plain text. CSL formatting and CSL/BibTeX/BibLaTeX imports are planned for shared
+semantic processing before PDF layout, with
+[SwiftyBibtex](https://github.com/MaxHaertwig/SwiftyBibtex) a candidate for the
+BibTeX import layer; no import dependency is added here.
 
 ## Document API and CLI
 
@@ -316,6 +369,9 @@ and linking still need an isolated Windows investigation.
 
 The default output is `output/pdf/native-pdf/`:
 
+- `native-bibliography.pdf`: authored labels, forward/repeated citations, notes,
+  tables, section inheritance, and continuation paragraphs. The same source also
+  produces `native-bibliography-columns.pdf` and `native-bibliography-cli.pdf`.
 - `native-matrices.pdf`: two pages of inline/display matrices, nested cells, aligned derivations, and cases.
 - `native-equations.pdf`: inline and block equations, measured tall rows, captions, and notes.
 - `native-specimen.pdf`: a two-page semantic-flow specimen with four embedded fonts.
@@ -1497,8 +1553,8 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 225 renderer swift-testing tests (including artifact export) and all
-228 core parser tests pass.
+On macOS, 237 renderer swift-testing tests (including opt-in artifact export) and all
+231 core parser tests pass, together with the other package test suites.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
@@ -1509,8 +1565,13 @@ seven-page book outputs, both two-page page-label formats, and the two-page
 paragraph typography specimen, and the three-page caption-policy specimen, with
 four embedded, subset fonts and ToUnicode maps in each. The two-page equation
 specimen adds a subset STIX Two Math face; its normal CLI output and the
-matrix/alignment specimen are also independently verified. The typography probe adds one page. All caption-policy
-equation, and matrix/alignment pages have been visually reviewed alongside the baseline specimens.
+matrix/alignment specimen are also independently verified. Bibliography specimens
+exercise authored labels, shared hanging indents, continuation paragraphs,
+citations from tables/notes, and both the normal CLI and two-column layout.
+Their PDF labels, source coverage, annotation targets, and embedded fonts are
+independently checked. The typography probe adds one page. All caption-policy,
+equation, matrix/alignment, and bibliography pages have been visually reviewed
+alongside the baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

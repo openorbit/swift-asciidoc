@@ -36,12 +36,14 @@ struct PDFCommandTests {
         }
     }
 
-    @Test
-    func renderFailurePreservesExistingOutput() async throws {
+    @Test(arguments: ["term:: Unsupported description list.",
+        "[bibliography]\n* [[[dup]]] First work.\n* [[[dup]]] Second work.",
+        "See <<missing>>.\n\n[bibliography]\n* [[[known]]] A work."])
+    func renderFailurePreservesExistingOutput(_ source: String) async throws {
         try await inTemporaryDirectory { directory in
             let input = directory.appendingPathComponent("unsupported.adoc")
             let output = directory.appendingPathComponent("existing.pdf")
-            try "term:: Unsupported description list.".write(to: input, atomically: true, encoding: .utf8)
+            try source.write(to: input, atomically: true, encoding: .utf8)
             let original = Data("existing output".utf8)
             try original.write(to: output)
             var command = try PDF.parse(["--engine", "native", "--output", output.path, input.path])

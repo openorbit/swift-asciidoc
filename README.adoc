@@ -161,6 +161,9 @@ alignment, captions, counters, references, and generated equation lists. Matrice
 nested matrix cells, aligned derivations, gathered equations, and cases use
 measured row/column geometry; AsciiMath row-list matrices are supported too.
 The current native math subset and limits are documented in the renderer guide.
+Authored bibliographies support triple-bracket keys and custom labels, measured
+hanging indents, paragraph continuations, and clickable citations from text,
+tables, and notes. Entries retain their source order and labels.
 Local PNG/JPEG block images fit the current region and retain
 their captions, aspect ratios, transparency, and resource reuse. Rectangular
 tables support proportional columns, wrapped cells, alignment, captions, and

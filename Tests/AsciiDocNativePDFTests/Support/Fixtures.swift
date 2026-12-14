@@ -63,6 +63,8 @@ enum NativePDFTestFixtures {
             sink: NativePDFNoteSink(expression: "sink(kind:\"footnote\",scope:\"page\")"))
         try specimen("equation-specimen", output: "native-equations.pdf", key: "equationLayout", columns: 1)
         try specimen("matrix-specimen", output: "native-matrices.pdf", key: "matrixLayout", columns: 1)
+        try specimen("bibliography-specimen", output: "native-bibliography.pdf", key: "bibliographyLayout", columns: 1)
+        try specimen("bibliography-specimen", output: "native-bibliography-columns.pdf", key: "bibliographyColumnLayout", gap: 18)
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }

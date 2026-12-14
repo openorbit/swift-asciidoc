@@ -110,6 +110,7 @@ public struct NativePDFRenderer: Sendable {
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
         if metadata.title == nil { metadata.title = document.header?.title?.inlines.nativeLabelText }
+        BibliographyGeometry.record(in: &layout, blocks: semantic)
         EquationGeometry.record(in: &layout, fonts: fonts)
         let data = try PDFPainter.render(layout, fonts: fonts, images: images, style: style,
             decoration: options.decoration, metadata: metadata)

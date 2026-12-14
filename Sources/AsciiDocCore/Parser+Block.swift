@@ -403,7 +403,8 @@ extension AdocParser {
         // leaf/container blocks on every heading level (notably in debug builds).
         if case .atxSection(let level, let titleRange) = tok.kind {
             if let section = parseSection(from: tok, level: level, titleRange: titleRange,
-                                          it: &it, env: &env, warnings: &warnings) {
+                                          it: &it, env: &env, warnings: &warnings,
+                                          bibliographyStyle: meta.primaryStyle == "bibliography" || meta.roles.contains { $0.lowercased() == "bibliography" }) {
                 var block = AdocBlock.section(section)
                 meta.applyMeta(to: &block)
                 return block;
@@ -449,8 +450,11 @@ extension AdocParser {
         case .listItem:
             if let (key, listKind) = listDispatchInfo(from: tok) {
                 var stack: [ListMarkerKey] = [key]
-                let isBibliography = meta.primaryStyle == "bibliography"
-                if let list = parseList(
+                let unordered: Bool
+                if case .unordered = listKind { unordered = true } else { unordered = false }
+                let isBibliography = meta.primaryStyle == "bibliography" || meta.roles.contains { $0.lowercased() == "bibliography" } ||
+                    (env.bibliographySection && meta.primaryStyle == nil && unordered)
+                if var list = parseList(
                     for: key,
                     listKind: listKind,
                     it: &it,
@@ -459,6 +463,7 @@ extension AdocParser {
                     stack: &stack,
                     bibliographyStyle: isBibliography
                 ) {
+                    if isBibliography { list.meta.attributes["style"] = "bibliography" }
                     inner = .list(list)
                 } else {
                     // Make sure we always progress to avoid infinite loops

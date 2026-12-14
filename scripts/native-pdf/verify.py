@@ -90,7 +90,7 @@ def verify_flow(pdf, layout, expected_pages=2):
         marker = line.get("marker")
         first_x = marker["x"] if marker else line["x"]
         if marker:
-            first_word = marker["text"]
+            first_word = marker["text"].split()[0]
         first_words = {first_word}
         first_baseline = line["baseline"]
         last_baseline = line["baseline"]
@@ -141,6 +141,53 @@ def verify_flow(pdf, layout, expected_pages=2):
             "viewer_labels_match_printed_labels": True,
             "text_edges_match_pdf": True,
             "source_lines_preserved_in_order": True}
+
+
+def verify_bibliography(pdf, layout):
+    result = verify_flow(pdf, layout, expected_pages=None)
+    result.update(verify_navigation(pdf, layout))
+    result.update(verify_footnotes(pdf, layout, standard=False))
+    entries = layout["bibliographyEntries"]
+    assert [entry.get("key") for entry in entries] == ["knuth:1984", "lamport", "bringhurst", "unicode", None, "iso", "w3c", "docbook", "asciidoc"]
+    assert [entry.get("label") for entry in entries[:5]] == ["[Knuth 1984]", "[2]", "[Bringhurst]", "[Unicode]", None]
+    destinations = {item["id"]: item for item in layout["destinations"]}
+    frames = {item["page"]: item for item in layout["pageFrames"]}
+    width = (layout["width"]-layout["left"]-layout["right"]-(layout["columns"]-1)*layout["columnGap"])/layout["columns"]
+    groups = defaultdict(list)
+    painted = defaultdict(list)
+    for number, page in enumerate(PdfReader(str(pdf), strict=True).pages):
+        def visit(text, cm, tm, font, size):
+            painted[number].append((text.strip(), tm[4], tm[5], size))
+        page.extract_text(visitor_text=visit)
+    for entry in entries:
+        lines = [layout["lines"][index] for index in entry["lineIndices"]]
+        assert lines and all(line["kind"] == "bibliography" for line in lines)
+        assert lines[0].get("marker",{}).get("text") == entry.get("label")
+        assert all(not line.get("marker") for line in lines[1:]), "A bibliography label was repeated"
+        for paragraph in entry["paragraphs"]:
+            normalized = lambda text: " ".join(text.replace("\u00ad", "").split())
+            logical = lambda runs: "".join(run.get("sourceText", run["text"]) for run in runs)
+            actual = " ".join(logical(line["runs"]) for line in lines if line["blockID"] == paragraph["blockID"])
+            assert normalized(actual) == normalized(logical(paragraph["runs"])), "Bibliography text was lost or reordered"
+        for line in lines:
+            origin = frames.get(line["page"],{}).get("left",layout["left"])+line["column"]*(width+layout["columnGap"])
+            groups[entry["groupID"]].append(line["x"]-origin)
+        first = lines[0]
+        if key := entry.get("key"):
+            target = destinations[key]
+            assert target["label"] == entry["label"] and target["page"] == first["page"] and target["column"] == first["column"]
+            marker = first["marker"]
+            assert abs(target["x"]-marker["x"]) < 0.0001
+            assert any(text == marker["text"] and abs(x-marker["x"]) < 0.0001
+                       and abs(y-layout["height"]+first["baseline"]) < 0.0001 and abs(size-first["size"]) < 0.0001
+                       for text,x,y,size in painted[first["page"]]), "The emitted bibliography label differs in text, size, or position"
+    assert all(max(indents)-min(indents) < 0.0001 for indents in groups.values()), "Bibliography hanging indents differ"
+    assert len({entry["groupID"] for entry in entries}) == 2
+    assert sum(len(entry["paragraphs"]) > 1 for entry in entries) == 2
+    assert any(link["target"] == {"kind":"internalID","value":"knuth:1984"} for link in layout["links"])
+    result.update({"entries":len(entries),"bibliography_lists":len(groups),"authored_labels_and_source_order_preserved":True,
+                   "paragraph_continuations_share_hanging_indent":True,"painted_labels_checked":True})
+    return result
 
 
 def verify_verbatim(layout):
@@ -1246,6 +1293,9 @@ def verify(directory):
     assert matrices["measured_grids_checked"] >= 12
     assert {"aligned", "alignedat", "gathered", "cases", "bmatrix", "pmatrix", "vmatrix", "smallmatrix"}.issubset(matrices["environments"])
     assert matrices["scaled_delimiters_checked"] >= 12
+    bibliography = verify_bibliography(directory / "native-bibliography.pdf", metrics["bibliographyLayout"])
+    bibliography["main_cli"] = verify_bibliography(directory / "native-bibliography-cli.pdf", metrics["bibliographyLayout"])
+    bibliography["columns"] = verify_bibliography(directory / "native-bibliography-columns.pdf", metrics["bibliographyColumnLayout"])
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -1294,7 +1344,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions, "equations": equations, "matrices": matrices,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions, "equations": equations, "matrices": matrices, "bibliography": bibliography,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

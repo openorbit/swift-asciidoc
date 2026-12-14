@@ -84,6 +84,8 @@ package struct AttrEnv {
     private(set) var typedValues: [String: XADAttributeValue]
     private var scopeStack: [ScopeSnapshot]
     let xadOptions: XADOptions
+    // Parser context, restored at section boundaries; never a document attribute.
+    var bibliographySection = false
 
     private struct ScopeSnapshot {
         let values: [String: String?]

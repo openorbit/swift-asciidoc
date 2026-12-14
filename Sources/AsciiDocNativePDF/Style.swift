@@ -5,7 +5,7 @@ import AsciiDocCore
 import SwiftPDF
 
 public enum NativePDFTextRole: String, Codable, CaseIterable, Sendable {
-    case title, heading, body, caption, listing, literal, imageCaption, tableCell, contentsEntry, footnote, endnote, equation
+    case title, heading, body, caption, listing, literal, imageCaption, tableCell, contentsEntry, footnote, endnote, equation, bibliography
 }
 
 public struct NativePDFTextStyle: Codable, Equatable, Sendable {
@@ -68,6 +68,9 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
     public var verbatimTabWidth: Int = 4
     public var tablePadding: Double = 6
     public var imageCaptionGap: Double = 6
+    public var bibliographyLabelGap: Double = 8
+    public var bibliographyMinimumLabelWidth: Double = 18
+    public var bibliographyParagraphSpacing: Double = 4
     public var listMarkerGap: Double = 8
     public var listMinimumMarkerWidth: Double = 14
     public var listItemSpacing: Double = 8
@@ -83,6 +86,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
             .literal: .init(size: 9.2, leading: 14, spaceBefore: 6, spaceAfter: 12),
             .imageCaption: .init(size: 10, leading: 15, spaceBefore: 8, spaceAfter: 12),
             .tableCell: .init(size: 10, leading: 15, spaceBefore: 6, spaceAfter: 12),
+            .bibliography: .init(size: 10.5, leading: 16, spaceAfter: 9),
             .equation: .init(size: 12.4, leading: 20, spaceBefore: 8, spaceAfter: 12),
             .endnote: .init(size: 10.5, leading: 16, spaceAfter: 8),
             .footnote: .init(size: 8.8, leading: 12, spaceAfter: 4),
@@ -112,7 +116,8 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
             throw NativePDFError.invalidStyle("Running text needs a positive, finite size.")
         }
         guard [generatedListIndent, generatedListPageGap, verbatimPadding, verbatimContinuationInset, tablePadding, imageCaptionGap,
-               listMarkerGap, listMinimumMarkerWidth, listItemSpacing, listPrincipalSpacing, listSpacingAfter]
+               listMarkerGap, listMinimumMarkerWidth, listItemSpacing, listPrincipalSpacing, listSpacingAfter,
+               bibliographyLabelGap, bibliographyMinimumLabelWidth, bibliographyParagraphSpacing]
             .allSatisfy({ $0.isFinite && $0 >= 0 }), (1...32).contains(verbatimTabWidth) else {
             throw NativePDFError.invalidStyle("Padding, insets, gaps, and list spacing must be finite and nonnegative; tab width must be 1...32.")
         }
@@ -240,6 +245,7 @@ extension NativePDFStyle {
         case .title: self[.title as NativePDFTextRole]
         case .heading: self[.heading as NativePDFTextRole]
         case .paragraph: self[.body]
+        case .bibliography: self[.bibliography as NativePDFTextRole]
         case .equation: self[.equation as NativePDFTextRole]
         case .caption: self[.caption as NativePDFTextRole]
         case .listing: self[.listing as NativePDFTextRole]

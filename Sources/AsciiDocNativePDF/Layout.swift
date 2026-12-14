@@ -20,7 +20,7 @@ struct StyledRun: Equatable, Codable, Sendable {
 }
 
 enum BlockKind: String, Codable, Equatable {
-    case title, heading, paragraph, equation, caption, listing, literal, image, table, generatedList, generatedEntry, generatedPageNumber, footnote, endnote, pageBreak, columnBreak
+    case title, heading, paragraph, bibliography, equation, caption, listing, literal, image, table, generatedList, generatedEntry, generatedPageNumber, footnote, endnote, pageBreak, columnBreak
     var isBreak: Bool { self == .pageBreak || self == .columnBreak }
     var isVerbatim: Bool { self == .listing || self == .literal }
     var isHeading: Bool { self == .title || self == .heading || self == .caption }
@@ -52,6 +52,7 @@ struct FlowBlock {
     var generatedEntry: GeneratedEntry? = nil
     var footnotes: [FootnoteDefinition] = []
     var endnote: EndnoteEntry? = nil
+    var bibliography: BibliographyItem? = nil
 }
 
 struct ListLevel {
@@ -105,6 +106,7 @@ struct PageLayout: Codable {
     let bottom: Double
     let columns: Int
     let columnGap: Double
+    var bibliographyEntries: [PositionedBibliographyEntry] = []
     var equations: [PositionedEquation] = []
     var captions: [PositionedCaption] = []
     var paragraphSources: [ParagraphSource] = []
@@ -234,6 +236,11 @@ enum SemanticFlow {
             }
         }
         func visitList(_ list: AdocList, path: [ListLevel], sectionDepth: Int) throws {
+            if BibliographyFlow.isBibliography(list) {
+                guard path.isEmpty else { throw NativePDFError.unsupported("Bibliographies inside list items are unsupported.") }
+                result += try BibliographyFlow.blocks(list, startID: result.count, footnotes: footnotes, style: style)
+                return
+            }
             guard !list.items.isEmpty, list.title == nil, list.meta.options.isEmpty,
                   Set(list.meta.attributes.keys).isSubset(of: ["start", "style", "1", "collect", "order"]) else {
                 throw NativePDFError.unsupported("List titles and custom list options are outside this renderer.")
@@ -445,6 +452,12 @@ struct Paginator {
             let width = fonts[.regular].pdf.width(of: entry.label, size: style[.endnote as NativePDFTextRole].size)
             endnoteGutters[entry.scopeID] = max(endnoteGutters[entry.scopeID] ?? 0, width)
         }
+        var bibliographyGutters: [Int: Double] = [:]
+        for block in blocks {
+            guard let item = block.bibliography else { continue }
+            let width = item.label.map { fonts[.regular].pdf.width(of: $0, size: style[.bibliography as NativePDFTextRole].size) } ?? 0
+            bibliographyGutters[item.groupID] = max(bibliographyGutters[item.groupID] ?? style.bibliographyMinimumLabelWidth, width)
+        }
         let breaker = LineBreaker(fonts: fonts)
         var gutters: [Int: Double] = [:]
         for block in blocks {
@@ -455,6 +468,7 @@ struct Paginator {
         }
         let indents = blocks.map { block in
             block.listPath.reduce(0.0) { $0 + gutters[$1.id]! } + Double(block.generatedEntry?.depth ?? 0) * style.generatedListIndent + (block.endnote.map { endnoteGutters[$0.scopeID]! } ?? 0)
+                + (block.bibliography.map { bibliographyGutters[$0.groupID]! + style.bibliographyLabelGap } ?? 0)
         }
         let prepared = try blocks.enumerated().map { index, block -> [PreparedLine] in
             if block.kind.isBreak || block.kind == .table { return [] }
@@ -467,6 +481,9 @@ struct Paginator {
                     language: block.language, source: source,
                     expandedLines: try VerbatimBreaker.expandedLines(source, tabWidth: style.verbatimTabWidth), tabWidth: style.verbatimTabWidth))
                 return try VerbatimBreaker(fonts: fonts, style: style).wrap(source, size: style[block.kind].size, width: width)
+            }
+            if block.kind == .bibliography {
+                return try breaker.detailed(block.runs, size: style[block.kind].size, width: width, hyphenator: hyphenator)
             }
             if block.kind == .paragraph {
                 output.paragraphSources.append(.init(blockID: block.id, runs: block.runs))
@@ -847,7 +864,7 @@ struct Paginator {
                     try advanceRegion(); continue
                 }
                 let remaining = lines.count - index
-                if (block.kind == .paragraph || block.kind == .endnote || block.kind.isVerbatim), remaining > fit {
+                if (block.kind == .paragraph || block.kind == .bibliography || block.kind == .endnote || block.kind.isVerbatim), remaining > fit {
                     if fit < 2 || (remaining - fit == 1 && fit == 2) {
                         guard y > output.top || !pendingNotes.isEmpty else {
                             throw NativePDFError.unsupported("The block cannot fit a fresh column without a single-line fragment; reduce leading or padding, or enlarge the region.")
@@ -876,7 +893,8 @@ struct Paginator {
                     var marker: PositionedMarker?
                     if index == 0, offset == 0, let text = block.marker {
                         let width = fonts[.regular].pdf.width(of: text, size: style[block.kind].size)
-                        marker = .init(text: text, x: x - style.listMarkerGap - width, width: width)
+                        let gap = block.bibliography == nil ? style.listMarkerGap : style.bibliographyLabelGap
+                        marker = .init(text: text, x: x - gap - width, width: width)
                     }
                     let available = output.columnWidth - indent - padding - (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0)
                     let paragraph = block.kind == .paragraph ? ParagraphGeometry.resolve(line, width: available, size: style[block.kind].size, fonts: fonts, style: style) : nil

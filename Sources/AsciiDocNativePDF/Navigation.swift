@@ -10,7 +10,7 @@ struct LinkTarget: Equatable, Codable, Sendable {
 
     static func local(_ raw: String) throws -> Self {
         let id = raw.hasPrefix("#") ? String(raw.dropFirst()) : raw
-        guard !id.isEmpty, !id.contains(where: { ":/#".contains($0) }), !id.hasSuffix(".adoc") else {
+        guard !id.isEmpty, !id.contains(where: { "/#".contains($0) }) else {
             throw NativePDFError.unsupported("Only local explicit block IDs are supported in cross-references: \(raw)")
         }
         return .init(kind: .internalID, value: id)
