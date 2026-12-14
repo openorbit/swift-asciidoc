@@ -24,6 +24,7 @@ literal note-sink policy selection, section-aware running content, printed page 
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
 chapter starts, PDF viewer page labels, object caption presentation, optional
 paragraph hyphenation/justification,
+inline and display equations,
 and sequential column flow. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, paragraph-wide line optimization, bidi, font fallback, and
@@ -134,7 +135,8 @@ The shipped XAD templates request Libertinus/Iosevka, so they require matching
 font files and cannot be passed unchanged to the bundled Noto configuration.
 
 `NativePDFFontSet` accepts explicit regular, bold, italic, and monospace font
-URLs with their declared family names. `bundled()` returns the default URLs.
+URLs with their declared family names, plus an optional `math` TrueType font URL.
+A nil `math` uses the bundled STIX Two Math face independently of the prose faces. `bundled()` returns the default URLs.
 The same selected files are used for measurement and PDF emission. Supplying
 custom fonts does not establish fallback, bidi, or arbitrary script support.
 
@@ -142,6 +144,77 @@ custom fonts does not establish fallback, bidi, or arbitrary script support.
 `NativePDFOptions.pageGeometry` overrides that object, including its own column
 count and gap. Without an explicit geometry, `columns` and `columnGap` options
 combine with the document master. The full XAD layout DSL remains future work.
+
+## Equations
+
+The native engine handles both inline and display math from the semantic model.
+Inline forms include `$x_i^2$`, `stem:[x_i^2]`, `latexmath:[\frac{a}{b}]`, and
+`asciimath:[sqrt(frac(a,b))]`. Display forms include `$$...$$` in prose,
+`stem::[...]` / `asciimath::[...]` block macros, and raw delimited math blocks:
+
+```asciidoc
+[[quadratic]]
+.The quadratic formula
+[stem]
+++++
+x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}
+++++
+```
+
+Use `[latexmath]` or `[asciimath]` on the same fences to select the flavor.
+Fenced bodies preserve raw commands and line breaks. Display math in a prose
+paragraph becomes its own flow block, with any preceding/following prose in
+source order. Display math nested in an inline container is rejected.
+
+Supported LaTeX constructs are grouped expressions, sub/superscripts in either
+order, fractions (`\frac`, `\dfrac`, `\tfrac`), square roots, parentheses and
+brackets, paired `\left`/`\right` delimiters, Greek letters, common relation and
+arithmetic symbols, `\sum`, `\prod`, `\int`, `\lim`, upright functions such as
+`\sin`, `\cos`, `\log`, and plain `\text` / `\mathrm` / `\operatorname` groups.
+Explicit positive spaces include `\,`, `\:`, `\;`, `\quad`, and `\qquad`.
+AsciiMath supports grouped expressions, scripts, `sqrt(...)`, `frac(a,b)`, infix
+`a/b`, Greek names, functions, and the same common operators.
+
+Each inline equation is atomic during wrapping and hyphenation. Measurement,
+painting, and annotations use one cached box of shaped glyphs, ink bounds, and
+vector rules. Tall boxes enlarge their row above/below the shared baseline;
+paragraph pagination, widow/orphan checks, heading keeps, table rows, image
+captions, footnotes, and endnotes consume those measured heights. An equation
+that cannot fit a fresh region fails; it is never broken into source characters,
+silently clipped, or automatically shrunk.
+
+Display equations default to centered alignment inside their current column or
+list indent. Set `style.equationAlignment` through the Swift API or use
+`[stem,align=left|center|right]` per block. The `.equation` text role controls size,
+minimum leading, and spacing. A display equation and its visible caption stay
+together. Equations support existing `captionpos` / `captionalign`,
+`objects.equation.caption`, `counter-map.equation`, collection attributes,
+anchors/reftext, cross-references, and `listof::equation[]`. Counter labels follow
+the existing caption policy; this does not add a separate right-margin equation
+numbering scheme.
+
+STIX Two Math is bundled and subset into PDFs that contain equations. The math
+face can be replaced via `NativePDFFontSet.math`; missing glyphs fail explicitly.
+PDF `ActualText` retains each equation's exact input source, including commands,
+inside the surrounding logical line. It is not a MathML accessibility tree.
+Debug JSON includes final `equations` with source/flavor, inline/display mode,
+page/column, origin/baseline, ink extents, glyphs, and rules; enlarged rows expose
+`baselineOffset` and their actual `leading`.
+
+This is a bounded native typesetter. It uses TrueType ink metrics and proportional
+spacing rules, not a complete TeX engine or OpenType MATH assembly implementation.
+Matrices, aligned/multiline environments, indexed roots, arbitrary macros,
+negative spacing, font variants, automatic equation breaking, bidi, and tagged
+math accessibility remain unsupported. Unknown commands, malformed groups,
+duplicate scripts, missing arguments, inputs over 16384 UTF-8 bytes, and nesting
+over 48 levels or 4096 expression nodes fail before output is replaced. `\dfrac`/`\tfrac` currently share
+the ambient inline/display fraction sizing policy.
+
+`native-equations.pdf` exercises the supported forms, source extraction, display
+captions/counters/references, growing delimiters, large-operator limits, table
+rows, and a note. Tests compare glyph ink bounds to independent HarfBuzz extents;
+the regression validator checks the emitted glyph sizes/positions and vector
+rules, source extraction, final navigation, and row geometry.
 
 ## Run
 
@@ -170,6 +243,7 @@ and linking still need an isolated Windows investigation.
 
 The default output is `output/pdf/native-pdf/`:
 
+- `native-equations.pdf`: inline and block equations, measured tall rows, captions, and notes.
 - `native-specimen.pdf`: a two-page semantic-flow specimen with four embedded fonts.
 - `native-columns.pdf`: a two-page A5 specimen using two columns, explicit breaks,
   and natural continuation into the fourth region.
@@ -1037,7 +1111,7 @@ Collected paragraphs use their title or principal text as the entry title; other
 collected objects need a title or counter label. Collection `order` is a finite
 number, defaults to zero, and sorts ties by source order. Invalid values warn and
 use zero. Collection sorting never changes counter assignment in source order.
-Slots, movable/copied flows, equations, and arbitrary object rendering remain
+Slots, movable/copied flows, and arbitrary object rendering remain
 outside this renderer's current block subset.
 
 Entries wrap within their region and retain their page number on the last line.
@@ -1349,7 +1423,8 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 192 renderer swift-testing tests and all 223 core parser tests pass.
+On macOS, 207 renderer swift-testing tests (including artifact export) and all
+228 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
 both one-page styled outputs, the two-page column-note specimen, and the
@@ -1358,9 +1433,10 @@ three-page endnote specimens, both XAD note-policy specimens, and the two-page
 full-width page-sink specimen, the four-page running-content specimen, and both
 seven-page book outputs, both two-page page-label formats, and the two-page
 paragraph typography specimen, and the three-page caption-policy specimen, with
-four embedded, subset fonts and ToUnicode maps in each. The typography probe
-adds one page. All three caption-policy pages have been visually reviewed
-alongside the previously reviewed baseline specimens.
+four embedded, subset fonts and ToUnicode maps in each. The two-page equation
+specimen adds a subset STIX Two Math face; its normal CLI output is also
+independently verified. The typography probe adds one page. All caption-policy
+and equation pages have been visually reviewed alongside the baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:
@@ -1412,6 +1488,13 @@ work. Linux and Windows execution remain unverified.
   `hinted/ttf/NotoSansMono/NotoSansMono-Regular.ttf`. Copyright 2018 The Noto Project
   Authors; SIL Open Font License 1.1. The original full license and file checksums
   are in `Sources/AsciiDocNativePDF/Resources/Fonts/LICENSE` and `SHA256SUMS`.
+- The unmodified STIX Two Math TrueType font comes from
+  [STIX Fonts v2.13b171](https://github.com/stipub/stixfonts/tree/744a22a4dd626cd14d75728aef34fc8ad7c85db0),
+  commit `744a22a4dd626cd14d75728aef34fc8ad7c85db0`, path
+  `fonts/static_ttf/STIXTwoMath-Regular.ttf`. Copyright 2001-2021 The STIX Fonts
+  Project Authors; SIL Open Font License 1.1. The original license, reserved-name
+  notice, provenance, and checksums are retained under
+  `Sources/AsciiDocNativePDF/Resources/MathFonts`. This font has its own license.
 - The unmodified American English patterns and exception list come from
   [hyphenation/tex-hyphen](https://github.com/hyphenation/tex-hyphen/blob/5684c0f51c0b81133db2efbe60a408b4155a3ff5/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex),
   pinned to `5684c0f51c0b81133db2efbe60a408b4155a3ff5`.

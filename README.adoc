@@ -154,7 +154,12 @@ It consumes `AdocDocument` directly and exercises embedded fonts, inline styles,
 word wrapping,
 XAD default page-master geometry, columns, nested lists with continuation
 paragraphs, whitespace-preserving listings and literal blocks, and pagination
-with `swift-pdf`. Local PNG/JPEG block images fit the current region and retain
+with `swift-pdf`. Inline and display equations use a bundled STIX Two Math font,
+measured scripts/fractions/roots, and vector rules. Inline equations stay intact
+while wrapping and enlarge rows where needed; display equations support
+alignment, captions, counters, references, and generated equation lists.
+The current native math subset and limits are documented in the renderer guide.
+Local PNG/JPEG block images fit the current region and retain
 their captions, aspect ratios, transparency, and resource reuse. Rectangular
 tables support proportional columns, wrapped cells, alignment, captions, and
 headers repeated across columns and pages. Text links, local references to

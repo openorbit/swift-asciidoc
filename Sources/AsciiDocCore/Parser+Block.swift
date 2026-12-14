@@ -421,6 +421,27 @@ extension AdocParser {
         env: inout AttrEnv,
         warnings: inout [AdocWarning]
     ) -> AdocBlock? {
+        // Math fences contain raw source, including blank lines, metadata-like
+        // lines, and TeX commands. Do not send their body through inline parsing.
+        if let style = meta.primaryStyle, let mathKind = AdocMathKind(macroName: style),
+           case .blockFence(.passthrough, let length) = tok.kind {
+            it.consume()
+            var lines: [String] = []
+            var end = tok
+            var closed = false
+            while let next = it.peek() {
+                end = next; it.consume()
+                if case .blockFence(.passthrough, let closeLength) = next.kind, closeLength == length {
+                    closed = true; break
+                }
+                lines.append(it.rawLineText(of: next))
+            }
+            if !closed { warnings.append(.init(message: "Unterminated math block.", span: tok.range)) }
+            var block = AdocBlock.math(.init(kind: mathKind, body: lines.joined(separator: "\n"),
+                display: true, span: spanFromTokens(start: tok, end: end, it: it)))
+            meta.applyMeta(to: &block)
+            return block
+        }
         var inner: AdocBlock?
 
         // Lists / DLists: handled up front, since they consume multiple lines.

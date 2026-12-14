@@ -93,6 +93,7 @@ public struct NativePDFRenderer: Sendable {
            let name = counters.mapping["footnote"], counters.policies[name]?.withinSection == true {
             throw NativePDFError.unsupported("Section-scoped note counters require footnotes or section endnotes; document endnotes need document-wide numbering.")
         }
+        try fonts.validateEquations(semantic, style: style)
         let collected = try EndnoteFlow.collect(semantic, placement: placement)
         let book = try options.bookLayout.map { try BookLayoutPlan($0, blocks: collected) }
         let blocks = book?.prepare(collected) ?? collected
@@ -109,6 +110,7 @@ public struct NativePDFRenderer: Sendable {
         if !options.sectionBookmarks { layout.bookmarks = [] }
         var metadata = options.metadata
         if metadata.title == nil { metadata.title = document.header?.title?.inlines.nativeLabelText }
+        EquationGeometry.record(in: &layout, fonts: fonts)
         let data = try PDFPainter.render(layout, fonts: fonts, images: images, style: style,
             decoration: options.decoration, metadata: metadata)
         let encoder = JSONEncoder()

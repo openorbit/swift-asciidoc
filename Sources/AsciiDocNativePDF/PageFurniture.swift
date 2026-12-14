@@ -169,7 +169,9 @@ enum PageFurniture {
             // Headings at the opening of a page update its header. A later
             // heading changes carried context for the following page only.
             var bodyStarts = layout.lines.filter { $0.page == page && !headingIDs.contains($0.blockID) && $0.kind != .footnote && $0.kind != .generatedPageNumber }.map {
-                ($0.column, $0.baseline - (fonts[$0.runs.first?.style ?? .regular].pdf.ascent(forSize: $0.size)))
+                let line = $0
+                let math = line.runs.compactMap { run in run.equation.map { fonts.equation($0, size: line.size).ascent } }.max() ?? 0
+                return (line.column, line.baseline - max(math, fonts[line.runs.first?.style ?? .regular].pdf.ascent(forSize: line.size)))
             }
             bodyStarts += layout.images.filter { $0.page == page }.map { ($0.column, $0.top) }
             let firstBody = bodyStarts.min { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }

@@ -30,7 +30,7 @@ struct PositionedCaption: Codable {
 }
 
 enum CaptionPolicies {
-    static let kinds: Set<String> = ["figure", "table", "listing", "literal"]
+    static let kinds: Set<String> = ["figure", "table", "listing", "literal", "equation"]
     static func resolve(_ document: AdocDocument, base: [String: NativePDFCaptionPolicy]) throws -> [String: NativePDFCaptionPolicy] {
         var result = base
         guard let value = document.typedAttributes["objects"] else {
@@ -45,7 +45,7 @@ enum CaptionPolicies {
             guard let caption = values["caption"] else { continue }
             guard kinds.contains(kind), case .dictionary(let fields) = caption,
                   Set(fields.keys).isSubset(of: ["position", "align"]) else {
-                throw NativePDFError.unsupported("Caption policies support position/align for figure, table, listing, and literal.")
+                throw NativePDFError.unsupported("Caption policies support position/align for figure, table, listing, literal, and equation.")
             }
             var policy = result[kind] ?? defaults(kind)
             if let value = fields["position"] {

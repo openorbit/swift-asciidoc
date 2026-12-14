@@ -1043,6 +1043,81 @@ def verify_captions(pdf, layout):
             "caption_notes_and_image_positions_verified": True}
 
 
+def verify_equations(pdf, layout, *, decorated=True):
+    reader = PdfReader(str(pdf), strict=True)
+    assert len(reader.pages) == len(layout["pageLabels"]) == 2
+    assert reader.page_labels == layout["pageLabels"]
+    fonts = command("pdffonts", str(pdf))
+    embedded = [line for line in fonts.splitlines() if re.search(r"\byes\s+yes\s+yes\s+\d+\s+\d+\s*$", line)]
+    assert len(embedded) == (5 if decorated else 4) and "STIXTwoMath" in fonts
+    extracted = [" ".join(page.split()) for page in command("pdftotext", "-raw", str(pdf), "-").split("\f")]
+    cursors = defaultdict(int)
+    for line in layout["lines"]:
+        logical = "".join(run.get("sourceText", run["text"]) for run in line["runs"])
+        expected = " ".join(logical.split())
+        found = extracted[line["page"]].find(expected, cursors[line["page"]])
+        assert found >= 0, f"Equation/prose source missing from extraction: {expected!r}"
+        cursors[line["page"]] = found+len(expected)
+        top = line["baseline"]-line.get("baselineOffset", line["size"])
+        assert top >= layout["top"]-0.0001
+        assert top+line["leading"] <= layout["height"]-layout["bottom"]+0.0001
+    glyphs = defaultdict(list)
+    segments = defaultdict(list)
+    for number,page in enumerate(reader.pages):
+        def visit(text,cm,tm,font,size):
+            if font and "STIXTwoMath" in str(font.get("/BaseFont", "")) and text.strip():
+                glyphs[number].append((text.strip(),tm[4],tm[5],size))
+        page.extract_text(visitor_text=visit)
+        start = None
+        thickness = 1
+        for operands,operator in ContentStream(page.get_contents(),reader).operations:
+            if operator == b"w": thickness = float(operands[0])
+            elif operator == b"m": start = tuple(map(float,operands))
+            elif operator == b"l" and start:
+                end = tuple(map(float,operands))
+                segments[number].append((*start,*end,thickness)); start = end
+    assert len(layout["equations"]) >= 10
+    checked_glyphs = checked_rules = 0
+    for equation in layout["equations"]:
+        box = equation["box"]
+        line = next(line for line in layout["lines"] if line["blockID"] == equation["blockID"] and line["page"] == equation["page"] and abs(line["baseline"]-equation["baseline"]) < 0.0001)
+        assert equation["baseline"]-box["ascent"] >= line["baseline"]-line.get("baselineOffset",line["size"])-0.0001
+        assert equation["baseline"]+box["descent"] <= line["baseline"]-line.get("baselineOffset",line["size"])+line["leading"]+0.0001
+        if equation["display"]:
+            column_width = (layout["width"]-layout["left"]-layout["right"]-(layout["columns"]-1)*layout["columnGap"])/layout["columns"]
+            left = layout["left"]+equation["column"]*(column_width+layout["columnGap"])
+            assert abs(equation["x"]+box["width"]/2-left-column_width/2) < 0.0001
+        for glyph in box["glyphs"]:
+            # This specimen uses individual math symbols, so every painted
+            # glyph can be checked independently through pypdf's text visitor.
+            assert len(glyph["text"]) == 1
+            expected = (glyph["text"],equation["x"]+glyph["x"],layout["height"]-equation["baseline"]+glyph["y"],glyph["size"])
+            matches = [index for index,item in enumerate(glyphs[equation["page"]]) if item[0] == expected[0] and all(abs(a-b)<0.0001 for a,b in zip(item[1:],expected[1:]))]
+            assert len(matches) == 1, f"Missing or misplaced math glyph: {expected}"
+            glyphs[equation["page"]].pop(matches[0]); checked_glyphs += 1
+        for rule in box["rules"]:
+            expected = (equation["x"]+rule["x1"],layout["height"]-equation["baseline"]+rule["y1"],equation["x"]+rule["x2"],layout["height"]-equation["baseline"]+rule["y2"],rule["thickness"])
+            assert any(all(abs(a-b)<0.0001 for a,b in zip(item,expected)) for item in segments[equation["page"]]), f"Missing fraction/radical vector rule: {expected}"
+            checked_rules += 1
+    assert not any(glyphs.values()), "Unexpected extra math glyphs in the PDF"
+    for row in layout["tableRows"]:
+        for cell in row["cells"]:
+            for index in cell["lineIndices"]:
+                line = layout["lines"][index]
+                top = line["baseline"]-line.get("baselineOffset",line["size"])
+                assert top >= row["top"]-0.0001 and top+line["leading"] <= row["top"]+row["height"]+0.0001
+    for caption in layout["captions"]:
+        if caption["kind"] != "equation": continue
+        equation = next(item for item in layout["equations"] if item["blockID"] == caption["bodyBlockID"])
+        for index in caption["lineIndices"]:
+            line = layout["lines"][index]
+            assert line["page"] == equation["page"] and line["column"] == equation["column"]
+            assert line["baseline"]-line["size"] >= equation["baseline"]+equation["box"]["descent"]
+    result = verify_navigation(pdf,layout)
+    result.update({"pages":len(reader.pages),"equations":len(layout["equations"]),"painted_math_glyphs_checked":checked_glyphs,"fraction_and_radical_rules_checked":checked_rules,"source_extraction_preserved":True,"inline_rows_and_table_cells_enclose_math":True,"display_captions_remain_attached":True})
+    return result
+
+
 def verify(directory):
     metrics = json.loads((directory / "metrics.json").read_text())
     specimen = verify_flow(directory / "native-specimen.pdf", metrics["layout"])
@@ -1137,6 +1212,8 @@ def verify(directory):
     captions.update(verify_verbatim(caption_layout))
     captions.update(verify_footnotes(caption_pdf, caption_layout, standard=False))
     captions.update(verify_captions(caption_pdf, caption_layout))
+    equations = verify_equations(directory / "native-equations.pdf", metrics["equationLayout"])
+    equations["main_cli"] = verify_equations(directory / "native-equations-cli.pdf", metrics["equationLayout"], decorated=False)
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -1185,7 +1262,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions, "equations": equations,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

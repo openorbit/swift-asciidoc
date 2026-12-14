@@ -94,7 +94,7 @@ struct FootnoteSource: Codable {
 }
 
 struct MeasuredFootnotes {
-    struct Note { let definition: FootnoteDefinition; let label: String; let continuationLabel: String; let gutter: Double; let lines: [[StyledRun]] }
+    struct Note { let definition: FootnoteDefinition; let label: String; let continuationLabel: String; let gutter: Double; let lines: [[StyledRun]]; let heightPrefix: [Double] }
     struct Request {
         let id: String
         var start: Int
@@ -126,7 +126,10 @@ struct MeasuredFootnotes {
                 fonts[.regular].pdf.width(of: $0, size: style.size) <= width
             }
             guard let continuation else { throw NativePDFError.unsupported("A continuation label cannot fit the note region.") }
-            notes[definition.id] = .init(definition: definition, label: label, continuationLabel: continuation, gutter: gutter, lines: lines)
+            let metrics = lines.map { TextRowMetrics($0, size: style.size, leading: style.leading, fonts: fonts) }
+            let prefix = metrics.reduce(into: [0.0]) { $0.append($0.last! + $1.height) }
+            notes[definition.id] = .init(definition: definition, label: label, continuationLabel: continuation, gutter: gutter, lines: lines,
+                heightPrefix: prefix)
         }
         self.notes = notes
     }
@@ -139,8 +142,13 @@ struct MeasuredFootnotes {
     func height(_ plan: Plan) -> Double {
         guard !plan.fragments.isEmpty else { return 0 }
         return Self.separation + plan.fragments.reduce(0) {
-            $0 + Double($1.count + ($1.request.start > 0 ? 1 : 0)) * style.leading
+            $0 + textHeight($1.request.id, start: $1.request.start, count: $1.count) + ($1.request.start > 0 ? style.leading : 0)
         } + Double(plan.fragments.count - 1) * style.spaceAfter
+    }
+
+    func textHeight(_ id: String, start: Int, count: Int) -> Double {
+        let values = notes[id]!.heightPrefix
+        return values[start+count]-values[start]
     }
 
     /// Candidate plans are values. Rejected body lines cannot mutate the queue,
@@ -158,7 +166,7 @@ struct MeasuredFootnotes {
         }
         func fragment(_ request: Request) -> Fragment {
             let remaining = notes[request.id]!.lines.count - request.start
-            let completeHeight = Self.separation + Double(remaining) * style.leading
+            let completeHeight = Self.separation + textHeight(request.id, start: request.start, count: remaining)
             let count = remaining <= 3 || (request.start == 0 && completeHeight <= atomicHeight + 0.00001) ? remaining : 2
             return .init(request: request, count: count, referenceIDs: groups[request.id] ?? [])
         }
@@ -177,9 +185,13 @@ struct MeasuredFootnotes {
         for index in result.fragments.indices {
             let request = result.fragments[index].request
             let remaining = notes[request.id]!.lines.count - request.start
-            let extra = min(Double(remaining - result.fragments[index].count), max(0, (maximumHeight - height(result) + 0.00001) / style.leading))
-            let spare = Int(floor(extra))
-            var take = min(remaining, result.fragments[index].count + spare)
+            var take = result.fragments[index].count
+            while take < remaining {
+                var candidate = result
+                candidate.fragments[index].count = take + 1
+                guard height(candidate) <= maximumHeight + 0.00001 else { break }
+                take += 1
+            }
             if remaining - take == 1 { take -= 1 }
             result.fragments[index].count = take
         }
@@ -201,11 +213,13 @@ struct MeasuredFootnotes {
             let continues = end < note.lines.count
             let backlink = LinkTarget(kind: .footnoteBacklink, value: request.backlinkReferenceID)
             func line(_ runs: [StyledRun], indent: Double) {
+                let metrics = TextRowMetrics(runs, size: style.size, leading: style.leading, fonts: fonts)
                 layout.lines.append(.init(blockID: note.definition.layoutBlockID, kind: .footnote, page: page, column: column,
-                    x: x + indent, baseline: y + style.size, size: style.size, leading: style.leading,
+                    x: x + indent, baseline: y + metrics.baseline, size: style.size, leading: metrics.height,
                     width: fonts.width(runs, size: style.size), indent: indent, availableWidth: width - indent, rightInset: 0,
-                    sourceLine: nil, sourceFragment: nil, listID: nil, listItemID: nil, listDepth: 0, marker: nil, runs: runs, spansColumns: spansColumns))
-                y += style.leading
+                    sourceLine: nil, sourceFragment: nil, listID: nil, listItemID: nil, listDepth: 0, marker: nil, runs: runs, spansColumns: spansColumns,
+                    baselineOffset: metrics.baseline == style.size ? nil : metrics.baseline))
+                y += metrics.height
             }
             var headingIndex: Int?
             if continued {

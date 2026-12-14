@@ -46,7 +46,7 @@ struct GeneratedListRequest {
             throw NativePDFError.unsupported("Generated lists use toc::[title=...,levels=...] or listof::source[title=...].")
         }
         self.source = source; self.levels = levels
-        let names = ["heading": "Contents", "figure": "List of figures", "listing": "List of listings", "table": "List of tables"]
+        let names = ["heading": "Contents", "figure": "List of figures", "listing": "List of listings", "table": "List of tables", "equation": "List of equations"]
         title = macro.title?.inlines.plainText() ?? attributes["title"] ?? names[source] ?? "List of \(source)"
         guard !title.isEmpty else { throw NativePDFError.unsupported("A generated list needs a title.") }
     }
@@ -212,7 +212,7 @@ struct CounterConfiguration {
                     let number = try next(name, policy: policy)
                     item.counter = name; item.number = number
                     item.label = policy.format.replacingOccurrences(of: "{n}", with: String(number))
-                    let placementKey = ["figure", "listing", "literal", "table"].contains(item.kind) ? item.kind + "-caption" : key
+                    let placementKey = ["figure", "listing", "literal", "table", "equation"].contains(item.kind) ? item.kind + "-caption" : key
                     let visible = placement[placementKey] != "none" && !hiddenLabels.contains(item.kind) && !hiddenLabels.contains(key)
                     if item.canShowLabel, visible, let first = blocks[blockIndex].runs.first, let label = item.label {
                         blocks[blockIndex].runs.insert(.init(text: label + (item.kind == "heading" ? " " : ": "), style: first.style), at: 0)
@@ -237,7 +237,7 @@ struct CounterConfiguration {
 
 enum GeneratedContent {
     static func selected(_ request: GeneratedListRequest, from objects: [RegisteredObject], counters: CounterConfiguration) throws -> [RegisteredObject] {
-        let known = ["heading", "figure", "listing", "literal", "table", "paragraph", "list"]
+        let known = ["heading", "figure", "listing", "literal", "table", "equation", "paragraph", "list"]
         guard known.contains(request.source) || counters.policies[request.source] != nil ||
                 objects.contains(where: { $0.collection == request.source }) else {
             throw NativePDFError.unsupported("Unknown generated-list source: \(request.source)")

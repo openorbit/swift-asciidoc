@@ -122,11 +122,25 @@ enum PDFPainter {
                         for run in line.runs {
                             let size = run.fontSize(line.size)
                             let baseline = run.baseline(line.baseline, size: line.size)
-                            let width = fonts[run.style].pdf.width(of: run.text, size: size) + run.extraWidth(line.wordSpacing)
+                            let width = fonts.width(run, size: line.size) + run.extraWidth(line.wordSpacing)
                             let generated = line.kind == .generatedEntry || line.kind == .generatedPageNumber
                             context.setFillColor((run.link != nil && !generated) || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)
-                            context.setFont(fonts[run.style].pdf, size: size)
-                            context.show(run.text, at: .init(x: x, y: layout.height - baseline))
+                            if let equation = run.equation {
+                                let box = fonts.equation(equation, size: size)
+                                for glyph in box.glyphs {
+                                    context.setFont(fonts[.math].pdf, size: glyph.size)
+                                    context.show(glyph.text, at: .init(x: x + glyph.x, y: layout.height - baseline + glyph.y))
+                                }
+                                context.setStrokeColor(run.link == nil ? ink : teal)
+                                for rule in box.rules {
+                                    context.setLineWidth(rule.thickness)
+                                    context.stroke(.line(from: .init(x: x + rule.x1, y: layout.height - baseline + rule.y1),
+                                        to: .init(x: x + rule.x2, y: layout.height - baseline + rule.y2)))
+                                }
+                            } else {
+                                context.setFont(fonts[run.style].pdf, size: size)
+                                context.show(run.text, at: .init(x: x, y: layout.height - baseline))
+                            }
                             if run.link != nil && !generated && run.link?.kind != .footnote && run.link?.kind != .footnoteBacklink {
                                 context.setStrokeColor(teal)
                                 context.setLineWidth(0.5)
@@ -138,7 +152,7 @@ enum PDFPainter {
                     }
                     if let marker = line.marker {
                         context.withActualText(marker.text + " " + line.logicalText, paint)
-                    } else if line.wordSpacing > 0 || line.runs.contains(where: { $0.sourceText != nil }) {
+                    } else if line.wordSpacing > 0 || line.runs.contains(where: { $0.sourceText != nil || $0.equation != nil }) {
                         context.withActualText(line.logicalText, paint)
                     } else {
                         paint(context)

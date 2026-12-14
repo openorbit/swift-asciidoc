@@ -47,6 +47,7 @@ extension AdocBlock {
         case .listing(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
         case .literalBlock(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
         case .list(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
+        case .math(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
         case .table(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
         case .blockMacro(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
         case .open(let x): return reference(x.id, x.meta, title: x.title, reftext: x.reftext)
@@ -111,7 +112,10 @@ enum NavigationResolver {
     struct Start { let page: Int; let column: Int; let x: Double; let top: Double }
     static func start(_ id: Int, layout: PageLayout, fonts: FontCatalog) -> Start? {
         var values = layout.lines.filter { $0.blockID == id }.map { line in
-            let ascent = line.runs.map { fonts[$0.style].pdf.ascent(forSize: $0.fontSize(line.size)) + line.baseline - $0.baseline(line.baseline, size: line.size) }.max() ?? line.size
+            let ascent = line.runs.map { run in
+                let size = run.fontSize(line.size)
+                return (run.equation.map { fonts.equation($0, size: size).ascent } ?? fonts[run.style].pdf.ascent(forSize: size)) + line.baseline - run.baseline(line.baseline, size: line.size)
+            }.max() ?? line.size
             return Start(page: line.page, column: line.column, x: line.marker?.x ?? line.x,
                 top: max(0, line.baseline - ascent))
         }
@@ -148,11 +152,12 @@ enum NavigationResolver {
                 let font = fonts[run.style].pdf
                 let size = run.fontSize(line.size)
                 let baseline = run.baseline(line.baseline, size: line.size)
-                let width = font.width(of: run.text, size: size) + run.extraWidth(line.wordSpacing)
+                let width = fonts.width(run, size: line.size) + run.extraWidth(line.wordSpacing)
                 defer { x += width }
                 guard let target = run.link, width > 0 else { previous = nil; continue }
-                let top = max(0, baseline - font.ascent(forSize: size))
-                let bottom = min(layout.height, baseline + font.descent(forSize: size))
+                let equation = run.equation.map { fonts.equation($0, size: size) }
+                let top = max(0, baseline - (equation?.ascent ?? font.ascent(forSize: size)))
+                let bottom = min(layout.height, baseline + (equation?.descent ?? font.descent(forSize: size)))
                 if let reference = run.footnote, !layout.noteDestinations.contains(where: { $0.id == "back-" + reference.occurrenceID }) {
                     layout.noteDestinations.append(.init(id: "back-" + reference.occurrenceID, label: run.text, blockID: line.blockID,
                         page: line.page, column: line.column, x: x, top: top))

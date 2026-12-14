@@ -5,7 +5,7 @@ import AsciiDocCore
 import SwiftPDF
 
 public enum NativePDFTextRole: String, Codable, CaseIterable, Sendable {
-    case title, heading, body, caption, listing, literal, imageCaption, tableCell, contentsEntry, footnote, endnote
+    case title, heading, body, caption, listing, literal, imageCaption, tableCell, contentsEntry, footnote, endnote, equation
 }
 
 public struct NativePDFTextStyle: Codable, Equatable, Sendable {
@@ -45,6 +45,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
     /// Maximum extra space per eligible space, as a multiple of the narrowest
     /// natural space on the line. Lines exceeding the cap remain ragged.
     public var maximumWordSpaceExpansion: Double = 1.5
+    public var equationAlignment: NativePDFCaptionPolicy.Alignment = .center
     public var captions: [String: NativePDFCaptionPolicy] = [:]
     private var text: [NativePDFTextRole: NativePDFTextStyle]
     public var textColor: NativePDFColor = .init(red: 0.12, green: 0.16, blue: 0.19)
@@ -82,6 +83,7 @@ public struct NativePDFStyle: Codable, Equatable, Sendable {
             .literal: .init(size: 9.2, leading: 14, spaceBefore: 6, spaceAfter: 12),
             .imageCaption: .init(size: 10, leading: 15, spaceBefore: 8, spaceAfter: 12),
             .tableCell: .init(size: 10, leading: 15, spaceBefore: 6, spaceAfter: 12),
+            .equation: .init(size: 12.4, leading: 20, spaceBefore: 8, spaceAfter: 12),
             .endnote: .init(size: 10.5, leading: 16, spaceAfter: 8),
             .footnote: .init(size: 8.8, leading: 12, spaceAfter: 4),
             .contentsEntry: .init(size: 10.5, leading: 16, spaceAfter: 5)]
@@ -203,12 +205,21 @@ public struct NativePDFFontSet: Sendable {
     public var regular: URL
     public var bold: URL
     public var italic: URL
+    /// Nil uses the bundled STIX Two Math face. Custom math faces must be TrueType.
+    public var math: URL?
     public var monospace: URL
     public var bodyFamily: String
     public var monospaceFamily: String
-    public init(regular: URL, bold: URL, italic: URL, monospace: URL, bodyFamily: String, monospaceFamily: String) {
+    public init(regular: URL, bold: URL, italic: URL, monospace: URL, bodyFamily: String, monospaceFamily: String, math: URL? = nil) {
         self.regular = regular; self.bold = bold; self.italic = italic; self.monospace = monospace
+        self.math = math
         self.bodyFamily = bodyFamily; self.monospaceFamily = monospaceFamily
+    }
+    static func bundledMath() throws -> URL {
+        guard let url = Bundle.module.url(forResource: "STIXTwoMath-Regular", withExtension: "ttf", subdirectory: "Resources/MathFonts") else {
+            throw NativePDFError.missingResource("STIXTwoMath-Regular")
+        }
+        return url
     }
     public static func bundled() throws -> Self {
         func file(_ name: String) throws -> URL {
@@ -229,6 +240,7 @@ extension NativePDFStyle {
         case .title: self[.title as NativePDFTextRole]
         case .heading: self[.heading as NativePDFTextRole]
         case .paragraph: self[.body]
+        case .equation: self[.equation as NativePDFTextRole]
         case .caption: self[.caption as NativePDFTextRole]
         case .listing: self[.listing as NativePDFTextRole]
         case .literal: self[.literal as NativePDFTextRole]

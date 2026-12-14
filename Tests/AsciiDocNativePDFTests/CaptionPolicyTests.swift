@@ -207,7 +207,7 @@ struct CaptionPolicyTests {
 
     @Test(arguments: [
         "{figure:{caption:{position:\"side\"}}}", "{table:{caption:{align:\"justify\"}}}",
-        "{listing:{caption:{align:true}}}", "{equation:{caption:{position:\"top\"}}}",
+        "{listing:{caption:{align:true}}}", "{verse:{caption:{position:\"top\"}}}",
         "{figure:{caption:{unknown:1}}}", "{figure:{caption:3}}", "{figure:{label:{position:\"left\"}}}"
     ])
     func unsupportedPresentationFailsExplicitly(_ value: String) {

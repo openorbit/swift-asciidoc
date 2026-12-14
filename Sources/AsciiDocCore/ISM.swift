@@ -1429,10 +1429,13 @@ public extension AdocTable {
 
         for ch in line {
             if escaped {
+                // PSV only escapes its separator and the backslash itself.
+                // Preserve TeX commands and other inline escapes for consumers.
+                let prefix = ch == sep || ch == "\\" ? "" : "\\"
                 if collectingContent {
-                    contentBuffer.append(ch)
+                    contentBuffer += prefix; contentBuffer.append(ch)
                 } else {
-                    specBuffer.append(ch)
+                    specBuffer += prefix; specBuffer.append(ch)
                 }
                 escaped = false
                 continue
@@ -1457,6 +1460,11 @@ public extension AdocTable {
             } else {
                 specBuffer.append(ch)
             }
+        }
+
+        if escaped {
+            if collectingContent { contentBuffer.append("\\") }
+            else { specBuffer.append("\\") }
         }
 
         if collectingContent {

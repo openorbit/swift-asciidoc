@@ -13,7 +13,7 @@ struct LineBreaker {
     func detailed(_ runs: [StyledRun], size: Double, width: Double, hyphenator: NativePDFHyphenator? = nil, honorDiscretionary: Bool = true) throws -> [PreparedLine] {
         var tokens: [(runs: [StyledRun], whitespace: Bool, newline: Bool)] = []
         for run in runs {
-            if run.footnote != nil {
+            if run.footnote != nil || run.equation != nil {
                 if let last = tokens.indices.last, !tokens[last].whitespace, !tokens[last].newline { Self.append(run, to: &tokens[last].runs) }
                 else { tokens.append(([run], false, false)) }
                 continue
@@ -63,15 +63,21 @@ struct LineBreaker {
                 // Preserve the existing last-resort grapheme wrapping for words
                 // without a usable discretionary break, and keep note markers atomic.
                 for run in remaining {
-                    let fragments = run.footnote == nil ? run.text.map(String.init) : [run.text]
+                    let fragments = run.footnote == nil && run.equation == nil ? run.text.map(String.init) : [run.text]
                     for text in fragments {
                         var fragment = run; fragment.text = text
                         let candidate = Self.merged(line, [fragment])
                         if fonts.width(candidate, size: size) > width {
-                            guard !line.isEmpty else { throw NativePDFError.cannotFitGrapheme(text) }
+                            guard !line.isEmpty else {
+                                if run.equation != nil { throw NativePDFError.unsupported("An equation is wider than its text region; equations are not split or scaled down.") }
+                                throw NativePDFError.cannotFitGrapheme(text)
+                            }
                             emit(final: false)
                         }
-                        guard fonts.width([fragment], size: size) <= width else { throw NativePDFError.cannotFitGrapheme(text) }
+                        guard fonts.width([fragment], size: size) <= width else {
+                            if run.equation != nil { throw NativePDFError.unsupported("An equation is wider than its text region; equations are not split or scaled down.") }
+                            throw NativePDFError.cannotFitGrapheme(text)
+                        }
                         Self.append(fragment, to: &line)
                     }
                 }
@@ -84,7 +90,7 @@ struct LineBreaker {
     }
 
     private static func word(_ input: [StyledRun], hyphenator: NativePDFHyphenator?, enabled: Bool) -> ([StyledRun], [Int]) {
-        guard enabled, !input.contains(where: { $0.style == .code || $0.footnote != nil }) else { return (input, []) }
+        guard enabled, !input.contains(where: { $0.style == .code || $0.footnote != nil || $0.equation != nil }) else { return (input, []) }
         var runs = input, manual: [Int] = [], offset = 0
         for i in runs.indices where runs[i].footnote == nil {
             var clean = ""
@@ -126,7 +132,7 @@ struct LineBreaker {
     }
     static func append(_ run: StyledRun, to runs: inout [StyledRun]) {
         if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link,
-           runs[last].footnote == run.footnote, runs[last].sourceText == nil, run.sourceText == nil { runs[last].text += run.text }
+           runs[last].footnote == run.footnote, runs[last].equation == nil, run.equation == nil, runs[last].sourceText == nil, run.sourceText == nil { runs[last].text += run.text }
         else { runs.append(run) }
     }
 }
@@ -139,7 +145,7 @@ enum ParagraphGeometry {
         guard style.paragraphAlignment == .justified, !line.endsParagraph else { return ragged() }
         var chunks: [StyledRun] = []
         for run in line.runs {
-            guard run.footnote == nil, run.style != .code else { chunks.append(run); continue }
+            guard run.footnote == nil, run.equation == nil, run.style != .code else { chunks.append(run); continue }
             var current = "", space: Bool?
             for char in run.text {
                 let next = char == " "

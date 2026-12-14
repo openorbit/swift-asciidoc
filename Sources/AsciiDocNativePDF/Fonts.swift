@@ -3,7 +3,7 @@
 import Foundation
 import SwiftPDF
 
-enum FontStyle: String, Codable, CaseIterable, Sendable { case regular, bold, italic, code }
+enum FontStyle: String, Codable, CaseIterable, Sendable { case regular, bold, italic, code, math }
 
 final class FontFace {
     let pdf: TrueTypeFont
@@ -11,17 +11,48 @@ final class FontFace {
 }
 
 final class FontCatalog {
+    let mathBounds: MathFontBounds
+    private var equations: [EquationKey: MathBox] = [:]
+    private struct EquationKey: Hashable { let source: String; let syntax: String; let display: Bool; let size: Double }
     private let faces: [FontStyle: FontFace]
     init(fonts: NativePDFFontSet? = nil) throws {
         let files = try fonts ?? NativePDFFontSet.bundled()
-        faces = try [.regular: FontFace(data: Data(contentsOf: files.regular)),
+        let mathData = try Data(contentsOf: files.math ?? NativePDFFontSet.bundledMath())
+        mathBounds = try MathFontBounds(data: mathData)
+        faces = try [.math: FontFace(data: mathData),.regular: FontFace(data: Data(contentsOf: files.regular)),
             .bold: FontFace(data: Data(contentsOf: files.bold)),
             .italic: FontFace(data: Data(contentsOf: files.italic)),
             .code: FontFace(data: Data(contentsOf: files.monospace))]
     }
     subscript(_ style: FontStyle) -> FontFace { faces[style]! }
     func width(_ runs: [StyledRun], size: Double) -> Double {
-        runs.reduce(0) { $0 + self[$1.style].pdf.width(of: $1.text, size: $1.fontSize(size)) }
+        runs.reduce(0) { $0 + width($1, size: size) }
+    }
+    func width(_ run: StyledRun, size: Double) -> Double {
+        if let value = run.equation { return equation(value, size: run.fontSize(size)).width }
+        return self[run.style].pdf.width(of: run.text, size: run.fontSize(size))
+    }
+    func equation(_ value: Equation, size: Double) -> MathBox {
+        let key = EquationKey(source: value.source, syntax: value.syntax.rawValue, display: value.display, size: size)
+        if let existing = equations[key] { return existing }
+        let box = EquationTypesetter(fonts: self).layout(value, size: size)
+        equations[key] = box
+        return box
+    }
+    func validateEquations(_ blocks: [FlowBlock], style: NativePDFStyle) throws {
+        for block in blocks {
+            let runs = block.runs + block.footnotes.flatMap(\.runs) + (block.table?.cellRuns?.flatMap { $0.flatMap { $0 } } ?? [])
+            for run in runs {
+                guard let value = run.equation else { continue }
+                let box = equation(value, size: style[block.kind].size > 0 ? style[block.kind].size : style[.body].size)
+                for glyph in box.glyphs {
+                    guard let encoded = self[.math].pdf.encodeGlyphRun(glyph.text, size: glyph.size),
+                          !encoded.glyphs.isEmpty, encoded.glyphs.allSatisfy({ $0.operand != [0,0] }) else {
+                        throw NativePDFError.unsupported("The math font has no glyph for \(glyph.text).")
+                    }
+                }
+            }
+        }
     }
 }
 

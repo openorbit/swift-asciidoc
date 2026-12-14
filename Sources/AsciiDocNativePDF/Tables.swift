@@ -114,9 +114,10 @@ struct TableRequest {
                 var lines = try breaker.wrap(resolved, size: style[.tableCell].size, width: widths[column] - 2 * style.tablePadding)
                 if lines.isEmpty { lines = [[]] }
                 return .init(text: resolved.map(\.text).joined(), lines: lines,
+                    metrics: lines.map { TextRowMetrics($0, size: style[.tableCell].size, leading: style[.tableCell].leading, fonts: fonts) },
                     alignment: cell.horizontalAlignment ?? alignments[column], verticalAlignment: cell.verticalAlignment ?? .top)
             }
-            let height = 2 * style.tablePadding + Double(cells.map { $0.lines.count }.max() ?? 1) * style[.tableCell].leading
+            let height = 2 * style.tablePadding + (cells.map { $0.metrics.reduce(0) { $0 + $1.height } }.max() ?? style[.tableCell].leading)
             return .init(cells: cells, height: height)
         }
         let headers = measured.prefix(headerRowCount).reduce(0) { $0 + $1.height }
@@ -133,6 +134,7 @@ struct TableRequest {
 struct MeasuredTableCell {
     let text: String
     let lines: [[StyledRun]]
+    let metrics: [TextRowMetrics]
     let alignment: AdocTableColumnAlignment
     let verticalAlignment: AdocTableVerticalAlignment
 }
