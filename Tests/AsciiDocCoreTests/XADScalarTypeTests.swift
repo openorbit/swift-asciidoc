@@ -19,10 +19,40 @@ struct XADScalarTypeTests {
     }
 
     @Test
-    func bridgedScalarsPreserveTheirTypes() {
-        #expect(XADAttributeValue.fromJSON(NSNumber(value: 1)) == .number(1))
-        #expect(XADAttributeValue.fromJSON(NSNumber(value: true)) == .bool(true))
-        #expect(XADAttributeValue.fromJSON(1.5) == .number(1.5))
-        #expect(XADAttributeValue.fromJSON("1") == .string("1"))
+    func json5ScalarsPreserveTypesThroughNestedContainers() throws {
+        let raw = """
+        {
+          // JSON5 syntax remains supported without a Foundation bridge.
+          numbers: [0, 1, -1, 0.0, 1.0, 1.5, 1e2, 0x10,],
+          flags: [false, true],
+          text: ['0', '1', 'true', 'Ångström'],
+          nested: {empty: [], object: {}, missing: null},
+        }
+        """
+        let value = try #require(XADAttributeValue.parse(from: raw, xadOptions: .init(enabled: true)))
+        #expect(value == .dictionary([
+            "numbers": .array([.number(0), .number(1), .number(-1), .number(0), .number(1), .number(1.5), .number(100), .number(16)]),
+            "flags": .array([.bool(false), .bool(true)]),
+            "text": .array([.string("0"), .string("1"), .string("true"), .string("Ångström")]),
+            "nested": .dictionary(["empty": .array([]), "object": .dictionary([:]), "missing": .null])
+        ]))
+    }
+
+    @Test
+    func typedTreeSurvivesItsParsingBuffer() throws {
+        var raw = "[0, 1, false, true, {name:'original'}]"
+        let value = try #require(XADAttributeValue.parse(from: raw, xadOptions: .init(enabled: true)))
+        raw = "replaced buffer"
+        #expect(value == .array([.number(0), .number(1), .bool(false), .bool(true), .dictionary(["name": .string("original")])]))
+    }
+
+    @Test(arguments: ["{broken", "[0,,1]", "true", "1", "'text'", "{} trailing"])
+    func malformedAndNoncontainerInputsRemainUntyped(_ raw: String) {
+        #expect(XADAttributeValue.parse(from: raw, xadOptions: .init(enabled: true)) == nil)
+    }
+
+    @Test
+    func disabledXADDoesNotParseStructuredValues() {
+        #expect(XADAttributeValue.parse(from: "{value:1}", xadOptions: .init(enabled: false)) == nil)
     }
 }
