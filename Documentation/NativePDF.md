@@ -203,7 +203,8 @@ page/column, origin/baseline, ink extents, glyphs, and rules; enlarged rows expo
 
 This is a bounded native typesetter. It uses TrueType ink metrics and proportional
 spacing rules, not a complete TeX engine or OpenType MATH assembly implementation.
-Matrices, aligned/multiline environments, indexed roots, arbitrary macros,
+Other multiline environments such as `multline`, column rules/spans in arrays,
+and automatic row pagination remain unsupported. Indexed roots, arbitrary macros,
 negative spacing, font variants, automatic equation breaking, bidi, and tagged
 math accessibility remain unsupported. Unknown commands, malformed groups,
 duplicate scripts, missing arguments, inputs over 16384 UTF-8 bytes, and nesting
@@ -214,7 +215,79 @@ the ambient inline/display fraction sizing policy.
 captions/counters/references, growing delimiters, large-operator limits, table
 rows, and a note. Tests compare glyph ink bounds to independent HarfBuzz extents;
 the regression validator checks the emitted glyph sizes/positions and vector
-rules, source extraction, final navigation, and row geometry.
+rules, source extraction, final navigation, and row geometry. `native-matrices.pdf`
+extends these checks to nested grids, alignment columns, and stretched delimiters.
+
+### Matrices and aligned environments
+
+The supported forms follow the [amsmath conventions](https://ctan.math.illinois.edu/macros/latex/required/amsmath/amsldoc.pdf)
+and [AsciiMath row-list syntax](https://asciimath.org/#syntax), within the limits below.
+
+LaTeX environments use `&` between cells and `\` between rows. Supported
+matrix forms are `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`,
+and `smallmatrix`. The first has no delimiters; the others select parentheses,
+square brackets, braces, single/double determinant bars, or smaller inline cells.
+All matrix columns are centered on their measured widths. Empty cells and shorter
+rows are padded; nested environments, fractions, roots, scripts, and
+`\ldots` / `\cdots` / `\vdots` / `\ddots` are supported in cells.
+
+```asciidoc
+[stem]
+++++
+A=\begin{bmatrix}a&\frac{1}{x}\\c&d\end{bmatrix}
+++++
+
+[stem]
+++++
+\begin{aligned}
+x^2-y^2&=(x-y)(x+y)\\[3pt]
+\frac{x^2-y^2}{x-y}&=x+y
+\end{aligned}
+++++
+```
+
+`aligned` alternates right/left columns in pairs, with shared relation edges.
+`alignedat` requires a pair count (`\begin{alignedat}{2}`) and omits the automatic
+gap between pairs; use explicit spaces such as `\quad` where needed. `split`
+provides one pair. `gathered` centers each row. `cases` supplies a left brace and
+two left-aligned columns. `array` accepts a plain `l`/`c`/`r` specification such
+as `\begin{array}{lcr}`. `aligned`, `alignedat`, `gathered`, and `array` accept
+`[t]`, `[c]`, or `[b]` before any required column argument to select the first-row,
+centered, or last-row baseline when used inside a larger expression.
+
+`align`, `align*`, `alignat`, `alignat*`, `gather`, `gather*`, and `split` require
+display math. They render as naturally sized grids using the same column rules.
+Each complete display remains one XAD equation object with one caption/counter;
+starred forms currently have the same appearance. This does not implement TeX's
+per-row equation numbering, `\tag`, `\label`, `\nonumber`, or `\notag`.
+
+Positive literal row spacing such as `\\[2pt]` or `\\[0.5em]` adds to the measured
+ink gap. Units are `pt`, `mm`, `cm`, `in`, `em`, and `ex` (currently half an em).
+Negative, computed, or excessive spacing is rejected. Bare `&` and `\` outside
+environments fail; `\&` produces a literal ampersand. Environments are bounded
+to 64 rows, 32 columns, and 512 explicitly parsed cells, with the existing
+whole-expression depth/node limits. Unknown/mismatched environments, unsupported
+array modifiers, excess alignment cells, and missing pair counts fail explicitly.
+
+AsciiMath row lists use the same grid layout: `[[a,b],[c,d]]`,
+`[(a,b),(c,d)]`, and `((a),(b))` produce square-bracket matrices or parenthesized
+column vectors. Rows may contain fractions, roots, or nested matrices.
+
+Matrices and aligned groups stay atomic, including when nested in a paragraph,
+table, footnote, or endnote. A display moves intact to the next region together
+with its caption; a box larger than a fresh region fails. Automatic row splitting
+across pages is not implemented. Tall delimiters use vertical-only PDF scaling
+so their width does not grow with the number of rows. This is measured stretching,
+not OpenType MATH glyph assembly.
+
+PSV table cells have their own escaping layer: write `\\` in the document to
+preserve a math `\` row separator in a cell, and escape any literal table
+separator. AsciiMath row lists avoid this additional backslash escaping.
+
+Debug equation boxes include `grids`, with cell extents, row baselines and gaps,
+column origins/widths, and alignment choices. Glyphs record `scaleY` for stretched
+delimiters. The regression validator checks the emitted transforms and every
+matrix glyph against this geometry, including the normal CLI's output.
 
 ## Run
 
@@ -243,6 +316,7 @@ and linking still need an isolated Windows investigation.
 
 The default output is `output/pdf/native-pdf/`:
 
+- `native-matrices.pdf`: two pages of inline/display matrices, nested cells, aligned derivations, and cases.
 - `native-equations.pdf`: inline and block equations, measured tall rows, captions, and notes.
 - `native-specimen.pdf`: a two-page semantic-flow specimen with four embedded fonts.
 - `native-columns.pdf`: a two-page A5 specimen using two columns, explicit breaks,
@@ -1423,7 +1497,7 @@ it does not execute arbitrary XAD layout programs or add custom sink regions.
 
 ## Baseline findings and fork results
 
-On macOS, 207 renderer swift-testing tests (including artifact export) and all
+On macOS, 225 renderer swift-testing tests (including artifact export) and all
 228 core parser tests pass.
 The fork's suite also passes its image-identity and navigation regressions. Poppler verifies
 the seven original two-page specimens, the three-page generated-list specimen,
@@ -1434,9 +1508,9 @@ full-width page-sink specimen, the four-page running-content specimen, and both
 seven-page book outputs, both two-page page-label formats, and the two-page
 paragraph typography specimen, and the three-page caption-policy specimen, with
 four embedded, subset fonts and ToUnicode maps in each. The two-page equation
-specimen adds a subset STIX Two Math face; its normal CLI output is also
-independently verified. The typography probe adds one page. All caption-policy
-and equation pages have been visually reviewed alongside the baseline specimens.
+specimen adds a subset STIX Two Math face; its normal CLI output and the
+matrix/alignment specimen are also independently verified. The typography probe adds one page. All caption-policy
+equation, and matrix/alignment pages have been visually reviewed alongside the baseline specimens.
 CLI smoke checks also confirm one requested output, clear errors, preservation of an existing output after failure, and same-path input protection.
 The original upstream revision
 `4c31650b77366a61cc6c63815d5a0efacc8c8f11` produced these baseline defects:

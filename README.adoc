@@ -157,7 +157,9 @@ paragraphs, whitespace-preserving listings and literal blocks, and pagination
 with `swift-pdf`. Inline and display equations use a bundled STIX Two Math font,
 measured scripts/fractions/roots, and vector rules. Inline equations stay intact
 while wrapping and enlarge rows where needed; display equations support
-alignment, captions, counters, references, and generated equation lists.
+alignment, captions, counters, references, and generated equation lists. Matrices,
+nested matrix cells, aligned derivations, gathered equations, and cases use
+measured row/column geometry; AsciiMath row-list matrices are supported too.
 The current native math subset and limits are documented in the renderer guide.
 Local PNG/JPEG block images fit the current region and retain
 their captions, aspect ratios, transparency, and resource reuse. Rectangular

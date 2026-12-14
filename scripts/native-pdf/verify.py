@@ -1066,7 +1066,9 @@ def verify_equations(pdf, layout, *, decorated=True):
     for number,page in enumerate(reader.pages):
         def visit(text,cm,tm,font,size):
             if font and "STIXTwoMath" in str(font.get("/BaseFont", "")) and text.strip():
-                glyphs[number].append((text.strip(),tm[4],tm[5],size))
+                x = tm[4]*cm[0]+tm[5]*cm[2]+cm[4]
+                y = tm[4]*cm[1]+tm[5]*cm[3]+cm[5]
+                glyphs[number].append((text.strip(),x,y,size,cm[3]))
         page.extract_text(visitor_text=visit)
         start = None
         thickness = 1
@@ -1091,7 +1093,7 @@ def verify_equations(pdf, layout, *, decorated=True):
             # This specimen uses individual math symbols, so every painted
             # glyph can be checked independently through pypdf's text visitor.
             assert len(glyph["text"]) == 1
-            expected = (glyph["text"],equation["x"]+glyph["x"],layout["height"]-equation["baseline"]+glyph["y"],glyph["size"])
+            expected = (glyph["text"],equation["x"]+glyph["x"],layout["height"]-equation["baseline"]+glyph["y"],glyph["size"],glyph.get("scaleY",1))
             matches = [index for index,item in enumerate(glyphs[equation["page"]]) if item[0] == expected[0] and all(abs(a-b)<0.0001 for a,b in zip(item[1:],expected[1:]))]
             assert len(matches) == 1, f"Missing or misplaced math glyph: {expected}"
             glyphs[equation["page"]].pop(matches[0]); checked_glyphs += 1
@@ -1113,8 +1115,33 @@ def verify_equations(pdf, layout, *, decorated=True):
             line = layout["lines"][index]
             assert line["page"] == equation["page"] and line["column"] == equation["column"]
             assert line["baseline"]-line["size"] >= equation["baseline"]+equation["box"]["descent"]
+    checked_grids = 0
+    environments = set()
+    for equation in layout["equations"]:
+        for grid in equation["box"].get("grids",[]):
+            environments.add(grid["environment"])
+            assert grid["x"] >= -0.0001 and grid["x"]+grid["width"] <= equation["box"]["width"]+0.0001
+            assert grid["y"]+grid["ascent"] <= equation["box"]["ascent"]+0.0001
+            assert grid["descent"]-grid["y"] <= equation["box"]["descent"]+0.0001
+            rows = len(grid["rowBaselines"])
+            columns = len(grid["columnWidths"])
+            assert len(grid["cells"]) == rows*columns
+            for cell in grid["cells"]:
+                left = grid["columnOrigins"][cell["column"]]
+                width = grid["columnWidths"][cell["column"]]
+                alignment = grid["alignments"][cell["column"]]
+                shift = 0 if alignment == "l" else (width-cell["width"])/2 if alignment == "c" else width-cell["width"]
+                assert abs(cell["x"]-left-shift)<0.0001
+                assert abs(cell["y"]-grid["rowBaselines"][cell["row"]])<0.0001
+                assert cell["ascent"] <= grid["rowAscents"][cell["row"]]+0.0001
+                assert cell["descent"] <= grid["rowDescents"][cell["row"]]+0.0001
+            for row in range(rows-1):
+                bottom = grid["rowBaselines"][row]-grid["rowDescents"][row]
+                top = grid["rowBaselines"][row+1]+grid["rowAscents"][row+1]
+                assert abs(bottom-top-grid["rowGaps"][row])<0.0001
+            checked_grids += 1
     result = verify_navigation(pdf,layout)
-    result.update({"pages":len(reader.pages),"equations":len(layout["equations"]),"painted_math_glyphs_checked":checked_glyphs,"fraction_and_radical_rules_checked":checked_rules,"source_extraction_preserved":True,"inline_rows_and_table_cells_enclose_math":True,"display_captions_remain_attached":True})
+    result.update({"pages":len(reader.pages),"equations":len(layout["equations"]),"painted_math_glyphs_checked":checked_glyphs,"fraction_and_radical_rules_checked":checked_rules,"source_extraction_preserved":True,"inline_rows_and_table_cells_enclose_math":True,"display_captions_remain_attached":True,"measured_grids_checked":checked_grids,"environments":sorted(environments),"scaled_delimiters_checked":sum(g.get("scaleY",1)!=1 for e in layout["equations"] for g in e["box"]["glyphs"])})
     return result
 
 
@@ -1214,6 +1241,11 @@ def verify(directory):
     captions.update(verify_captions(caption_pdf, caption_layout))
     equations = verify_equations(directory / "native-equations.pdf", metrics["equationLayout"])
     equations["main_cli"] = verify_equations(directory / "native-equations-cli.pdf", metrics["equationLayout"], decorated=False)
+    matrices = verify_equations(directory / "native-matrices.pdf", metrics["matrixLayout"])
+    matrices["main_cli"] = verify_equations(directory / "native-matrices-cli.pdf", metrics["matrixLayout"], decorated=False)
+    assert matrices["measured_grids_checked"] >= 12
+    assert {"aligned", "alignedat", "gathered", "cases", "bmatrix", "pmatrix", "vmatrix", "smallmatrix"}.issubset(matrices["environments"])
+    assert matrices["scaled_delimiters_checked"] >= 12
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -1262,7 +1294,7 @@ def verify(directory):
             "glyphs_with_offsets": sum(g["offsetX"] != 0 or g["offsetY"] != 0 for g in probe["glyphs"]),
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
-    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions, "equations": equations,
+    report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions, "equations": equations, "matrices": matrices,
               "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))

@@ -218,7 +218,7 @@ struct EquationTests {
         try check(layout)
     }
 
-    @Test(arguments:["", #"\unknown{x}"#, #"\frac{x}"#, #"\sqrt[3]{x}"#, "{x", "x}", "x^^2", "x_i_j", #"\begin{matrix}x\end{matrix}"#, #"\left(x\right]"#])
+    @Test(arguments:["", #"\unknown{x}"#, #"\frac{x}"#, #"\sqrt[3]{x}"#, "{x", "x}", "x^^2", "x_i_j", #"\begin{unsupported}x\end{unsupported}"#, #"\left(x\right]"#])
     func unsupportedOrMalformedEquationsFailExplicitly(_ source: String) {
         #expect(throws: NativePDFError.self) { try Equation(kind:.latex,source:source,display:false) }
     }

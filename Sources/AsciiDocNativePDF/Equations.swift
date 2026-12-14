@@ -17,7 +17,7 @@ struct Equation: Equatable, Codable, Sendable {
             throw NativePDFError.unsupported("Equations need nonempty source of at most 16384 UTF-8 bytes.")
         }
         self.source = source; self.syntax = kind == .latex ? .latex : .asciimath; self.display = display
-        var parser = EquationParser(source, syntax: syntax)
+        var parser = EquationParser(source, syntax: syntax, display: display)
         expression = try parser.parse()
     }
 }
@@ -31,15 +31,17 @@ indirect enum MathExpression: Equatable, Codable, Sendable {
     case scripts(MathExpression, sub: MathExpression?, sup: MathExpression?)
     case fenced(String, MathExpression, String)
     case largeOperator(String, limits: Bool)
+    case grid(MathGrid)
 }
 
 /// A strict, deliberately bounded grammar. Unknown commands never become prose.
-private struct EquationParser {
+struct EquationParser {
     let input: [Character]
     let syntax: Equation.Syntax
+    let display: Bool
     var index = 0
     var depth = 0
-    init(_ input: String, syntax: Equation.Syntax) { self.input = Array(input); self.syntax = syntax }
+    init(_ input: String, syntax: Equation.Syntax, display: Bool) { self.input = Array(input); self.syntax = syntax; self.display = display }
     func error(_ detail: String) -> NativePDFError { .unsupported("Equation at character \(index + 1): \(detail)") }
     var current: Character? { index < input.count ? input[index] : nil }
     mutating func spaces() { while current?.isWhitespace == true { index += 1 } }
@@ -60,6 +62,7 @@ private struct EquationParser {
             let children: [MathExpression]
             switch node {
             case .row(let values): children = values
+            case .grid(let grid): children = grid.rows.flatMap { $0 }
             case .fraction(let a,let b): children = [a,b]
             case .root(let child), .fenced(_,let child,_): children = [child]
             case .scripts(let base,let sub,let sup): children = [base] + [sub,sup].compactMap { $0 }
@@ -70,13 +73,14 @@ private struct EquationParser {
         guard index == input.count else { throw error("unexpected closing delimiter.") }
         return value
     }
-    mutating func row(until terminator: Character? = nil, right: Bool = false) throws -> MathExpression {
+    mutating func row(until terminator: Character? = nil, right: Bool = false, inGrid: Bool = false, additionalTerminator: Character? = nil, allowEmpty: Bool = false) throws -> MathExpression {
         var values: [MathExpression] = []
         var fractionDepth = 0
         while true {
             spaces()
             if current == nil { break }
-            if current == terminator || (right && starts("\\right")) { break }
+            if current == terminator || current == additionalTerminator || (right && starts("\\right")) { break }
+            if inGrid, current == "&" || starts("\\\\") || control("end") { break }
             if let current, "}])".contains(current) { throw error("unmatched closing delimiter.") }
             if syntax == .asciimath, current == "/" {
                 index += 1; fractionDepth += 1
@@ -85,7 +89,10 @@ private struct EquationParser {
                 values.append(.fraction(numerator, try scriptable()))
             } else { values.append(try scriptable()); fractionDepth = 0 }
         }
-        guard !values.isEmpty else { throw error("empty expressions are unsupported.") }
+        guard !values.isEmpty else {
+            if inGrid || allowEmpty { return .row([]) }
+            throw error("empty expressions are unsupported.")
+        }
         return values.count == 1 ? values[0] : .row(values)
     }
     mutating func group(_ open: Character, _ close: Character) throws -> MathExpression {
@@ -120,6 +127,7 @@ private struct EquationParser {
         spaces()
         guard let char = current else { throw error("missing argument.") }
         if char == "{" { return try group("{", "}") }
+        if syntax == .asciimath, (char == "(" || char == "["), startsAsciiMatrix() { return try asciiMatrix() }
         if char == "(" || char == "[" {
             let end: Character = char == "(" ? ")" : "]"
             return .fenced(String(char), try group(char, end), String(end))
@@ -136,7 +144,7 @@ private struct EquationParser {
                 case ":": return .space(2.0 / 9)
                 case ";": return .space(5.0 / 18)
                 case " ": return .space(1.0 / 3)
-                case "{", "}", "|": return .token(String(next), italic: false, spacing: 0)
+                case "{", "}", "|", "&": return .token(String(next), italic: false, spacing: 0)
                 default: throw error("unsupported escape \\\(next).")
                 }
             }
@@ -161,7 +169,7 @@ private struct EquationParser {
             return letters.count == 1 ? letters[0] : .row(letters)
         }
         index += 1
-        guard char.isLetter || char.isNumber || "+−-=*/.,;:|<>!()[]±×÷⋅≤≥≠≈∞∈∉∂∇∑∏∫→".contains(char) else {
+        guard char.isLetter || char.isNumber || "+−-=*/.,;:|<>!()[]±×÷⋅≤≥≠≈∞∈∉∂∇∑∏∫→…⋯⋮⋱".contains(char) else {
             throw error("unsupported token \(char).")
         }
         return token(String(char))
@@ -177,6 +185,7 @@ private struct EquationParser {
     }
     mutating func command(_ name: String) throws -> MathExpression {
         switch name {
+        case "begin": return try environment()
         case "frac", "dfrac", "tfrac": return .fraction(try argument(), try argument())
         case "sqrt":
             spaces()
@@ -219,10 +228,10 @@ private struct EquationParser {
     }
     static let functions: Set<String> = ["sin", "cos", "tan", "log", "ln", "exp", "min", "max", "det"]
     static let operators = ["sum": "∑", "prod": "∏", "int": "∫", "lim": "lim"]
-    static let symbols = ["alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "rho": "ρ", "sigma": "σ", "tau": "τ", "upsilon": "υ", "phi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω", "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π", "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω", "pm": "±", "times": "×", "div": "÷", "cdot": "⋅", "le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "ne": "≠", "neq": "≠", "approx": "≈", "infty": "∞", "in": "∈", "notin": "∉", "partial": "∂", "nabla": "∇", "to": "→"]
+    static let symbols = ["dots": "…", "ldots": "…", "cdots": "⋯", "vdots": "⋮", "ddots": "⋱", "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "rho": "ρ", "sigma": "σ", "tau": "τ", "upsilon": "υ", "phi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω", "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π", "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω", "pm": "±", "times": "×", "div": "÷", "cdot": "⋅", "le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "ne": "≠", "neq": "≠", "approx": "≈", "infty": "∞", "in": "∈", "notin": "∉", "partial": "∂", "nabla": "∇", "to": "→"]
 }
 
-struct MathGlyph: Codable { let text: String; var x: Double; var y: Double; let size: Double }
+struct MathGlyph: Codable { let text: String; var x: Double; var y: Double; let size: Double; var scaleY: Double = 1 }
 struct MathRule: Codable { var x1: Double; var y1: Double; var x2: Double; var y2: Double; let thickness: Double }
 struct MathBox: Codable {
     var width: Double = 0
@@ -230,10 +239,12 @@ struct MathBox: Codable {
     var descent: Double = 0
     var glyphs: [MathGlyph] = []
     var rules: [MathRule] = []
+    var grids: [MathGridGeometry] = []
     var spacing: Double = 0
     mutating func add(_ child: MathBox, x: Double, y: Double = 0) {
         glyphs += child.glyphs.map { var g = $0; g.x += x; g.y += y; return g }
         rules += child.rules.map { var r = $0; r.x1 += x; r.x2 += x; r.y1 += y; r.y2 += y; return r }
+        grids += child.grids.map { var g = $0; g.x += x; g.y += y; return g }
         width = max(width, x + child.width); ascent = max(ascent, y + child.ascent); descent = max(descent, child.descent - y)
     }
 }
@@ -290,7 +301,7 @@ struct EquationTypesetter {
             glyphs: [.init(text: text, x: -left, y: 0, size: size)])
     }
     func layout(_ equation: Equation, size: Double) -> MathBox { box(equation.expression, size: size, display: equation.display) }
-    private func box(_ node: MathExpression, size: Double, display: Bool) -> MathBox {
+    func box(_ node: MathExpression, size: Double, display: Bool) -> MathBox {
         var result = build(node, size: size, display: display)
         // Include stroke thickness, including sloping radical segments, in the
         // same box used to reserve space and construct link annotations.
@@ -300,6 +311,7 @@ struct EquationTypesetter {
         result.descent = max(result.descent, -(result.rules.map { min($0.y1,$0.y2)-$0.thickness/2 }.min() ?? 0))
         if left < 0 {
             for i in result.glyphs.indices { result.glyphs[i].x -= left }
+            for i in result.grids.indices { result.grids[i].x -= left }
             for i in result.rules.indices { result.rules[i].x1 -= left; result.rules[i].x2 -= left }
         }
         result.width = right-left
@@ -308,6 +320,7 @@ struct EquationTypesetter {
     private func build(_ node: MathExpression, size: Double, display: Bool) -> MathBox {
         let small = max(2, size * 0.72), gap = size * 0.16, rule = max(0.25, size * 0.045)
         switch node {
+        case .grid(let grid): return layoutGrid(grid, size: size)
         case .token(let text, let italic, let spacing):
             var value = glyph(text, size: size, italic: italic); value.spacing = spacing; return value
         case .largeOperator(let text, _): return glyph(text, size: display && text != "lim" ? size * 1.35 : size)
@@ -344,6 +357,7 @@ struct EquationTypesetter {
             return result
         case .fenced(let left, let inner, let right):
             let child = box(inner, size: size, display: display)
+            if !child.grids.isEmpty { return fencedGrid(child, left: left, right: right, size: size) }
             let height = max(size, child.ascent + child.descent + gap)
             func fence(_ text: String) -> MathBox {
                 guard !text.isEmpty else { return MathBox() }

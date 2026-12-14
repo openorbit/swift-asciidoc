@@ -20,7 +20,7 @@ enum NativePDFTestFixtures {
                 versoHeader: "{document}", suppressFirstPage: true))
             let bookFurniture = NativePDFDecoration(running: .init(header: "{section}", footer: "{page}",
                 versoHeader: "{document}", suppressFirstPage: true))
-            let specimenDecoration = name == "equation-specimen" ? NativePDFDecoration(
+            let specimenDecoration = ["equation-specimen", "matrix-specimen"].contains(name) ? NativePDFDecoration(
                 header: "ASCIIDOC / NATIVE PDF", footer: "MEASURED EQUATIONS / EMBEDDED STIX FONTS", pageNumbers: true) : decoration
             let result = try NativePDFRenderer(options: .init(columns: columns, columnGap: gap,
                 decoration: book != nil ? bookFurniture : running ? furniture : specimenDecoration, notePlacement: notes, noteSink: sink,
@@ -62,6 +62,7 @@ enum NativePDFTestFixtures {
         try specimen("caption-specimen", output: "native-captions.pdf", key: "captionLayout", gap: 18,
             sink: NativePDFNoteSink(expression: "sink(kind:\"footnote\",scope:\"page\")"))
         try specimen("equation-specimen", output: "native-equations.pdf", key: "equationLayout", columns: 1)
+        try specimen("matrix-specimen", output: "native-matrices.pdf", key: "matrixLayout", columns: 1)
         let fonts = try ProbeFontCatalog()
         let probes = ["AVATAR To WA", "office affinity efficient", "a\u{0301} a\u{0323}\u{0301}", "Ångström café déjà vu"]
             .map { fonts[.regular].evidence($0, size: 25, style: .regular) }

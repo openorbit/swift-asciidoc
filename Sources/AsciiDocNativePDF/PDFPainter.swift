@@ -129,7 +129,15 @@ enum PDFPainter {
                                 let box = fonts.equation(equation, size: size)
                                 for glyph in box.glyphs {
                                     context.setFont(fonts[.math].pdf, size: glyph.size)
-                                    context.show(glyph.text, at: .init(x: x + glyph.x, y: layout.height - baseline + glyph.y))
+                                    if glyph.scaleY == 1 {
+                                        context.show(glyph.text, at: .init(x: x + glyph.x, y: layout.height - baseline + glyph.y))
+                                    } else {
+                                        context.withState {
+                                            context.translate(x: x + glyph.x, y: layout.height - baseline + glyph.y)
+                                            context.scale(x: 1, y: glyph.scaleY)
+                                            context.show(glyph.text, at: .init(x: 0, y: 0))
+                                        }
+                                    }
                                 }
                                 context.setStrokeColor(run.link == nil ? ink : teal)
                                 for rule in box.rules {

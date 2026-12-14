@@ -15,4 +15,6 @@ swift run --package-path "${REPO_ROOT}" asciidoc-swift pdf --engine native \
   "${REPO_ROOT}/Tests/AsciiDocNativePDFTests/Resources/book-specimen.adoc" --output "${OUTPUT_DIR}/native-book-cli.pdf"
 swift run --package-path "${REPO_ROOT}" asciidoc-swift pdf --engine native \
   "${REPO_ROOT}/Tests/AsciiDocNativePDFTests/Resources/equation-specimen.adoc" --output "${OUTPUT_DIR}/native-equations-cli.pdf"
+swift run --package-path "${REPO_ROOT}" asciidoc-swift pdf --engine native \
+  "${REPO_ROOT}/Tests/AsciiDocNativePDFTests/Resources/matrix-specimen.adoc" --output "${OUTPUT_DIR}/native-matrices-cli.pdf"
 uv run --no-project --with pypdf==7.3.1 python3 "${SCRIPT_DIR}/verify.py" "${OUTPUT_DIR}"
