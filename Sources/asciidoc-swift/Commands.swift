@@ -174,16 +174,23 @@ enum HTMLEngine: String, ExpressibleByArgument {
     case xsltng
 }
 
-extension PDFEngine: ExpressibleByArgument {}
+enum PDFCommandEngine: String, ExpressibleByArgument {
+    case native
+    case fop
+    case pdflatex
+}
 
 struct PDF: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "pdf",
-        abstract: "Render AsciiDoc to PDF using DocBook/FOP or pdfLaTeX."
+        abstract: "Render AsciiDoc to PDF using the native renderer, DocBook/FOP, or pdfLaTeX."
     )
 
-    @Option(help: "PDF engine: fop or pdflatex.")
-    var engine: PDFEngine = .fop
+    @Option(help: "PDF engine: native, fop, or pdflatex.")
+    var engine: PDFCommandEngine = .fop
+
+    @OptionGroup
+    var nativePDF: NativePDFArguments
 
     @Flag(help: "Read source from stdin. Requires --output.")
     var stdin: Bool = false
@@ -224,8 +231,24 @@ struct PDF: AsyncParsableCommand {
         if shellEscape && engine != .pdflatex {
             throw ValidationError("--shell-escape requires --engine pdflatex.")
         }
+        if engine == .native {
+            guard !keepIntermediates, template == "Templates", xadTemplate == nil else {
+                throw ValidationError("--keep-intermediates, --template, and --xad-template require an external PDF engine.")
+            }
+            let options = try nativePDF.options()
+            try renderNativePDF(stdin: stdin, inputPath: inputPath, outputPath: output,
+                attributeAssignments: attributeAssignments, enabledExtensions: extensions,
+                xadOptions: makeXadOptions(enabled: true, pagedJS: false, strict: xadStrict,
+                    templatePath: nil, layoutTemplate: nil, layoutTemplateBase: nil, layoutTemplateSearchPaths: []),
+                options: options)
+            return
+        }
+        guard !nativePDF.hasOptions else {
+            throw ValidationError("Native PDF layout options require --engine native.")
+        }
+        let externalEngine: PDFEngine = engine == .fop ? .fop : .pdflatex
         try await renderConvertedDocument(
-            format: .pdf(engine), stdin: stdin, inputPath: inputPath, templateRoot: template,
+            format: .pdf(externalEngine), stdin: stdin, inputPath: inputPath, templateRoot: template,
             attributeAssignments: attributeAssignments, outputPath: output, enabledExtensions: extensions,
             xadOptions: makeXadOptions(enabled: xad, pagedJS: false, strict: xadStrict,
                 templatePath: xadTemplate, layoutTemplate: nil, layoutTemplateBase: nil, layoutTemplateSearchPaths: []),
@@ -1005,6 +1028,37 @@ private func renderDocumentContents(
     xadOptions: XADOptions,
     xadLayoutProgram: LayoutProgram? = nil
 ) throws -> (contents: String, sourcePath: String?) {
+    let parsed = try parseRenderDocument(stdin: stdin, inputPath: inputPath,
+        attributeAssignments: attributeAssignments, enabledExtensions: enabledExtensions, xadOptions: xadOptions)
+    let doc = parsed.document
+    let sourcePath = parsed.sourcePath
+
+    let resolvedTemplates: String
+    if templateRoot == "Templates", !FileManager.default.fileExists(atPath: templateRoot),
+       let bundled = Bundle.module.url(forResource: "Templates", withExtension: nil) {
+        resolvedTemplates = bundled.path
+    } else {
+        resolvedTemplates = templateRoot
+    }
+    let engine = StencilTemplateEngine(templateRoot: resolvedTemplates)
+    let renderer = DocumentRenderer(
+        engine: engine,
+        config: RenderConfig(
+            backend: backend,
+            xadOptions: xadOptions,
+            xadLayoutProgram: xadLayoutProgram
+        )
+    )
+    return (try renderer.render(document: doc), sourcePath)
+}
+
+func parseRenderDocument(
+    stdin: Bool,
+    inputPath: String?,
+    attributeAssignments: [String],
+    enabledExtensions: [String],
+    xadOptions: XADOptions
+) throws -> (document: AdocDocument, sourcePath: String?) {
     let (source, sourcePath) = try readRenderSource(stdin: stdin, inputPath: inputPath)
     let documentDirectory = sourcePath.map { URL(fileURLWithPath: $0).deletingLastPathComponent() }
     var extensionHost = ExtensionHost()
@@ -1047,23 +1101,7 @@ private func renderDocumentContents(
 
     doc = extensionHost.runDidParse(document: doc)
 
-    let resolvedTemplates: String
-    if templateRoot == "Templates", !FileManager.default.fileExists(atPath: templateRoot),
-       let bundled = Bundle.module.url(forResource: "Templates", withExtension: nil) {
-        resolvedTemplates = bundled.path
-    } else {
-        resolvedTemplates = templateRoot
-    }
-    let engine = StencilTemplateEngine(templateRoot: resolvedTemplates)
-    let renderer = DocumentRenderer(
-        engine: engine,
-        config: RenderConfig(
-            backend: backend,
-            xadOptions: xadOptions,
-            xadLayoutProgram: xadLayoutProgram
-        )
-    )
-    return (try renderer.render(document: doc), sourcePath)
+    return (doc, sourcePath)
 }
 
 private func readRenderSource(stdin: Bool, inputPath: String?) throws -> (String, String?) {

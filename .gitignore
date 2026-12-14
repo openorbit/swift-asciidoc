@@ -1,6 +1,6 @@
 scripts/docbook-xslTNG
 .DS_Store
-/.build
+.build/
 /Packages
 xcuserdata/
 DerivedData/
@@ -13,3 +13,5 @@ artifacts/
 .cache
 .swiftpm
 /output/pdf/native-pdf-prototype/
+
+/output/pdf/native-pdf/

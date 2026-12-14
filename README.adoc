@@ -32,9 +32,23 @@ Scoped attributes:
 
 Project code is licensed under the Apache License, Version 2.0.
 Bundled third-party stylesheets and browser assets retain their own licenses;
-see <<bundled-stylesheets>>.
+see <<bundled-stylesheets>>. Bundled native PDF fonts, hyphenation data, and
+`swift-pdf` retain their own licenses; see link:Documentation/NativePDF.md#provenance-and-licenses[native PDF provenance].
 
 == Build
+
+Requires Swift 6.3+. The native PDF engine uses HarfBuzz (including subsetting),
+libpng, zlib, and pkg-config. Install their development libraries before building:
+
+[source,bash]
+----
+# macOS
+brew install harfbuzz libpng pkg-config
+export PKG_CONFIG_PATH="$(brew --prefix)/lib/pkgconfig:$(brew --prefix harfbuzz)/lib/pkgconfig:$(brew --prefix libpng)/lib/pkgconfig"
+
+# Debian / Ubuntu
+sudo apt-get install libharfbuzz-dev libpng-dev zlib1g-dev pkg-config
+----
 
 To build the project, run:
 
@@ -80,12 +94,13 @@ On non-Apple platforms the target graph still resolves, but the editor UI and sa
 
 == HTML and PDF output
 
-The driver can run the installed conversion tools directly:
+The driver supports native PDF emission and installed conversion tools:
 
 [source,bash]
 ----
 asciidoc-swift html document.adoc
 asciidoc-swift html --engine xsltng document.adoc
+asciidoc-swift pdf --engine native document.adoc
 asciidoc-swift pdf --engine fop document.adoc
 asciidoc-swift pdf --engine pdflatex document.adoc
 ----
@@ -126,8 +141,15 @@ and the remaining renderers continue.
 
 === Native PDF renderer (experimental)
 
-link:Prototypes/NativePDF/README.md[The isolated native PDF renderer] exposes
-the `AsciiDocNativePDF` library and a document-only `asciidoc-native-pdf` executable.
+link:Documentation/NativePDF.md[The native PDF renderer] exposes the
+`AsciiDocNativePDF` library and integrates with `asciidoc-swift pdf --engine native`.
+The main package owns its sources and resource bundle; regression fixtures and
+independent shaping checks live under `Tests/AsciiDocNativePDFTests`.
+Run `scripts/native-pdf/run.sh` to export and independently validate the regression
+PDFs. Native rendering enables XAD parsing, accepts shared attributes/extensions
+and stdin, and writes one PDF atomically. It also exposes `--columns`,
+`--column-gap`, `--notes`, `--note-sink`, `--body-start`, and `--chapter-starts`.
+FOP remains the default engine.
 It consumes `AdocDocument` directly and exercises embedded fonts, inline styles,
 word wrapping,
 XAD default page-master geometry, columns, nested lists with continuation

@@ -22,11 +22,13 @@ let package = Package(
       .library(name: "AsciiDocPagedRendering", targets: ["AsciiDocPagedRendering"]),
       .library(name: "AsciiDocBlockEditor", targets: ["AsciiDocBlockEditor"]),
       .library(name: "AsciiDocExport", targets: ["AsciiDocExport"]),
+      .library(name: "AsciiDocNativePDF", targets: ["AsciiDocNativePDF"]),
 
       .executable(name: "asciidoc-swift", targets: ["asciidoc-swift"]),
       .executable(name: "asciidoc-block-editor-example", targets: ["AsciiDocBlockEditorExample"])
     ],
     dependencies: [
+        .package(url: "https://github.com/lorrden/swift-pdf.git", revision: "64ef00b04f4adb301859c31e5211ad62f4effc09"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
         .package(url: "https://github.com/stencilproject/Stencil.git", from: "0.15.0"),
@@ -111,6 +113,12 @@ let package = Package(
             resources: [.copy("Resources/Stylesheets")]
         ),
 
+        .target(
+            name: "AsciiDocNativePDF",
+            dependencies: ["AsciiDocCore", .product(name: "SwiftPDF", package: "swift-pdf")],
+            resources: [.copy("Resources")]
+        ),
+
         // CLI executable that the TCK will invoke
         .executableTarget(
             name: "asciidoc-swift",
@@ -122,6 +130,7 @@ let package = Package(
                 "AsciiDocAntora",
                 "AsciiDocPagedRendering",
                 "AsciiDocExport",
+                "AsciiDocNativePDF",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             path: "Sources/asciidoc-swift",
@@ -140,6 +149,23 @@ let package = Package(
             path: "Sources/AsciiDocBlockEditorExample"
         ),
 
+        .systemLibrary(
+            name: "CHarfBuzzTestSupport",
+            path: "Tests/CHarfBuzzTestSupport",
+            pkgConfig: "harfbuzz-subset",
+            providers: [.brew(["harfbuzz"]), .apt(["libharfbuzz-dev"])]
+        ),
+        .testTarget(
+            name: "AsciiDocNativePDFTests",
+            dependencies: ["AsciiDocNativePDF", "AsciiDocCore", "CHarfBuzzTestSupport",
+                .product(name: "SwiftPDF", package: "swift-pdf")],
+            resources: [.copy("Resources")]
+        ),
+        .testTarget(
+            name: "AsciiDocCLITests",
+            dependencies: ["asciidoc-swift"],
+            swiftSettings: [.interoperabilityMode(.Cxx)]
+        ),
         .testTarget(name: "AsciiDocExportTests", dependencies: ["AsciiDocExport"]),
 
         // Unit tests for the core; add fixture files under Tests/AsciiDocCoreTests/Fixtures as needed
