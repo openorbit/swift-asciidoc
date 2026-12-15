@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 328 |
-| Output mismatch | 96 |
-| Explicitly unsupported | 413 |
+| Passed | 332 |
+| Output mismatch | 100 |
+| Explicitly unsupported | 405 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -142,11 +142,21 @@ and one exposes main-text-versus-note history behavior. The baseline reaches
 328 matches, with eight fixtures still unadapted and no unexpected errors.
 All previously compared output fingerprints remain unchanged.
 
+Independent main-text/note histories fix the mixed-history transaction case.
+Leading term capitalization for note-style clusters fixes another existing
+mismatch; the built-in `ibid` term allows two formerly blocked matches, reaching
+332. All 328 previous passes are unchanged. Six additional fixtures reach output
+comparison and expose remaining prefix capitalization, update marker,
+first-note back-reference and cross-note ibid differences. Replacement at an
+inline boundary now keeps a capitalized character in its existing formatting
+span. Eight fixtures remain unadapted and no unexpected errors occur.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
 inherited name options, title case, and disambiguation.
-Full recomputation supports citation transactions; separate main-text/note
-histories and further formatting behavior remain follow-up work.
+Full recomputation supports citation transactions, with separate main-text and
+note histories. Further formatting and citation-position rules remain follow-up
+work.
 These observations identify follow-up work; they do not establish correctness of
 rules still hidden behind earlier validation failures.
 

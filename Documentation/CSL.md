@@ -173,8 +173,11 @@ The interpreter supports:
   repeated citations. History follows input occurrence order before citation
   sorting, is independent per context/format call, and does not affect bibliography
   entries, generated entry citation text, or sort keys. `bibitem` registers an
-  entry without counting as a citation. Interactive edits use the citation
-  session API above.
+  entry without counting as a citation. Main-text citations (`noteIndex == 0`)
+  and citations in notes have independent first/subsequent and ibid histories;
+  they share bibliography selection/numbering. Intervening citations in the other
+  stream do not interrupt adjacency or abbreviate an item on its first appearance
+  in this stream. Interactive edits use the citation session API above.
 - Position conditions support `first`, `subsequent`, `ibid`, and
   `ibid-with-locator`, including multiple values with `match="all/any/none"`.
   Ibid requires the preceding cite in the same cluster to reference the same item,
@@ -239,6 +242,13 @@ The interpreter supports:
   marks without an opener, and text outside that context remain literal. Pairing
   does not cross separate text values, and this is not a general typography or
   language-aware apostrophe engine. Catalog records retain their original text.
+- A term at the start of a note-style citation cluster receives an initial
+  capital, including through macros, groups, quotes and formatting. Later cites
+  in the cluster retain their original case. A citation-item prefix or an explicit
+  `text-case` override suppresses automatic capitalization. Variable values and
+  literal style text keep their own case. The minimal English vocabulary includes
+  `ibid` (`ibid.`); local term overrides continue to apply. This does not add
+  general sentence detection/capitalization after citation prefixes.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
@@ -315,7 +325,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 328 passes, 96 mismatches, 413 unsupported, 8 unadapted, and 0 unexpected
+baseline is 332 passes, 100 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -324,7 +334,12 @@ nested/boundary handling resolves four punctuation-collision fixtures. Matched
 input quote handling resolves three further fixtures, and structured particle
 handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four. Note-distance support adds one. Transaction replay adds ten matches and exposes
 one main-text-versus-note history mismatch; 31 newly adapted cases reach explicit
-CSL feature limits. All previously compared outputs remain unchanged.
+CSL feature limits. Independent main-text/note histories and leading note-term
+capitalization then fix the mixed-history case and an existing term mismatch,
+and add two formerly blocked matches, reaching 332. All 328 prior passes remain
+unchanged. Six additional cases now expose prefix capitalization, citation-update
+marker, first-note back-reference and cross-note ibid differences; they stay
+recorded as mismatches.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

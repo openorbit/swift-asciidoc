@@ -14,7 +14,9 @@ enum CSLInlineBoundary {
                     cursor += chars.count
                     let lo = max(0,min(chars.count,range.lowerBound-start))
                     let hi = max(lo,min(chars.count,range.upperBound-start))
-                    let here = !inserted && range.lowerBound >= start && range.lowerBound <= cursor
+                    // A replacement belongs to the leaf containing its first
+                    // character, rather than the preceding leaf's end boundary.
+                    let here = !inserted && range.lowerBound >= start && (range.isEmpty ? range.lowerBound <= cursor : range.lowerBound < cursor)
                     if here { inserted = true }
                     return .text(String(chars[..<lo])+(here ? replacement : "")+String(chars[hi...]),span:span)
                 case .emphasis(let xs,let span): return .emphasis(walk(xs),span:span)

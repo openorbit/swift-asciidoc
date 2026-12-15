@@ -52,8 +52,15 @@ private struct CSLFragment {
     var sortKey: [String]?
     var closingQuote: String?
     var quoteBeforePunctuation: String?
+    // Grapheme offset of the first cased character in a leading term.
+    var initialTerm: Int?
     var plain: String { nodes.plainText() }
     var empty: Bool { nodes.isEmpty && label.isEmpty }
+}
+
+private struct CSLCitationHistory {
+    var citedIDs = Set<String>()
+    var previous: [CSLCitationItem] = []
 }
 
 private struct CSLFormatter {
@@ -64,10 +71,10 @@ private struct CSLFormatter {
     var steps = 0
     var quoteDepth = 0
     var sortingNames = false
-    var citedIDs = Set<String>()
+    var textHistory = CSLCitationHistory()
+    var noteHistory = CSLCitationHistory()
     var subsequentCitation = false
     var citationPositions: Set<String> = []
-    var previousCitation: [CSLCitationItem] = []
     var lastCitedNote: [String:Int] = [:]
     var firstCitedNote: [String:Int] = [:]
     var firstReferenceNoteNumber: Int?
@@ -175,17 +182,19 @@ private struct CSLFormatter {
         defer { subsequentCitation = previous; citationPositions = previousPositions; firstReferenceNoteNumber = previousNoteNumber }
         // Classify occurrences before sorting so presentation order cannot change
         // which occurrence was first, including repeated IDs in one cluster.
-        var seen = citedIDs
-        var noteHistory = lastCitedNote
+        var history = noteIndex == 0 ? textHistory : noteHistory
+        var seen = history.citedIDs
+        let previousCitation = history.previous
+        var noteDistances = lastCitedNote
         let distance = Int(style.citation["near-note-distance"] ?? "5")!
         let positions = items.enumerated().map { index, item -> Set<String> in
             guard recordHistory else { return [] }
             var result: Set<String> = [seen.insert(item.id).inserted ? "first" : "subsequent"]
             if noteIndex > 0 {
-                if let last = noteHistory[item.id], noteIndex >= last, noteIndex - last <= distance {
+                if let last = noteDistances[item.id], noteIndex >= last, noteIndex - last <= distance {
                     result.insert("near-note")
                 }
-                noteHistory[item.id] = max(noteHistory[item.id] ?? 0,noteIndex)
+                noteDistances[item.id] = max(noteDistances[item.id] ?? 0,noteIndex)
             }
             let preceding = index > 0 ? items[index-1] : (previousCitation.count == 1 ? previousCitation.first : nil)
             if let preceding, preceding.id == item.id,
@@ -214,14 +223,23 @@ private struct CSLFormatter {
             subsequentCitation = citationPositions.contains("subsequent")
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
             if !value.empty {
-                if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0) }
+                if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0); value.initialTerm = nil }
                 if !item.suffix.isEmpty { append(item.suffix,to:&value) }
                 if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
             }
             fragments.append(value)
         }
-        let result = try decorated(join(fragments,delimiter:layout["delimiter"] ?? ""),node:layout).nodes
-        if recordHistory { citedIDs = seen; previousCitation = items; lastCitedNote = noteHistory }
+        var joined = join(fragments,delimiter:layout["delimiter"] ?? "")
+        if style.citationClass == .note, layout["text-case"] == nil, let index = joined.initialTerm {
+            let character = Array(joined.plain)[index]
+            CSLInlineBoundary.splice(index..<(index+1),with:String(character).uppercased(),in:&joined.nodes)
+        }
+        let result = try decorated(joined,node:layout).nodes
+        if recordHistory {
+            history.citedIDs = seen; history.previous = items
+            if noteIndex == 0 { textHistory = history } else { self.noteHistory = history }
+            lastCitedNote = noteDistances
+        }
         return result
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
@@ -265,6 +283,7 @@ private struct CSLFormatter {
             result.present = result.present || value.present
             result.label += value.label
             if !value.nodes.isEmpty {
+                if result.nodes.isEmpty { result.initialTerm = value.initialTerm }
                 if !result.nodes.isEmpty && !delimiter.isEmpty { append(delimiter,to:&result) }
                 var nodes = value.nodes
                 if let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
@@ -335,6 +354,7 @@ private struct CSLFormatter {
         let open = try term(inner ? "open-inner-quote" : "open-quote")
         let chain = value.closingQuote ?? ""
         value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
+        value.initialTerm = value.initialTerm.map { $0 + open.count }
         value.closingQuote = close.isEmpty ? nil : chain+close
         value.quoteBeforePunctuation = nil
         return value
@@ -370,6 +390,7 @@ private struct CSLFormatter {
             } else if let name = node["term"] {
                 let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
                 result.nodes = [.text(text,span:nil)]
+                result.initialTerm = Array(text).firstIndex { String($0).uppercased() != String($0).lowercased() }
             } else if let text = node["value"], !text.isEmpty { result = try literal(text) }
         case "group", "layout", "macro", "if", "else-if", "else":
             result = try children(node.children,item:item,options:options,delimiter:node["delimiter"] ?? "")
@@ -596,6 +617,10 @@ private struct CSLFormatter {
     func decorated(_ value: CSLFragment, node: CSLNode, depth: Int? = nil) throws -> CSLFragment {
         guard !value.empty else { return value }
         var value = value
+        if node["text-case"] != nil { value.initialTerm = nil }
+        if node["strip-periods"] == "true", let index = value.initialTerm {
+            value.initialTerm = index - value.plain.prefix(index).filter { $0 == "." }.count
+        }
         if node["text-case"] != nil || node["strip-periods"] == "true" {
             var capitalized = false
             func transform(_ nodes: [AdocInline]) -> [AdocInline] {
@@ -629,7 +654,10 @@ private struct CSLFormatter {
             value = try wrapQuote(value,depth:depth ?? quoteDepth)
         }
         if !value.nodes.isEmpty {
-            if let prefix = node["prefix"], !prefix.isEmpty { value.nodes.insert(.text(prefix,span:nil),at:0) }
+            if let prefix = node["prefix"], !prefix.isEmpty {
+                value.nodes.insert(.text(prefix,span:nil),at:0)
+                value.initialTerm = value.initialTerm.map { $0 + prefix.count }
+            }
             if let suffix = node["suffix"], !suffix.isEmpty { append(suffix,to:&value) }
         }
         if node["display"] == "left-margin" {
