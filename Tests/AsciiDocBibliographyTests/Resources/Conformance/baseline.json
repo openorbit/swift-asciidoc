@@ -150,9 +150,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "cff1492e8a199ad5",
       "id" : "bugreports_ContentPunctuationDuplicate1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "e24e1c602143c074",
@@ -648,9 +649,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "74d2aacbdca94c3b",
       "id" : "condition_RefTypeBranching",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e80274ad3e868a59",
@@ -683,9 +685,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "c4b083f4553acf78",
       "id" : "date_Accessed",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "date_AccessedCrash",
@@ -727,9 +730,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "183e2e0b358bfc77",
       "id" : "date_EmptyStrings",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "9d03b2e77c723b12",
@@ -738,14 +742,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "c4d5a16086952eec",
       "id" : "date_InPress",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "4ebc9c9711c8e19f",
       "id" : "date_January",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "facdf3032154e02e",
@@ -760,22 +766,22 @@
     },
     {
       "id" : "date_LocalizedDateFormats-af-ZA",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-ar-AR",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-bg-BG",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-ca-AD",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -790,67 +796,67 @@
     },
     {
       "id" : "date_LocalizedDateFormats-de-AT",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-de-CH",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-de-DE",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-el-GR",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-en-US",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-es-ES",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-et-EE",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-fr-FR",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-he-IL",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-hu-HU",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-is-IS",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-it-IT",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-ja-JP",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -860,12 +866,12 @@
     },
     {
       "id" : "date_LocalizedDateFormats-ko-KR",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-mn-MN",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -880,32 +886,32 @@
     },
     {
       "id" : "date_LocalizedDateFormats-pl-PL",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-pt-BR",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-pt-PT",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-ro-RO",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-ru-RU",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-sk-SK",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -925,22 +931,22 @@
     },
     {
       "id" : "date_LocalizedDateFormats-th-TH",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-tr-TR",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-uk-UA",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-vi-VN",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -950,88 +956,104 @@
     },
     {
       "id" : "date_LocalizedDateFormats-zh-TW",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "a29488e46642af0b",
       "id" : "date_LocalizedNumericDefault",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "3034bdad88a73dee",
       "id" : "date_LocalizedNumericDefaultMissingDay",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "34e9fdeb61170a84",
       "id" : "date_LocalizedNumericDefaultWithAffixes",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "183e290b358bf3f8",
       "id" : "date_LocalizedNumericYear",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "3034bdad88a73dee",
       "id" : "date_LocalizedNumericYearMonth",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "7bb8d828ded03d54",
       "id" : "date_LocalizedNumericYearRange",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "34e9fdeb61170a84",
       "id" : "date_LocalizedNumericYearWithAffixes",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "09747cd1c4961049",
       "id" : "date_LocalizedTextDefault",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "b855cdfcb592f037",
       "id" : "date_LocalizedTextDefaultMissingDay",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "1a58d48932d6de6a",
       "id" : "date_LocalizedTextDefaultWithAffixes",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "5d2676798e8fbbb8",
       "id" : "date_LocalizedTextInStyleLocaleWithTextCase",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "e6cec8e526f35b38",
       "id" : "date_LocalizedTextMonthFormOverride",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "183e290b358bf3f8",
       "id" : "date_LocalizedTextYear",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "b855cdfcb592f037",
       "id" : "date_LocalizedTextYearMonth",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "64ea400c668d327d",
       "id" : "date_LocalizedTextYearWithAffixes",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "7941fe28fb7fb624",
       "id" : "date_LocalizedWithInStyleFormatting",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "1a58d48932d6de6a",
@@ -1105,17 +1127,17 @@
     },
     {
       "id" : "date_SeasonRange1",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
       "id" : "date_SeasonRange2",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
       "id" : "date_SeasonRange3",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
@@ -1138,7 +1160,7 @@
     },
     {
       "id" : "date_String",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
@@ -1687,9 +1709,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "d36259564d82cfd5",
       "id" : "flipflop_ItalicsWithOk",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "flipflop_ItalicsWithOkAndTextcase",
@@ -1731,9 +1754,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "0912f7a950548831",
       "id" : "flipflop_QuotesNodeLevelMarkup",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "flipflop_SingleBeforeColon",
@@ -2008,14 +2032,16 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "689dea9dcebe13b1",
       "id" : "locale_EmptyDate",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "689dea9dcebe13b1",
       "id" : "locale_EmptyPlusOverrideDate",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "locale_EmptyPlusOverrideStyleOpt",
@@ -2023,10 +2049,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "15aaa8d9484acb70",
+      "actualFingerprint" : "f8a9e1710355bfdf",
       "id" : "locale_EmptyPlusOverrideTerm",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "locale_EmptyStyleOpt",
@@ -2079,9 +2105,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "689dea9dcebe13b1",
       "id" : "locale_SpecificDate",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "locale_SpecificStyleOpt",
@@ -4014,9 +4041,10 @@
       "status" : "unadapted"
     },
     {
+      "actualFingerprint" : "0cbee54c27aee6d0",
       "id" : "sort_CitationSecondaryKey",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "sort_CiteGroupDelimiter",
@@ -4036,9 +4064,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "362c38fca4c76259",
       "id" : "sort_DateMacroSortWithSecondFieldAlign",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c682de8695bd8b43",
@@ -4120,9 +4149,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "3f580478ea6246ca",
       "id" : "sort_LocalizedDateLimitedParts",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7b62d072fbc8c07a",

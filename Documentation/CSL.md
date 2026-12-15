@@ -118,11 +118,15 @@ The interpreter supports:
   missing name-label terms produce no label or affixes. The small built-in English
   vocabulary includes editor and translator labels; local term overrides can supply
   other roles. This does not add a bundled third-party locale file.
+- Localized text/numeric date templates from inline or external locale XML,
+  with built-in minimal English formats. `date-parts` selects year, year-month,
+  or year-month-day; child date-part overrides retain locale order and affixes.
+  Generic, language, and dialect overrides apply in increasing specificity.
 - Explicit year/month/day date-part rules, partial dates, literal dates, and
   uncollapsed date ranges. Day/month validation rejects unusable values.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
-  XML file (`csl-locale` and `csl-locale-file`); locale XML currently supports terms.
+  XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms and date templates.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
   lowercase, and capitalize-first text transformations.
 - Separate left-margin/right-inline fields, `second-field-align="flush"`, hanging
@@ -133,7 +137,7 @@ This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles, stateful note rules (position/ibid/near-note),
 disambiguation/year-suffix assignment,
-citation grouping/collapsing, narrative citations, localized date templates, EDTF/raw
+citation grouping/collapsing, narrative citations, compact date ranges, ordinal days, locale grammar options, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
 variants/resets, styled et-al terms, suppression of already substituted variables,
 and advanced name/date/number behavior remain
@@ -196,10 +200,10 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 147 passes, 115 mismatches, 533 unsupported, 50 unadapted, and 0 unexpected
+baseline is 175 passes, 117 mismatches, 503 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
-matches; remaining mismatches stay recorded.
+matches; localized date templates add 28 more. Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

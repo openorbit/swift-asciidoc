@@ -69,21 +69,21 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 147 |
-| Output mismatch | 115 |
-| Explicitly unsupported | 533 |
+| Passed | 175 |
+| Output mismatch | 117 |
+| Explicitly unsupported | 503 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
-The initial guard-limited baseline had 0 passes, 2 mismatches, 793 unsupported,
-and 50 unadapted fixtures. Accepting note styles and optional bibliographies
-produced 126 exact matches. Contextual name-label handling adds 21 more exact
-matches and exposes two additional mismatches (initials spacing and substituted
-variable suppression). All 126 previous matches and 113 previous mismatch outputs
-remain unchanged. No fixture changed to unadapted or unexpected error.
+The initial guard-limited baseline had 0 passes. Style-class and optional
+bibliography handling produced 126 matches; name labels increased this to 147.
+Localized date templates add 27 formerly blocked matches and fix one locale
+precedence mismatch, reaching 175. All previous matches remain unchanged.
+Three newly reachable cases expose remaining formatting differences.
+No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include localized date templates,
+sorting differences. Common explicit blockers include locale grammar options, ordinal dates,
 particle options, title case, and disambiguation.
 Stateful note history and incremental citation transactions remain unsupported.
 These observations identify follow-up work; they do not establish correctness of

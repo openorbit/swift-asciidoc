@@ -310,14 +310,27 @@ private struct CSLFormatter {
     mutating func date(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         guard let date = catalog[item.id]?[node["variable"]!]?.object else { return .init(variable:true) }
         if let literal = date["literal"]?.string { return .init(nodes:[.text(literal,span:nil)],variable:true,present:true) }
-        guard let ranges = date["date-parts"]?.array, (1...2).contains(ranges.count), !node.children.isEmpty else {
+        var rules = node.children
+        var delimiter = node["delimiter"] ?? ""
+        var template: CSLNode?
+        if let form = node["form"] {
+            guard let format = style.dateFormats[form] else { throw CSLError("Missing CSL locale date format \(form).") }
+            template = format
+            let selected = Set((node["date-parts"] ?? "year-month-day").split(separator:"-").map(String.init))
+            rules = format.children.filter { selected.contains($0["name"] ?? "") }.map { rule in
+                let override = node.children.first { $0["name"] == rule["name"] }
+                return CSLNode(name:"date-part",attributes:rule.attributes.merging(override?.attributes ?? [:],uniquingKeysWith: { _,new in new }))
+            }
+            delimiter = format["delimiter"] ?? ""
+        }
+        guard let ranges = date["date-parts"]?.array, (1...2).contains(ranges.count), !rules.isEmpty else {
             throw CSLError("CSL dates currently require date-parts and explicit date-part rules (\(item.id)).")
         }
         var results: [CSLFragment] = []
         for range in ranges {
             guard let parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
             var fragments: [CSLFragment] = []
-            for rule in node.children {
+            for rule in rules {
                 guard let index = ["year":0,"month":1,"day":2][rule["name"] ?? ""] else { throw CSLError("Invalid CSL date rule.") }
                 guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { continue }
                 var text = raw
@@ -331,9 +344,10 @@ private struct CSLFormatter {
                 if form == "numeric-leading-zeros" { text = String(format:"%02d",number) }
                 fragments.append(try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:rule))
             }
-            results.append(join(fragments,delimiter:node["delimiter"] ?? ""))
+            results.append(join(fragments,delimiter:delimiter))
         }
-        return join(results,delimiter:"–")
+        let result = join(results,delimiter:"–")
+        return try template.map { try decorated(result,node:$0) } ?? result
     }
     func decorated(_ value: CSLFragment, node: CSLNode) throws -> CSLFragment {
         guard !value.empty else { return value }
