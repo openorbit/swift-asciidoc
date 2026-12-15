@@ -94,7 +94,7 @@ public struct CSLStyle: Sendable {
         }
         for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
     }
-    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","delimiter-precedes-et-al","et-al-use-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","delimiter-precedes-et-al","et-al-use-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
 
     static let inheritedNameOptions = nameOptions.subtracting(["form","delimiter"]).union(["name-form","name-delimiter","names-delimiter"])
 
@@ -140,7 +140,7 @@ public struct CSLStyle: Sendable {
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
         for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
-        for key in ["line-spacing","entry-spacing","et-al-min","et-al-use-first"] {
+        for key in ["line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"] {
             if let raw = node[key] {
                 guard let value = Int(raw), value >= (key == "entry-spacing" ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
             }

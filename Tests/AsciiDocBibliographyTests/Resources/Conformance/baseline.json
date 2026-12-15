@@ -3248,49 +3248,58 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "85bd56d6a5530b58",
       "id" : "nameattr_EtAlSubsequentMinOnBibliographyInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "b143ce55c21af2f2",
       "id" : "nameattr_EtAlSubsequentMinOnBibliographyInCitation",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "85bd56d6a5530b58",
       "id" : "nameattr_EtAlSubsequentMinOnCitationInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "85bd56d6a5530b58",
       "id" : "nameattr_EtAlSubsequentMinOnNamesInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "85bd56d6a5530b58",
       "id" : "nameattr_EtAlSubsequentMinOnStyleInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "df2765f9c1a09a3d",
       "id" : "nameattr_EtAlSubsequentUseFirstOnBibliographyInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "70f5706284157f53",
       "id" : "nameattr_EtAlSubsequentUseFirstOnBibliographyInCitation",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "df2765f9c1a09a3d",
       "id" : "nameattr_EtAlSubsequentUseFirstOnCitationInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "df2765f9c1a09a3d",
       "id" : "nameattr_EtAlSubsequentUseFirstOnStyleInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7b35627bcf2d0924",

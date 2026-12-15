@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 304 |
+| Passed | 313 |
 | Output mismatch | 95 |
-| Explicitly unsupported | 396 |
+| Explicitly unsupported | 387 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -112,6 +112,10 @@ counted as passes.
 Et-al delimiters, last-author retention and independently styled terms add 11
 formerly blocked matches and resolve eight existing mismatches, reaching 304.
 All 285 previous matches and remaining compared outputs are unchanged.
+Ordered-batch citation history and subsequent et-al thresholds add nine formerly
+blocked matches, reaching 313. All 304 previous matches and remaining compared
+outputs are unchanged. Incremental citation-update protocols remain explicitly
+unadapted; the style/fixture input is never rewritten to bypass them.
 No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and

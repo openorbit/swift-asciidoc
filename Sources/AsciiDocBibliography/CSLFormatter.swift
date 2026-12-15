@@ -15,6 +15,8 @@ public struct CSLCitationItem: Sendable, Equatable {
 }
 public struct CSLCitation: Sendable, Equatable {
     public var items: [CSLCitationItem]
+    // Registration-only entries retain selection/numbering without becoming cites.
+    var recordsHistory = true
     public init(items: [CSLCitationItem]) { self.items = items }
 }
 public struct CSLFormattedEntry: Sendable {
@@ -60,6 +62,8 @@ private struct CSLFormatter {
     var steps = 0
     var quoteDepth = 0
     var sortingNames = false
+    var citedIDs = Set<String>()
+    var subsequentCitation = false
     var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
     let catalog: [String:CSLItem]
 
@@ -89,7 +93,7 @@ private struct CSLFormatter {
         order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         var rendered: [[AdocInline]] = []
-        for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography)) }
+        for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory)) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
@@ -107,7 +111,10 @@ private struct CSLFormatter {
         return .init(citations:rendered,bibliography:entries)
     }
     mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String] = [:]) throws -> [CSLCitationItem] {
-        guard let sort else { return items }
+        try sortedIndices(items,by:sort,options:options).map { items[$0] }
+    }
+    mutating func sortedIndices(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String]) throws -> [Int] {
+        guard let sort else { return Array(items.indices) }
         var keys: [[[String]]] = []
         for item in items {
             var values: [[String]] = []
@@ -133,7 +140,7 @@ private struct CSLFormatter {
                 }
             }
             return a < b
-        }.map { items[$0] }
+        }
     }
     mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [String] {
         let previous = sortingNames
@@ -142,11 +149,23 @@ private struct CSLFormatter {
         let result = try render(node,item:item,options:options)
         return result.sortKey ?? [result.plain]
     }
-    mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool) throws -> [AdocInline] {
-        let sorted = try sorted(items,by:style.citation.child("sort"),options:nameDefaults(style.citation))
+    mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false) throws -> [AdocInline] {
+        let previous = subsequentCitation
+        subsequentCitation = false
+        defer { subsequentCitation = previous }
+        // Classify occurrences before sorting so presentation order cannot change
+        // which occurrence was first, including repeated IDs in one cluster.
+        var seen = citedIDs
+        let subsequent = items.map { item -> Bool in
+            guard recordHistory else { return false }
+            return !seen.insert(item.id).inserted
+        }
+        let order = try sortedIndices(items,by:style.citation.child("sort"),options:nameDefaults(style.citation))
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = []
-        for item in sorted {
+        for index in order {
+            let item = items[index]
+            subsequentCitation = subsequent[index]
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
             if !value.empty {
                 if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0) }
@@ -155,7 +174,9 @@ private struct CSLFormatter {
             }
             fragments.append(value)
         }
-        return try decorated(join(fragments,delimiter:layout["delimiter"] ?? ""),node:layout).nodes
+        let result = try decorated(join(fragments,delimiter:layout["delimiter"] ?? ""),node:layout).nodes
+        if recordHistory { citedIDs = seen }
+        return result
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
         if variable == "citation-number" { return numbers[item.id].map(String.init) ?? "" }
@@ -367,8 +388,9 @@ private struct CSLFormatter {
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let opts = options.merging(node.attributes.filter { $0.key != "delimiter" },uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
         let nameCount = values.count
-        let minimum = Int(opts["et-al-min"] ?? "0") ?? 0
-        let firstCount = Int(opts["et-al-use-first"] ?? "1") ?? 1
+        let subsequent = subsequentCitation && !sortingNames
+        let minimum = Int((subsequent ? opts["et-al-subsequent-min"] : nil) ?? opts["et-al-min"] ?? "0") ?? 0
+        let firstCount = Int((subsequent ? opts["et-al-subsequent-use-first"] : nil) ?? opts["et-al-use-first"] ?? "1") ?? 1
         let useLast = opts["et-al-use-last"] == "true"
         let abbreviate = minimum > 0 && nameCount >= minimum && nameCount > firstCount && (!useLast || nameCount >= firstCount+2)
         if abbreviate {

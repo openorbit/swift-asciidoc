@@ -35,7 +35,8 @@ public struct BibliographyProcessor: Sendable {
         let collector = CSLDocumentWalk(inline: { name,target,body,_ in
             guard ["cite","citenp","bibitem"].contains(name) else { return nil }
             guard name != "citenp" else { throw CSLError("Narrative citenp citations are not implemented by the initial CSL subset.") }
-            let citation = try Self.parseCitation(body)
+            var citation = try Self.parseCitation(body)
+            citation.recordsHistory = name != "bibitem"
             if name == "bibitem", citation.items.count != 1 { throw CSLError("bibitem takes exactly one reference.") }
             var matches: [Int] = []
             for (index,context) in contexts.enumerated() {
