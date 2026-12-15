@@ -106,7 +106,7 @@ public struct CSLStyle: Sendable {
         let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
-            "style": ["xmlns","version","class","default-locale"], "macro": ["name"],
+            "style": ["xmlns","version","class","default-locale","demote-non-dropping-particle"], "macro": ["name"],
             "citation": ["et-al-min","et-al-use-first"],
             "bibliography": ["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"],
             "layout": ["delimiter"], "group": ["delimiter"],
@@ -131,7 +131,7 @@ public struct CSLStyle: Sendable {
         guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
             throw CSLError("Unsupported child element in CSL \(node.name).")
         }
-        let enums: [String: Set<String>] = ["font-style":["italic"],"font-weight":["bold"],
+        let enums: [String: Set<String>] = ["demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic"],"font-weight":["bold"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
             "text-case":["lowercase","uppercase","capitalize-first"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],

@@ -45,6 +45,7 @@ private struct CSLFragment {
     var label: [AdocInline] = []
     var variable = false
     var present = false
+    var sortKey: [String]?
     var closingQuote: String?
     var quoteBeforePunctuation: String?
     var plain: String { nodes.plainText() }
@@ -58,6 +59,8 @@ private struct CSLFormatter {
     var numbers: [String:Int] = [:]
     var steps = 0
     var quoteDepth = 0
+    var sortingNames = false
+    var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
     let catalog: [String:CSLItem]
 
     mutating func format(_ citations: [CSLCitation], includeUncited: Bool, includeBibliography: Bool, linkCitations: Bool) throws -> CSLResult {
@@ -95,29 +98,39 @@ private struct CSLFormatter {
     }
     mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?) throws -> [CSLCitationItem] {
         guard let sort else { return items }
-        var keys: [[String]] = []
+        var keys: [[[String]]] = []
         for item in items {
-            var values: [String] = []
+            var values: [[String]] = []
             for key in sort.children {
                 if let variable = key["variable"] {
                     if let names = catalog[item.id]?[variable]?.array {
-                        values.append(names.compactMap { $0.object }.map { ($0["family"]?.string ?? $0["literal"]?.string ?? "") + " " + ($0["given"]?.string ?? "") }.joined(separator:" "))
+                        values.append(names.compactMap(\.object).flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion) })
                     } else if let date = catalog[item.id]?[variable]?.object?["date-parts"]?.array?.first?.array {
-                        values.append(date.compactMap(\.scalar).joined(separator:"-"))
-                    } else { values.append(value(variable,item:item,short:false)) }
+                        values.append([date.compactMap(\.scalar).joined(separator:"-")])
+                    } else { values.append([value(variable,item:item,short:false)]) }
                 } else if let macro = key["macro"], let node = style.macros[macro] {
-                    values.append(try render(node,item:item,options:[:]).plain)
+                    values.append(try macroSortKey(node,item:item))
                 } else { throw CSLError("A CSL sort key needs variable or macro.") }
             }
             keys.append(values)
         }
         return items.indices.sorted { a,b in
             for i in sort.children.indices {
-                let result = keys[a][i].compare(keys[b][i],options:[.numeric,.caseInsensitive],locale:Locale(identifier:style.locale))
-                if result != .orderedSame { return sort.children[i]["sort"] == "descending" ? result == .orderedDescending : result == .orderedAscending }
+                let left = keys[a][i], right = keys[b][i]
+                for part in 0..<max(left.count,right.count) {
+                    let result = (part < left.count ? left[part] : "").compare(part < right.count ? right[part] : "",options:[.numeric,.caseInsensitive],locale:Locale(identifier:style.locale))
+                    if result != .orderedSame { return sort.children[i]["sort"] == "descending" ? result == .orderedDescending : result == .orderedAscending }
+                }
             }
             return a < b
         }.map { items[$0] }
+    }
+    mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem) throws -> [String] {
+        let previous = sortingNames
+        sortingNames = true
+        defer { sortingNames = previous }
+        let result = try render(node,item:item,options:[:])
+        return result.sortKey ?? [result.plain]
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool) throws -> [AdocInline] {
         let sorted = try sorted(items,by:style.citation.child("sort"))
@@ -166,7 +179,10 @@ private struct CSLFormatter {
     }
     func join(_ values: [CSLFragment], delimiter: String) -> CSLFragment {
         var result = CSLFragment()
+        var sortParts: [String] = [], hasSortParts = false
         for value in values {
+            sortParts += value.sortKey ?? (value.plain.isEmpty ? [] : [value.plain])
+            hasSortParts = hasSortParts || value.sortKey != nil
             result.variable = result.variable || value.variable
             result.present = result.present || value.present
             result.label += value.label
@@ -181,6 +197,7 @@ private struct CSLFormatter {
                 if !nodes.plainText().isEmpty { result.closingQuote = value.closingQuote; result.quoteBeforePunctuation = value.quoteBeforePunctuation }
             }
         }
+        if hasSortParts { result.sortKey = sortParts }
         return result
     }
     /// Normalize adjoining punctuation and place terminal punctuation around
@@ -339,6 +356,10 @@ private struct CSLFormatter {
         }
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let opts = options.merging(node.attributes,uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
+        if sortingNames {
+            let key = values.flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short") }
+            return .init(nodes:[.text(CSLNameParts.joined(key),span:nil)],variable:true,present:true,sortKey:key)
+        }
         let nameCount = values.count
         let minimum = Int(opts["et-al-min"] ?? "0") ?? 0
         let abbreviate = minimum > 0 && values.count >= minimum
@@ -355,12 +376,14 @@ private struct CSLFormatter {
                 }.joined(separator:" ")
             }
             let particle = value["non-dropping-particle"]?.string ?? ""
-            let surname = [particle,family].filter { !$0.isEmpty }.joined(separator:" ")
+            let surname = CSLNameParts.joined([particle,family])
             if opts["form"] == "short" { rendered.append(surname); continue }
-            let first = [given,value["dropping-particle"]?.string ?? ""].filter { !$0.isEmpty }.joined(separator:" ")
+            let dropping = value["dropping-particle"]?.string ?? ""
             let invert = opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first")
-            var text = invert ? surname + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : [first,surname].filter { !$0.isEmpty }.joined(separator:" ")
-            if let suffix = value["suffix"]?.string { text += (value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
+            let demote = invert && particleDemotion == "display-and-sort"
+            let first = CSLNameParts.joined([given,dropping,demote ? particle : ""])
+            var text = invert ? (demote ? family : surname) + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : CSLNameParts.joined([given,dropping,particle,family])
+            if let suffix = value["suffix"]?.string, !suffix.isEmpty { text += (invert ? opts["sort-separator"] ?? ", " : value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
             rendered.append(text)
         }
         var text: String

@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 207 |
-| Output mismatch | 104 |
-| Explicitly unsupported | 484 |
+| Passed | 220 |
+| Output mismatch | 108 |
+| Explicitly unsupported | 467 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -97,11 +97,16 @@ inner-reverse decoration case has corrected quote nesting but still retains
 literal HTML markup and remains a recorded mismatch. Unmatched quotes,
 apostrophes, measurements without openers and text outside quote contexts are
 covered by project-authored tests.
+Structured name-particle display and sorting add 11 formerly blocked matches and
+resolve two existing mismatches, reaching 220. All 207 previous matches remain.
+Six newly reachable cases expose remaining raw-name particle inference,
+capitalization and initialization differences. Explicit short-form macro sorting
+retains stable ties without introducing given-name tie-breakers.
 No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
-particle options, title case, and disambiguation.
+inherited name options, title case, and disambiguation.
 Stateful note history and incremental citation transactions remain unsupported.
 These observations identify follow-up work; they do not establish correctness of
 rules still hidden behind earlier validation failures.

@@ -109,6 +109,14 @@ The interpreter supports:
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+- Structured Western name particles honor `demote-non-dropping-particle` on
+  `style`: `never`, `sort-only`, and `display-and-sort` (the default). Display
+  and sorting are independent; variable and macro name sort keys retain separate
+  family, particle, given, and suffix components. Short names retain non-dropping
+  particles and omit dropping particles. Apostrophe/hyphen-ended particles join
+  without an extra space. Literal corporate names remain intact for display;
+  English leading articles are omitted from their sort keys. Particles embedded
+  in `family` stay part of that field; this does not infer particles from raw names.
 - Name labels inherit the enclosing variable, respect their position before/after
   `name`, and support contextual/always/never plurality. Contextual plurality uses
   the original name count before et-al truncation; one corporate name is singular.
@@ -221,13 +229,14 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 207 passes, 104 mismatches, 484 unsupported, 50 unadapted, and 0 unexpected
+baseline is 220 passes, 108 mismatches, 467 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
 Ordinal-day handling adds one further match, quote punctuation adds 20, and
 nested/boundary handling resolves four punctuation-collision fixtures. Matched
-input quote handling resolves three further fixtures.
+input quote handling resolves three further fixtures, and structured particle
+handling adds 13 more matches.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

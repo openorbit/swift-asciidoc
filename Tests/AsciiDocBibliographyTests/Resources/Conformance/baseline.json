@@ -69,7 +69,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "86092633959e409a",
+      "actualFingerprint" : "a5a8e6dc6fba205c",
       "id" : "bugreports_ApostropheOnParticle",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -472,9 +472,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "26b5d0ba3c49d221",
       "id" : "bugreports_parseName",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "bugreports_undefinedCrash",
@@ -629,9 +630,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "2c62726c24edca64",
       "id" : "condition_NameAndTextVars",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "704e59fab561c2a5",
@@ -1681,7 +1683,7 @@
     },
     {
       "id" : "flipflop_ApostropheInsideTag",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -1744,7 +1746,7 @@
     },
     {
       "id" : "flipflop_NumericField",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -2457,10 +2459,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "0345360c075abe04",
+      "actualFingerprint" : "98fc9c549c4dbeaa",
       "id" : "name_ArticularNameAsSortOrder",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "aa8e7ee7d424a102",
@@ -2654,20 +2656,22 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "ccf1356cfcd6c1df",
+      "actualFingerprint" : "aa7fa633739c9f39",
       "id" : "name_HyphenatedFirstName",
       "stage" : "comparison",
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "5127b64985a069f2",
       "id" : "name_HyphenatedNonDroppingParticle1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "02f0bb4ae9e30f4c",
       "id" : "name_HyphenatedNonDroppingParticle2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "9dde1200597567f3",
@@ -2786,10 +2790,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "36366f90bb81addc",
+      "actualFingerprint" : "9b75601ddd42240c",
       "id" : "name_NonDroppingParticleDefault",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "4c21542e9047f8c8",
@@ -2808,9 +2812,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "f0f77ed9d3a42429",
       "id" : "name_ParseNames",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "name_ParsedCommaDelimitedDroppingParticleSortOrderingWithoutAffixes",
@@ -2843,19 +2848,22 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "2ead707ff61dca61",
       "id" : "name_ParticleCaps1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "82d4e7dffc49a675",
       "id" : "name_ParticleCaps2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "a536dda0a3757fbc",
       "id" : "name_ParticleCaps3",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "name_ParticleFormatting",
@@ -3315,13 +3323,13 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "311f981ec0f82362",
+      "actualFingerprint" : "0c2b58e75dda711e",
       "id" : "nameattr_InitializeWithOnNamesInBibliography",
       "stage" : "comparison",
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "1c6574365471fd60",
+      "actualFingerprint" : "7bda249f8eb854d8",
       "id" : "nameattr_InitializeWithOnNamesInCitation",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -3552,14 +3560,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "61cfd609bb1530a2",
       "id" : "nameorder_LongNameAsSortDemoteDisplayAndSort",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "9eb9be06501cb4c4",
       "id" : "nameorder_LongNameAsSortDemoteNever",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "10b007693be2778e",
@@ -3568,14 +3578,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "10b007693be2778e",
       "id" : "nameorder_ShortDemoteDisplayAndSort",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "10b007693be2778e",
       "id" : "nameorder_ShortNameAsSortDemoteNever",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "0060c094d4de514b",
@@ -3820,9 +3832,10 @@
       "status" : "unadapted"
     },
     {
+      "actualFingerprint" : "2bae2470a7fa3a7b",
       "id" : "position_IbidWithSuffix",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "position_IfIbidIsTrueThenSubsequentIsTrue",
@@ -3947,9 +3960,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "692a81dcb087318c",
       "id" : "punctuation_SemicolonDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "punctuation_SuppressPrefixPeriodForDelimiterSemicolon",
@@ -4017,9 +4031,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "e74e5f3b190b18a6",
       "id" : "sort_ChangeInNameSort",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "sort_ChicagoYearSuffix1",
@@ -4180,14 +4195,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "626ee9b5918b2591",
       "id" : "sort_NameParticleInNameSortFalse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "8d86dbfbf0e8584d",
       "id" : "sort_NameParticleInNameSortTrue",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "69bab9c0ca7b51f6",
