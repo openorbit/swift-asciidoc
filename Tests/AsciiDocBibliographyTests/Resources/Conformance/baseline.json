@@ -1251,13 +1251,13 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "3c0dcbd0e09457f8",
+      "actualFingerprint" : "171af8dcf13e78a0",
       "id" : "decorations_NestedQuotes",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "8bc6c9ff6483a3e5",
+      "actualFingerprint" : "863f2b7a7d6dee3d",
       "id" : "decorations_NestedQuotesInnerReverse",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1759,10 +1759,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "0912f7a950548831",
+      "actualFingerprint" : "d044622a887701c4",
       "id" : "flipflop_QuotesNodeLevelMarkup",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "flipflop_SingleBeforeColon",
@@ -3968,10 +3968,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "d9f147edae0f8e23",
+      "actualFingerprint" : "320e8fa6d055fd1a",
       "id" : "quotes_PunctuationWithInnerQuote",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "quotes_QuotesUnderQuotesFalse",

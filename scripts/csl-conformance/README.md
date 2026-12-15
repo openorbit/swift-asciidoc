@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 204 |
-| Output mismatch | 107 |
+| Passed | 207 |
+| Output mismatch | 104 |
 | Explicitly unsupported | 484 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
@@ -91,7 +91,12 @@ substitution-suppression mismatch also has corrected quote punctuation while its
 remaining duplication stays recorded. Boundary normalization then resolves all
 four FullMonty punctuation fixtures, reaching 204 matches with all previous
 matches retained. Generated nested quotes are covered by project-authored
-cross-backend tests; literal-input quote normalization remains separate.
+cross-backend tests. Matched input quotes within CSL quote contexts resolve three
+further fixtures, reaching 207. All 204 prior matches remain unchanged. The
+inner-reverse decoration case has corrected quote nesting but still retains
+literal HTML markup and remains a recorded mismatch. Unmatched quotes,
+apostrophes, measurements without openers and text outside quote contexts are
+covered by project-authored tests.
 No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and

@@ -233,6 +233,29 @@ private struct CSLFormatter {
         for node in nodes { values.append(try render(node,item:item,options:options)) }
         return join(values,delimiter:delimiter)
     }
+    func wrapQuote(_ input: CSLFragment, depth: Int) throws -> CSLFragment {
+        var value = input
+        let inner = depth % 2 == 1
+        let close = try term(inner ? "close-inner-quote" : "close-quote")
+        let open = try term(inner ? "open-inner-quote" : "open-quote")
+        let chain = value.closingQuote ?? ""
+        value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
+        value.closingQuote = close.isEmpty ? nil : chain+close
+        value.quoteBeforePunctuation = nil
+        return value
+    }
+    func literal(_ text: String) throws -> CSLFragment {
+        guard quoteDepth > 0 else { return .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]) }
+        func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> CSLFragment {
+            try join(parts.map { part in
+                switch part {
+                case .text(let text): return .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)])
+                case .quote(let children): return try wrapQuote(renderParts(children,depth:depth+1),depth:depth)
+                }
+            },delimiter:"")
+        }
+        return try renderParts(CSLInputQuotes.parse(text),depth:quoteDepth)
+    }
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let depth = quoteDepth
         if node["quotes"] == "true" { quoteDepth += 1 }
@@ -245,13 +268,14 @@ private struct CSLFormatter {
             if let variable = node["variable"] {
                 let variables = variable.split(separator:" ").map(String.init)
                 let text = variables.map { value($0,item:item,short:node["form"] == "short") }.first { !$0.isEmpty } ?? ""
-                result = .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)],variable:true,present:!text.isEmpty)
+                result = try literal(text)
+                result.variable = true; result.present = !text.isEmpty
             } else if let macro = node["macro"] {
                 result = try render(style.macros[macro]!,item:item,options:options)
             } else if let name = node["term"] {
                 let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
                 result.nodes = [.text(text,span:nil)]
-            } else if let text = node["value"], !text.isEmpty { result.nodes = [.text(text,span:nil)] }
+            } else if let text = node["value"], !text.isEmpty { result = try literal(text) }
         case "group", "layout", "macro", "if", "else-if", "else":
             result = try children(node.children,item:item,options:options,delimiter:node["delimiter"] ?? "")
             if node.name == "group", result.variable && !result.present { result.nodes = []; result.label = [] }
@@ -469,13 +493,7 @@ private struct CSLFormatter {
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
         if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
         if node["quotes"] == "true" {
-            let inner = (depth ?? quoteDepth) % 2 == 1
-            let close = try term(inner ? "close-inner-quote" : "close-quote")
-            let open = try term(inner ? "open-inner-quote" : "open-quote")
-            let chain = value.closingQuote ?? ""
-            value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
-            value.closingQuote = close.isEmpty ? nil : chain+close
-            value.quoteBeforePunctuation = nil
+            value = try wrapQuote(value,depth:depth ?? quoteDepth)
         }
         if !value.nodes.isEmpty {
             if let prefix = node["prefix"], !prefix.isEmpty { value.nodes.insert(.text(prefix,span:nil),at:0) }
