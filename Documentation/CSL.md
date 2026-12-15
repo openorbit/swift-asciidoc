@@ -132,9 +132,13 @@ The interpreter supports:
   replace the suffix set atomically. `limit-day-ordinals-to-day-1` restricts ordinals
   to day 1, with other days rendered numerically. Inline and external locale XML
   share the same rules; generic/language/dialect precedence applies to options too.
+- `punctuation-in-quote` places adjoining commas/periods inside or outside
+  CSL-generated closing quotes. English defaults to inside; explicit locale
+  overrides can select outside. Placement works through macros, parent affixes,
+  delimiters, and semantic styles/links. Literal input quotation marks stay literal.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
-  XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and the first-day ordinal option.
+  XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
   lowercase, and capitalize-first text transformations.
 - Separate left-margin/right-inline fields, `second-field-align="flush"`, hanging
@@ -145,7 +149,7 @@ This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles, stateful note rules (position/ibid/near-note),
 disambiguation/year-suffix assignment,
-citation grouping/collapsing, narrative citations, quote-punctuation locale options, ordinal number variables, EDTF/raw
+citation grouping/collapsing, narrative citations, nested quote alternation, general punctuation-collision normalization, ordinal number variables, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
 variants/resets, styled et-al terms, suppression of already substituted variables,
 and advanced name/date/number behavior remain
@@ -208,11 +212,12 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 180 passes, 114 mismatches, 501 unsupported, 50 unadapted, and 0 unexpected
+baseline is 200 passes, 111 mismatches, 484 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
-Ordinal-day handling adds one further match. Remaining mismatches stay recorded.
+Ordinal-day handling adds one further match, and quote punctuation adds 20.
+Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

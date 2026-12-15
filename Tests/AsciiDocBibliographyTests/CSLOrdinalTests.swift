@@ -35,7 +35,7 @@ struct CSLOrdinalTests {
         let options = "<locale xml:lang=\"en-US\"><style-options limit-day-ordinals-to-day-1=\"false\"/></locale><locale><style-options limit-day-ordinals-to-day-1=\"true\"/></locale>"
         #expect(try output(2,locale:options) == "[June 2nd, 2024]")
     }
-    @Test(arguments:["<style-options limit-day-ordinals-to-day-1=\"yes\"/>","<terms><term name=\"ordinal-01\" match=\"bogus\">st</term></terms>","<style-options punctuation-in-quote=\"true\"/>"])
+    @Test(arguments:["<style-options limit-day-ordinals-to-day-1=\"yes\"/>","<terms><term name=\"ordinal-01\" match=\"bogus\">st</term></terms>","<style-options punctuation-in-quote=\"invalid\"/>"])
     func unsupportedOrMalformedLocaleRulesFail(_ content: String) {
         #expect(throws:CSLError.self) { try CSLTests().style(rule,extra:"<locale>\(content)</locale>") }
     }

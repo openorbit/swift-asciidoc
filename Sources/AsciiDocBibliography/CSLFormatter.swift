@@ -45,6 +45,7 @@ private struct CSLFragment {
     var label: [AdocInline] = []
     var variable = false
     var present = false
+    var closingQuote: String?
     var plain: String { nodes.plainText() }
     var empty: Bool { nodes.isEmpty && label.isEmpty }
 }
@@ -124,7 +125,7 @@ private struct CSLFormatter {
             var value = try children(layout.children,item:item,options:style.citation.attributes)
             if !value.empty {
                 if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0) }
-                if !item.suffix.isEmpty { value.nodes.append(.text(item.suffix,span:nil)) }
+                if !item.suffix.isEmpty { append(item.suffix,to:&value) }
                 if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
             }
             fragments.append(value)
@@ -168,11 +169,46 @@ private struct CSLFormatter {
             result.present = result.present || value.present
             result.label += value.label
             if !value.nodes.isEmpty {
-                if !result.nodes.isEmpty && !delimiter.isEmpty { result.nodes.append(.text(boundary(delimiter,after:result.nodes),span:nil)) }
-                result.nodes += value.nodes
+                if !result.nodes.isEmpty && !delimiter.isEmpty { append(delimiter,to:&result) }
+                var nodes = value.nodes
+                if let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,".contains(punctuation), result.closingQuote != nil {
+                    append(String(punctuation),to:&result)
+                    nodes[0] = .text(String(text.dropFirst()),span:span)
+                }
+                result.nodes += nodes
+                if !nodes.plainText().isEmpty { result.closingQuote = value.closingQuote }
             }
         }
         return result
+    }
+    /// Move only punctuation adjacent to quotes emitted by CSL, never literal
+    /// quotation marks in input fields. Edit semantic leaves without flattening styles.
+    func append(_ affix: String, to value: inout CSLFragment) {
+        var affix = affix
+        if let quote = value.closingQuote, let punctuation = affix.first, ".,".contains(punctuation), style.localeRules.punctuationInQuote {
+            func insert(_ nodes: inout [AdocInline]) -> Bool {
+                guard let last = nodes.indices.last else { return false }
+                switch nodes[last] {
+                case .text(let text,let span) where text.hasSuffix(quote):
+                    let body = String(text.dropLast(quote.count))
+                    let ending = (nodes.dropLast().plainText()+body).last
+                    let duplicate = ending == punctuation || (punctuation == "." && ending.map { ".!?".contains($0) } == true)
+                    nodes[last] = .text(body+(duplicate ? "" : String(punctuation))+quote,span:span)
+                    return true
+                case .emphasis(var xs,let span): let ok = insert(&xs); nodes[last] = .emphasis(xs,span:span); return ok
+                case .strong(var xs,let span): let ok = insert(&xs); nodes[last] = .strong(xs,span:span); return ok
+                case .superscript(var xs,let span): let ok = insert(&xs); nodes[last] = .superscript(xs,span:span); return ok
+                case .subscript(var xs,let span): let ok = insert(&xs); nodes[last] = .subscript(xs,span:span); return ok
+                case .xref(let target,var xs,let span): let ok = insert(&xs); nodes[last] = .xref(target:target,text:xs,span:span); return ok
+                default: return false
+                }
+            }
+            if insert(&value.nodes) { affix.removeFirst() }
+        }
+        if !affix.isEmpty {
+            value.nodes.append(.text(boundary(affix,after:value.nodes),span:nil))
+            value.closingQuote = nil
+        }
     }
     func boundary(_ affix: String, after nodes: [AdocInline]) -> String {
         guard let first = affix.first, let last = nodes.plainText().last else { return affix }
@@ -345,7 +381,7 @@ private struct CSLFormatter {
                 if index == 2 && !(1...31).contains(number) { throw CSLError("Invalid CSL day in \(item.id).") }
                 if index == 2 && form == "ordinal" {
                     let month = parts.count > 1 ? parts[1].scalar.flatMap(Int.init) : nil
-                    text = style.ordinals.day(number,month:month)
+                    text = style.localeRules.day(number,month:month)
                 }
                 if form == "numeric-leading-zeros" { text = String(format:"%02d",number) }
                 fragments.append(.init(nodes:[.text(text,span:nil)],variable:true,present:true))
@@ -417,10 +453,14 @@ private struct CSLFormatter {
         if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
         if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
-        if node["quotes"] == "true" { value.nodes = [.text(try term("open-quote"),span:nil)]+value.nodes+[.text(try term("close-quote"),span:nil)] }
+        if node["quotes"] == "true" {
+            let close = try term("close-quote")
+            value.nodes = [.text(try term("open-quote"),span:nil)]+value.nodes+[.text(close,span:nil)]
+            value.closingQuote = close.isEmpty ? nil : close
+        }
         if !value.nodes.isEmpty {
             if let prefix = node["prefix"], !prefix.isEmpty { value.nodes.insert(.text(prefix,span:nil),at:0) }
-            if let suffix = node["suffix"], !suffix.isEmpty { value.nodes.append(.text(boundary(suffix,after:value.nodes),span:nil)) }
+            if let suffix = node["suffix"], !suffix.isEmpty { append(suffix,to:&value) }
         }
         if node["display"] == "left-margin" {
             guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }

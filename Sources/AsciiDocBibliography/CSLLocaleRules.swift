@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// Locale ordinal rules are replaced as a set, rather than merged term by term.
-struct CSLOrdinals: Sendable {
+/// Shared locale grammar options and ordinal rules. Ordinal overrides replace
+/// the suffix set atomically, while individual options inherit independently.
+struct CSLLocaleRules: Sendable {
     var rules: [CSLNode] = [
         .init(name:"term",attributes:["name":"ordinal"],text:"th"),
         .init(name:"term",attributes:["name":"ordinal-01"],text:"st"),
@@ -12,6 +13,7 @@ struct CSLOrdinals: Sendable {
     ] + [11,12,13].map { .init(name:"term",attributes:["name":"ordinal-\($0)"],text:"th") }
     var monthGenders: [String:String] = [:]
     var limitToFirstDay = false
+    var punctuationInQuote = true
 
     mutating func apply(_ locale: CSLNode) throws {
         let terms = locale.child("terms")?.children ?? []
@@ -30,7 +32,11 @@ struct CSLOrdinals: Sendable {
         let options = locale.children.filter { $0.name == "style-options" }
         guard options.count <= 1 else { throw CSLError("Duplicate CSL locale style-options.") }
         if let options = options.first {
-            guard options.children.isEmpty, Set(options.attributes.keys).isSubset(of:["limit-day-ordinals-to-day-1"]) else { throw CSLError("Unsupported CSL locale style-options; only limit-day-ordinals-to-day-1 is implemented.") }
+            guard options.children.isEmpty, Set(options.attributes.keys).isSubset(of:["limit-day-ordinals-to-day-1","punctuation-in-quote"]) else { throw CSLError("Unsupported CSL locale style-options; unknown option.") }
+            if let raw = options["punctuation-in-quote"] {
+                guard ["true","false"].contains(raw) else { throw CSLError("Invalid CSL punctuation-in-quote.") }
+                punctuationInQuote = raw == "true"
+            }
             if let raw = options["limit-day-ordinals-to-day-1"] {
                 guard ["true","false"].contains(raw) else { throw CSLError("Invalid CSL limit-day-ordinals-to-day-1.") }
                 limitToFirstDay = raw == "true"
