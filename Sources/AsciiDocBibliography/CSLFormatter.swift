@@ -63,6 +63,16 @@ private struct CSLFormatter {
     var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
     let catalog: [String:CSLItem]
 
+    func nameDefaults(_ container: CSLNode) -> [String:String] {
+        func canonical(_ attributes: [String:String]) -> [String:String] {
+            var result = attributes
+            if let value = result.removeValue(forKey:"name-form") { result["form"] = value }
+            if let value = result.removeValue(forKey:"name-delimiter") { result["delimiter"] = value }
+            return result
+        }
+        return canonical(style.root.attributes.filter { CSLStyle.inheritedNameOptions.contains($0.key) })
+            .merging(canonical(container.attributes),uniquingKeysWith: { _,new in new })
+    }
     mutating func format(_ citations: [CSLCitation], includeUncited: Bool, includeBibliography: Bool, linkCitations: Bool) throws -> CSLResult {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
         let lookup = catalog
@@ -76,7 +86,7 @@ private struct CSLFormatter {
         }
         if includeUncited { order += items.map(\.id).filter { seen.insert($0).inserted } }
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
-        order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort")).map(\.id)
+        order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         var rendered: [[AdocInline]] = []
         for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography)) }
@@ -88,15 +98,15 @@ private struct CSLFormatter {
             var value: CSLFragment
             if bibliography["second-field-align"] == "flush" {
                 guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
-                value = try children(Array(layout.children.dropFirst()),item:item,options:bibliography.attributes)
-                value.label = try render(first,item:item,options:bibliography.attributes).nodes
+                value = try children(Array(layout.children.dropFirst()),item:item,options:nameDefaults(bibliography))
+                value.label = try render(first,item:item,options:nameDefaults(bibliography)).nodes
                 value = try decorated(value,node:layout)
-            } else { value = try render(layout,item:item,options:bibliography.attributes) }
+            } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
             entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
         }
         return .init(citations:rendered,bibliography:entries)
     }
-    mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?) throws -> [CSLCitationItem] {
+    mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String] = [:]) throws -> [CSLCitationItem] {
         guard let sort else { return items }
         var keys: [[[String]]] = []
         for item in items {
@@ -109,7 +119,7 @@ private struct CSLFormatter {
                         values.append([date.compactMap(\.scalar).joined(separator:"-")])
                     } else { values.append([value(variable,item:item,short:false)]) }
                 } else if let macro = key["macro"], let node = style.macros[macro] {
-                    values.append(try macroSortKey(node,item:item))
+                    values.append(try macroSortKey(node,item:item,options:options))
                 } else { throw CSLError("A CSL sort key needs variable or macro.") }
             }
             keys.append(values)
@@ -125,19 +135,19 @@ private struct CSLFormatter {
             return a < b
         }.map { items[$0] }
     }
-    mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem) throws -> [String] {
+    mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [String] {
         let previous = sortingNames
         sortingNames = true
         defer { sortingNames = previous }
-        let result = try render(node,item:item,options:[:])
+        let result = try render(node,item:item,options:options)
         return result.sortKey ?? [result.plain]
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool) throws -> [AdocInline] {
-        let sorted = try sorted(items,by:style.citation.child("sort"))
+        let sorted = try sorted(items,by:style.citation.child("sort"),options:nameDefaults(style.citation))
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = []
         for item in sorted {
-            var value = try children(layout.children,item:item,options:style.citation.attributes)
+            var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
             if !value.empty {
                 if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0) }
                 if !item.suffix.isEmpty { append(item.suffix,to:&value) }
@@ -348,14 +358,14 @@ private struct CSLFormatter {
                 if substitute.name == "names", substitute.children.isEmpty {
                     substitute.children = node.children.filter { ["name","label","et-al"].contains($0.name) }
                 }
-                let inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) },uniquingKeysWith: { _,new in new })
+                let inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) && $0.key != "delimiter" },uniquingKeysWith: { _,new in new })
                 let result = try render(substitute,item:item,options:inherited)
                 if !result.empty { return result }
             }
             return .init(variable:true)
         }
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
-        let opts = options.merging(node.attributes,uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
+        let opts = options.merging(node.attributes.filter { $0.key != "delimiter" },uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
         if sortingNames {
             let key = values.flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short") }
             return .init(nodes:[.text(CSLNameParts.joined(key),span:nil)],variable:true,present:true,sortKey:key)
@@ -371,9 +381,7 @@ private struct CSLFormatter {
             guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
             var given = value["given"]?.string ?? ""
             if let initialize = opts["initialize-with"] {
-                given = given.split(whereSeparator:\.isWhitespace).map { part in
-                    part.split(separator:"-").map { String($0.prefix(1))+initialize }.joined(separator:"-")
-                }.joined(separator:" ")
+                given = CSLNameInitialization.format(given,with:initialize,initialize:opts["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
             }
             let particle = value["non-dropping-particle"]?.string ?? ""
             let surname = CSLNameParts.joined([particle,family])

@@ -94,7 +94,9 @@ public struct CSLStyle: Sendable {
         }
         for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
     }
-    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","initialize-with","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+
+    static let inheritedNameOptions = nameOptions.subtracting(["form","delimiter"]).union(["name-form","name-delimiter","names-delimiter"])
 
     private func validate(_ node: CSLNode, parent: String? = nil) throws {
         if node.name == "info" {
@@ -106,9 +108,9 @@ public struct CSLStyle: Sendable {
         let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
-            "style": ["xmlns","version","class","default-locale","demote-non-dropping-particle"], "macro": ["name"],
-            "citation": ["et-al-min","et-al-use-first"],
-            "bibliography": ["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"],
+            "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen"]).union(Self.inheritedNameOptions), "macro": ["name"],
+            "citation": Self.inheritedNameOptions,
+            "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"]).union(Self.inheritedNameOptions),
             "layout": ["delimiter"], "group": ["delimiter"],
             "text": ["variable","macro","term","value","form","plural"],
             "names": Set(["variable"]).union(nameOptions), "name": nameOptions,
@@ -131,7 +133,7 @@ public struct CSLStyle: Sendable {
         guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
             throw CSLError("Unsupported child element in CSL \(node.name).")
         }
-        let enums: [String: Set<String>] = ["demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic"],"font-weight":["bold"],
+        let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic"],"font-weight":["bold"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
             "text-case":["lowercase","uppercase","capitalize-first"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],

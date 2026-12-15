@@ -109,6 +109,15 @@ The interpreter supports:
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+- Supported name options inherit from `style` through `citation`/`bibliography`
+  to local `names`/`name` rules. `name-form` and `name-delimiter` map to local
+  name form/delimiter; `names-delimiter` stays separate (multiple name variables
+  remain unsupported). Initialization uses the exact separator specified by
+  `initialize-with`, including an empty string. `initialize-with-hyphen` controls
+  hyphens between initials; `initialize="false"` retains full given-name tokens
+  while punctuating existing separate or period-delimited initials, including
+  explicitly period-marked multi-letter groups such as `Ph.M.E.`. This does
+  not add language-specific name parsing or infer initials from every spelling.
 - Structured Western name particles honor `demote-non-dropping-particle` on
   `style`: `never`, `sort-only`, and `display-and-sort` (the default). Display
   and sorting are independent; variable and macro name sort keys retain separate
@@ -229,14 +238,14 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 220 passes, 108 mismatches, 467 unsupported, 50 unadapted, and 0 unexpected
+baseline is 285 passes, 103 mismatches, 407 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
 Ordinal-day handling adds one further match, quote punctuation adds 20, and
 nested/boundary handling resolves four punctuation-collision fixtures. Matched
 input quote handling resolves three further fixtures, and structured particle
-handling adds 13 more matches.
+handling adds 13 more matches. Initialization and inherited name options add 65.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

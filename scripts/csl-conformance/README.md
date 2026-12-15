@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 220 |
-| Output mismatch | 108 |
-| Explicitly unsupported | 467 |
+| Passed | 285 |
+| Output mismatch | 103 |
+| Explicitly unsupported | 407 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -102,6 +102,13 @@ resolve two existing mismatches, reaching 220. All 207 previous matches remain.
 Six newly reachable cases expose remaining raw-name particle inference,
 capitalization and initialization differences. Explicit short-form macro sorting
 retains stable ties without introducing given-name tie-breakers.
+Initialization and inherited name options add 57 formerly blocked matches and
+resolve eight existing mismatches, reaching 285 with all 220 previous matches
+retained. Three newly reachable cases remain mismatches (additional et-al
+formatting and leading-apostrophe sorting). Period-marked multi-letter initial
+groups are preserved while their separators are normalized. Changed known
+markup/particle cases remain recorded with their current outputs; they are not
+counted as passes.
 No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
