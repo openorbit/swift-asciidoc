@@ -94,7 +94,7 @@ public struct CSLStyle: Sendable {
         }
         for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
     }
-    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","delimiter-precedes-et-al","et-al-use-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
 
     static let inheritedNameOptions = nameOptions.subtracting(["form","delimiter"]).union(["name-form","name-delimiter","names-delimiter"])
 
@@ -114,7 +114,7 @@ public struct CSLStyle: Sendable {
             "layout": ["delimiter"], "group": ["delimiter"],
             "text": ["variable","macro","term","value","form","plural"],
             "names": Set(["variable"]).union(nameOptions), "name": nameOptions,
-            "substitute": [], "et-al": [], "label": ["variable","form","plural"],
+            "substitute": [], "et-al": ["term"], "label": ["variable","form","plural"],
             "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
             "if": ["type","variable","is-numeric","locator","match"], "else-if": ["type","variable","is-numeric","locator","match"], "else": [],
@@ -138,7 +138,7 @@ public struct CSLStyle: Sendable {
             "text-case":["lowercase","uppercase","capitalize-first"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
-            "delimiter-precedes-last":["always","never","contextual"],"plural":["always","never","contextual","true","false"]]
+            "et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
         for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
         for key in ["line-spacing","entry-spacing","et-al-min","et-al-use-first"] {
             if let raw = node[key] {
@@ -163,7 +163,10 @@ public struct CSLStyle: Sendable {
             }
         }
         if node.name == "names", node["variable"]!.split(separator:" ").count != 1 { throw CSLError("The initial CSL subset supports one name variable per names element; use substitute for fallback names.") }
-        if node.name == "et-al", !node.attributes.isEmpty { throw CSLError("Styled CSL et-al terms are not supported yet.") }
+        if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-weight","vertical-align"]) {
+            throw CSLError("Unsupported formatting on CSL et-al.")
+        }
+        if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }
         if node.name == "number", let form = node["form"], form != "numeric" { throw CSLError("Only numeric CSL number formatting is supported.") }
         if node.name == "date" {
             if let form = node["form"], !["text","numeric"].contains(form) { throw CSLError("Invalid CSL date form.") }
@@ -214,6 +217,7 @@ public struct CSLStyle: Sendable {
     static let englishTerms: [String:String] = {
         var terms = ["and:long":"and","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"n.d.","open-quote:long":"“","close-quote:long":"”"]
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
+        terms["and others:long"] = "and others"
         terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
         terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"

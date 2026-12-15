@@ -366,18 +366,24 @@ private struct CSLFormatter {
         }
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let opts = options.merging(node.attributes.filter { $0.key != "delimiter" },uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
+        let nameCount = values.count
+        let minimum = Int(opts["et-al-min"] ?? "0") ?? 0
+        let firstCount = Int(opts["et-al-use-first"] ?? "1") ?? 1
+        let useLast = opts["et-al-use-last"] == "true"
+        let abbreviate = minimum > 0 && nameCount >= minimum && nameCount > firstCount && (!useLast || nameCount >= firstCount+2)
+        if abbreviate {
+            let last = values.last!
+            values = Array(values.prefix(firstCount))
+            if useLast { values.append(last) }
+        }
         if sortingNames {
             let key = values.flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short") }
             return .init(nodes:[.text(CSLNameParts.joined(key),span:nil)],variable:true,present:true,sortKey:key)
         }
-        let nameCount = values.count
-        let minimum = Int(opts["et-al-min"] ?? "0") ?? 0
-        let abbreviate = minimum > 0 && values.count >= minimum
-        if abbreviate { values = Array(values.prefix(Int(opts["et-al-use-first"] ?? "1") ?? 1)) }
         let delimiter = opts["delimiter"] ?? ", "
-        var rendered: [String] = []
+        var rendered: [String] = [], inverted: [Bool] = []
         for (index,value) in values.enumerated() {
-            if let literal = value["literal"]?.string { rendered.append(literal); continue }
+            if let literal = value["literal"]?.string { rendered.append(literal); inverted.append(false); continue }
             guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
             var given = value["given"]?.string ?? ""
             if let initialize = opts["initialize-with"] {
@@ -385,24 +391,48 @@ private struct CSLFormatter {
             }
             let particle = value["non-dropping-particle"]?.string ?? ""
             let surname = CSLNameParts.joined([particle,family])
-            if opts["form"] == "short" { rendered.append(surname); continue }
+            if opts["form"] == "short" { rendered.append(surname); inverted.append(false); continue }
             let dropping = value["dropping-particle"]?.string ?? ""
             let invert = opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first")
             let demote = invert && particleDemotion == "display-and-sort"
             let first = CSLNameParts.joined([given,dropping,demote ? particle : ""])
             var text = invert ? (demote ? family : surname) + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : CSLNameParts.joined([given,dropping,particle,family])
             if let suffix = value["suffix"]?.string, !suffix.isEmpty { text += (invert ? opts["sort-separator"] ?? ", " : value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
-            rendered.append(text)
+            rendered.append(text); inverted.append(invert)
         }
         var text: String
-        if abbreviate { text = rendered.joined(separator:delimiter)+" "+(try term("et-al")) }
-        else if rendered.count > 1, let and = opts["and"] {
+        var etAl: CSLFragment?
+        var etAlSeparator = ""
+        func needsDelimiter(_ rule: String, count: Int, inverted: Bool) -> Bool {
+            rule == "always" || (rule == "contextual" && count > 1) || (rule == "after-inverted-name" && inverted)
+        }
+        if abbreviate && useLast {
             let last = rendered.removeLast()
-            let precedes = opts["delimiter-precedes-last"] ?? "contextual"
-            let separator = precedes == "always" || (precedes == "contextual" && rendered.count > 1) ? delimiter : " "
+            text = rendered.joined(separator:delimiter)+delimiter+"… "+last
+        } else if abbreviate {
+            text = rendered.joined(separator:delimiter)
+            let separator = needsDelimiter(opts["delimiter-precedes-et-al"] ?? "contextual",count:rendered.count,inverted:inverted.last ?? false) ? delimiter : " "
+            let rule = node.child("et-al") ?? CSLNode(name:"et-al",attributes:[:])
+            let termText = try term(rule["term"] ?? "et-al")
+            if !termText.isEmpty {
+                etAl = try decorated(.init(nodes:[.text(termText,span:nil)]),node:rule)
+                etAlSeparator = separator
+            }
+        } else if rendered.count > 1, let and = opts["and"] {
+            let last = rendered.removeLast()
+            let separator = needsDelimiter(opts["delimiter-precedes-last"] ?? "contextual",count:rendered.count,inverted:inverted.dropLast().last ?? false) ? delimiter : " "
             text = rendered.joined(separator:delimiter)+separator+(and == "symbol" ? "&" : try term("and"))+" "+last
         } else { text = rendered.joined(separator:delimiter) }
-        var result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name)
+        var result: CSLFragment
+        if let etAl {
+            var attributes = name.attributes
+            let prefix = attributes.removeValue(forKey:"prefix"), suffix = attributes.removeValue(forKey:"suffix")
+            result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:.init(name:"name",attributes:attributes))
+            result.nodes += [.text(etAlSeparator,span:nil)] + etAl.nodes
+            var affixes: [String:String] = [:]
+            affixes["prefix"] = prefix; affixes["suffix"] = suffix
+            result = try decorated(result,node:.init(name:"name",attributes:affixes))
+        } else { result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name) }
         if let label = node.child("label") {
             let text = termValue(variables[0],form:label["form"] ?? "long",plural:labelPlural(label,contextual:nameCount > 1)) ?? ""
             let fragment = try decorated(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]),node:label)

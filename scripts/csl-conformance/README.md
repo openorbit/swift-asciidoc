@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 285 |
-| Output mismatch | 103 |
-| Explicitly unsupported | 407 |
+| Passed | 304 |
+| Output mismatch | 95 |
+| Explicitly unsupported | 396 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -109,6 +109,9 @@ formatting and leading-apostrophe sorting). Period-marked multi-letter initial
 groups are preserved while their separators are normalized. Changed known
 markup/particle cases remain recorded with their current outputs; they are not
 counted as passes.
+Et-al delimiters, last-author retention and independently styled terms add 11
+formerly blocked matches and resolve eight existing mismatches, reaching 304.
+All 285 previous matches and remaining compared outputs are unchanged.
 No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and

@@ -126,6 +126,14 @@ The interpreter supports:
   without an extra space. Literal corporate names remain intact for display;
   English leading articles are omitted from their sort keys. Particles embedded
   in `family` stay part of that field; this does not infer particles from raw names.
+- Name-list abbreviation supports contextual/always/never/after-inverted-name
+  delimiter rules and `et-al-use-last`, which retains the last author after an
+  ellipsis when at least two names would be omitted from the leading list.
+  Abbreviation options inherit through the same name-option hierarchy. Et-al
+  terms can use independent inline formatting and select `et-al` or `and others`;
+  labels continue to use the original name count. Sorting macros use the selected
+  abbreviated name sequence. Subsequent-citation thresholds still require the
+  unimplemented citation-history model.
 - Name labels inherit the enclosing variable, respect their position before/after
   `name`, and support contextual/always/never plurality. Contextual plurality uses
   the original name count before et-al truncation; one corporate name is singular.
@@ -177,7 +185,7 @@ unused branches. Dependent styles, stateful note rules (position/ibid/near-note)
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, ordinal number variables, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
-variants/resets, styled et-al terms, suppression of already substituted variables,
+variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
 outside this subset. Input field markup stays literal; embedded HTML markup is not
 interpreted. Malformed rules fail rather than falling back to an arbitrary style.
@@ -238,14 +246,14 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 285 passes, 103 mismatches, 407 unsupported, 50 unadapted, and 0 unexpected
+baseline is 304 passes, 95 mismatches, 396 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
 Ordinal-day handling adds one further match, quote punctuation adds 20, and
 nested/boundary handling resolves four punctuation-collision fixtures. Matched
 input quote handling resolves three further fixtures, and structured particle
-handling adds 13 more matches. Initialization and inherited name options add 65.
+handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 
