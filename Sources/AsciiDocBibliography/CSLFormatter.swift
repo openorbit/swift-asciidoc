@@ -326,13 +326,15 @@ private struct CSLFormatter {
         guard let ranges = date["date-parts"]?.array, (1...2).contains(ranges.count), !rules.isEmpty else {
             throw CSLError("CSL dates currently require date-parts and explicit date-part rules (\(item.id)).")
         }
-        var results: [CSLFragment] = []
+        var endpoints: [[CSLFragment]] = []
+        var dateValues: [[Int]] = []
         for range in ranges {
             guard let parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+            dateValues.append(parts.compactMap { $0.scalar.flatMap(Int.init) })
             var fragments: [CSLFragment] = []
             for rule in rules {
                 guard let index = ["year":0,"month":1,"day":2][rule["name"] ?? ""] else { throw CSLError("Invalid CSL date rule.") }
-                guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { continue }
+                guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { fragments.append(.init()); continue }
                 var text = raw
                 let form = rule["form"] ?? (index == 2 ? "numeric" : "long")
                 if index == 0 && form == "short" { text = String(format:"%02d",abs(number)%100) }
@@ -342,11 +344,41 @@ private struct CSLFormatter {
                 }
                 if index == 2 && !(1...31).contains(number) { throw CSLError("Invalid CSL day in \(item.id).") }
                 if form == "numeric-leading-zeros" { text = String(format:"%02d",number) }
-                fragments.append(try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:rule))
+                fragments.append(.init(nodes:[.text(text,span:nil)],variable:true,present:true))
             }
-            results.append(join(fragments,delimiter:delimiter))
+            endpoints.append(fragments)
         }
-        let result = join(results,delimiter:"–")
+        func segment(_ endpoint: Int, _ indices: [Int], trimPrefix: Bool = false, trimSuffix: Bool = false) throws -> CSLFragment {
+            let visible = indices.filter { !endpoints[endpoint][$0].empty }
+            return join(try visible.map { index in
+                var attrs = rules[index].attributes
+                if trimPrefix && index == visible.first { attrs.removeValue(forKey:"prefix") }
+                if trimSuffix && index == visible.last { attrs.removeValue(forKey:"suffix") }
+                return try decorated(endpoints[endpoint][index],node:.init(name:"date-part",attributes:attrs))
+            },delimiter:delimiter)
+        }
+        let indices = Array(rules.indices)
+        var result: CSLFragment
+        if endpoints.count == 1 { result = try segment(0,indices) }
+        else if dateValues[0].count != dateValues[1].count {
+            result = join([try segment(0,indices),try segment(1,indices)],delimiter:"–")
+        } else {
+            let ranks = rules.map { ["year":0,"month":1,"day":2][$0["name"] ?? ""]! }
+            let differing = ranks.filter { rank in
+                let a = rank < dateValues[0].count ? dateValues[0][rank] : nil
+                let b = rank < dateValues[1].count ? dateValues[1][rank] : nil
+                return a != b
+            }.min()
+            if let differing {
+                let varying = indices.filter { ranks[$0] >= differing }
+                let first = varying.min()!, last = varying.max()!
+                let rangeDelimiter = rules.first { $0["name"] == ["year","month","day"][differing] }?["range-delimiter"] ?? "–"
+                let middle = join([try segment(0,Array(first...last),trimSuffix:true),
+                                   try segment(1,Array(first...last),trimPrefix:true)],delimiter:rangeDelimiter)
+                result = join([try segment(0,Array(0..<first)),middle,
+                               try segment(1,Array((last+1)..<rules.count))],delimiter:delimiter)
+            } else { result = try segment(0,indices) }
+        }
         return try template.map { try decorated(result,node:$0) } ?? result
     }
     func decorated(_ value: CSLFragment, node: CSLNode) throws -> CSLFragment {

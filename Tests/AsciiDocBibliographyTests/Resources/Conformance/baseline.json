@@ -786,12 +786,12 @@
     },
     {
       "id" : "date_LocalizedDateFormats-cs-CZ",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-da-DK",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -876,12 +876,12 @@
     },
     {
       "id" : "date_LocalizedDateFormats-nb-NO",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-nl-NL",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -916,17 +916,17 @@
     },
     {
       "id" : "date_LocalizedDateFormats-sl-SL",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-sr-RS",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
       "id" : "date_LocalizedDateFormats-sv-SE",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -951,7 +951,7 @@
     },
     {
       "id" : "date_LocalizedDateFormats-zh-CN",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -1121,9 +1121,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "1c9f40f25e854544",
       "id" : "date_RangeDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "date_SeasonRange1",
@@ -1164,16 +1165,16 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "86df210c482445c1",
+      "actualFingerprint" : "09a7473b22d8d819",
       "id" : "date_TextFormFulldateDayRange",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "00b54a0136b43702",
+      "actualFingerprint" : "18b5468d94eadccd",
       "id" : "date_TextFormFulldateMonthRange",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5ca60162448bf36a",
@@ -1182,10 +1183,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "470d9a79b64d97a6",
+      "actualFingerprint" : "ef6994de2b89f1f1",
       "id" : "date_TextFormMonthdateMonthRange",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "65b507b206a222da",

@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 175 |
-| Output mismatch | 117 |
-| Explicitly unsupported | 503 |
+| Passed | 179 |
+| Output mismatch | 114 |
+| Explicitly unsupported | 502 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -80,7 +80,9 @@ bibliography handling produced 126 matches; name labels increased this to 147.
 Localized date templates add 27 formerly blocked matches and fix one locale
 precedence mismatch, reaching 175. All previous matches remain unchanged.
 Three newly reachable cases expose remaining formatting differences.
-No fixture changed to unadapted or unexpected error.
+Compact ranges resolve three existing date mismatches and one previously blocked
+custom-delimiter case, reaching 179 matches. All 175 prior matches and remaining
+mismatch outputs are unchanged. No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include locale grammar options, ordinal dates,

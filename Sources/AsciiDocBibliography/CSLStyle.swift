@@ -110,7 +110,7 @@ public struct CSLStyle: Sendable {
             "text": ["variable","macro","term","value","form","plural"],
             "names": Set(["variable"]).union(nameOptions), "name": nameOptions,
             "substitute": [], "et-al": [], "label": ["variable","form","plural"],
-            "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form"],
+            "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
             "if": ["type","variable","is-numeric","locator","match"], "else-if": ["type","variable","is-numeric","locator","match"], "else": [],
             "sort": [], "key": ["variable","macro","sort"],
