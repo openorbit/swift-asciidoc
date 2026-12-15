@@ -158,6 +158,16 @@ The interpreter supports:
   The document processor assigns it automatically for generated citation notes,
   existing notes, captions and table cells. Each context retains its own item
   history while using the shared document note numbers.
+- `first-reference-note-number` is computed per item/context from the complete
+  citation batch in a note style. A cite in a strictly later note can render it
+  with `text` or numeric `number`, test it with `variable`/`is-numeric`, and use
+  it in direct or macro citation sort keys. The first note and all citations in
+  that same note have no back-reference number. It is also empty outside notes,
+  in in-text styles, bibliography entries and generated entry citation text.
+  Ordinary notes still count, and forward named definitions use their resolved
+  document number. `bibitem` registrations do not establish a first note; input
+  metadata cannot override this processor-generated value. This supplies a plain
+  note number; style text such as “see note” controls its presentation.
 - Name labels inherit the enclosing variable, respect their position before/after
   `name`, and support contextual/always/never plurality. Contextual plurality uses
   the original name count before et-al truncation; one corporate name is singular.

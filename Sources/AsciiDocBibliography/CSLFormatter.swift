@@ -69,6 +69,8 @@ private struct CSLFormatter {
     var citationPositions: Set<String> = []
     var previousCitation: [CSLCitationItem] = []
     var lastCitedNote: [String:Int] = [:]
+    var firstCitedNote: [String:Int] = [:]
+    var firstReferenceNoteNumber: Int?
     var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
     let catalog: [String:CSLItem]
 
@@ -92,6 +94,9 @@ private struct CSLFormatter {
             for item in citation.items {
                 guard lookup[item.id] != nil else { throw CSLError("Unknown CSL reference \(item.id).") }
                 if seen.insert(item.id).inserted { order.append(item.id) }
+                if citation.recordsHistory, citation.noteIndex > 0 {
+                    firstCitedNote[item.id] = min(firstCitedNote[item.id] ?? citation.noteIndex,citation.noteIndex)
+                }
             }
         }
         if includeUncited { order += items.map(\.id).filter { seen.insert($0).inserted } }
@@ -119,14 +124,19 @@ private struct CSLFormatter {
     mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String] = [:]) throws -> [CSLCitationItem] {
         try sortedIndices(items,by:sort,options:options).map { items[$0] }
     }
-    mutating func sortedIndices(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String]) throws -> [Int] {
+    mutating func sortedIndices(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String], firstReferenceNotes: [Int?]? = nil) throws -> [Int] {
         guard let sort else { return Array(items.indices) }
+        let previous = firstReferenceNoteNumber
+        defer { firstReferenceNoteNumber = previous }
         var keys: [[[String]]] = []
-        for item in items {
+        for (index,item) in items.enumerated() {
+            firstReferenceNoteNumber = firstReferenceNotes?[index]
             var values: [[String]] = []
             for key in sort.children {
                 if let variable = key["variable"] {
-                    if let names = catalog[item.id]?[variable]?.array {
+                    if variable == "first-reference-note-number" {
+                        values.append([value(variable,item:item,short:false)])
+                    } else if let names = catalog[item.id]?[variable]?.array {
                         values.append(names.compactMap(\.object).flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion) })
                     } else if let date = catalog[item.id]?[variable]?.object?["date-parts"]?.array?.first?.array {
                         values.append([date.compactMap(\.scalar).joined(separator:"-")])
@@ -158,9 +168,11 @@ private struct CSLFormatter {
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false, noteIndex: Int = 0) throws -> [AdocInline] {
         let previous = subsequentCitation
         let previousPositions = citationPositions
+        let previousNoteNumber = firstReferenceNoteNumber
         subsequentCitation = false
         citationPositions = []
-        defer { subsequentCitation = previous; citationPositions = previousPositions }
+        firstReferenceNoteNumber = nil
+        defer { subsequentCitation = previous; citationPositions = previousPositions; firstReferenceNoteNumber = previousNoteNumber }
         // Classify occurrences before sorting so presentation order cannot change
         // which occurrence was first, including repeated IDs in one cluster.
         var seen = citedIDs
@@ -185,11 +197,19 @@ private struct CSLFormatter {
             }
             return result
         }
-        let order = try sortedIndices(items,by:style.citation.child("sort"),options:nameDefaults(style.citation))
+        // The entire ordered batch is available, including forward named note
+        // definitions. A number is visible only from a strictly later note.
+        let firstNotes = items.map { item -> Int? in
+            guard recordHistory, style.citationClass == .note, noteIndex > 0,
+                  let first = firstCitedNote[item.id], first < noteIndex else { return nil }
+            return first
+        }
+        let order = try sortedIndices(items,by:style.citation.child("sort"),options:nameDefaults(style.citation),firstReferenceNotes:firstNotes)
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = []
         for index in order {
             let item = items[index]
+            firstReferenceNoteNumber = firstNotes[index]
             citationPositions = positions[index]
             subsequentCitation = citationPositions.contains("subsequent")
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
@@ -205,6 +225,7 @@ private struct CSLFormatter {
         return result
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
+        if variable == "first-reference-note-number" { return firstReferenceNoteNumber.map(String.init) ?? "" }
         if variable == "citation-number" { return numbers[item.id].map(String.init) ?? "" }
         if variable == "locator" { return item.locator ?? "" }
         let record = catalog[item.id]!
@@ -378,7 +399,9 @@ private struct CSLFormatter {
             if attribute == "type" { tests += values.map { catalog[item.id]!.type == $0 } }
             if attribute == "variable" {
                 tests += values.map { variable in
-                    if !value(variable,item:item,short:false).isEmpty { return true }
+                    let present = !value(variable,item:item,short:false).isEmpty
+                    if variable == "first-reference-note-number" { return present }
+                    if present { return true }
                     switch catalog[item.id]?[variable] {
                     case .array(let values): return !values.isEmpty
                     case .object(let values): return !values.isEmpty

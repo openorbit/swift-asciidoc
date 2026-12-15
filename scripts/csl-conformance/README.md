@@ -127,6 +127,12 @@ matches and all previously compared output fingerprints remain unchanged.
 Note indices are supplied by the batch API or collected from document notes;
 upstream incremental citation-edit protocols remain unadapted.
 
+First-reference note numbers now use the complete ordered batch and resolved
+note indices. Local tests cover first/same/later notes, numeric citation sort
+keys, forward named definitions, independent categories, and all three backends.
+The upstream incremental citation-edit fixtures for back-references remain
+unadapted; their transactions are not flattened into an ordered-batch test.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
 inherited name options, title case, and disambiguation.
