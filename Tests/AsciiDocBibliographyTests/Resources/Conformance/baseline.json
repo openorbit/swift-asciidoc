@@ -2421,10 +2421,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "6ea38ad56c46c83f",
+      "actualFingerprint" : "f3f84bbb4697d656",
       "id" : "magic_SuppressLayoutDelimiterIfPrefixComma",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "b0e81d0f5cb6672d",
@@ -3920,7 +3920,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "377126541f092d07",
+      "actualFingerprint" : "1069d4e1a3b78090",
       "id" : "position_IbidWithPrefixFullStop",
       "stage" : "comparison",
       "status" : "mismatch"

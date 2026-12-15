@@ -56,6 +56,7 @@ private struct CSLFragment {
     var quoteBeforePunctuation: String?
     // Grapheme offset of the first cased character in a leading term.
     var initialTerm: Int?
+    var replacesCitationDelimiter = false
     var plain: String { nodes.plainText() }
     var empty: Bool { nodes.isEmpty && label.isEmpty }
 }
@@ -246,6 +247,7 @@ private struct CSLFormatter {
                     if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(item.prefix) {
                         capitalizeInitialTerm(&value)
                     }
+                    value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(item.prefix)
                     value.nodes.insert(.text(item.prefix,span:nil),at:0)
                     value.initialTerm = nil
                 }
@@ -311,9 +313,9 @@ private struct CSLFormatter {
             result.label += value.label
             if !value.nodes.isEmpty {
                 if result.nodes.isEmpty { result.initialTerm = value.initialTerm }
-                if !result.nodes.isEmpty && !delimiter.isEmpty { append(delimiter,to:&result) }
+                if !result.nodes.isEmpty && !delimiter.isEmpty && !value.replacesCitationDelimiter { append(delimiter,to:&result) }
                 var nodes = value.nodes
-                if let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
+                if !value.replacesCitationDelimiter, let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
                     append(String(punctuation),to:&result)
                     nodes[0] = .text(String(text.dropFirst()),span:span)
                 }

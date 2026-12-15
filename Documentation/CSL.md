@@ -263,6 +263,14 @@ The interpreter supports:
   still take precedence. Variable values and literal style text keep their own
   case. The minimal English vocabulary includes `ibid` (`ibid.`); local term
   overrides continue to apply.
+- A citation-item prefix beginning directly with `.`, `,`, or `;` replaces the
+  automatic delimiter before that cite. Prefix punctuation stays literal and
+  outside any quoted title in the preceding cite; it is not folded into style
+  affix punctuation. Existing punctuation in the preceding output is preserved.
+  Other leading characters (including whitespace) retain the normal delimiter.
+  This applies to linked and unlinked output and leaves internal style group
+  delimiters and first-cite prefixes unchanged. Prefix quote conversion remains
+  unsupported.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
@@ -339,7 +347,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 335 passes, 97 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
+baseline is 336 passes, 96 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -357,8 +365,10 @@ recorded as mismatches. Cross-note ibid eligibility then fixes one further case,
 reaching 333 passes and 99 mismatches, with all prior passes and other compared
 output fingerprints unchanged. Prefix-aware term capitalization resolves two
 more cases, reaching 335 passes and 97 mismatches. All 333 prior passes remain
-unchanged. The full-stop-prefix fixture now has the correct term capital but
-still differs in delimiter punctuation and literal-prefix quote typography.
+unchanged. Citation-prefix delimiter replacement resolves one more fixture,
+reaching 336 passes and 96 mismatches, with all prior passes unchanged. The
+full-stop-prefix fixture now has the correct term capital and delimiter; only
+literal-prefix quote typography still differs.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

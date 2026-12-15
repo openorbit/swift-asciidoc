@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 335 |
-| Output mismatch | 97 |
+| Passed | 336 |
+| Output mismatch | 96 |
 | Explicitly unsupported | 405 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -166,6 +166,14 @@ recorded as a mismatch. Other compared output fingerprints are unchanged.
 The prefix heuristic recognizes multiword terminal prefixes (including Unicode
 whitespace and trailing quotation marks), rather than attempting general sentence
 or abbreviation analysis. Explicit text-case overrides still win.
+
+Citation-prefix delimiter replacement resolves the leading-comma fixture,
+reaching 336 matches and 96 mismatches. All 335 previous passes are unchanged.
+The full-stop-prefix fixture now has the correct delimiter as well as its term
+capital; its remaining literal-quote difference stays recorded as a mismatch.
+No other compared output fingerprints change. A directly leading period, comma,
+or semicolon replaces the inter-cite delimiter; prefix punctuation itself stays
+literal, including after quoted output and when citation links are enabled.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
