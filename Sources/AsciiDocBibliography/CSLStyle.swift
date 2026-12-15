@@ -82,7 +82,9 @@ public struct CSLStyle: Sendable {
         }
         for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
     }
-    private func validate(_ node: CSLNode) throws {
+    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","initialize-with","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+
+    private func validate(_ node: CSLNode, parent: String? = nil) throws {
         if node.name == "info" {
             if node.children.contains(where: { $0.name == "link" && $0["rel"] == "independent-parent" }) {
                 throw CSLError("Dependent CSL styles require their independent parent style.")
@@ -90,7 +92,7 @@ public struct CSLStyle: Sendable {
             return
         }
         let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
-        let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","initialize-with","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+        let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
             "style": ["xmlns","version","class","default-locale"], "macro": ["name"],
             "citation": ["et-al-min","et-al-use-first"],
@@ -130,7 +132,21 @@ public struct CSLStyle: Sendable {
             }
         }
         if node.name == "text", ["variable","macro","term","value"].filter({ node[$0] != nil }).count != 1 { throw CSLError("CSL text needs exactly one source.") }
-        if ["names","date","number","label"].contains(node.name), node["variable"] == nil { throw CSLError("CSL \(node.name) requires variable.") }
+        if (["names","date","number"].contains(node.name) || (node.name == "label" && parent != "names")), node["variable"] == nil { throw CSLError("CSL \(node.name) requires variable.") }
+        if node.name == "label" {
+            let forms: Set<String> = parent == "names" ? ["long","short","symbol","verb","verb-short"] : ["long","short","symbol"]
+            guard forms.contains(node["form"] ?? "long"), parent != "names" || node["variable"] == nil else {
+                throw CSLError("A CSL name label inherits its variable and accepts long/short/symbol/verb/verb-short forms; other labels require an explicit variable and long/short/symbol form.")
+            }
+        }
+        if node.name == "names" {
+            for name in ["name","label","substitute","et-al"] where node.children.filter({ $0.name == name }).count > 1 {
+                throw CSLError("Duplicate CSL \(name) in names.")
+            }
+            if let substitute = node.children.firstIndex(where: { $0.name == "substitute" }), substitute != node.children.count - 1 {
+                throw CSLError("CSL substitute must be the last child of names.")
+            }
+        }
         if node.name == "names", node["variable"]!.split(separator:" ").count != 1 { throw CSLError("The initial CSL subset supports one name variable per names element; use substitute for fallback names.") }
         if node.name == "et-al", !node.attributes.isEmpty { throw CSLError("Styled CSL et-al terms are not supported yet.") }
         if node.name == "number", let form = node["form"], form != "numeric" { throw CSLError("Only numeric CSL number formatting is supported.") }
@@ -141,7 +157,7 @@ public struct CSLStyle: Sendable {
         if node.name == "name", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL name form.") }
         if node.name == "names", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL names form.") }
         if node.name == "text", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL text form.") }
-        for child in node.children { try validate(child) }
+        for child in node.children { try validate(child,parent:node.name) }
     }
     private static func readTerms(_ node: CSLNode, into terms: inout [String:String]) throws {
         guard node.children.allSatisfy({ $0.name == "terms" }) else { throw CSLError("CSL locales currently support term overrides only.") }
@@ -154,6 +170,9 @@ public struct CSLStyle: Sendable {
     }
     static let englishTerms: [String:String] = {
         var terms = ["and:long":"and","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"n.d.","open-quote:long":"“","close-quote:long":"”"]
+        terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
+        terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
+        terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
         for (i, month) in ["January","February","March","April","May","June","July","August","September","October","November","December"].enumerated() {
             let key = String(format:"month-%02d",i+1)
             terms[key+":long"] = month; terms[key+":short"] = String(month.prefix(3))+"."

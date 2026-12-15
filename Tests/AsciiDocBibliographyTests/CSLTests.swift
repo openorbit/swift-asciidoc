@@ -229,7 +229,7 @@ struct CSLSpecimenExportTests {
         try FileManager.default.createDirectory(at:output,withIntermediateDirectories:true)
         let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var metrics: [String:Any] = [:]
-        for (resource,name) in [("csl-specimen","native-csl"),("csl-author-date","native-csl-author-date"),("csl-notes","native-csl-notes")] {
+        for (resource,name) in [("csl-specimen","native-csl"),("csl-author-date","native-csl-author-date"),("csl-notes","native-csl-notes"),("csl-contributors","native-csl-contributors")] {
             let url = try CSLReferenceTests().resource(resource,"adoc")
             let document = AdocParser().parse(text:try String(contentsOf:url,encoding:.utf8),preprocessorOptions:.init(sourceURL:url),xadOptions:.init(enabled:true))
             let result = try NativePDFRenderer(options:.init(decoration:.init(header:"ASCIIDOC / PORTABLE CSL",footer:"SWIFT / SHARED PUBLICATION SEMANTICS",pageNumbers:true))).render(document,sourceURL:url)

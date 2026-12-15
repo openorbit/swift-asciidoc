@@ -137,9 +137,29 @@ private struct CSLFormatter {
         let record = catalog[item.id]!
         return (short ? record[variable+"-short"]?.scalar : nil) ?? record[variable]?.scalar ?? ""
     }
+    func termValue(_ name: String, form: String, plural: Bool) -> String? {
+        let forms: [String]
+        switch form {
+        case "verb-short": forms = ["verb-short","verb","long"]
+        case "symbol": forms = ["symbol","short","long"]
+        case "short", "verb": forms = [form,"long"]
+        default: forms = [form]
+        }
+        for form in forms {
+            if let value = style.terms[name+":"+form+(plural ? ":plural" : "")] ?? style.terms[name+":"+form] { return value }
+        }
+        return nil
+    }
     func term(_ name: String, form: String = "long", plural: Bool = false) throws -> String {
-        guard let value = style.terms[name+":"+form+(plural ? ":plural" : "")] ?? style.terms[name+":"+form] else { throw CSLError("Missing CSL locale term \(name) (\(form)).") }
+        guard let value = termValue(name,form:form,plural:plural) else { throw CSLError("Missing CSL locale term \(name) (\(form)).") }
         return value
+    }
+    func labelPlural(_ node: CSLNode, contextual: Bool) -> Bool {
+        switch node["plural"] ?? "contextual" {
+        case "always", "true": return true
+        case "never", "false": return false
+        default: return contextual
+        }
     }
     func join(_ values: [CSLFragment], delimiter: String) -> CSLFragment {
         var result = CSLFragment()
@@ -230,13 +250,21 @@ private struct CSLFormatter {
         }
         if values.isEmpty {
             for substitute in node.child("substitute")?.children ?? [] {
-                let result = try render(substitute,item:item,options:options)
+                var substitute = substitute
+                // A shorthand substitute inherits the original name/label rules,
+                // but uses its own variable to select the role term and plurality.
+                if substitute.name == "names", substitute.children.isEmpty {
+                    substitute.children = node.children.filter { ["name","label","et-al"].contains($0.name) }
+                }
+                let inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) },uniquingKeysWith: { _,new in new })
+                let result = try render(substitute,item:item,options:inherited)
                 if !result.empty { return result }
             }
             return .init(variable:true)
         }
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let opts = options.merging(node.attributes,uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
+        let nameCount = values.count
         let minimum = Int(opts["et-al-min"] ?? "0") ?? 0
         let abbreviate = minimum > 0 && values.count >= minimum
         if abbreviate { values = Array(values.prefix(Int(opts["et-al-use-first"] ?? "1") ?? 1)) }
@@ -269,9 +297,13 @@ private struct CSLFormatter {
             text = rendered.joined(separator:delimiter)+separator+(and == "symbol" ? "&" : try term("and"))+" "+last
         } else { text = rendered.joined(separator:delimiter) }
         var result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name)
-        for label in node.children where label.name == "label" {
-            let plural = values.count > 1
-            result.nodes += try decorated(.init(nodes:[.text(try term(variables[0],form:label["form"] ?? "long",plural:plural),span:nil)]),node:label).nodes
+        if let label = node.child("label") {
+            let text = termValue(variables[0],form:label["form"] ?? "long",plural:labelPlural(label,contextual:nameCount > 1)) ?? ""
+            let fragment = try decorated(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]),node:label)
+            let labelIndex = node.children.firstIndex { $0.name == "label" }!
+            let nameIndex = node.children.firstIndex { $0.name == "name" }
+            if let nameIndex, labelIndex < nameIndex { result = join([fragment,result],delimiter:"") }
+            else { result = join([result,fragment],delimiter:"") }
         }
         return result
     }

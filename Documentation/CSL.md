@@ -109,6 +109,15 @@ The interpreter supports:
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+- Name labels inherit the enclosing variable, respect their position before/after
+  `name`, and support contextual/always/never plurality. Contextual plurality uses
+  the original name count before et-al truncation; one corporate name is singular.
+  Shorthand name substitutes inherit the name and label rules while selecting
+  the substitute's own role term. Explicit substitute rules take precedence.
+  Label forms support long/short/symbol/verb/verb-short with CSL form fallback;
+  missing name-label terms produce no label or affixes. The small built-in English
+  vocabulary includes editor and translator labels; local term overrides can supply
+  other roles. This does not add a bundled third-party locale file.
 - Explicit year/month/day date-part rules, partial dates, literal dates, and
   uncollapsed date ranges. Day/month validation rejects unusable values.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
@@ -126,7 +135,8 @@ unused branches. Dependent styles, stateful note rules (position/ibid/near-note)
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, localized date templates, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
-variants/resets, styled et-al terms, and advanced name/date/number behavior remain
+variants/resets, styled et-al terms, suppression of already substituted variables,
+and advanced name/date/number behavior remain
 outside this subset. Input field text is literal; embedded HTML markup is not
 interpreted. Malformed rules fail rather than falling back to an arbitrary style.
 The XML reader rejects DTDs/entities and bounds tree depth and size; macro cycles
@@ -186,15 +196,16 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 126 passes, 113 mismatches, 556 unsupported, 50 unadapted, and 0 unexpected
+baseline is 147 passes, 115 mismatches, 533 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
-cases previously blocked at loading; mismatches remain recorded rather than hidden.
+cases previously blocked at loading. Contextual name labels add another 21 exact
+matches; remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
 libraries installed. `scripts/native-pdf/run.sh` additionally exports the CSL
-specimens to `output/pdf/native-pdf/`: category, author-date, and citation-only note
-PDF, HTML, and DocBook files plus layout metrics. The normal CLI accepts the same input:
+specimens to `output/pdf/native-pdf/`: category, author-date, citation-only note, and
+contributor-label PDF, HTML, and DocBook files plus layout metrics. The normal CLI accepts the same input:
 
 ```sh
 swift run asciidoc-swift html --xad Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.html
