@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 338 |
-| Output mismatch | 94 |
+| Passed | 339 |
+| Output mismatch | 93 |
 | Explicitly unsupported | 405 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -183,6 +183,13 @@ Prefix punctuation stays in its supplied position, independently of
 punctuation-in-quote. The complete-cite-in-prefix fixture improves its quote
 typography but remains a recorded mismatch because rich HTML is escaped.
 Other compared output fingerprints are unchanged.
+
+Refined transaction reporting resolves the ibid-on-insert fixture, reaching
+339 matches and 93 mismatches. Position-only moves are represented by the complete
+order rather than content notifications. First-reference-note-number dependency
+invalidation is retained, including reachable macros, conditions and sort keys.
+All 338 previous matches and other compared output fingerprints are unchanged.
+The comparator still checks the upstream changed/unchanged markers exactly.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,

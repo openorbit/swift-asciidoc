@@ -88,9 +88,24 @@ replaces its content.
 
 Each successful edit returns the complete `order` and `result`, plus `changes`
 with citation IDs, new indices and semantic inlines. Changes include the edited
-citation even when its output is unchanged, as well as inserted, moved and
-otherwise changed citations. `removedIDs` and `bibliographyChanged` let clients
-refresh the document and bibliography. Outputs use the same semantic nodes as
+citation even when its output is unchanged, as well as newly visible and
+differently rendered citations. Pure position changes are carried by the complete
+`order`; moving an unchanged citation no longer resends its content. Comparisons
+use semantic inlines, so formatting and link changes are significant even when
+plain text is identical.
+
+For note styles that reference `first-reference-note-number` in the citation,
+renumbering an item's first note also notifies the other note citations containing
+that item. This preserves first-note dependency invalidation even when a first
+citation's displayed text is unchanged. Dependency detection follows reachable
+macros, sort keys and conditions; unused macros and bibliography-only variables
+do not cause citation notifications.
+
+Clients should cache content by citation ID, apply `changes`/`removedIDs`, and use
+`order` to position it. `result` always contains the complete fresh snapshot.
+`bibliographyChanged` independently signals a bibliography refresh.
+
+Outputs use the same semantic nodes as
 batch formatting and all three rendering backends. Unknown or duplicate citation
 IDs, invalid note numbers and formatting failures leave both registry and output
 unchanged. Session copies have independent state.
@@ -356,7 +371,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 338 passes, 94 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
+baseline is 339 passes, 93 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -380,7 +395,11 @@ full-stop-prefix fixture then matches with localized straight-prefix quotes;
 the comma-after-quote fixture also matches, reaching 338 passes and 94 mismatches.
 All 336 previous passes remain unchanged. The complete-cite-in-prefix fixture
 still differs because rich HTML input is escaped, though its straight quotes now
-use the locale's typography.
+use the locale's typography. Refined transaction notifications then resolve
+the ibid-on-insert fixture, reaching 339 passes and 93 mismatches. Position-only
+moves use the complete order without resending content, while reachable first-note
+dependencies still notify affected citations. All previous passes and other
+compared output fingerprints remain unchanged.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

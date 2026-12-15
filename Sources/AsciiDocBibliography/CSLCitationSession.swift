@@ -16,9 +16,12 @@ public struct CSLCitationChange: Sendable, Equatable {
 }
 
 public struct CSLCitationUpdate: Sendable {
+    /// Complete active order and note numbers, including position-only changes.
     public let order: [CSLCitationReference]
     public let result: CSLResult
-    /// The edited citation, plus newly visible, moved, or differently rendered citations.
+    /// The edited citation, newly visible or differently rendered citations, and
+    /// citations whose referenced first-note dependency changed. Position-only
+    /// moves are represented by order and do not by themselves require new content.
     public let changes: [CSLCitationChange]
     public let removedIDs: [String]
     public let bibliographyChanged: Bool
@@ -31,6 +34,7 @@ public struct CSLCitationSession: Sendable {
     public private(set) var order: [CSLCitationReference] = []
     public private(set) var result: CSLResult
     private var registered: [String:CSLCitation] = [:]
+    private let tracksFirstNoteReferences: Bool
     private let style: CSLStyle
     private let items: [CSLItem]
     private let includeUncited: Bool
@@ -41,6 +45,7 @@ public struct CSLCitationSession: Sendable {
     public init(style: CSLStyle, items: [CSLItem], includeUncited: Bool = false,
                 includeBibliography: Bool = true, linkCitations: Bool = true,
                 destination: @escaping @Sendable (String) -> String = { $0 }) throws {
+        tracksFirstNoteReferences = style.citationClass == .note && style.citationUsesVariable("first-reference-note-number")
         self.style = style; self.items = items; self.includeUncited = includeUncited
         self.includeBibliography = includeBibliography; self.linkCitations = linkCitations
         self.destination = destination
@@ -76,10 +81,17 @@ public struct CSLCitationSession: Sendable {
         }
         let formatted = try style.format(items:items,citations:citations,includeUncited:includeUncited,
                                          includeBibliography:includeBibliography,linkCitations:linkCitations,destination:destination)
+        var changedFirstNotes = Set<String>()
+        if tracksFirstNoteReferences {
+            let old = firstNotes(order,registered:registered), new = firstNotes(references,registered:candidate)
+            for id in Set(old.keys).union(new.keys) where old[id] != new[id] { changedFirstNotes.insert(id) }
+        }
         let oldIndices = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element.id,$0.offset) })
         let changes = references.enumerated().compactMap { index, reference -> CSLCitationChange? in
             let old = oldIndices[reference.id]
-            guard reference.id == editedID || old != index || old.map({ result.citations[$0] != formatted.citations[index] }) == true else { return nil }
+            let dependencyChanged = !changedFirstNotes.isEmpty && reference.noteIndex > 0 && candidate[reference.id]!.recordsHistory
+                && candidate[reference.id]!.items.contains { changedFirstNotes.contains($0.id) }
+            guard reference.id == editedID || old == nil || dependencyChanged || old.map({ result.citations[$0] != formatted.citations[index] }) == true else { return nil }
             return .init(id:reference.id,index:index,inlines:formatted.citations[index])
         }
         let active = Set(references.map(\.id))
@@ -88,4 +100,13 @@ public struct CSLCitationSession: Sendable {
         registered = candidate; order = references; result = formatted
         return update
     }
+    private func firstNotes(_ references: [CSLCitationReference], registered: [String:CSLCitation]) -> [String:Int] {
+        var notes: [String:Int] = [:]
+        for reference in references where reference.noteIndex > 0 {
+            guard let citation = registered[reference.id], citation.recordsHistory else { continue }
+            for item in citation.items { notes[item.id] = min(notes[item.id] ?? reference.noteIndex,reference.noteIndex) }
+        }
+        return notes
+    }
+
 }

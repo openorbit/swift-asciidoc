@@ -1915,10 +1915,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "96729181720e3439",
+      "actualFingerprint" : "496dd17896334ea5",
       "id" : "integration_IbidOnInsert",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "integration_IbidWithDifferentLocators",

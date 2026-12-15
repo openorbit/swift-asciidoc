@@ -83,6 +83,20 @@ public struct CSLStyle: Sendable {
         var checked = Set<String>()
         try checkMacros(root, stack: [], checked: &checked)
     }
+    /// Includes conditions, sort keys and reachable macros, rather than unused
+    /// macros or bibliography-only dependencies.
+    func citationUsesVariable(_ variable: String) -> Bool {
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            for attribute in ["variable","is-numeric"] {
+                if node[attribute]?.split(whereSeparator: \.isWhitespace).contains(Substring(variable)) == true { return true }
+            }
+            if let name = node["macro"], visited.insert(name).inserted,
+               let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return uses(citation)
+    }
     private func checkMacros(_ node: CSLNode, stack: [String], checked: inout Set<String>) throws {
         if let name = node["macro"] {
             guard let macro = macros[name] else { throw CSLError("Unknown CSL macro \(name).") }

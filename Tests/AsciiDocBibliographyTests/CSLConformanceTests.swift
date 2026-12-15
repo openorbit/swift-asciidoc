@@ -56,7 +56,7 @@ struct CSLConformanceAdapterTests {
     @Test func transactionsReplayInsertionsAndRenumberingWithChangeMarkers() throws {
         let values: CSLValue = .array([transaction("first",note:1),transaction("second",note:2,before:[("first",1)]),transaction("inserted",note:1,after:[("first",2),("second",3)])])
         let rule = "<choose><if variable=\"first-reference-note-number\"><number variable=\"first-reference-note-number\"/></if><else><text variable=\"title\"/></else></choose>"
-        let data = try fixture(expected:">>[0] A\n>>[1] 1\n>>[2] 1",rule:rule,extra:["citations":values],styleClass:"note")
+        let data = try fixture(expected:">>[0] A\n>>[1] 1\n..[2] 1",rule:rule,extra:["citations":values],styleClass:"note")
         #expect(CSLConformance.run(id:"integration_renumber",data:data).status == .passed)
         let wrongMarkers = try fixture(expected:"..[0] A",extra:["citations":.array([transaction("first")])])
         #expect(CSLConformance.run(id:"integration_markers",data:wrongMarkers).status == .mismatch)
