@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 179 |
+| Passed | 180 |
 | Output mismatch | 114 |
-| Explicitly unsupported | 502 |
+| Explicitly unsupported | 501 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -82,10 +82,12 @@ precedence mismatch, reaching 175. All previous matches remain unchanged.
 Three newly reachable cases expose remaining formatting differences.
 Compact ranges resolve three existing date mismatches and one previously blocked
 custom-delimiter case, reaching 179 matches. All 175 prior matches and remaining
-mismatch outputs are unchanged. No fixture changed to unadapted or unexpected error.
+mismatch outputs are unchanged. Ordinal days and the first-day-only option add
+one further match, reaching 180. All prior compared outputs remain unchanged.
+No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include locale grammar options, ordinal dates,
+sorting differences. Common explicit blockers include quote-punctuation options, ordinal number variables,
 particle options, title case, and disambiguation.
 Stateful note history and incremental citation transactions remain unsupported.
 These observations identify follow-up work; they do not establish correctness of

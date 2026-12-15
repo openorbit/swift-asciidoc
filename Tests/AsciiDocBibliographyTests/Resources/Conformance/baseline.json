@@ -720,9 +720,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a9b2373eee99d180",
       "id" : "date_DayOrdinalDayOneOnly",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "date_DisappearingBug",

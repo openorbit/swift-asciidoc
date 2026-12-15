@@ -24,6 +24,7 @@ public struct CSLStyle: Sendable {
     let bibliography: CSLNode?
     let terms: [String: String]
     let dateFormats: [String: CSLNode]
+    let ordinals: CSLOrdinals
     public let locale: String
     public let citationClass: CitationClass
     public var hasBibliography: Bool { bibliography != nil }
@@ -56,12 +57,13 @@ public struct CSLStyle: Sendable {
         self.macros = macros
         var terms = Self.englishTerms
         var dateFormats = Self.englishDates
+        var ordinals = CSLOrdinals()
         var externalLocale: CSLNode?
         if let localeXML {
             let node = try CSLXML.parse(localeXML)
             externalLocale = node
             guard node.name == "locale", node["xml:lang"] == locale else { throw CSLError("CSL locale XML must match \(locale).") }
-            try Self.readLocale(node, terms: &terms, dates: &dateFormats)
+            try Self.readLocale(node, terms: &terms, dates: &dateFormats, ordinals: &ordinals)
         } else if locale != "en-US" && locale != "en" {
             throw CSLError("Supply locale XML for CSL locale \(locale). Only en-US terms are built in.")
         }
@@ -69,11 +71,12 @@ public struct CSLStyle: Sendable {
         // independently of their order in the style file.
         for language in [nil, locale.split(separator:"-").first.map(String.init), Optional(locale)] {
             for node in root.children where node.name == "locale" && node["xml:lang"] == language {
-                try Self.readLocale(node, terms: &terms, dates: &dateFormats)
+                try Self.readLocale(node, terms: &terms, dates: &dateFormats, ordinals: &ordinals)
             }
         }
         self.terms = terms
         self.dateFormats = dateFormats
+        self.ordinals = ordinals
         try validate(root)
         for date in dateFormats.values { try validate(date,parent:"locale") }
         for date in externalLocale?.children.filter({ $0.name == "date" }) ?? [] { try validate(date,parent:"locale") }
@@ -114,7 +117,7 @@ public struct CSLStyle: Sendable {
             "number": ["variable","form"], "choose": [],
             "if": ["type","variable","is-numeric","locator","match"], "else-if": ["type","variable","is-numeric","locator","match"], "else": [],
             "sort": [], "key": ["variable","macro","sort"],
-            "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form"], "single": [], "multiple": []]
+            "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1"], "single": [], "multiple": []]
         guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
             throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
         }
@@ -124,7 +127,7 @@ public struct CSLStyle: Sendable {
             "bibliography":["sort","layout"], "layout":renderers, "macro":renderers, "group":renderers,
             "if":renderers,"else-if":renderers,"else":renderers,"substitute":renderers,
             "choose":["if","else-if","else"],"names":["name","label","substitute","et-al"],
-            "date":["date-part"],"sort":["key"],"locale":["terms","date"],"terms":["term"],"term":["single","multiple"]]
+            "date":["date-part"],"sort":["key"],"locale":["terms","date","style-options"],"terms":["term"],"term":["single","multiple"]]
         guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
             throw CSLError("Unsupported child element in CSL \(node.name).")
         }
@@ -134,12 +137,13 @@ public struct CSLStyle: Sendable {
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "delimiter-precedes-last":["always","never","contextual"],"plural":["always","never","contextual","true","false"]]
-        for (key, values) in enums { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
+        for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
         for key in ["line-spacing","entry-spacing","et-al-min","et-al-use-first"] {
             if let raw = node[key] {
                 guard let value = Int(raw), value >= (key == "entry-spacing" ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
             }
         }
+        if node.name == "locale" { var check = CSLOrdinals(); try check.apply(node) }
         if node.name == "text", ["variable","macro","term","value"].filter({ node[$0] != nil }).count != 1 { throw CSLError("CSL text needs exactly one source.") }
         if (["names","number"].contains(node.name) || (node.name == "date" && parent != "locale") || (node.name == "label" && parent != "names")), node["variable"] == nil { throw CSLError("CSL \(node.name) requires variable.") }
         if node.name == "label" {
@@ -171,7 +175,7 @@ public struct CSLStyle: Sendable {
             guard Set(names).count == names.count else { throw CSLError("Duplicate CSL date part.") }
         }
         if node.name == "date-part" {
-            let forms: [String: Set<String>] = ["year":["long","short"],"month":["long","short","numeric","numeric-leading-zeros"],"day":["numeric","numeric-leading-zeros"]]
+            let forms: [String: Set<String>] = ["year":["long","short"],"month":["long","short","numeric","numeric-leading-zeros"],"day":["numeric","numeric-leading-zeros","ordinal"]]
             guard let name = node["name"], let values = forms[name], values.contains(node["form"] ?? (name == "day" ? "numeric" : "long")) else { throw CSLError("Unsupported CSL date-part.") }
         }
         if node.name == "name", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL name form.") }
@@ -179,15 +183,16 @@ public struct CSLStyle: Sendable {
         if node.name == "text", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL text form.") }
         for child in node.children { try validate(child,parent:node.name) }
     }
-    private static func readLocale(_ node: CSLNode, terms: inout [String:String], dates: inout [String:CSLNode]) throws {
-        guard node.children.allSatisfy({ ["terms","date","info"].contains($0.name) }) else { throw CSLError("CSL locales currently support terms and date templates only.") }
+    private static func readLocale(_ node: CSLNode, terms: inout [String:String], dates: inout [String:CSLNode], ordinals: inout CSLOrdinals) throws {
+        guard node.children.allSatisfy({ ["terms","date","info","style-options"].contains($0.name) }) else { throw CSLError("CSL locales currently support terms and date templates only.") }
+        try ordinals.apply(node)
         var forms = Set<String>()
         for date in node.children where date.name == "date" {
             guard let form = date["form"], forms.insert(form).inserted else { throw CSLError("Duplicate or missing locale date form.") }
             dates[form] = date
         }
         for term in node.child("terms")?.children ?? [] {
-            guard term.name == "term", let name = term["name"], Set(term.attributes.keys).isSubset(of:["name","form"]) else { throw CSLError("Unsupported CSL locale term.") }
+            guard term.name == "term", let name = term["name"], Set(term.attributes.keys).isSubset(of:["name","form","gender","gender-form","match"]) else { throw CSLError("Unsupported CSL locale term.") }
             let key = name + ":" + (term["form"] ?? "long")
             terms[key] = term.child("single")?.text ?? term.text
             terms[key+":plural"] = term.child("multiple")?.text ?? term.text

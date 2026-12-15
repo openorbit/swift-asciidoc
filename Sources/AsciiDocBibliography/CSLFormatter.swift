@@ -343,6 +343,10 @@ private struct CSLFormatter {
                     if form == "long" || form == "short" { text = try term(String(format:"month-%02d",number),form:form) }
                 }
                 if index == 2 && !(1...31).contains(number) { throw CSLError("Invalid CSL day in \(item.id).") }
+                if index == 2 && form == "ordinal" {
+                    let month = parts.count > 1 ? parts[1].scalar.flatMap(Int.init) : nil
+                    text = style.ordinals.day(number,month:month)
+                }
                 if form == "numeric-leading-zeros" { text = String(format:"%02d",number) }
                 fragments.append(.init(nodes:[.text(text,span:nil)],variable:true,present:true))
             }
