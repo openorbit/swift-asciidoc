@@ -6,7 +6,7 @@
 enum CSLInputQuotes {
     indirect enum Part {
         case text(String)
-        case quote([Part])
+        case quote([Part], open: Character, close: Character)
     }
     static func parse(_ text: String) -> [Part] {
         let chars = Array(text)
@@ -42,7 +42,7 @@ enum CSLInputQuotes {
             while cursor < range.upperBound {
                 if let close = pairs[cursor], close < range.upperBound {
                     if start < cursor { parts.append(.text(String(chars[start..<cursor]))) }
-                    parts.append(.quote(build((cursor+1)..<close)))
+                    parts.append(.quote(build((cursor+1)..<close),open:chars[cursor],close:chars[close]))
                     cursor = close+1; start = cursor
                 } else { cursor += 1 }
             }

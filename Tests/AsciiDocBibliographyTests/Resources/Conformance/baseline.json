@@ -1,10 +1,10 @@
 {
   "cases" : [
     {
-      "actualFingerprint" : "d4e7301d7c276691",
+      "actualFingerprint" : "b0c5e47a225c89d4",
       "id" : "affix_CommaAfterQuote",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e3432f90eda87140",
@@ -1702,7 +1702,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "42ac440edb1283ad",
+      "actualFingerprint" : "3fce3233aab7ad34",
       "id" : "flipflop_CompleteCiteInPrefix",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -3920,10 +3920,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "1069d4e1a3b78090",
+      "actualFingerprint" : "858281841119a7e5",
       "id" : "position_IbidWithPrefixFullStop",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "2bae2470a7fa3a7b",

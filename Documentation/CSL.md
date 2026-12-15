@@ -247,7 +247,7 @@ The interpreter supports:
   resolved across fragments. Within a CSL-generated quote context, matched straight,
   curly, and guillemet pairs in one literal text value are normalized to the
   locale's quote levels. Word-internal apostrophes, unmatched marks, measurement
-  marks without an opener, and text outside that context remain literal. Pairing
+  marks without an opener, and catalog fields outside that context remain literal. Pairing
   does not cross separate text values, and this is not a general typography or
   language-aware apostrophe engine. Catalog records retain their original text.
 - A term at the start of a note-style citation cluster receives an initial
@@ -257,9 +257,9 @@ The interpreter supports:
   least two whitespace-separated tokens and a final `.`, `!`, `?`, `:`, or `;`,
   ignoring trailing whitespace and closing quotation marks. Thus `See ` and
   `cf. ` keep `ibid.` lowercase, while `This was said. ` allows `Ibid.`. Unicode
-  whitespace is recognized. Prefixes remain literal; this does not add markup
-  parsing, quote conversion, punctuation rewriting, an abbreviation dictionary,
-  or general natural-language sentence detection. Explicit `text-case` rules
+  whitespace is recognized. This capitalization heuristic does not add markup
+  parsing, punctuation rewriting, an abbreviation dictionary, or general
+  natural-language sentence detection. Explicit `text-case` rules
   still take precedence. Variable values and literal style text keep their own
   case. The minimal English vocabulary includes `ibid` (`ibid.`); local term
   overrides continue to apply.
@@ -268,9 +268,18 @@ The interpreter supports:
   outside any quoted title in the preceding cite; it is not folded into style
   affix punctuation. Existing punctuation in the preceding output is preserved.
   Other leading characters (including whitespace) retain the normal delimiter.
-  This applies to linked and unlinked output and leaves internal style group
-  delimiters and first-cite prefixes unchanged. Prefix quote conversion remains
-  unsupported.
+  This applies to linked and unlinked output, preserves first-cite punctuation,
+  and leaves internal style group delimiters unchanged.
+- Balanced straight quote pairs in a citation-item prefix use the locale's
+  outer/inner quote terms at successive nesting levels. Existing curly and
+  guillemet pairs keep their supplied delimiters and establish the level of
+  nested straight pairs. Commas
+  and periods stay in their supplied positions, independently of the style's
+  punctuation-in-quote option. Apostrophes, unmatched marks and measurement marks
+  without an opener remain literal. Pairing is confined to each prefix; suffixes,
+  unquoted catalog fields and literal style text keep their existing treatment.
+  Source data stays unchanged and HTML-like text is escaped rather than parsed.
+  The prefix quote pass applies to both note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
@@ -347,7 +356,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 336 passes, 96 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
+baseline is 338 passes, 94 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -367,8 +376,11 @@ output fingerprints unchanged. Prefix-aware term capitalization resolves two
 more cases, reaching 335 passes and 97 mismatches. All 333 prior passes remain
 unchanged. Citation-prefix delimiter replacement resolves one more fixture,
 reaching 336 passes and 96 mismatches, with all prior passes unchanged. The
-full-stop-prefix fixture now has the correct term capital and delimiter; only
-literal-prefix quote typography still differs.
+full-stop-prefix fixture then matches with localized straight-prefix quotes;
+the comma-after-quote fixture also matches, reaching 338 passes and 94 mismatches.
+All 336 previous passes remain unchanged. The complete-cite-in-prefix fixture
+still differs because rich HTML input is escaped, though its straight quotes now
+use the locale's typography.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

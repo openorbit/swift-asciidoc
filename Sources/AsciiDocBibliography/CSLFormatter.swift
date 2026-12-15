@@ -248,7 +248,7 @@ private struct CSLFormatter {
                         capitalizeInitialTerm(&value)
                     }
                     value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(item.prefix)
-                    value.nodes.insert(.text(item.prefix,span:nil),at:0)
+                    value.nodes.insert(contentsOf:try citationPrefix(item.prefix),at:0)
                     value.initialTerm = nil
                 }
                 if !item.suffix.isEmpty { append(item.suffix,to:&value) }
@@ -265,6 +265,29 @@ private struct CSLFormatter {
             lastCitedNote = noteDistances
         }
         return result
+    }
+    /// Localize balanced prefix quotes without applying style-affix punctuation
+    /// rules to the prefix's literal commas or periods.
+    func citationPrefix(_ text: String) throws -> [AdocInline] {
+        func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> [AdocInline] {
+            try parts.flatMap { part -> [AdocInline] in
+                switch part {
+                case .text(let text): return [.text(text,span:nil)]
+                case .quote(let children,let open,let close):
+                    if open != "\"" && open != "'" {
+                        let nextDepth = "‘‹".contains(open) ? 0 : 1
+                        return [.text(String(open),span:nil)]
+                            + (try renderParts(children,depth:nextDepth))
+                            + [.text(String(close),span:nil)]
+                    }
+                    let inner = depth % 2 == 1
+                    return [.text(try term(inner ? "open-inner-quote" : "open-quote"),span:nil)]
+                        + (try renderParts(children,depth:depth+1))
+                        + [.text(try term(inner ? "close-inner-quote" : "close-quote"),span:nil)]
+                }
+            }
+        }
+        return try renderParts(CSLInputQuotes.parse(text),depth:0)
     }
     func capitalizeInitialTerm(_ value: inout CSLFragment) {
         guard let index = value.initialTerm else { return }
@@ -394,7 +417,7 @@ private struct CSLFormatter {
             try join(parts.map { part in
                 switch part {
                 case .text(let text): return .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)])
-                case .quote(let children): return try wrapQuote(renderParts(children,depth:depth+1),depth:depth)
+                case .quote(let children,_,_): return try wrapQuote(renderParts(children,depth:depth+1),depth:depth)
                 }
             },delimiter:"")
         }

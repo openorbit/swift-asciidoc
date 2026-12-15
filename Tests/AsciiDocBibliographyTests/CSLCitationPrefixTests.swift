@@ -12,7 +12,12 @@ struct CSLCitationPrefixTests {
     @Test(arguments:["This was said. ","Caps after. ","He agreed! ","Any more? ","See also: ","See also; ","He said “yes.” ","He said 'yes.' ","He said «yes.» ","Caps\u{00a0}after.\u{202f}"])
     func terminalPrefixesCapitalizeTheFollowingTerm(_ prefix: String) throws {
         #expect(CSLCitationPrefix.allowsInitialCapital(prefix))
-        #expect(try CSLInitialTermTests().output(prefix:prefix).plainText() == prefix+"Ibid.; ibid.")
+        let displayed: String
+        switch prefix {
+        case "He said 'yes.' ": displayed = "He said “yes.” "
+        default: displayed = prefix
+        }
+        #expect(try CSLInitialTermTests().output(prefix:prefix).plainText() == displayed+"Ibid.; ibid.")
     }
     @Test(arguments:["cf. ","e.g. ","Nocapsafter. ","See. ","See ","See also, ","See page 4 ",". "," ","[12] ","He agreed "])
     func abbreviationAndContinuationPrefixesKeepTheFollowingTermLowercase(_ prefix: String) throws {

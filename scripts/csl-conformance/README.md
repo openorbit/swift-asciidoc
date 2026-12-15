@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 336 |
-| Output mismatch | 96 |
+| Passed | 338 |
+| Output mismatch | 94 |
 | Explicitly unsupported | 405 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -174,6 +174,15 @@ capital; its remaining literal-quote difference stays recorded as a mismatch.
 No other compared output fingerprints change. A directly leading period, comma,
 or semicolon replaces the inter-cite delimiter; prefix punctuation itself stays
 literal, including after quoted output and when citation links are enabled.
+
+Localized straight quote pairs in citation-item prefixes resolve the
+comma-after-quote and full-stop-prefix fixtures, reaching 338 matches and 94
+mismatches. All 336 previous passes remain unchanged. Existing typographic quote
+delimiters, apostrophes, unmatched marks and measurement marks are preserved.
+Prefix punctuation stays in its supplied position, independently of
+punctuation-in-quote. The complete-cite-in-prefix fixture improves its quote
+typography but remains a recorded mismatch because rich HTML is escaped.
+Other compared output fingerprints are unchanged.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
