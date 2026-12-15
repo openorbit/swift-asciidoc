@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 332 |
-| Output mismatch | 100 |
+| Passed | 333 |
+| Output mismatch | 99 |
 | Explicitly unsupported | 405 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -150,6 +150,13 @@ comparison and expose remaining prefix capitalization, update marker,
 first-note back-reference and cross-note ibid differences. Replacement at an
 inline boundary now keeps a capitalized character in its existing formatting
 span. Eight fixtures remain unadapted and no unexpected errors occur.
+
+Cross-note ibid eligibility resolves the multiple-solo-cites fixture, reaching
+333 passes and 99 mismatches. The preceding note must be consecutive and contain
+one cite across all its clusters; references within the same note may follow the
+last cite of the preceding cluster. The document processor preserves ambiguity
+from cites in other bibliography categories in the same note. All 332 previous
+matches and other compared output fingerprints remain unchanged.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,

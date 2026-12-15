@@ -60,7 +60,15 @@ public struct BibliographyProcessor: Sendable {
             if entering { notes.enter() } else { notes.leave(ref:ref) }
         }
         _ = try collector.document(document)
-        for index in cited.indices { cited[index].citation.noteIndex = cited[index].note?.index ?? 0 }
+        var citesPerNote: [Int:Int] = [:]
+        for cite in cited where cite.citation.recordsHistory {
+            if let note = cite.note, note.index > 0 { citesPerNote[note.index,default:0] += cite.citation.items.count }
+        }
+        for index in cited.indices {
+            let noteIndex = cited[index].note?.index ?? 0
+            cited[index].citation.noteIndex = noteIndex
+            cited[index].citation.noteHasMultipleCites = (citesPerNote[noteIndex] ?? 0) > 1
+        }
         var requested = Set<Int>()
         for request in requests {
             guard Set(request.attributes.keys).isSubset(of:["category","style","include"]), request.target?.isEmpty ?? true,

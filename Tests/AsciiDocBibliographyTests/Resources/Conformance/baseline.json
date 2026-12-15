@@ -3914,10 +3914,10 @@
       "status" : "unadapted"
     },
     {
-      "actualFingerprint" : "621b1dbee8799a72",
+      "actualFingerprint" : "a800003f659eb8de",
       "id" : "position_IbidWithMultipleSoloCitesInBackref",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "725dc743e2b14527",

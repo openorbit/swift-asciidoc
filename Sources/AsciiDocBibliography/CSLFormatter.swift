@@ -19,6 +19,8 @@ public struct CSLCitation: Sendable, Equatable {
     public var noteIndex: Int
     // Registration-only entries retain selection/numbering without becoming cites.
     var recordsHistory = true
+    // Preserve document-wide note ambiguity when contexts format separately.
+    var noteHasMultipleCites = false
     public init(items: [CSLCitationItem], noteIndex: Int = 0) { self.items = items; self.noteIndex = noteIndex }
 }
 public struct CSLFormattedEntry: Sendable, Equatable {
@@ -61,6 +63,7 @@ private struct CSLFragment {
 private struct CSLCitationHistory {
     var citedIDs = Set<String>()
     var previous: [CSLCitationItem] = []
+    var noteIndex = 0
 }
 
 private struct CSLFormatter {
@@ -76,6 +79,7 @@ private struct CSLFormatter {
     var subsequentCitation = false
     var citationPositions: Set<String> = []
     var lastCitedNote: [String:Int] = [:]
+    var citesPerNote: [Int:Int] = [:]
     var firstCitedNote: [String:Int] = [:]
     var firstReferenceNoteNumber: Int?
     var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
@@ -98,6 +102,10 @@ private struct CSLFormatter {
         for citation in citations {
             guard citation.noteIndex >= 0 else { throw CSLError("CSL noteIndex must be nonnegative.") }
             guard !citation.items.isEmpty else { throw CSLError("Empty CSL citation cluster.") }
+            if citation.recordsHistory, citation.noteIndex > 0 {
+                citesPerNote[citation.noteIndex,default:0] += citation.items.count
+                if citation.noteHasMultipleCites { citesPerNote[citation.noteIndex] = max(2,citesPerNote[citation.noteIndex]!) }
+            }
             for item in citation.items {
                 guard lookup[item.id] != nil else { throw CSLError("Unknown CSL reference \(item.id).") }
                 if seen.insert(item.id).inserted { order.append(item.id) }
@@ -196,7 +204,18 @@ private struct CSLFormatter {
                 }
                 noteDistances[item.id] = max(noteDistances[item.id] ?? 0,noteIndex)
             }
-            let preceding = index > 0 ? items[index-1] : (previousCitation.count == 1 ? previousCitation.first : nil)
+            let preceding: CSLCitationItem?
+            if index > 0 {
+                preceding = items[index-1]
+            } else if noteIndex == 0 {
+                preceding = previousCitation.count == 1 ? previousCitation.first : nil
+            } else if history.noteIndex == noteIndex {
+                preceding = previousCitation.last
+            } else if history.noteIndex == noteIndex-1, citesPerNote[history.noteIndex] == 1 {
+                preceding = previousCitation.first
+            } else {
+                preceding = nil
+            }
             if let preceding, preceding.id == item.id,
                preceding.locator == nil || item.locator != nil {
                 result.insert("ibid")
@@ -236,7 +255,7 @@ private struct CSLFormatter {
         }
         let result = try decorated(joined,node:layout).nodes
         if recordHistory {
-            history.citedIDs = seen; history.previous = items
+            history.citedIDs = seen; history.previous = items; history.noteIndex = noteIndex
             if noteIndex == 0 { textHistory = history } else { self.noteHistory = history }
             lastCitedNote = noteDistances
         }

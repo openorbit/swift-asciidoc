@@ -180,8 +180,16 @@ The interpreter supports:
   in this stream. Interactive edits use the citation session API above.
 - Position conditions support `first`, `subsequent`, `ibid`, and
   `ibid-with-locator`, including multiple values with `match="all/any/none"`.
-  Ibid requires the preceding cite in the same cluster to reference the same item,
-  or the preceding cluster to contain only that item. Adding/changing a locator
+  Within a cluster, ibid requires the immediately preceding cite to reference
+  the same item. Between clusters in one note, it can follow the last cite of a
+  multi-item cluster. Across notes, the note numbers must be consecutive and the
+  entire preceding note must contain exactly one cite, counted across all its
+  clusters (even repeated references to the same item). Ordinary intervening
+  notes break ibid adjacency while leaving near-note behavior intact. Direct API
+  batches count the supplied clusters; the document processor also counts cites
+  in other bibliography categories sharing the same note. Main-text clusters
+  retain the single-cite requirement within their independent stream.
+  Adding/changing a locator
   (including its label) selects `ibid-with-locator`; removing a locator selects
   only `subsequent`. `ibid-with-locator` also satisfies `ibid` and `subsequent`.
   Position conditions are false in bibliography entries, helper text, and sort
@@ -325,7 +333,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 332 passes, 100 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
+baseline is 333 passes, 99 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -339,7 +347,9 @@ capitalization then fix the mixed-history case and an existing term mismatch,
 and add two formerly blocked matches, reaching 332. All 328 prior passes remain
 unchanged. Six additional cases now expose prefix capitalization, citation-update
 marker, first-note back-reference and cross-note ibid differences; they stay
-recorded as mismatches.
+recorded as mismatches. Cross-note ibid eligibility then fixes one further case,
+reaching 333 passes and 99 mismatches, with all prior passes and other compared
+output fingerprints unchanged.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 
