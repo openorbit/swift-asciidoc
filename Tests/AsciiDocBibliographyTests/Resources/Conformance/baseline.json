@@ -121,10 +121,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "7a206c87a00492a2",
+      "actualFingerprint" : "39e053ee1219e502",
       "id" : "bugreports_CapsAfterOneWordPrefix",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "bugreports_ChicagoAuthorDateLooping",
@@ -2427,10 +2427,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "16764a3ff9542ccd",
+      "actualFingerprint" : "b0e81d0f5cb6672d",
       "id" : "magic_TermCapitalizationWithPrefix",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "4579b218182afe30",
@@ -3920,7 +3920,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "725dc743e2b14527",
+      "actualFingerprint" : "377126541f092d07",
       "id" : "position_IbidWithPrefixFullStop",
       "stage" : "comparison",
       "status" : "mismatch"

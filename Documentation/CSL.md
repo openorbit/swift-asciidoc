@@ -252,11 +252,17 @@ The interpreter supports:
   language-aware apostrophe engine. Catalog records retain their original text.
 - A term at the start of a note-style citation cluster receives an initial
   capital, including through macros, groups, quotes and formatting. Later cites
-  in the cluster retain their original case. A citation-item prefix or an explicit
-  `text-case` override suppresses automatic capitalization. Variable values and
-  literal style text keep their own case. The minimal English vocabulary includes
-  `ibid` (`ibid.`); local term overrides continue to apply. This does not add
-  general sentence detection/capitalization after citation prefixes.
+  in the cluster retain their original case unless their own citation-item
+  prefix permits a new capital. The conservative prefix heuristic requires at
+  least two whitespace-separated tokens and a final `.`, `!`, `?`, `:`, or `;`,
+  ignoring trailing whitespace and closing quotation marks. Thus `See ` and
+  `cf. ` keep `ibid.` lowercase, while `This was said. ` allows `Ibid.`. Unicode
+  whitespace is recognized. Prefixes remain literal; this does not add markup
+  parsing, quote conversion, punctuation rewriting, an abbreviation dictionary,
+  or general natural-language sentence detection. Explicit `text-case` rules
+  still take precedence. Variable values and literal style text keep their own
+  case. The minimal English vocabulary includes `ibid` (`ibid.`); local term
+  overrides continue to apply.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
@@ -333,7 +339,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 333 passes, 99 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
+baseline is 335 passes, 97 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -349,7 +355,10 @@ unchanged. Six additional cases now expose prefix capitalization, citation-updat
 marker, first-note back-reference and cross-note ibid differences; they stay
 recorded as mismatches. Cross-note ibid eligibility then fixes one further case,
 reaching 333 passes and 99 mismatches, with all prior passes and other compared
-output fingerprints unchanged.
+output fingerprints unchanged. Prefix-aware term capitalization resolves two
+more cases, reaching 335 passes and 97 mismatches. All 333 prior passes remain
+unchanged. The full-stop-prefix fixture now has the correct term capital but
+still differs in delimiter punctuation and literal-prefix quote typography.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

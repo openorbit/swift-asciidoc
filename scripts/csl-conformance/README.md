@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 333 |
-| Output mismatch | 99 |
+| Passed | 335 |
+| Output mismatch | 97 |
 | Explicitly unsupported | 405 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -157,6 +157,15 @@ one cite across all its clusters; references within the same note may follow the
 last cite of the preceding cluster. The document processor preserves ambiguity
 from cites in other bibliography categories in the same note. All 332 previous
 matches and other compared output fingerprints remain unchanged.
+
+Prefix-aware capitalization resolves the one-word-prefix and term-with-prefix
+fixtures, reaching 335 matches and 97 mismatches. All 333 previous passes are
+unchanged. The full-stop-prefix fixture now capitalizes the term correctly but
+retains its delimiter and literal-quote differences; its changed output stays
+recorded as a mismatch. Other compared output fingerprints are unchanged.
+The prefix heuristic recognizes multiword terminal prefixes (including Unicode
+whitespace and trailing quotation marks), rather than attempting general sentence
+or abbreviation analysis. Explicit text-case overrides still win.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,

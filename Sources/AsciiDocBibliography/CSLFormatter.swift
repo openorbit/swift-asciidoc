@@ -242,17 +242,20 @@ private struct CSLFormatter {
             subsequentCitation = citationPositions.contains("subsequent")
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
             if !value.empty {
-                if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0); value.initialTerm = nil }
+                if !item.prefix.isEmpty {
+                    if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(item.prefix) {
+                        capitalizeInitialTerm(&value)
+                    }
+                    value.nodes.insert(.text(item.prefix,span:nil),at:0)
+                    value.initialTerm = nil
+                }
                 if !item.suffix.isEmpty { append(item.suffix,to:&value) }
                 if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
             }
             fragments.append(value)
         }
         var joined = join(fragments,delimiter:layout["delimiter"] ?? "")
-        if style.citationClass == .note, layout["text-case"] == nil, let index = joined.initialTerm {
-            let character = Array(joined.plain)[index]
-            CSLInlineBoundary.splice(index..<(index+1),with:String(character).uppercased(),in:&joined.nodes)
-        }
+        if style.citationClass == .note, layout["text-case"] == nil { capitalizeInitialTerm(&joined) }
         let result = try decorated(joined,node:layout).nodes
         if recordHistory {
             history.citedIDs = seen; history.previous = items; history.noteIndex = noteIndex
@@ -260,6 +263,11 @@ private struct CSLFormatter {
             lastCitedNote = noteDistances
         }
         return result
+    }
+    func capitalizeInitialTerm(_ value: inout CSLFragment) {
+        guard let index = value.initialTerm else { return }
+        let character = Array(value.plain)[index]
+        CSLInlineBoundary.splice(index..<(index+1),with:String(character).uppercased(),in:&value.nodes)
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
         if variable == "first-reference-note-number" { return firstReferenceNoteNumber.map(String.init) ?? "" }
