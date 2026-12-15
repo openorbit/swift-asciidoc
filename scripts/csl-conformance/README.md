@@ -46,38 +46,48 @@ layouts, changes no style classes, supplies no missing item types, and does not
 ignore unsupported citation flags. The default fixture contract requests one
 cluster containing all input items; `citation_items` provides explicit clusters,
 with numeric/string locators, prefixes, suffixes, and line-separated results.
-All input items remain registered through `includeUncited`. Incremental fixture
-protocols remain separate until the processor exposes the required state API.
+Only bibliography-mode fixtures request bibliography rendering; citation-mode
+fixtures use the original citation layout without evaluating optional bibliography
+content. Both style classes are tested as supplied. All input items remain
+registered through `includeUncited`. Incremental fixture protocols remain separate until the processor exposes the required state API.
 
 Comparison preserves text, punctuation, significant whitespace, entry/label
 boundaries, tags, and attributes. It decodes XML entities and treats `<i>/<em>`
 and `<b>/<strong>` as equivalent. Only pretty-print whitespace around block
-wrappers is ignored. Optional generated citation hyperlinks are removed for this
-fixture contract; their text and formatting remain. It is not a plain-text
-comparison and is not a general browser/CSS equivalence test.
+wrappers is ignored. The formatter's optional citation hyperlinks are disabled
+for this fixture contract; no output nodes are removed by the comparator.
+It is not a plain-text comparison and is not a general browser/CSS equivalence test.
 
 Reports are written to `output/csl/conformance.json` and `conformance.md` (ignored
 by Git), with a family breakdown, blocking diagnostics, and expected/actual
 canonical HTML for mismatches. Override the destination with `--report`.
 
-## Initial observed baseline
+## Current observed baseline
 
 Pinned upstream revision: `6eefc5b07c6969ab8999e48542acbcc131cba864`.
 The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 0 |
-| Output mismatch | 2 |
-| Explicitly unsupported | 793 |
+| Passed | 126 |
+| Output mismatch | 113 |
+| Explicitly unsupported | 556 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
-704 fixtures stop at the current style-class/layout requirements before their
-formatting rules can be exercised. The two rendered mismatches are
-`name_InTextMarkupInitialize` and `name_InTextMarkupNormalizeInitials`, exposing
-uninterpreted markup in name fields. These results identify the first blockers;
-they do not measure correctness of formatting rules hidden behind those blockers.
+The initial guard-limited baseline had 0 passes, 2 mismatches, 793 unsupported,
+and 50 unadapted fixtures. Accepting note styles and optional bibliographies moves
+126 formerly blocked fixtures to exact matches and 111 to visible output mismatches.
+The two pre-existing name-markup mismatches retain identical output. No fixture
+changed to unadapted or unexpected error. Both citation and bibliography modes now
+exercise formatting (101 citation matches and 25 bibliography matches).
+
+The report exposes remaining punctuation, name, date, rich-input markup, and
+sorting differences. Common explicit blockers include localized date templates,
+label variable inference, particle options, title case, and disambiguation.
+Stateful note history and incremental citation transactions remain unsupported.
+These observations identify follow-up work; they do not establish correctness of
+rules still hidden behind earlier validation failures.
 
 This is an observed regression baseline, **not a CSL compliance percentage**.
 The upstream corpus includes cases beyond the CSL specification, as the

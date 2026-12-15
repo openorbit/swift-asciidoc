@@ -30,12 +30,16 @@ public final class FootnoteResolver {
         var refs: [String: Int] = [:]
         var idToIndex: [Int: Int] = [:] // Map ID -> Index in collected
 
+        var header = document.header
+        if let title = header?.title {
+            header?.title = resolveText(title, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
+        }
         let newBlocks = document.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
         
         let newDoc = AdocDocument(
             attributes: document.attributes,
             typedAttributes: document.typedAttributes,
-            header: document.header,
+            header: header,
             blocks: newBlocks,
             warnings: document.warnings,
             span: document.span,
@@ -46,72 +50,70 @@ public final class FootnoteResolver {
     }
 
     private func resolveBlock(_ block: AdocBlock, collected: inout [FootnoteDefinition], nextId: inout Int, refs: inout [String: Int], idToIndex: inout [Int: Int]) -> AdocBlock {
+        func text(_ value: AdocText) -> AdocText {
+            resolveText(value, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
+        }
+        func optional(_ value: AdocText?) -> AdocText? { value.map(text) }
+        func blocks(_ values: [AdocBlock]) -> [AdocBlock] {
+            values.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
+        }
         switch block {
-        case .section(var s):
-            s.title = resolveText(s.title, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-            s.blocks = s.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-            return .section(s)
-
-        case .paragraph(var p):
-            p.text = resolveText(p.text, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-            return .paragraph(p)
-
-        case .list(var l):
-            l.items = l.items.map { item in
-                var newItem = item
-                newItem.principal = resolveText(item.principal, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-                newItem.blocks = item.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-                return newItem
-            }
-            return .list(l)
-
-        case .listing(let l):
-            var newL = l
-            newL.text = resolveText(l.text, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-            return .listing(newL)
-
-        case .dlist(var d):
-            d.items = d.items.map { item in
-                var newItem = item
-                newItem.term = resolveText(item.term, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-                newItem.principal = item.principal.map { resolveText($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-                newItem.blocks = item.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-                return newItem
-            }
-            return .dlist(d)
-        
-        // Skipping table body again (same reason)
-        case .table(let t):
-             return .table(t)
-
-        case .admonition(var a):
-            a.blocks = a.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-            return .admonition(a)
-
-        case .example(var e):
-            e.blocks = e.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-            return .example(e)
-
-        case .sidebar(var s):
-            s.blocks = s.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-            return .sidebar(s)
-
-        case .quote(var q):
-            q.blocks = q.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-            if let attr = q.attribution {
-                q.attribution = resolveText(attr, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-            }
-            return .quote(q)
-            
-        case .open(var o):
-            o.blocks = o.blocks.map { resolveBlock($0, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex) }
-            return .open(o)
-
-        case .literalBlock, .verse, .math, .blockMacro:
-             return block
-        case .discreteHeading(var h):
-            h.title = resolveText(h.title, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
-            return .discreteHeading(h)
+        case .section(var x):
+            x.title = text(x.title); x.blocks = blocks(x.blocks); return .section(x)
+        case .paragraph(var x):
+            x.title = optional(x.title); x.text = text(x.text); return .paragraph(x)
+        case .list(var x):
+            x.title = optional(x.title)
+            x.items = x.items.map { item in
+                var item = item
+                item.title = optional(item.title); item.principal = text(item.principal); item.blocks = blocks(item.blocks)
+                return item
+            }; return .list(x)
+        case .dlist(var x):
+            x.title = optional(x.title)
+            x.items = x.items.map { item in
+                var item = item
+                item.term = text(item.term); item.principal = optional(item.principal)
+                item.title = optional(item.title); item.blocks = blocks(item.blocks)
+                return item
+            }; return .dlist(x)
+        case .table(var x):
+            x.title = optional(x.title)
+            x.rows = x.rows.map { row in
+                var row = row
+                row.cells = row.cells.map { cell in
+                    var cell = cell
+                    // Resolve semantic cells produced by preprocessing. Legacy raw
+                    // cell strings and literal/source content remain untouched.
+                    if let inlines = cell.inlines {
+                        cell.inlines = resolveInlines(inlines, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex)
+                    }
+                    return cell
+                }; return row
+            }; return .table(x)
+        case .admonition(var x):
+            x.title = optional(x.title); x.blocks = blocks(x.blocks); return .admonition(x)
+        case .example(var x):
+            x.title = optional(x.title); x.blocks = blocks(x.blocks); return .example(x)
+        case .sidebar(var x):
+            x.title = optional(x.title); x.blocks = blocks(x.blocks); return .sidebar(x)
+        case .quote(var x):
+            x.title = optional(x.title); x.attribution = optional(x.attribution)
+            x.citetitle = optional(x.citetitle); x.blocks = blocks(x.blocks); return .quote(x)
+        case .open(var x):
+            x.title = optional(x.title); x.blocks = blocks(x.blocks); return .open(x)
+        case .verse(var x):
+            x.title = optional(x.title); x.text = optional(x.text); x.blocks = blocks(x.blocks); return .verse(x)
+        case .listing(var x):
+            x.title = optional(x.title); return .listing(x)
+        case .literalBlock(var x):
+            x.title = optional(x.title); return .literalBlock(x)
+        case .math(var x):
+            x.title = optional(x.title); return .math(x)
+        case .blockMacro(var x):
+            x.title = optional(x.title); return .blockMacro(x)
+        case .discreteHeading(var x):
+            x.title = text(x.title); return .discreteHeading(x)
         }
     }
 

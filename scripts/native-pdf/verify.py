@@ -195,11 +195,15 @@ def verify_csl(directory):
     metrics = json.loads((directory / "csl-metrics.json").read_text())
     report = {}
     class Entries(HTMLParser):
-        def __init__(self):
-            super().__init__(); self.depth = 0; self.current = []; self.entries = []
+        def __init__(self, note_definitions=False):
+            super().__init__(); self.depth = 0; self.current = []; self.entries = []; self.ids = []
+            self.note_definitions = note_definitions
         def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
             if self.depth: self.depth += 1
-            elif "csl-entry" in dict(attrs).get("class", "").split(): self.depth = 1; self.current = []
+            elif (tag == "div" and attrs.get("id", "").startswith("_footnotedef_") if self.note_definitions
+                  else "csl-entry" in attrs.get("class", "").split()):
+                self.depth = 1; self.current = []; self.ids.append(attrs.get("id"))
         def handle_endtag(self, tag):
             if self.depth:
                 self.depth -= 1
@@ -222,11 +226,21 @@ def verify_csl(directory):
         docbook = [normalize("".join(entry.itertext())) for entry in xml.findall(".//d:bibliomixed",db)]
         assert [normalize(text) for text in html.entries] == semantic, "HTML CSL content differs from PDF semantics"
         assert docbook == semantic, "DocBook CSL content differs from PDF semantics"
-        ids = {node.attrib["{http://www.w3.org/XML/1998/namespace}id"] for node in xml.iter() if "{http://www.w3.org/XML/1998/namespace}id" in node.attrib}
+        all_ids = [node.attrib["{http://www.w3.org/XML/1998/namespace}id"] for node in xml.iter() if "{http://www.w3.org/XML/1998/namespace}id" in node.attrib]
+        ids = set(all_ids)
+        assert len(ids) == len(all_ids), "Duplicate DocBook XML IDs"
         for link in xml.findall(".//d:link",db):
             if "linkend" in link.attrib: assert link.attrib["linkend"] in ids
         assert not any(list(node) or (node.text or "").strip() for node in xml.findall(".//d:xref",db)), "DocBook xref must have no content"
-        result.update({"entries":len(semantic),"html_docbook_pdf_entry_text_matches":True,"docbook_links_resolve":True})
+        notes = Entries(note_definitions=True); notes.feed((directory/(name+".html")).read_text())
+        expected_notes = [normalize(" ".join("".join(run["text"] for run in line) for line in source["lines"])) for source in layout["footnoteSources"]]
+        assert notes.ids == ["_footnotedef_"+str(source["number"]) for source in layout["footnoteSources"]]
+        html_notes = [normalize(text).split(". ", 1)[1] for text in notes.entries]  # Omit the numbered backlink.
+        docbook_notes = [normalize("".join(note.itertext())) for note in xml.findall(".//d:footnote",db)]
+        assert html_notes == expected_notes, "HTML note content differs from PDF semantics"
+        assert docbook_notes == expected_notes, "DocBook note content differs from PDF semantics"
+        result.update({"entries":len(semantic),"html_docbook_pdf_entry_text_matches":True,
+                       "html_docbook_pdf_note_text_matches":True,"docbook_links_resolve":True})
         report[name] = result
     return report
 

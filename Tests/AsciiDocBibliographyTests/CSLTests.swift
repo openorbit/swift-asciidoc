@@ -196,7 +196,7 @@ struct CSLBackendTests {
     @Test func ambiguousMissingAndDuplicatedCategoryDestinationsFail() throws {
         let h = CSLTests(), catalog = try CSLCatalog(sources:[.init(name:"one",items:h.items())]), s = try h.style()
         let p = BibliographyProcessor(catalog:catalog,contexts:[.init(style:s),.init(category:"applicable",style:s)])
-        for source in ["cite:[a]\n\nbibliography::[]\n\nbibliography::[category=applicable]", "cite:[missing]\n\nbibliography::[]", "cite:[b]", "bibliography::[]\n\nbibliography::[]"] {
+        for source in ["cite:[a]\n\nbibliography::[]\n\nbibliography::[category=applicable]", "cite:[missing]\n\nbibliography::[]", "cite:[b]\n\nbibliography::[category=missing]", "bibliography::[]\n\nbibliography::[]"] {
             #expect(throws:CSLError.self) { try p.process(AdocParser().parse(text:source)) }
         }
     }
@@ -229,7 +229,7 @@ struct CSLSpecimenExportTests {
         try FileManager.default.createDirectory(at:output,withIntermediateDirectories:true)
         let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var metrics: [String:Any] = [:]
-        for (resource,name) in [("csl-specimen","native-csl"),("csl-author-date","native-csl-author-date")] {
+        for (resource,name) in [("csl-specimen","native-csl"),("csl-author-date","native-csl-author-date"),("csl-notes","native-csl-notes")] {
             let url = try CSLReferenceTests().resource(resource,"adoc")
             let document = AdocParser().parse(text:try String(contentsOf:url,encoding:.utf8),preprocessorOptions:.init(sourceURL:url),xadOptions:.init(enabled:true))
             let result = try NativePDFRenderer(options:.init(decoration:.init(header:"ASCIIDOC / PORTABLE CSL",footer:"SWIFT / SHARED PUBLICATION SEMANTICS",pageNumbers:true))).render(document,sourceURL:url)

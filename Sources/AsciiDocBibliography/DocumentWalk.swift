@@ -5,23 +5,23 @@ import AsciiDocCore
 /// One traversal defines citation order for collection and replacement, including
 /// captions, table cells, and notes. Verbatim/source blocks remain literal.
 struct CSLDocumentWalk {
-    var inline: (String, String?, String) throws -> [AdocInline]?
+    var inline: (String, String?, String, Bool) throws -> [AdocInline]?
     var macro: (AdocBlockMacro) throws -> AdocBlock?
     func text(_ text: AdocText) throws -> AdocText { .init(inlines:try nodes(text.inlines),span:text.span) }
     func optional(_ value: AdocText?) throws -> AdocText? { try value.map(text) }
-    func nodes(_ nodes: [AdocInline]) throws -> [AdocInline] {
+    func nodes(_ nodes: [AdocInline], inNote: Bool = false) throws -> [AdocInline] {
         try nodes.flatMap { node in
             switch node {
-            case .inlineMacro(let name,let target,let body,_): return try inline(name,target,body) ?? [node]
-            case .strong(let xs,let span): return [.strong(try self.nodes(xs),span:span)]
-            case .emphasis(let xs,let span): return [.emphasis(try self.nodes(xs),span:span)]
-            case .mono(let xs,let span): return [.mono(try self.nodes(xs),span:span)]
-            case .mark(let xs,let span): return [.mark(try self.nodes(xs),span:span)]
-            case .superscript(let xs,let span): return [.superscript(try self.nodes(xs),span:span)]
-            case .subscript(let xs,let span): return [.subscript(try self.nodes(xs),span:span)]
-            case .link(let target,let xs,let span): return [.link(target:target,text:try self.nodes(xs),span:span)]
-            case .xref(let target,let xs,let span): return [.xref(target:target,text:try self.nodes(xs),span:span)]
-            case .footnote(let xs,let ref,let id,let span): return [.footnote(content:try self.nodes(xs),ref:ref,id:id,span:span)]
+            case .inlineMacro(let name,let target,let body,_): return try inline(name,target,body,inNote) ?? [node]
+            case .strong(let xs,let span): return [.strong(try self.nodes(xs,inNote:inNote),span:span)]
+            case .emphasis(let xs,let span): return [.emphasis(try self.nodes(xs,inNote:inNote),span:span)]
+            case .mono(let xs,let span): return [.mono(try self.nodes(xs,inNote:inNote),span:span)]
+            case .mark(let xs,let span): return [.mark(try self.nodes(xs,inNote:inNote),span:span)]
+            case .superscript(let xs,let span): return [.superscript(try self.nodes(xs,inNote:inNote),span:span)]
+            case .subscript(let xs,let span): return [.subscript(try self.nodes(xs,inNote:inNote),span:span)]
+            case .link(let target,let xs,let span): return [.link(target:target,text:try self.nodes(xs,inNote:inNote),span:span)]
+            case .xref(let target,let xs,let span): return [.xref(target:target,text:try self.nodes(xs,inNote:inNote),span:span)]
+            case .footnote(let xs,let ref,let id,let span): return [.footnote(content:try self.nodes(xs,inNote:true),ref:ref,id:id,span:span)]
             default: return [node]
             }
         }

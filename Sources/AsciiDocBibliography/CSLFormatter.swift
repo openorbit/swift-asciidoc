@@ -32,10 +32,11 @@ extension CSLStyle {
     /// All citations in one category/context are processed together, in document
     /// order. Categories call this separately, so each has independent numbering.
     public func format(items: [CSLItem], citations: [CSLCitation], includeUncited: Bool = false,
+                       includeBibliography: Bool = true, linkCitations: Bool = true,
                        destination: @escaping (String) -> String = { $0 }) throws -> CSLResult {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
         var formatter = CSLFormatter(style:self,items:items,destination:destination,catalog:Dictionary(uniqueKeysWithValues:items.map { ($0.id,$0) }))
-        return try formatter.format(citations,includeUncited:includeUncited)
+        return try formatter.format(citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations)
     }
 }
 
@@ -56,7 +57,7 @@ private struct CSLFormatter {
     var steps = 0
     let catalog: [String:CSLItem]
 
-    mutating func format(_ citations: [CSLCitation], includeUncited: Bool) throws -> CSLResult {
+    mutating func format(_ citations: [CSLCitation], includeUncited: Bool, includeBibliography: Bool, linkCitations: Bool) throws -> CSLResult {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
         let lookup = catalog
         var order: [String] = [], seen = Set<String>()
@@ -69,21 +70,22 @@ private struct CSLFormatter {
         }
         if includeUncited { order += items.map(\.id).filter { seen.insert($0).inserted } }
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
-        order = try sorted(order.map { .init(id:$0) },by:style.bibliography.child("sort")).map(\.id)
+        order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort")).map(\.id)
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         var rendered: [[AdocInline]] = []
-        for citation in citations { rendered.append(try renderCitation(citation.items,linked:true)) }
-        let layout = style.bibliography.child("layout")!
+        for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography)) }
+        guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
+        let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
         for id in order {
             let item = CSLCitationItem(id:id)
             var value: CSLFragment
-            if style.bibliography["second-field-align"] == "flush" {
+            if bibliography["second-field-align"] == "flush" {
                 guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
-                value = try children(Array(layout.children.dropFirst()),item:item,options:style.bibliography.attributes)
-                value.label = try render(first,item:item,options:style.bibliography.attributes).nodes
+                value = try children(Array(layout.children.dropFirst()),item:item,options:bibliography.attributes)
+                value.label = try render(first,item:item,options:bibliography.attributes).nodes
                 value = try decorated(value,node:layout)
-            } else { value = try render(layout,item:item,options:style.bibliography.attributes) }
+            } else { value = try render(layout,item:item,options:bibliography.attributes) }
             entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
         }
         return .init(citations:rendered,bibliography:entries)

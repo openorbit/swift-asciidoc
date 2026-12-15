@@ -33,6 +33,9 @@ Multiple sources merge in declaration order. Duplicate IDs fail with both
 source names, including duplicates within a single file. Files and styles resolve
 relative to the document file; stdin uses the current directory. `csl-style`
 selects a local independent `.csl` style. There is no implicit style download.
+A bibliography layout and `bibliography::[]` directive are optional. Without a
+directive, citations create no links to absent bibliography entries. A directive
+requires a style with a bibliography layout.
 Errors occur before the CLI replaces an existing output.
 
 Each external data file remains a standard CSL-JSON item array, rather than JSON5.
@@ -53,6 +56,14 @@ fail explicitly for now. BibTeX/BibLaTeX parsing and the remaining `bibtex-*`
 configuration/behavior compatibility are subsequent work; this increment adds no
 BibTeX dependency and does not claim complete asciidoctor-bibtex compatibility.
 Ordinary `<<xref>>` nodes keep their existing meaning.
+
+For `class="note"` styles, each `cite` cluster creates an ordinary document note.
+A citation already inside `footnote:[...]` stays inline within that note, including
+through emphasis/strong wrappers; it does not create a nested note. HTML produces
+footnote references and definitions, DocBook embeds footnotes, and native PDF
+uses the configured footnote/endnote placement. Note numbering belongs to the
+shared document note model. This does not yet implement CSL citation history,
+`ibid`, subsequent/near-note rules, or automatic note punctuation adjustment.
 
 ## Categories and independent citation rules
 
@@ -91,8 +102,9 @@ so numeric IDs, punctuation, and the same item in different contexts remain safe
 
 The interpreter supports:
 
-- Independent `version="1.0"`, `class="in-text"` styles, citation and bibliography
-  layouts, named macros, and variable/macro sort keys with ascending/descending order.
+- Independent `version="1.0"`, `class="in-text"` and `class="note"` styles, a required
+  citation layout and optional bibliography layout, named macros, and variable/macro
+  sort keys with ascending/descending order.
 - Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
@@ -110,7 +122,8 @@ The interpreter supports:
 
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
-unused branches. Dependent styles, note styles, disambiguation/year-suffix assignment,
+unused branches. Dependent styles, stateful note rules (position/ibid/near-note),
+disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, localized date templates, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
 variants/resets, styled et-al terms, and advanced name/date/number behavior remain
@@ -145,8 +158,15 @@ let processed = try processor.process(parsedDocument)
 // Pass processed to DocumentRenderer or NativePDFRenderer.
 ```
 
-`CSLStyle.format(items:citations:includeUncited:destination:)` also exposes direct
-formatting without a document. `BibliographyProcessor.prepare(_:sourceURL:)`
+`CSLStyle.format(items:citations:includeUncited:includeBibliography:linkCitations:destination:)`
+also exposes direct formatting without a document. `includeBibliography: false`
+skips bibliography rendering and returns no entries or bibliography links;
+`linkCitations: false` disables the optional links independently. A citation-only
+style always returns an empty bibliography. Direct formatting returns note text
+for note styles; the document processor owns note placement. Processing remains
+in the existing `AsciiDocBibliography` target.
+
+`BibliographyProcessor.prepare(_:sourceURL:)`
 loads document-configured files. Processing is repeatable: an already processed
 document has no citation/bibliography macros to resolve again.
 
@@ -165,15 +185,16 @@ records every one of the upstream suite's 845 machine fixtures. Run
 verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
-baseline is a regression check, not a claim of full CSL compliance. The initial
-baseline is 0 passes, 2 mismatches, 793 unsupported, 50 unadapted, and 0 unexpected
-errors; most fixtures are blocked by style-class/layout requirements. Upstream
-fixtures are not bundled as package/runtime resources.
+baseline is a regression check, not a claim of full CSL compliance. The current
+baseline is 126 passes, 113 mismatches, 556 unsupported, 50 unadapted, and 0 unexpected
+errors. Accepting both style classes and citation-only styles exposes formatting
+cases previously blocked at loading; mismatches remain recorded rather than hidden.
+Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
 libraries installed. `scripts/native-pdf/run.sh` additionally exports the CSL
-specimens to `output/pdf/native-pdf/`: category and author-date PDF, HTML, and
-DocBook files plus layout metrics. The normal CLI accepts the same input:
+specimens to `output/pdf/native-pdf/`: category, author-date, and citation-only note
+PDF, HTML, and DocBook files plus layout metrics. The normal CLI accepts the same input:
 
 ```sh
 swift run asciidoc-swift html --xad Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.html

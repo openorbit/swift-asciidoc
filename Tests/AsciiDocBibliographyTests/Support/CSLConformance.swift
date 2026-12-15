@@ -109,7 +109,8 @@ enum CSLConformance {
             }
             stage = "format"
             let clusters = fixture.clusters ?? [.init(items:items.map { .init(id:$0.id) })]
-            let result = try style.format(items:items,citations:clusters,includeUncited:true)
+            let result = try style.format(items:items,citations:clusters,includeUncited:true,
+                                          includeBibliography:mode == "bibliography",linkCitations:false)
             let actual: String
             if mode == "citation" {
                 actual = result.citations.map(html).joined(separator:"\n")
@@ -129,21 +130,8 @@ enum CSLConformance {
         }
     }
     private static func html(_ nodes: [AdocInline]) -> String {
-        // Upstream fixtures disable optional citation hyperlinks. Remove only
-        // generated semantic xref wrappers, retaining their formatting/content.
-        func unlinked(_ nodes: [AdocInline]) -> [AdocInline] {
-            nodes.flatMap { node in
-                switch node {
-                case .xref(_,let children,_): return unlinked(children)
-                case .strong(let xs,let span): return [.strong(unlinked(xs),span:span)]
-                case .emphasis(let xs,let span): return [.emphasis(unlinked(xs),span:span)]
-                case .superscript(let xs,let span): return [.superscript(unlinked(xs),span:span)]
-                case .subscript(let xs,let span): return [.subscript(unlinked(xs),span:span)]
-                default: return [node]
-                }
-            }
-        }
-        return HtmlInlineRenderer().render(unlinked(nodes),context:.init())
+        // Fixture output does not request the optional citation hyperlinks.
+        HtmlInlineRenderer().render(nodes,context:.init())
     }
     private static func bibliography(_ result: CSLResult) -> String {
         let entries = result.bibliography.map { entry in

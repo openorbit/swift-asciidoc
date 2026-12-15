@@ -17,24 +17,34 @@ struct CSLNode: Sendable {
 /// An in-process CSL 1.0 style interpreter. Unsupported rules are rejected on
 /// loading, including rules on branches that happen not to be rendered.
 public struct CSLStyle: Sendable {
+    public enum CitationClass: String, Sendable { case inText = "in-text", note }
     let root: CSLNode
     let macros: [String: CSLNode]
     let citation: CSLNode
-    let bibliography: CSLNode
+    let bibliography: CSLNode?
     let terms: [String: String]
     public let locale: String
-    public var hangingIndent: Bool { bibliography["hanging-indent"] == "true" }
-    public var lineSpacing: Double { Double(bibliography["line-spacing"] ?? "1")! }
-    public var entrySpacing: Double { Double(bibliography["entry-spacing"] ?? "1")! }
+    public let citationClass: CitationClass
+    public var hasBibliography: Bool { bibliography != nil }
+    public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
+    public var lineSpacing: Double { Double(bibliography?["line-spacing"] ?? "1")! }
+    public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
     public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
         root = try CSLXML.parse(xml)
-        guard root.name == "style", root["version"] == "1.0", root["class"] == "in-text",
-              let citation = root.child("citation"), citation.child("layout") != nil,
-              let bibliography = root.child("bibliography"), bibliography.child("layout") != nil else {
-            throw CSLError("CSL currently requires an independent version=1.0, class=in-text style with citation and bibliography layouts.")
+        guard root.name == "style", root["version"] == "1.0",
+              let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),
+              root.children.filter({ $0.name == "citation" }).count == 1,
+              let citation = root.child("citation"), citation.children.filter({ $0.name == "layout" }).count == 1,
+              root.children.filter({ $0.name == "bibliography" }).count <= 1 else {
+            throw CSLError("CSL requires an independent version=1.0 style with class=in-text or note and one citation layout.")
+        }
+        let bibliography = root.child("bibliography")
+        if let bibliography, bibliography.children.filter({ $0.name == "layout" }).count != 1 {
+            throw CSLError("A CSL bibliography element requires exactly one layout.")
         }
         self.citation = citation; self.bibliography = bibliography
+        self.citationClass = citationClass
         let locale = locale ?? root["default-locale"] ?? "en-US"
         self.locale = locale
         var macros: [String: CSLNode] = [:]

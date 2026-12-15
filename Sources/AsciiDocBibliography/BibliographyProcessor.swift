@@ -32,7 +32,7 @@ public struct BibliographyProcessor: Sendable {
         var groups: [String:Int] = [:]
         for (index,context) in contexts.enumerated() { groups[Self.key(context.category)] = index }
         let lookup = Dictionary(uniqueKeysWithValues:catalog.items.map { ($0.id,$0) })
-        let collector = CSLDocumentWalk(inline: { name,target,body in
+        let collector = CSLDocumentWalk(inline: { name,target,body,_ in
             guard ["cite","citenp","bibitem"].contains(name) else { return nil }
             guard name != "citenp" else { throw CSLError("Narrative citenp citations are not implemented by the initial CSL subset.") }
             let citation = try Self.parseCitation(body)
@@ -60,17 +60,19 @@ public struct BibliographyProcessor: Sendable {
                   let group = groups[Self.key(request.attributes["category"])], requested.insert(group).inserted else {
                 throw CSLError("Each CSL category needs one bibliography::[] location, with category/style/include attributes only.")
             }
+            guard contexts[group].style.hasBibliography else { throw CSLError("This CSL style has no bibliography layout; omit bibliography::[].") }
             if let include = request.attributes["include"], !["all","cited"].contains(include) { throw CSLError("CSL bibliography include must be all or cited.") }
         }
-        for cite in cited where !requested.contains(cite.context) { throw CSLError("A CSL citation needs a bibliography::[] location for its category.") }
+        for cite in cited where cite.name == "bibitem" && !requested.contains(cite.context) { throw CSLError("bibitem needs a bibliography::[] location and a style with a bibliography layout.") }
         var formatted: [Int:CSLResult] = [:]
         var byOccurrence: [Int:[AdocInline]] = [:]
-        for (index,context) in contexts.enumerated() where requested.contains(index) {
+        for (index,context) in contexts.enumerated() where requested.contains(index) || cited.contains(where: { $0.context == index }) {
             let occurrences = cited.indices.filter { cited[$0].context == index }
-            let request = requests.first { Self.key($0.attributes["category"]) == Self.key(context.category) }!
+            let request = requests.first { Self.key($0.attributes["category"]) == Self.key(context.category) }
             let items = catalog.items.filter { item in context.category.map { item.categories.contains($0) } ?? true }
             let result = try context.style.format(items:items,citations:occurrences.map { cited[$0].citation },
-                includeUncited:context.includeUncited || request.attributes["include"] == "all",
+                includeUncited:context.includeUncited || request?.attributes["include"] == "all",
+                includeBibliography:requested.contains(index),
                 destination: { Self.anchor(context.category,$0) })
             formatted[index] = result
             for (local,occurrence) in occurrences.enumerated() {
@@ -82,10 +84,14 @@ public struct BibliographyProcessor: Sendable {
             }
         }
         var occurrence = 0
-        return try CSLDocumentWalk(inline: { name,_,_ in
+        return try CSLDocumentWalk(inline: { name,_,_,inNote in
             guard ["cite","bibitem","citenp"].contains(name) else { return nil }
             defer { occurrence += 1 }
-            return byOccurrence[occurrence]!
+            let content = byOccurrence[occurrence]!
+            if name == "cite", contexts[cited[occurrence].context].style.citationClass == .note, !inNote {
+                return [.footnote(content:content,ref:nil,id:nil,span:nil)]
+            }
+            return content
         },macro: { request in
             guard request.name == "bibliography" else { return nil }
             let group = groups[Self.key(request.attributes["category"])]!
@@ -134,7 +140,7 @@ public struct BibliographyProcessor: Sendable {
     public static func prepare(_ document: AdocDocument, sourceURL: URL? = nil) throws -> AdocDocument {
         guard document.typedAttributes["csl-files"] != nil || (document.attributes["csl-files"] ?? nil) != nil else { return document }
         var requests: [AdocBlockMacro] = [], hasCitations = false
-        _ = try CSLDocumentWalk(inline: { name,_,_ in if ["cite","citenp","bibitem"].contains(name) { hasCitations = true }; return nil },macro: { macro in if macro.name == "bibliography" { requests.append(macro) }; return nil }).document(document)
+        _ = try CSLDocumentWalk(inline: { name,_,_,_ in if ["cite","citenp","bibitem"].contains(name) { hasCitations = true }; return nil },macro: { macro in if macro.name == "bibliography" { requests.append(macro) }; return nil }).document(document)
         if requests.isEmpty && !hasCitations { return document }
         let inferred = document.span?.start.fileStack?.frames.last ?? document.header?.location?.start.file?.last
         let source = sourceURL ?? inferred.map { URL(fileURLWithPath:$0) }
@@ -145,12 +151,13 @@ public struct BibliographyProcessor: Sendable {
         }
         let paths = try sourcePaths(document)!
         let catalog = try CSLCatalog(sources:paths.map { path in try CSLSource(name:path,data:Data(contentsOf:local(path))) })
-        let contexts = try requests.map { request -> CSLBibliographyContext in
-            guard let path = request.attributes["style"] ?? document.attributes["csl-style"] ?? nil else { throw CSLError("Set csl-style or a bibliography style attribute to a local .csl file.") }
+        let configurations: [AdocBlockMacro?] = requests.isEmpty ? [nil] : requests.map { $0 }
+        let contexts = try configurations.map { request -> CSLBibliographyContext in
+            guard let path = request?.attributes["style"] ?? document.attributes["csl-style"] ?? nil else { throw CSLError("Set csl-style or a bibliography style attribute to a local .csl file.") }
             let locale = document.attributes["csl-locale"] ?? nil
             let localeXML = try (document.attributes["csl-locale-file"] ?? nil).map { try String(contentsOf:local($0),encoding:.utf8) }
             let style = try CSLStyle(xml:String(contentsOf:local(path),encoding:.utf8),locale:locale,localeXML:localeXML)
-            return .init(category:request.attributes["category"],style:style)
+            return .init(category:request?.attributes["category"],style:style)
         }
         return try Self(catalog:catalog,contexts:contexts).process(document)
     }
