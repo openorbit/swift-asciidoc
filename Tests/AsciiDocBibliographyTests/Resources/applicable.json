@@ -1,0 +1,4 @@
+[
+  {"id":"standard","type":"standard","title":"System safety requirements","author":[{"literal":"Engineering Standards Group"}],"issued":{"date-parts":[[2024]]},"publisher":"Example Standards Office","categories":["applicable"]},
+  {"id":"interface","type":"report","title":"Interface control document","author":[{"given":"Ada","family":"Smith"},{"given":"Bo","family":"Lind"}],"issued":{"date-parts":[[2025,3]]},"publisher":"Project Office","categories":["applicable"]}
+]

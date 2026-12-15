@@ -1,0 +1,183 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
+
+struct CSLNode: Sendable {
+    let name: String
+    let attributes: [String: String]
+    var children: [CSLNode] = []
+    var text = ""
+    subscript(_ key: String) -> String? { attributes[key] }
+    func child(_ name: String) -> CSLNode? { children.first { $0.name == name } }
+}
+
+/// An in-process CSL 1.0 style interpreter. Unsupported rules are rejected on
+/// loading, including rules on branches that happen not to be rendered.
+public struct CSLStyle: Sendable {
+    let root: CSLNode
+    let macros: [String: CSLNode]
+    let citation: CSLNode
+    let bibliography: CSLNode
+    let terms: [String: String]
+    public let locale: String
+    public var hangingIndent: Bool { bibliography["hanging-indent"] == "true" }
+    public var lineSpacing: Double { Double(bibliography["line-spacing"] ?? "1")! }
+    public var entrySpacing: Double { Double(bibliography["entry-spacing"] ?? "1")! }
+
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
+        root = try CSLXML.parse(xml)
+        guard root.name == "style", root["version"] == "1.0", root["class"] == "in-text",
+              let citation = root.child("citation"), citation.child("layout") != nil,
+              let bibliography = root.child("bibliography"), bibliography.child("layout") != nil else {
+            throw CSLError("CSL currently requires an independent version=1.0, class=in-text style with citation and bibliography layouts.")
+        }
+        self.citation = citation; self.bibliography = bibliography
+        let locale = locale ?? root["default-locale"] ?? "en-US"
+        self.locale = locale
+        var macros: [String: CSLNode] = [:]
+        for macro in root.children where macro.name == "macro" {
+            guard let name = macro["name"], macros[name] == nil else { throw CSLError("Duplicate or unnamed CSL macro.") }
+            macros[name] = macro
+        }
+        self.macros = macros
+        var terms = Self.englishTerms
+        if let localeXML {
+            let node = try CSLXML.parse(localeXML)
+            guard node.name == "locale", node["xml:lang"] == locale else { throw CSLError("CSL locale XML must match \(locale).") }
+            try Self.readTerms(node, into: &terms)
+        } else if locale != "en-US" && locale != "en" {
+            throw CSLError("Supply locale XML for CSL locale \(locale). Only en-US terms are built in.")
+        }
+        for node in root.children where node.name == "locale" {
+            if node["xml:lang"] == nil || node["xml:lang"] == locale || node["xml:lang"] == locale.split(separator:"-").first.map(String.init) {
+                try Self.readTerms(node, into: &terms)
+            }
+        }
+        self.terms = terms
+        try validate(root)
+        var checked = Set<String>()
+        try checkMacros(root, stack: [], checked: &checked)
+    }
+    private func checkMacros(_ node: CSLNode, stack: [String], checked: inout Set<String>) throws {
+        if let name = node["macro"] {
+            guard let macro = macros[name] else { throw CSLError("Unknown CSL macro \(name).") }
+            guard !stack.contains(name), stack.count < 32 else { throw CSLError("Recursive CSL macro \(name).") }
+            if !checked.contains(name) {
+                try checkMacros(macro, stack: stack + [name], checked: &checked)
+                checked.insert(name)
+            }
+        }
+        for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
+    }
+    private func validate(_ node: CSLNode) throws {
+        if node.name == "info" {
+            if node.children.contains(where: { $0.name == "link" && $0["rel"] == "independent-parent" }) {
+                throw CSLError("Dependent CSL styles require their independent parent style.")
+            }
+            return
+        }
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
+        let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","initialize-with","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first"]
+        let specific: [String: Set<String>] = [
+            "style": ["xmlns","version","class","default-locale"], "macro": ["name"],
+            "citation": ["et-al-min","et-al-use-first"],
+            "bibliography": ["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"],
+            "layout": ["delimiter"], "group": ["delimiter"],
+            "text": ["variable","macro","term","value","form","plural"],
+            "names": Set(["variable"]).union(nameOptions), "name": nameOptions,
+            "substitute": [], "et-al": [], "label": ["variable","form","plural"],
+            "date": ["variable","delimiter"], "date-part": ["name","form"],
+            "number": ["variable","form"], "choose": [],
+            "if": ["type","variable","is-numeric","locator","match"], "else-if": ["type","variable","is-numeric","locator","match"], "else": [],
+            "sort": [], "key": ["variable","macro","sort"],
+            "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form"], "single": [], "multiple": []]
+        guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
+            throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
+        }
+        let renderers: Set<String> = ["text","number","names","date","group","choose","label"]
+        let children: [String:Set<String>] = [
+            "style":["info","macro","citation","bibliography","locale"], "citation":["sort","layout"],
+            "bibliography":["sort","layout"], "layout":renderers, "macro":renderers, "group":renderers,
+            "if":renderers,"else-if":renderers,"else":renderers,"substitute":renderers,
+            "choose":["if","else-if","else"],"names":["name","label","substitute","et-al"],
+            "date":["date-part"],"sort":["key"],"locale":["terms"],"terms":["term"],"term":["single","multiple"]]
+        guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
+            throw CSLError("Unsupported child element in CSL \(node.name).")
+        }
+        let enums: [String: Set<String>] = ["font-style":["italic"],"font-weight":["bold"],
+            "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
+            "text-case":["lowercase","uppercase","capitalize-first"],"display":["left-margin","right-inline"],
+            "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
+            "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
+            "delimiter-precedes-last":["always","never","contextual"],"plural":["always","never","contextual","true","false"]]
+        for (key, values) in enums { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
+        for key in ["line-spacing","entry-spacing","et-al-min","et-al-use-first"] {
+            if let raw = node[key] {
+                guard let value = Int(raw), value >= (key == "entry-spacing" ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
+            }
+        }
+        if node.name == "text", ["variable","macro","term","value"].filter({ node[$0] != nil }).count != 1 { throw CSLError("CSL text needs exactly one source.") }
+        if ["names","date","number","label"].contains(node.name), node["variable"] == nil { throw CSLError("CSL \(node.name) requires variable.") }
+        if node.name == "names", node["variable"]!.split(separator:" ").count != 1 { throw CSLError("The initial CSL subset supports one name variable per names element; use substitute for fallback names.") }
+        if node.name == "et-al", !node.attributes.isEmpty { throw CSLError("Styled CSL et-al terms are not supported yet.") }
+        if node.name == "number", let form = node["form"], form != "numeric" { throw CSLError("Only numeric CSL number formatting is supported.") }
+        if node.name == "date-part" {
+            let forms: [String: Set<String>] = ["year":["long","short"],"month":["long","short","numeric","numeric-leading-zeros"],"day":["numeric","numeric-leading-zeros"]]
+            guard let name = node["name"], let values = forms[name], values.contains(node["form"] ?? (name == "day" ? "numeric" : "long")) else { throw CSLError("Unsupported CSL date-part.") }
+        }
+        if node.name == "name", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL name form.") }
+        if node.name == "names", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL names form.") }
+        if node.name == "text", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL text form.") }
+        for child in node.children { try validate(child) }
+    }
+    private static func readTerms(_ node: CSLNode, into terms: inout [String:String]) throws {
+        guard node.children.allSatisfy({ $0.name == "terms" }) else { throw CSLError("CSL locales currently support term overrides only.") }
+        for term in node.child("terms")?.children ?? [] {
+            guard term.name == "term", let name = term["name"], Set(term.attributes.keys).isSubset(of:["name","form"]) else { throw CSLError("Unsupported CSL locale term.") }
+            let key = name + ":" + (term["form"] ?? "long")
+            terms[key] = term.child("single")?.text ?? term.text
+            terms[key+":plural"] = term.child("multiple")?.text ?? term.text
+        }
+    }
+    static let englishTerms: [String:String] = {
+        var terms = ["and:long":"and","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"n.d.","open-quote:long":"“","close-quote:long":"”"]
+        for (i, month) in ["January","February","March","April","May","June","July","August","September","October","November","December"].enumerated() {
+            let key = String(format:"month-%02d",i+1)
+            terms[key+":long"] = month; terms[key+":short"] = String(month.prefix(3))+"."
+        }
+        return terms
+    }()
+}
+
+private final class CSLXML: NSObject, XMLParserDelegate {
+    var stack: [CSLNode] = []
+    var root: CSLNode?
+    var failure: String?
+    var count = 0
+    static func parse(_ xml: String) throws -> CSLNode {
+        guard xml.utf8.count <= 2_000_000, !xml.contains("<!DOCTYPE"), !xml.contains("<!ENTITY") else { throw CSLError("CSL XML is too large or contains a document type/entity declaration.") }
+        let delegate = CSLXML(), parser = XMLParser(data:Data(xml.utf8))
+        parser.shouldResolveExternalEntities = false; parser.shouldProcessNamespaces = true; parser.delegate = delegate
+        guard parser.parse(), delegate.failure == nil, let root = delegate.root else { throw CSLError(delegate.failure ?? parser.parserError?.localizedDescription ?? "Invalid CSL XML.") }
+        return root
+    }
+    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String:String]) {
+        count += 1
+        if stack.count >= 64 || count > 20_000 { failure = "CSL XML nesting or node limit exceeded."; parser.abortParsing(); return }
+        if namespaceURI != "http://purl.org/net/xbiblio/csl", !stack.contains(where: { $0.name == "info" }) {
+            failure = "CSL XML requires the CSL namespace."; parser.abortParsing(); return
+        }
+        stack.append(.init(name:name,attributes:attributes))
+    }
+    func parser(_ parser: XMLParser, foundCharacters string: String) { if !stack.isEmpty { stack[stack.count-1].text += string } }
+    func parser(_ parser: XMLParser, foundCDATA data: Data) {
+        if let text = String(data:data,encoding:.utf8), !stack.isEmpty { stack[stack.count-1].text += text }
+    }
+    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+        guard let node = stack.popLast() else { return }
+        if stack.isEmpty { root = node } else { stack[stack.count-1].children.append(node) }
+    }
+}

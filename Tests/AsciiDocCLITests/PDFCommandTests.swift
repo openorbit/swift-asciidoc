@@ -38,7 +38,8 @@ struct PDFCommandTests {
 
     @Test(arguments: ["term:: Unsupported description list.",
         "[bibliography]\n* [[[dup]]] First work.\n* [[[dup]]] Second work.",
-        "See <<missing>>.\n\n[bibliography]\n* [[[known]]] A work."])
+        "See <<missing>>.\n\n[bibliography]\n* [[[known]]] A work.",
+        "= Document\n:csl-files: missing.json\n:csl-style: missing.csl\n\ncite:[a]\n\nbibliography::[]"])
     func renderFailurePreservesExistingOutput(_ source: String) async throws {
         try await inTemporaryDirectory { directory in
             let input = directory.appendingPathComponent("unsupported.adoc")

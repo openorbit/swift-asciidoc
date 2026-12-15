@@ -50,11 +50,14 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
 
         case .xref(let target, let text, _):
             let linkend = target.raw.trimmingCharacters(in: ["#"])
-            out += "<xref linkend=\""
+            // DocBook xref has an empty content model; authored/generated text
+            // belongs in link, which preserves CSL's exact citation formatting.
+            let element = text.isEmpty ? "xref" : "link"
+            out += "<\(element) linkend=\""
             out += xmlEscapeAttr(linkend)
             out += "\">"
             text.forEach { render(node: $0, into: &out) }
-            out += "</xref>"
+            out += "</\(element)>"
 
         case .math(let kind, let body, let display, _):
             let mathML = MathMLRenderer.render(kind: kind, body: body, display: display)

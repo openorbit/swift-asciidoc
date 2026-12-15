@@ -78,10 +78,12 @@ This handles authored entries in source order. It does not sort, automatically
 number, collapse citation clusters, format author/date records, or import a
 bibliographic database. Continuation blocks currently support plain paragraphs;
 nested lists, tables, and listings inside entries fail explicitly. Labels use
-plain text. CSL formatting and CSL/BibTeX/BibLaTeX imports are planned for shared
-semantic processing before PDF layout, with
+plain text. [CSL-JSON import and an initial in-process CSL formatting subset](CSL.md)
+now run in shared semantic processing before PDF, HTML, and DocBook rendering.
+They support multiple files and category-specific citation rules. BibTeX/BibLaTeX
+import remains subsequent work, with
 [SwiftyBibtex](https://github.com/MaxHaertwig/SwiftyBibtex) a candidate for the
-BibTeX import layer; no import dependency is added here.
+BibTeX import layer; no BibTeX dependency is added here.
 
 ## Document API and CLI
 

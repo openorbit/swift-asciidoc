@@ -12,6 +12,7 @@ import AsciiDocExtensions
 import AsciiDocAntora
 import AsciiDocPagedRendering
 import AsciiDocExport
+import AsciiDocBibliography
 
 private struct AdapterInput: Decodable {
   enum Payload: String, Decodable {
@@ -1100,6 +1101,8 @@ func parseRenderDocument(
     )
 
     doc = extensionHost.runDidParse(document: doc)
+
+    doc = try BibliographyProcessor.prepare(doc, sourceURL: sourcePath.map { URL(fileURLWithPath:$0) })
 
     return (doc, sourcePath)
 }

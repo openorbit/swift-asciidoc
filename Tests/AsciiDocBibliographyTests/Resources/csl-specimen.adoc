@@ -1,0 +1,25 @@
+= Category-specific bibliographies
+:csl-files: ["applicable.json", "references.json"]
+:csl-style: applicable.csl
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+
+== Applicable and reference documents
+
+The applicable safety standard cite:[standard] governs the work. The interface definition cite:[interface(12–14)] provides the detailed requirements. Background material comes from cite:[paper,book]. Repeating cite:[standard] retains its label and destination.
+
+Notes can use the same citations.footnote:[Compare cite:[book] with cite:[paper(24)].]
+
+[cols="1,2",options="header"]
+|===
+| Category | Documents
+| Applicable | cite:[standard,interface]
+| Reference | cite:[paper,book]
+|===
+
+== Applicable documents
+
+bibliography::[category=applicable,style=applicable.csl]
+
+== Reference documents
+
+bibliography::[category=reference,style=reference.csl]

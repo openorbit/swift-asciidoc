@@ -10,6 +10,7 @@ struct BibliographyItem {
     let groupID: Int
     let key: String?
     let label: String?
+    let presentation: AdocBibliographyPresentation?
 }
 
 enum BibliographyFlow {
@@ -20,7 +21,7 @@ enum BibliographyFlow {
 
     static func blocks(_ list: AdocList, startID: Int, footnotes: FootnoteCollector, style: NativePDFStyle) throws -> [FlowBlock] {
         guard case .unordered = list.kind, !list.items.isEmpty, list.meta.options.isEmpty,
-              Set(list.meta.attributes.keys).isSubset(of: ["style", "1", "collect", "order"]) else {
+              Set(list.meta.attributes.keys).isSubset(of: ["style", "1", "collect", "order", "slot"]) else {
             throw NativePDFError.unsupported("Bibliographies require an unordered list with bibliography style and no numbering options.")
         }
         var result: [FlowBlock] = []
@@ -40,7 +41,14 @@ enum BibliographyFlow {
                 }
             }
             let label: String?
-            if let key {
+            if let presentation = item.bibliography {
+                guard presentation.label.allSatisfy({ if case .text = $0 { true } else { false } }),
+                      presentation.lineSpacing.isFinite, (1...100).contains(presentation.lineSpacing),
+                      presentation.entrySpacing.isFinite, (0...100).contains(presentation.entrySpacing) else {
+                    throw NativePDFError.unsupported("Native CSL bibliography labels currently require plain text and valid spacing.")
+                }
+                label = presentation.label.isEmpty ? nil : presentation.label.plainText()
+            } else if let key {
                 let text = (item.reftext ?? item.meta.reftext)?.inlines.nativeLabelText ?? key
                 guard !text.isEmpty, text == text.trimmingCharacters(in: .whitespacesAndNewlines),
                       !text.contains(where: \.isNewline),
@@ -59,7 +67,7 @@ enum BibliographyFlow {
                 paragraphs.append(paragraph.text)
             }
             let entryID = startID+result.count
-            let metadata = BibliographyItem(id: entryID, groupID: startID, key: key, label: label)
+            let metadata = BibliographyItem(id: entryID, groupID: startID, key: key, label: label, presentation:item.bibliography)
             for (index, paragraph) in paragraphs.enumerated() {
                 let runs = try SemanticFlow.runs(paragraph.inlines, style: .regular, footnotes: footnotes)
                 guard runs.contains(where: { $0.footnote != nil || !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
@@ -67,10 +75,10 @@ enum BibliographyFlow {
                 }
                 var block = FlowBlock(id: startID+result.count, kind: .bibliography, runs: runs,
                     marker: index == 0 ? label : nil, keepWithNext: index < paragraphs.count-1,
-                    spacingAfter: index < paragraphs.count-1 ? style.bibliographyParagraphSpacing : style[.bibliography as NativePDFTextRole].spaceAfter,
+                    spacingAfter: index < paragraphs.count-1 ? style.bibliographyParagraphSpacing : item.bibliography.map { $0.entrySpacing * $0.lineSpacing * style[.bibliography as NativePDFTextRole].leading } ?? style[.bibliography as NativePDFTextRole].spaceAfter,
                     bibliography: metadata)
-                if index == 0, let key, let label {
-                    block.references = [.init(id: key, label: label, explicitLabel: true)]
+                if index == 0, let key {
+                    block.references = [.init(id: key, label:item.bibliography?.citation.plainText() ?? label ?? key, explicitLabel: true)]
                 }
                 result.append(block)
             }

@@ -1,0 +1,162 @@
+# CSL bibliography data and styles
+
+`AsciiDocBibliography` imports CSL-JSON and interprets an initial subset of CSL
+1.0 formatting rules in portable Swift. It runs in process using Foundation and
+FoundationXML, with no executable, JavaScript runtime, browser, or network access.
+It is independent of the output backend. HTML, DocBook, and native PDF consume
+identical formatted semantic inlines and bibliography entries, including their
+labels and links. The CLI applies processing before backend selection; the
+library renderers also recognize the configuration below.
+
+## Document configuration
+
+```asciidoc
+= A publication
+:csl-files: ["standards.json", "references.json"]
+:csl-style: numeric.csl
+
+See cite:[standard,article(12–14)].
+
+bibliography::[]
+```
+
+`csl-files` accepts a JSON array of local file paths, or a semicolon-separated
+list. Multiple sources merge in declaration order. Duplicate IDs fail with both
+source names, including duplicates within a single file. Files and styles resolve
+relative to the document file; stdin uses the current directory. `csl-style`
+selects a local independent `.csl` style. There is no implicit style download.
+Errors occur before the CLI replaces an existing output.
+
+Each JSON file is a CSL-JSON item array. Items require `id` (string or number)
+and `type`. Fields retain their JSON structure, including name particles,
+corporate/literal authors, date parts/ranges, categories, numeric values, booleans,
+and custom metadata. Values do not pass through `NSNumber` or CoreFoundation.
+Formatting consumes the supported fields without converting metadata into
+AsciiDoc source, so a title containing `*` or `&` stays literal text. Missing
+bibliographic fields remain missing; records are not dropped for lacking a title.
+
+`cite:[key]`, `cite:[one,two]`, and `cite:[key(pages)]` use the macro syntax of
+[asciidoctor-bibtex](https://github.com/asciidoctor-contrib/asciidoctor-bibtex).
+Parentheses introduce a page locator; commas inside that locator stay together.
+`bibitem:[key]` inserts a complete formatted entry inline. The current CSL pipeline
+requires a bibliography location for that context. Narrative `citenp` citations
+fail explicitly for now. BibTeX/BibLaTeX parsing and the remaining `bibtex-*`
+configuration/behavior compatibility are subsequent work; this increment adds no
+BibTeX dependency and does not claim complete asciidoctor-bibtex compatibility.
+Ordinary `<<xref>>` nodes keep their existing meaning.
+
+## Categories and independent citation rules
+
+Records may contain `"categories": ["applicable"]` or
+`"categories": ["reference"]`. Separate bibliography contexts have separate
+styles, numbering, and destinations:
+
+```asciidoc
+:csl-files: ["applicable.json", "reference.json"]
+:csl-style: applicable.csl
+
+See cite:[standard] and cite:[background].
+
+== Applicable documents
+bibliography::[category=applicable,style=applicable.csl]
+
+== Reference documents
+bibliography::[category=reference,style=reference.csl]
+```
+
+The styles can produce `[AD.1]` and `[RD.1]` independently, with separately
+formatted entry labels such as `AD.1` and `RD.1`. Prefixes come from actual CSL
+rules such as `<text variable="citation-number" prefix="AD."/>`.
+A reference must match exactly one context, or use an explicit category target,
+e.g. `cite:applicable[standard]`. A cluster cannot implicitly combine categories
+with different styles. Each category has one bibliography location; duplicate
+locations, missing keys, and ambiguous references fail explicitly.
+
+Bibliographies contain cited entries by default. `include=all` also includes the
+uncited records in that category. Sorting is controlled by the `.csl` style;
+numbering follows the resulting bibliography order. Source IDs remain intact in
+the catalog; output destination IDs use an XML-safe encoding of category and ID,
+so numeric IDs, punctuation, and the same item in different contexts remain safe.
+
+## Initial formatting subset
+
+The interpreter supports:
+
+- Independent `version="1.0"`, `class="in-text"` styles, citation and bibliography
+  layouts, named macros, and variable/macro sort keys with ascending/descending order.
+- Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
+  and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
+- One name variable per `names` element, literal/corporate names, particles,
+  suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+- Explicit year/month/day date-part rules, partial dates, literal dates, and
+  uncollapsed date ranges. Day/month validation rejects unusable values.
+- Locale terms, singular/plural labels, quotation marks, and inline term overrides.
+  English terms are built in. Other locales require an explicitly supplied local
+  XML file (`csl-locale` and `csl-locale-file`); locale XML currently supports terms.
+- Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
+  lowercase, and capitalize-first text transformations.
+- Separate left-margin/right-inline fields, `second-field-align="flush"`, hanging
+  indents, line spacing, and entry spacing. Entry identity, citation text, and visible
+  label are separate; author-date bibliographies acquire no invented bracket label.
+
+This is incremental CSL support, **not a conformant general CSL processor**.
+Unsupported style elements/attributes are rejected when loading the style, including
+unused branches. Dependent styles, note styles, disambiguation/year-suffix assignment,
+citation grouping/collapsing, narrative citations, localized date templates, EDTF/raw
+date interpretation, title/sentence case rules, rich markup in input fields, font
+variants/resets, styled et-al terms, and advanced name/date/number behavior remain
+outside this subset. Input field text is literal; embedded HTML markup is not
+interpreted. Malformed rules fail rather than falling back to an arbitrary style.
+The XML reader rejects DTDs/entities and bounds tree depth and size; macro cycles
+and excessive evaluation fail explicitly.
+
+HTML uses semantic links and a bibliography layout with labels and hanging indents.
+DocBook uses `link`, `bibliolist`, and `bibliomixed`, preserving the formatted text,
+emphasis, labels, and XML anchors. Entry anchors live inside `bibliomixed`,
+so a receiving DocBook stylesheet does not invent an additional label from an
+entry ID; final page typography belongs to its receiving
+stylesheet. Native PDF uses the same content and measured bibliography geometry,
+including per-list line/entry spacing. Its existing inline font limitations apply:
+combined font styles and superscript/subscript text remain unsupported, and margin
+labels currently require plain text. These constraints produce explicit errors.
+
+## Library API
+
+```swift
+import AsciiDocBibliography
+
+let catalog = try CSLCatalog(sources: [
+    CSLSource(name: "library.json", data: jsonData)
+])
+let style = try CSLStyle(xml: styleXML)
+let processor = BibliographyProcessor(catalog: catalog, contexts: [
+    CSLBibliographyContext(style: style)
+])
+let processed = try processor.process(parsedDocument)
+// Pass processed to DocumentRenderer or NativePDFRenderer.
+```
+
+`CSLStyle.format(items:citations:includeUncited:destination:)` also exposes direct
+formatting without a document. `BibliographyProcessor.prepare(_:sourceURL:)`
+loads document-configured files. Processing is repeatable: an already processed
+document has no citation/bibliography macros to resolve again.
+
+## Verification and provenance
+
+`Tests/AsciiDocBibliographyTests/Resources` contains project-authored data, styles,
+and document specimens. Numeric AD/RD and author-date expectations in `expected.json`
+were independently checked against citeproc-js 2.5.0. No reference processor or
+third-party locale/style files are bundled or used at runtime. The implementation
+follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html)
+and [CSL-JSON schema](https://github.com/citation-style-language/schema).
+
+Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
+libraries installed. `scripts/native-pdf/run.sh` additionally exports the CSL
+specimens to `output/pdf/native-pdf/`: category and author-date PDF, HTML, and
+DocBook files plus layout metrics. The normal CLI accepts the same input:
+
+```sh
+swift run asciidoc-swift html Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.html
+swift run asciidoc-swift docbook Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.xml
+swift run asciidoc-swift pdf --engine native Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.pdf
+```

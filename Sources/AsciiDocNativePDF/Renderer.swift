@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import AsciiDocCore
+import AsciiDocBibliography
 
 public struct NativePDFDecoration: Sendable {
     public var header: String?
@@ -75,7 +76,8 @@ public struct NativePDFRenderer: Sendable {
     public var options: NativePDFOptions
     public init(options: NativePDFOptions = .init()) { self.options = options }
 
-    public func render(_ document: AdocDocument, sourceURL: URL? = nil) throws -> NativePDFResult {
+    public func render(_ input: AdocDocument, sourceURL: URL? = nil) throws -> NativePDFResult {
+        let document = try BibliographyProcessor.prepare(input, sourceURL: sourceURL)
         guard (1...1024).contains(options.maximumPageNotePasses) else { throw NativePDFError.invalidStyle("Page note passes must be between 1 and 1024.") }
         let files = try options.fonts ?? NativePDFFontSet.bundled()
         let style = try NativePDFStyle.resolve(document, base: options.style, fonts: files)

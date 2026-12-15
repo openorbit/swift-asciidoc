@@ -1,0 +1,347 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import AsciiDocCore
+
+public struct CSLCitationItem: Sendable, Equatable {
+    public var id: String
+    public var locator: String?
+    public var label: String
+    public var prefix: String
+    public var suffix: String
+    public init(id: String, locator: String? = nil, label: String = "page", prefix: String = "", suffix: String = "") {
+        self.id = id; self.locator = locator; self.label = label; self.prefix = prefix; self.suffix = suffix
+    }
+}
+public struct CSLCitation: Sendable, Equatable {
+    public var items: [CSLCitationItem]
+    public init(items: [CSLCitationItem]) { self.items = items }
+}
+public struct CSLFormattedEntry: Sendable {
+    public let id: String
+    public let label: [AdocInline]
+    public let body: [AdocInline]
+    public let citation: [AdocInline]
+}
+public struct CSLResult: Sendable {
+    public let citations: [[AdocInline]]
+    public let bibliography: [CSLFormattedEntry]
+}
+
+extension CSLStyle {
+    /// All citations in one category/context are processed together, in document
+    /// order. Categories call this separately, so each has independent numbering.
+    public func format(items: [CSLItem], citations: [CSLCitation], includeUncited: Bool = false,
+                       destination: @escaping (String) -> String = { $0 }) throws -> CSLResult {
+        guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
+        var formatter = CSLFormatter(style:self,items:items,destination:destination,catalog:Dictionary(uniqueKeysWithValues:items.map { ($0.id,$0) }))
+        return try formatter.format(citations,includeUncited:includeUncited)
+    }
+}
+
+private struct CSLFragment {
+    var nodes: [AdocInline] = []
+    var label: [AdocInline] = []
+    var variable = false
+    var present = false
+    var plain: String { nodes.plainText() }
+    var empty: Bool { nodes.isEmpty && label.isEmpty }
+}
+
+private struct CSLFormatter {
+    let style: CSLStyle
+    let items: [CSLItem]
+    let destination: (String) -> String
+    var numbers: [String:Int] = [:]
+    var steps = 0
+    let catalog: [String:CSLItem]
+
+    mutating func format(_ citations: [CSLCitation], includeUncited: Bool) throws -> CSLResult {
+        guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
+        let lookup = catalog
+        var order: [String] = [], seen = Set<String>()
+        for citation in citations {
+            guard !citation.items.isEmpty else { throw CSLError("Empty CSL citation cluster.") }
+            for item in citation.items {
+                guard lookup[item.id] != nil else { throw CSLError("Unknown CSL reference \(item.id).") }
+                if seen.insert(item.id).inserted { order.append(item.id) }
+            }
+        }
+        if includeUncited { order += items.map(\.id).filter { seen.insert($0).inserted } }
+        numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
+        order = try sorted(order.map { .init(id:$0) },by:style.bibliography.child("sort")).map(\.id)
+        numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
+        var rendered: [[AdocInline]] = []
+        for citation in citations { rendered.append(try renderCitation(citation.items,linked:true)) }
+        let layout = style.bibliography.child("layout")!
+        var entries: [CSLFormattedEntry] = []
+        for id in order {
+            let item = CSLCitationItem(id:id)
+            var value: CSLFragment
+            if style.bibliography["second-field-align"] == "flush" {
+                guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
+                value = try children(Array(layout.children.dropFirst()),item:item,options:style.bibliography.attributes)
+                value.label = try render(first,item:item,options:style.bibliography.attributes).nodes
+                value = try decorated(value,node:layout)
+            } else { value = try render(layout,item:item,options:style.bibliography.attributes) }
+            entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
+        }
+        return .init(citations:rendered,bibliography:entries)
+    }
+    mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?) throws -> [CSLCitationItem] {
+        guard let sort else { return items }
+        var keys: [[String]] = []
+        for item in items {
+            var values: [String] = []
+            for key in sort.children {
+                if let variable = key["variable"] {
+                    if let names = catalog[item.id]?[variable]?.array {
+                        values.append(names.compactMap { $0.object }.map { ($0["family"]?.string ?? $0["literal"]?.string ?? "") + " " + ($0["given"]?.string ?? "") }.joined(separator:" "))
+                    } else if let date = catalog[item.id]?[variable]?.object?["date-parts"]?.array?.first?.array {
+                        values.append(date.compactMap(\.scalar).joined(separator:"-"))
+                    } else { values.append(value(variable,item:item,short:false)) }
+                } else if let macro = key["macro"], let node = style.macros[macro] {
+                    values.append(try render(node,item:item,options:[:]).plain)
+                } else { throw CSLError("A CSL sort key needs variable or macro.") }
+            }
+            keys.append(values)
+        }
+        return items.indices.sorted { a,b in
+            for i in sort.children.indices {
+                let result = keys[a][i].compare(keys[b][i],options:[.numeric,.caseInsensitive],locale:Locale(identifier:style.locale))
+                if result != .orderedSame { return sort.children[i]["sort"] == "descending" ? result == .orderedDescending : result == .orderedAscending }
+            }
+            return a < b
+        }.map { items[$0] }
+    }
+    mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool) throws -> [AdocInline] {
+        let sorted = try sorted(items,by:style.citation.child("sort"))
+        let layout = style.citation.child("layout")!
+        var fragments: [CSLFragment] = []
+        for item in sorted {
+            var value = try children(layout.children,item:item,options:style.citation.attributes)
+            if !value.empty {
+                if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0) }
+                if !item.suffix.isEmpty { value.nodes.append(.text(item.suffix,span:nil)) }
+                if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
+            }
+            fragments.append(value)
+        }
+        return try decorated(join(fragments,delimiter:layout["delimiter"] ?? ""),node:layout).nodes
+    }
+    func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
+        if variable == "citation-number" { return numbers[item.id].map(String.init) ?? "" }
+        if variable == "locator" { return item.locator ?? "" }
+        let record = catalog[item.id]!
+        return (short ? record[variable+"-short"]?.scalar : nil) ?? record[variable]?.scalar ?? ""
+    }
+    func term(_ name: String, form: String = "long", plural: Bool = false) throws -> String {
+        guard let value = style.terms[name+":"+form+(plural ? ":plural" : "")] ?? style.terms[name+":"+form] else { throw CSLError("Missing CSL locale term \(name) (\(form)).") }
+        return value
+    }
+    func join(_ values: [CSLFragment], delimiter: String) -> CSLFragment {
+        var result = CSLFragment()
+        for value in values {
+            result.variable = result.variable || value.variable
+            result.present = result.present || value.present
+            result.label += value.label
+            if !value.nodes.isEmpty {
+                if !result.nodes.isEmpty && !delimiter.isEmpty { result.nodes.append(.text(boundary(delimiter,after:result.nodes),span:nil)) }
+                result.nodes += value.nodes
+            }
+        }
+        return result
+    }
+    func boundary(_ affix: String, after nodes: [AdocInline]) -> String {
+        guard let first = affix.first, let last = nodes.plainText().last else { return affix }
+        if first == last && ".,;:".contains(first) { return String(affix.dropFirst()) }
+        if first == "." && "!?".contains(last) { return String(affix.dropFirst()) }
+        return affix
+    }
+    mutating func children(_ nodes: [CSLNode], item: CSLCitationItem, options: [String:String], delimiter: String = "") throws -> CSLFragment {
+        var values: [CSLFragment] = []
+        for node in nodes { values.append(try render(node,item:item,options:options)) }
+        return join(values,delimiter:delimiter)
+    }
+    mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        steps += 1
+        guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
+        var result = CSLFragment()
+        switch node.name {
+        case "text", "number":
+            if let variable = node["variable"] {
+                let variables = variable.split(separator:" ").map(String.init)
+                let text = variables.map { value($0,item:item,short:node["form"] == "short") }.first { !$0.isEmpty } ?? ""
+                result = .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)],variable:true,present:!text.isEmpty)
+            } else if let macro = node["macro"] {
+                result = try render(style.macros[macro]!,item:item,options:options)
+            } else if let name = node["term"] {
+                let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
+                result.nodes = [.text(text,span:nil)]
+            } else if let text = node["value"], !text.isEmpty { result.nodes = [.text(text,span:nil)] }
+        case "group", "layout", "macro", "if", "else-if", "else":
+            result = try children(node.children,item:item,options:options,delimiter:node["delimiter"] ?? "")
+            if node.name == "group", result.variable && !result.present { result.nodes = []; result.label = [] }
+        case "choose":
+            for branch in node.children {
+                if branch.name == "else" || matches(branch,item:item) { result = try render(branch,item:item,options:options); break }
+            }
+        case "names": result = try names(node,item:item,options:options)
+        case "date": result = try date(node,item:item,options:options)
+        case "label":
+            let variable = node["variable"]!
+            let raw = variable == "locator" ? item.locator ?? "" : value(variable,item:item,short:false)
+            if !raw.isEmpty {
+                let plural = node["plural"] == "always" || node["plural"] == "true" || ((node["plural"] ?? "contextual") == "contextual" && (raw.contains("-") || raw.contains("–") || raw.contains(",")))
+                result = .init(nodes:[.text(try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural),span:nil)],variable:true,present:true)
+            } else { result.variable = true }
+        default: throw CSLError("CSL \(node.name) cannot be rendered here.")
+        }
+        return try decorated(result,node:node)
+    }
+    func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
+        var tests: [Bool] = []
+        for (attribute,raw) in node.attributes {
+            let values = raw.split(separator:" ").map(String.init)
+            if attribute == "type" { tests += values.map { catalog[item.id]!.type == $0 } }
+            if attribute == "variable" {
+                tests += values.map { variable in
+                    if !value(variable,item:item,short:false).isEmpty { return true }
+                    switch catalog[item.id]?[variable] {
+                    case .array(let values): return !values.isEmpty
+                    case .object(let values): return !values.isEmpty
+                    default: return false
+                    }
+                }
+            }
+            if attribute == "is-numeric" { tests += values.map { Double(value($0,item:item,short:false)) != nil } }
+            if attribute == "locator" { tests += values.map { item.locator != nil && item.label == $0 } }
+        }
+        switch node["match"] ?? "all" { case "any": return tests.contains(true); case "none": return !tests.contains(true); default: return !tests.isEmpty && tests.allSatisfy { $0 } }
+    }
+    mutating func names(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        let variables = node["variable"]!.split(separator:" ").map(String.init)
+        var values: [[String:CSLValue]] = []
+        for variable in variables {
+            values = catalog[item.id]?[variable]?.array?.compactMap(\.object) ?? []
+            if !values.isEmpty { break }
+        }
+        if values.isEmpty {
+            for substitute in node.child("substitute")?.children ?? [] {
+                let result = try render(substitute,item:item,options:options)
+                if !result.empty { return result }
+            }
+            return .init(variable:true)
+        }
+        let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
+        let opts = options.merging(node.attributes,uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
+        let minimum = Int(opts["et-al-min"] ?? "0") ?? 0
+        let abbreviate = minimum > 0 && values.count >= minimum
+        if abbreviate { values = Array(values.prefix(Int(opts["et-al-use-first"] ?? "1") ?? 1)) }
+        let delimiter = opts["delimiter"] ?? ", "
+        var rendered: [String] = []
+        for (index,value) in values.enumerated() {
+            if let literal = value["literal"]?.string { rendered.append(literal); continue }
+            guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
+            var given = value["given"]?.string ?? ""
+            if let initialize = opts["initialize-with"] {
+                given = given.split(whereSeparator:\.isWhitespace).map { part in
+                    part.split(separator:"-").map { String($0.prefix(1))+initialize }.joined(separator:"-")
+                }.joined(separator:" ")
+            }
+            let particle = value["non-dropping-particle"]?.string ?? ""
+            let surname = [particle,family].filter { !$0.isEmpty }.joined(separator:" ")
+            if opts["form"] == "short" { rendered.append(surname); continue }
+            let first = [given,value["dropping-particle"]?.string ?? ""].filter { !$0.isEmpty }.joined(separator:" ")
+            let invert = opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first")
+            var text = invert ? surname + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : [first,surname].filter { !$0.isEmpty }.joined(separator:" ")
+            if let suffix = value["suffix"]?.string { text += (value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
+            rendered.append(text)
+        }
+        var text: String
+        if abbreviate { text = rendered.joined(separator:delimiter)+" "+(try term("et-al")) }
+        else if rendered.count > 1, let and = opts["and"] {
+            let last = rendered.removeLast()
+            let precedes = opts["delimiter-precedes-last"] ?? "contextual"
+            let separator = precedes == "always" || (precedes == "contextual" && rendered.count > 1) ? delimiter : " "
+            text = rendered.joined(separator:delimiter)+separator+(and == "symbol" ? "&" : try term("and"))+" "+last
+        } else { text = rendered.joined(separator:delimiter) }
+        var result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name)
+        for label in node.children where label.name == "label" {
+            let plural = values.count > 1
+            result.nodes += try decorated(.init(nodes:[.text(try term(variables[0],form:label["form"] ?? "long",plural:plural),span:nil)]),node:label).nodes
+        }
+        return result
+    }
+    mutating func date(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        guard let date = catalog[item.id]?[node["variable"]!]?.object else { return .init(variable:true) }
+        if let literal = date["literal"]?.string { return .init(nodes:[.text(literal,span:nil)],variable:true,present:true) }
+        guard let ranges = date["date-parts"]?.array, (1...2).contains(ranges.count), !node.children.isEmpty else {
+            throw CSLError("CSL dates currently require date-parts and explicit date-part rules (\(item.id)).")
+        }
+        var results: [CSLFragment] = []
+        for range in ranges {
+            guard let parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+            var fragments: [CSLFragment] = []
+            for rule in node.children {
+                guard let index = ["year":0,"month":1,"day":2][rule["name"] ?? ""] else { throw CSLError("Invalid CSL date rule.") }
+                guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { continue }
+                var text = raw
+                let form = rule["form"] ?? (index == 2 ? "numeric" : "long")
+                if index == 0 && form == "short" { text = String(format:"%02d",abs(number)%100) }
+                if index == 1 {
+                    guard (1...12).contains(number) else { throw CSLError("Invalid CSL month in \(item.id).") }
+                    if form == "long" || form == "short" { text = try term(String(format:"month-%02d",number),form:form) }
+                }
+                if index == 2 && !(1...31).contains(number) { throw CSLError("Invalid CSL day in \(item.id).") }
+                if form == "numeric-leading-zeros" { text = String(format:"%02d",number) }
+                fragments.append(try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:rule))
+            }
+            results.append(join(fragments,delimiter:node["delimiter"] ?? ""))
+        }
+        return join(results,delimiter:"–")
+    }
+    func decorated(_ value: CSLFragment, node: CSLNode) throws -> CSLFragment {
+        guard !value.empty else { return value }
+        var value = value
+        if node["text-case"] != nil || node["strip-periods"] == "true" {
+            var capitalized = false
+            func transform(_ nodes: [AdocInline]) -> [AdocInline] {
+                nodes.map { inline in
+                    switch inline {
+                    case .text(var text,let span):
+                        if node["strip-periods"] == "true" { text = text.replacingOccurrences(of:".",with:"") }
+                        switch node["text-case"] {
+                        case "uppercase": text = text.uppercased()
+                        case "lowercase": text = text.lowercased()
+                        case "capitalize-first" where !capitalized && !text.isEmpty:
+                            text = String(text.prefix(1)).uppercased()+text.dropFirst(); capitalized = true
+                        default: break
+                        }
+                        return .text(text,span:span)
+                    case .strong(let xs,let span): return .strong(transform(xs),span:span)
+                    case .emphasis(let xs,let span): return .emphasis(transform(xs),span:span)
+                    case .superscript(let xs,let span): return .superscript(transform(xs),span:span)
+                    case .subscript(let xs,let span): return .subscript(transform(xs),span:span)
+                    default: return inline
+                    }
+                }
+            }
+            value.nodes = transform(value.nodes)
+        }
+        if node["font-style"] == "italic" { value.nodes = [.emphasis(value.nodes,span:nil)] }
+        if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }
+        if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
+        if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
+        if node["quotes"] == "true" { value.nodes = [.text(try term("open-quote"),span:nil)]+value.nodes+[.text(try term("close-quote"),span:nil)] }
+        if !value.nodes.isEmpty {
+            if let prefix = node["prefix"], !prefix.isEmpty { value.nodes.insert(.text(prefix,span:nil),at:0) }
+            if let suffix = node["suffix"], !suffix.isEmpty { value.nodes.append(.text(boundary(suffix,after:value.nodes),span:nil)) }
+        }
+        if node["display"] == "left-margin" {
+            guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }
+            value.label = value.nodes; value.nodes = []
+        }
+        return value
+    }
+}

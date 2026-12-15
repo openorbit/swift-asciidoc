@@ -281,9 +281,25 @@ public enum AdocListKind: Sendable, Equatable {
     case callout
 }
 
+/// A processed bibliography separates its destination, visible label, and
+/// citation text. Authored triple-bracket lists keep their original defaults.
+public struct AdocBibliographyPresentation: Sendable, Equatable {
+    public var label: [AdocInline]
+    public var citation: [AdocInline]
+    public var hangingIndent: Bool
+    public var lineSpacing: Double
+    public var entrySpacing: Double
+    public init(label: [AdocInline], citation: [AdocInline], hangingIndent: Bool = false,
+                lineSpacing: Double = 1, entrySpacing: Double = 1) {
+        self.label = label; self.citation = citation; self.hangingIndent = hangingIndent
+        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing
+    }
+}
+
 public struct AdocListItem: Sendable, Equatable {
     public var marker: String // "*", "-", "1.", etc.
     public var principal: AdocText // the item’s first line / principal text
+    public var bibliography: AdocBibliographyPresentation? = nil
     public var blocks: [AdocBlock] = [] // follow-on blocks via continuations
     public var id: String?
     public var title: AdocText?
@@ -1096,6 +1112,8 @@ public enum AdocTableVerticalAlignment: String, Sendable, Equatable {
 
 public struct AdocTableCell: Sendable, Equatable {
     public var text: String
+    /// Optional semantic content produced by shared processing, such as CSL.
+    public var inlines: [AdocInline]? = nil
     public var columnSpan: Int
     public var rowSpan: Int
     public var horizontalAlignment: AdocTableColumnAlignment?

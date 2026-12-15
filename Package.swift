@@ -23,6 +23,7 @@ let package = Package(
       .library(name: "AsciiDocBlockEditor", targets: ["AsciiDocBlockEditor"]),
       .library(name: "AsciiDocExport", targets: ["AsciiDocExport"]),
       .library(name: "AsciiDocNativePDF", targets: ["AsciiDocNativePDF"]),
+      .library(name: "AsciiDocBibliography", targets: ["AsciiDocBibliography"]),
 
       .executable(name: "asciidoc-swift", targets: ["asciidoc-swift"]),
       .executable(name: "asciidoc-block-editor-example", targets: ["AsciiDocBlockEditorExample"])
@@ -55,6 +56,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Stencil", package: "Stencil"),
                 "AsciiDocCore",
+                "AsciiDocBibliography",
                 "AsciiDocPagedRendering",
             ],
             path: "Sources/AsciiDocRender",
@@ -115,9 +117,11 @@ let package = Package(
 
         .target(
             name: "AsciiDocNativePDF",
-            dependencies: ["AsciiDocCore", .product(name: "SwiftPDF", package: "swift-pdf")],
+            dependencies: ["AsciiDocCore", "AsciiDocBibliography", .product(name: "SwiftPDF", package: "swift-pdf")],
             resources: [.copy("Resources")]
         ),
+        .target(name: "AsciiDocBibliography", dependencies: ["AsciiDocCore"]),
+        .testTarget(name: "AsciiDocBibliographyTests", dependencies: ["AsciiDocBibliography", "AsciiDocCore", "AsciiDocRender", "AsciiDocNativePDF"], resources: [.copy("Resources")]),
 
         // CLI executable that the TCK will invoke
         .executableTarget(
@@ -131,6 +135,7 @@ let package = Package(
                 "AsciiDocPagedRendering",
                 "AsciiDocExport",
                 "AsciiDocNativePDF",
+                "AsciiDocBibliography",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             path: "Sources/asciidoc-swift",

@@ -67,7 +67,7 @@ struct TableRequest {
         }
         let text = cell.text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         return try cell.style == .monospace ? [StyledRun(text: text, style: .code)] :
-            SemanticFlow.runs(AdocText(plain: text).inlines, style: fontStyle, footnotes: footnotes)
+            SemanticFlow.runs(cell.inlines ?? AdocText(plain: text).inlines, style: fontStyle, footnotes: footnotes)
     }
 
     // A deliberately bounded subset of AsciiDoc cols: positive integer weights,

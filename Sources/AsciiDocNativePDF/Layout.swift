@@ -442,7 +442,12 @@ struct Paginator {
     func layout(_ blocks: [FlowBlock], geometry: PageGeometry = .init()) throws -> PageLayout {
         try geometry.validate()
         try style.validate()
-        func after(_ block: FlowBlock) -> Double { block.spacingAfter ?? style[block.kind].spaceAfter }
+        func textStyle(_ block: FlowBlock) -> NativePDFTextStyle {
+            var value = style[block.kind]
+            if let presentation = block.bibliography?.presentation { value.leading *= presentation.lineSpacing }
+            return value
+        }
+        func after(_ block: FlowBlock) -> Double { block.spacingAfter ?? textStyle(block).spaceAfter }
         var output = PageLayout(width: geometry.width, height: geometry.height,
             left: geometry.left, right: geometry.right, top: geometry.top, bottom: geometry.bottom,
             columns: geometry.columns, columnGap: geometry.columnGap, lines: [])
@@ -453,10 +458,12 @@ struct Paginator {
             endnoteGutters[entry.scopeID] = max(endnoteGutters[entry.scopeID] ?? 0, width)
         }
         var bibliographyGutters: [Int: Double] = [:]
+        let labeledBibliographies = Set(blocks.compactMap { block in block.bibliography.flatMap { $0.label != nil ? $0.groupID : nil } })
         for block in blocks {
             guard let item = block.bibliography else { continue }
             let width = item.label.map { fonts[.regular].pdf.width(of: $0, size: style[.bibliography as NativePDFTextRole].size) } ?? 0
-            bibliographyGutters[item.groupID] = max(bibliographyGutters[item.groupID] ?? style.bibliographyMinimumLabelWidth, width)
+            let minimum = item.presentation == nil || labeledBibliographies.contains(item.groupID) || item.presentation?.hangingIndent == true ? style.bibliographyMinimumLabelWidth : 0
+            bibliographyGutters[item.groupID] = max(bibliographyGutters[item.groupID] ?? minimum, width)
         }
         let breaker = LineBreaker(fonts: fonts)
         var gutters: [Int: Double] = [:]
@@ -468,7 +475,7 @@ struct Paginator {
         }
         let indents = blocks.map { block in
             block.listPath.reduce(0.0) { $0 + gutters[$1.id]! } + Double(block.generatedEntry?.depth ?? 0) * style.generatedListIndent + (block.endnote.map { endnoteGutters[$0.scopeID]! } ?? 0)
-                + (block.bibliography.map { bibliographyGutters[$0.groupID]! + style.bibliographyLabelGap } ?? 0)
+                + (block.bibliography.map { bibliographyGutters[$0.groupID]! + (labeledBibliographies.contains($0.groupID) || $0.presentation == nil ? style.bibliographyLabelGap : 0) } ?? 0)
         }
         let prepared = try blocks.enumerated().map { index, block -> [PreparedLine] in
             if block.kind.isBreak || block.kind == .table { return [] }
@@ -480,19 +487,24 @@ struct Paginator {
                 output.verbatimSources.append(.init(blockID: block.id, kind: block.kind,
                     language: block.language, source: source,
                     expandedLines: try VerbatimBreaker.expandedLines(source, tabWidth: style.verbatimTabWidth), tabWidth: style.verbatimTabWidth))
-                return try VerbatimBreaker(fonts: fonts, style: style).wrap(source, size: style[block.kind].size, width: width)
+                return try VerbatimBreaker(fonts: fonts, style: style).wrap(source, size: textStyle(block).size, width: width)
             }
             if block.kind == .bibliography {
-                return try breaker.detailed(block.runs, size: style[block.kind].size, width: width, hyphenator: hyphenator)
+                var lines = try breaker.detailed(block.runs, size: textStyle(block).size, width: width, hyphenator: hyphenator)
+                if let item = block.bibliography, item.presentation?.hangingIndent == true,
+                   !labeledBibliographies.contains(item.groupID), block.id == item.id, !lines.isEmpty {
+                    lines[0].extraIndent = -indents[index]
+                }
+                return lines
             }
             if block.kind == .paragraph {
                 output.paragraphSources.append(.init(blockID: block.id, runs: block.runs))
-                return try breaker.detailed(block.runs, size: style[block.kind].size, width: width, hyphenator: hyphenator)
+                return try breaker.detailed(block.runs, size: textStyle(block).size, width: width, hyphenator: hyphenator)
             }
-            let lines = try breaker.wrap(block.runs, size: style[block.kind].size, width: width)
+            let lines = try breaker.wrap(block.runs, size: textStyle(block).size, width: width)
             if let entry = block.endnote {
                 output.endnoteSources.append(.init(blockID: block.id, noteID: entry.noteID, number: entry.number, runs: block.runs, numberLabel: entry.numberLabel, counter: entry.counter))
-                let labelWidth = fonts[.regular].pdf.width(of: entry.label, size: style[block.kind].size)
+                let labelWidth = fonts[.regular].pdf.width(of: entry.label, size: textStyle(block).size)
                 return lines.enumerated().map { index, runs in
                     guard index == 0 else { return PreparedLine(runs: runs) }
                     return PreparedLine(runs: [.init(text: entry.label, style: .regular,
@@ -503,7 +515,7 @@ struct Paginator {
             return lines.map { PreparedLine(runs: $0) }
         }
         let rowMetrics = prepared.enumerated().map { index, lines in
-            lines.map { TextRowMetrics($0.runs, size: style[blocks[index].kind].size, leading: style[blocks[index].kind].leading, fonts: fonts) }
+            lines.map { TextRowMetrics($0.runs, size: textStyle(blocks[index]).size, leading: textStyle(blocks[index]).leading, fonts: fonts) }
         }
         let rowHeights = rowMetrics.map { rows in
             rows.reduce(into: [0.0]) { $0.append($0.last! + $1.height) }
@@ -692,9 +704,9 @@ struct Paginator {
                 continue
             }
             if let table = measuredTables[blockIndex] {
-                try ensureRoom(minimums[blockIndex], before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                try ensureRoom(minimums[blockIndex], before: textStyle(block).spaceBefore, references: minimumReferences[blockIndex],
                     message: "A table row, headers, and initial footnote fragments cannot fit in a fresh column.")
-                if y > output.top { y += style[block.kind].spaceBefore }
+                if y > output.top { y += textStyle(block).spaceBefore }
                 func placeRow(_ index: Int, repeated: Bool = false) {
                     let row = table.rows[index]
                     admit(rowReferences(row))
@@ -761,10 +773,10 @@ struct Paginator {
             }
             if let image = measuredImages[blockIndex], let request = block.image {
                 guard image.totalHeight <= capacity + 0.00001 else { throw NativePDFError.invalidPageGeometry }
-                try ensureRoom(image.totalHeight, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                try ensureRoom(image.totalHeight, before: textStyle(block).spaceBefore, references: minimumReferences[blockIndex],
                     message: "A figure and initial footnote fragments cannot fit in a fresh column.")
                 admit(minimumReferences[blockIndex])
-                if y > output.top { y += style[block.kind].spaceBefore }
+                if y > output.top { y += textStyle(block).spaceBefore }
                 let regionX = output.columnX(column) + indents[blockIndex]
                 let regionWidth = output.columnWidth - indents[blockIndex]
                 func alignedX(_ width: Double) -> Double {
@@ -787,17 +799,17 @@ struct Paginator {
                     captionPosition: captionPolicy.position, captionAlignment: captionAlignment))
                 if let captionTop {
                     for (offset, line) in prepared[blockIndex].enumerated() {
-                        let width = fonts.width(line.runs, size: style[block.kind].size)
+                        let width = fonts.width(line.runs, size: textStyle(block).size)
                         let shift = captionAlignment == .center ? (regionWidth - width) / 2 : captionAlignment == .right ? regionWidth - width : 0
                         let x = regionX + shift
                         let indent = x - output.columnX(column)
                         output.lines.append(.init(blockID: block.id, kind: .image, page: page, column: column,
                             x: x, baseline: captionTop + textHeight(blockIndex, 0..<offset) + rowMetrics[blockIndex][offset].baseline,
-                            size: style[block.kind].size, leading: rowMetrics[blockIndex][offset].height, width: width, indent: indent,
+                            size: textStyle(block).size, leading: rowMetrics[blockIndex][offset].height, width: width, indent: indent,
                             availableWidth: output.columnWidth - indent, rightInset: 0,
                             sourceLine: nil, sourceFragment: nil, listID: block.listPath.last?.id,
                             listItemID: block.listItemID, listDepth: block.listPath.count, marker: nil, runs: line.runs,
-                            baselineOffset: rowMetrics[blockIndex][offset].baseline == style[block.kind].size ? nil : rowMetrics[blockIndex][offset].baseline))
+                            baselineOffset: rowMetrics[blockIndex][offset].baseline == textStyle(block).size ? nil : rowMetrics[blockIndex][offset].baseline))
                     }
                 }
                 y += image.totalHeight + after(block)
@@ -816,14 +828,14 @@ struct Paginator {
                 throw NativePDFError.unsupported("Block keep group is taller than a column.")
             }
             repeat {
-                try ensureRoom(minimum, before: style[block.kind].spaceBefore, references: minimumReferences[blockIndex],
+                try ensureRoom(minimum, before: textStyle(block).spaceBefore, references: minimumReferences[blockIndex],
                     message: "A block keep group and initial footnote fragments cannot fit in a fresh column.")
                 // Note continuations can consume the first body column. A book
                 // chapter must still open at the first column of a fresh page.
                 if block.startsNewPage, column > 0 { try advancePage() }
                 else { break }
             } while true
-            if y > output.top { y += style[block.kind].spaceBefore }
+            if y > output.top { y += textStyle(block).spaceBefore }
             let firstLineIndex = output.lines.count
             var index = 0
             while index < lines.count {
@@ -884,7 +896,7 @@ struct Paginator {
                 }
                 y += padding
                 for (offset, line) in lines[index..<(index + take)].enumerated() {
-                    let naturalWidth = fonts.width(line.runs, size: style[block.kind].size)
+                    let naturalWidth = fonts.width(line.runs, size: textStyle(block).size)
                     let measure = output.columnWidth - indents[blockIndex]
                     let alignment = block.kind == .equation ? block.equationAlignment ?? style.equationAlignment : block.kind == .caption ? block.caption?.policy.alignment : nil
                     let shift = alignment == .center ? (measure - naturalWidth) / 2 : alignment == .right ? measure - naturalWidth : 0
@@ -892,17 +904,17 @@ struct Paginator {
                     let x = output.columnX(column) + indent
                     var marker: PositionedMarker?
                     if index == 0, offset == 0, let text = block.marker {
-                        let width = fonts[.regular].pdf.width(of: text, size: style[block.kind].size)
+                        let width = fonts[.regular].pdf.width(of: text, size: textStyle(block).size)
                         let gap = block.bibliography == nil ? style.listMarkerGap : style.bibliographyLabelGap
                         marker = .init(text: text, x: x - gap - width, width: width)
                     }
                     let available = output.columnWidth - indent - padding - (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0)
-                    let paragraph = block.kind == .paragraph ? ParagraphGeometry.resolve(line, width: available, size: style[block.kind].size, fonts: fonts, style: style) : nil
+                    let paragraph = block.kind == .paragraph ? ParagraphGeometry.resolve(line, width: available, size: textStyle(block).size, fonts: fonts, style: style) : nil
                     let metrics = rowMetrics[blockIndex][index+offset]
                     output.lines.append(PositionedLine(blockID: block.id, kind: block.kind, page: page, column: column,
                         x: x, baseline: y + metrics.baseline,
-                        size: style[block.kind].size, leading: metrics.height,
-                        width: paragraph?.width ?? fonts.width(line.runs, size: style[block.kind].size), indent: indent,
+                        size: textStyle(block).size, leading: metrics.height,
+                        width: paragraph?.width ?? fonts.width(line.runs, size: textStyle(block).size), indent: indent,
                         availableWidth: output.columnWidth - indent - padding - (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0),
                         rightInset: padding + (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0),
                         sourceLine: line.sourceLine, sourceFragment: line.sourceFragment,
@@ -910,7 +922,7 @@ struct Paginator {
                         listDepth: block.listPath.count, marker: marker, runs: paragraph?.runs ?? line.runs,
                         naturalWidth: paragraph?.naturalWidth, wordSpacing: paragraph?.wordSpacing ?? 0,
                         justificationLimited: paragraph?.limited ?? false, hyphenated: line.hyphenated,
-                        baselineOffset: metrics.baseline == style[block.kind].size ? nil : metrics.baseline))
+                        baselineOffset: metrics.baseline == textStyle(block).size ? nil : metrics.baseline))
                     y += metrics.height
                 }
                 y += padding

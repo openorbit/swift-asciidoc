@@ -33,6 +33,13 @@
 {% elif block.kind == "math" %}
   {{ block.mathML }}
 
+{% elif block.kind == "list" and block.isCSLBibliography %}
+  <bibliolist role="csl-bibliography" {% if block.id %}xml:id="{{ block.id }}"{% endif %}>
+    {% if block.titleHTML %}<title>{{ block.titleHTML }}</title>{% endif %}
+    {% for item in block.items %}
+      <bibliomixed><anchor xml:id="{{ item.id }}"/>{% if item.bibliographyLabel %}<phrase role="csl-label">{{ item.bibliographyLabel }}</phrase> {% endif %}{{ item.principalHTML }}</bibliomixed>
+    {% endfor %}
+  </bibliolist>
 {% elif block.kind == "list" %}
   {% if block.listType == "callout" %}
     <calloutlist>

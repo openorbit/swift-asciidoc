@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unicodedata
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pypdf import PdfReader
 from pypdf.generic import NullObject, ContentStream
 
@@ -17,7 +18,7 @@ def command(*args):
     return subprocess.check_output(args, text=True)
 
 
-def verify_flow(pdf, layout, expected_pages=2):
+def verify_flow(pdf, layout, expected_pages=2, expected_fonts=4):
     info = command("pdfinfo", str(pdf))
     pages = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     assert pages == max(line["page"] for line in layout["lines"]) + 1
@@ -27,7 +28,7 @@ def verify_flow(pdf, layout, expected_pages=2):
     assert "/PageLabels" in reader.trailer["/Root"]
     fonts = command("pdffonts", str(pdf))
     embedded = [line for line in fonts.splitlines() if re.search(r"\byes\s+yes\s+yes\s+\d+\s+\d+\s*$", line)]
-    assert len(embedded) == 4, f"Expected four embedded, subset, Unicode-mapped fonts:\n{fonts}"
+    assert len(embedded) == expected_fonts, f"Expected {expected_fonts} embedded, subset, Unicode-mapped fonts:\n{fonts}"
     width = (layout["width"] - layout["left"] - layout["right"] - (layout["columns"] - 1) * layout["columnGap"]) / layout["columns"]
     frames = {frame["page"]: frame for frame in layout.get("pageFrames", [])}
     def page_left(page):
@@ -188,6 +189,46 @@ def verify_bibliography(pdf, layout):
     result.update({"entries":len(entries),"bibliography_lists":len(groups),"authored_labels_and_source_order_preserved":True,
                    "paragraph_continuations_share_hanging_indent":True,"painted_labels_checked":True})
     return result
+
+
+def verify_csl(directory):
+    metrics = json.loads((directory / "csl-metrics.json").read_text())
+    report = {}
+    class Entries(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.depth = 0; self.current = []; self.entries = []
+        def handle_starttag(self, tag, attrs):
+            if self.depth: self.depth += 1
+            elif "csl-entry" in dict(attrs).get("class", "").split(): self.depth = 1; self.current = []
+        def handle_endtag(self, tag):
+            if self.depth:
+                self.depth -= 1
+                if not self.depth: self.entries.append("".join(self.current))
+        def handle_data(self, data):
+            if self.depth: self.current.append(data)
+    normalize = lambda text: " ".join(text.split())
+    for name,layout in metrics.items():
+        pdf = directory / (name+".pdf")
+        result = verify_flow(pdf,layout,expected_pages=None,expected_fonts=4)
+        result.update(verify_navigation(pdf,layout))
+        result.update(verify_footnotes(pdf,layout,standard=False))
+        semantic = []
+        for entry in layout["bibliographyEntries"]:
+            body = " ".join("".join(run.get("sourceText",run["text"]) for run in paragraph["runs"]) for paragraph in entry["paragraphs"])
+            semantic.append(normalize((entry.get("label","")+" "+body).strip()))
+        html = Entries(); html.feed((directory/(name+".html")).read_text())
+        xml = ET.parse(directory/(name+".xml"))
+        db = {"d":"http://docbook.org/ns/docbook"}
+        docbook = [normalize("".join(entry.itertext())) for entry in xml.findall(".//d:bibliomixed",db)]
+        assert [normalize(text) for text in html.entries] == semantic, "HTML CSL content differs from PDF semantics"
+        assert docbook == semantic, "DocBook CSL content differs from PDF semantics"
+        ids = {node.attrib["{http://www.w3.org/XML/1998/namespace}id"] for node in xml.iter() if "{http://www.w3.org/XML/1998/namespace}id" in node.attrib}
+        for link in xml.findall(".//d:link",db):
+            if "linkend" in link.attrib: assert link.attrib["linkend"] in ids
+        assert not any(list(node) or (node.text or "").strip() for node in xml.findall(".//d:xref",db)), "DocBook xref must have no content"
+        result.update({"entries":len(semantic),"html_docbook_pdf_entry_text_matches":True,"docbook_links_resolve":True})
+        report[name] = result
+    return report
 
 
 def verify_verbatim(layout):
@@ -1296,6 +1337,7 @@ def verify(directory):
     bibliography = verify_bibliography(directory / "native-bibliography.pdf", metrics["bibliographyLayout"])
     bibliography["main_cli"] = verify_bibliography(directory / "native-bibliography-cli.pdf", metrics["bibliographyLayout"])
     bibliography["columns"] = verify_bibliography(directory / "native-bibliography-columns.pdf", metrics["bibliographyColumnLayout"])
+    csl = verify_csl(directory)
     assert code["blocks"] == 3 and code["blocks_crossing_regions"] >= 1 and code["soft_wrapped_source_lines"] > 0
     assert columns["used_regions"] == 4, "Column specimen must use both columns on both pages"
     assert lists["used_regions"] == 4 and lists["max_list_depth"] == 3 and lists["items_crossing_regions"] >= 2
@@ -1345,7 +1387,7 @@ def verify(directory):
             "multi_scalar_clusters": [g["clusterText"] for g in probe["glyphs"] if len(g["clusterText"]) > 1],
         })
     report = {"specimen": specimen, "columns": columns, "lists": lists, "verbatim": code, "images": images, "tables": tables, "styled": styled, "navigation": navigation, "generated": generated, "footnotes": footnotes, "note_continuation": continuation, "endnotes": endnotes, "note_policies": note_policies, "page_footnotes": page_footnotes, "running": running, "book": book, "page_labels": labels, "paragraphs": paragraphs, "captions": captions, "equations": equations, "matrices": matrices, "bibliography": bibliography,
-              "poppler_kerning_probe_advance": matching[0], "probes": results}
+              "csl":csl, "poppler_kerning_probe_advance": matching[0], "probes": results}
     (directory / "verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=2, ensure_ascii=False))
 

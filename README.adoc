@@ -164,6 +164,11 @@ The current native math subset and limits are documented in the renderer guide.
 Authored bibliographies support triple-bracket keys and custom labels, measured
 hanging indents, paragraph continuations, and clickable citations from text,
 tables, and notes. Entries retain their source order and labels.
+link:Documentation/CSL.md[CSL bibliography processing] adds multiple CSL-JSON
+sources and an in-process Swift interpreter for an initial CSL style subset.
+It shares formatted citations and entries across HTML, DocBook, and native PDF,
+including category-specific lists and independent AD/RD numbering. Unsupported
+style rules fail explicitly; full CSL conformance and BibTeX imports remain future work.
 Local PNG/JPEG block images fit the current region and retain
 their captions, aspect ratios, transparency, and resource reuse. Rectangular
 tables support proportional columns, wrapped cells, alignment, captions, and
