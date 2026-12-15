@@ -56,7 +56,7 @@ struct CSLCitationPositionTests {
             #expect(String(decoding:try NativePDFRenderer().render(document).layoutJSON,as:UTF8.self).contains("ibid"))
         }
     }
-    @Test(arguments:["near-note","unknown","","first near-note"])
+    @Test(arguments:["unknown","","first unknown"])
     func unsupportedPositionsFailEvenInUnusedBranches(_ position: String) {
         #expect(throws:CSLError.self) { try style(rule:"<choose><if type=\"book\"><text variable=\"title\"/></if><else-if position=\"\(position)\"><text value=\"unused\"/></else-if></choose>") }
     }

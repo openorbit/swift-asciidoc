@@ -15,9 +15,11 @@ public struct CSLCitationItem: Sendable, Equatable {
 }
 public struct CSLCitation: Sendable, Equatable {
     public var items: [CSLCitationItem]
+    /// Document footnote/endnote number; zero identifies a citation outside notes.
+    public var noteIndex: Int
     // Registration-only entries retain selection/numbering without becoming cites.
     var recordsHistory = true
-    public init(items: [CSLCitationItem]) { self.items = items }
+    public init(items: [CSLCitationItem], noteIndex: Int = 0) { self.items = items; self.noteIndex = noteIndex }
 }
 public struct CSLFormattedEntry: Sendable {
     public let id: String
@@ -66,6 +68,7 @@ private struct CSLFormatter {
     var subsequentCitation = false
     var citationPositions: Set<String> = []
     var previousCitation: [CSLCitationItem] = []
+    var lastCitedNote: [String:Int] = [:]
     var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
     let catalog: [String:CSLItem]
 
@@ -84,6 +87,7 @@ private struct CSLFormatter {
         let lookup = catalog
         var order: [String] = [], seen = Set<String>()
         for citation in citations {
+            guard citation.noteIndex >= 0 else { throw CSLError("CSL noteIndex must be nonnegative.") }
             guard !citation.items.isEmpty else { throw CSLError("Empty CSL citation cluster.") }
             for item in citation.items {
                 guard lookup[item.id] != nil else { throw CSLError("Unknown CSL reference \(item.id).") }
@@ -95,7 +99,7 @@ private struct CSLFormatter {
         order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         var rendered: [[AdocInline]] = []
-        for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory)) }
+        for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex)) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
@@ -151,7 +155,7 @@ private struct CSLFormatter {
         let result = try render(node,item:item,options:options)
         return result.sortKey ?? [result.plain]
     }
-    mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false) throws -> [AdocInline] {
+    mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false, noteIndex: Int = 0) throws -> [AdocInline] {
         let previous = subsequentCitation
         let previousPositions = citationPositions
         subsequentCitation = false
@@ -160,9 +164,17 @@ private struct CSLFormatter {
         // Classify occurrences before sorting so presentation order cannot change
         // which occurrence was first, including repeated IDs in one cluster.
         var seen = citedIDs
+        var noteHistory = lastCitedNote
+        let distance = Int(style.citation["near-note-distance"] ?? "5")!
         let positions = items.enumerated().map { index, item -> Set<String> in
             guard recordHistory else { return [] }
             var result: Set<String> = [seen.insert(item.id).inserted ? "first" : "subsequent"]
+            if noteIndex > 0 {
+                if let last = noteHistory[item.id], noteIndex >= last, noteIndex - last <= distance {
+                    result.insert("near-note")
+                }
+                noteHistory[item.id] = max(noteHistory[item.id] ?? 0,noteIndex)
+            }
             let preceding = index > 0 ? items[index-1] : (previousCitation.count == 1 ? previousCitation.first : nil)
             if let preceding, preceding.id == item.id,
                preceding.locator == nil || item.locator != nil {
@@ -189,7 +201,7 @@ private struct CSLFormatter {
             fragments.append(value)
         }
         let result = try decorated(join(fragments,delimiter:layout["delimiter"] ?? ""),node:layout).nodes
-        if recordHistory { citedIDs = seen; previousCitation = items }
+        if recordHistory { citedIDs = seen; previousCitation = items; lastCitedNote = noteHistory }
         return result
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {

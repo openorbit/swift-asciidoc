@@ -27,12 +27,13 @@ public struct BibliographyProcessor: Sendable {
     }
     public func process(_ document: AdocDocument) throws -> AdocDocument {
         guard Set(contexts.map { Self.key($0.category) }).count == contexts.count else { throw CSLError("Duplicate CSL bibliography categories.") }
-        var cited: [(context:Int, citation:CSLCitation, name:String)] = []
+        var cited: [(context:Int, citation:CSLCitation, name:String, note:CSLNoteLocation?)] = []
+        let notes = CSLNoteTracker()
         var requests: [AdocBlockMacro] = []
         var groups: [String:Int] = [:]
         for (index,context) in contexts.enumerated() { groups[Self.key(context.category)] = index }
         let lookup = Dictionary(uniqueKeysWithValues:catalog.items.map { ($0.id,$0) })
-        let collector = CSLDocumentWalk(inline: { name,target,body,_ in
+        var collector = CSLDocumentWalk(inline: { name,target,body,_ in
             guard ["cite","citenp","bibitem"].contains(name) else { return nil }
             guard name != "citenp" else { throw CSLError("Narrative citenp citations are not implemented by the initial CSL subset.") }
             var citation = try Self.parseCitation(body)
@@ -49,12 +50,17 @@ public struct BibliographyProcessor: Sendable {
             guard matches.count == 1, let index = matches.first else {
                 throw CSLError("Unknown or ambiguous CSL citation \(body). Use cite:category[...] when multiple bibliography contexts match.")
             }
-            cited.append((index,citation,name)); return nil
+            let note = name == "cite" ? (notes.current ?? (contexts[index].style.citationClass == .note ? notes.generated() : nil)) : nil
+            cited.append((index,citation,name,note)); return nil
         },macro: { macro in
             if macro.name == "bibliography" { requests.append(macro) }
             return nil
         })
+        collector.note = { ref, entering in
+            if entering { notes.enter() } else { notes.leave(ref:ref) }
+        }
         _ = try collector.document(document)
+        for index in cited.indices { cited[index].citation.noteIndex = cited[index].note?.index ?? 0 }
         var requested = Set<Int>()
         for request in requests {
             guard Set(request.attributes.keys).isSubset(of:["category","style","include"]), request.target?.isEmpty ?? true,
@@ -192,4 +198,27 @@ public struct BibliographyProcessor: Sendable {
         }
         return paths
     }
+}
+
+/// Assign after visiting content, matching document footnote resolution (including
+/// nested definitions and forward/repeated named references). Locations are shared
+/// so citations collected inside a note receive its eventual number.
+private final class CSLNoteLocation {
+    var index = 0
+}
+private final class CSLNoteTracker {
+    var next = 1
+    var references: [String:Int] = [:]
+    var stack: [CSLNoteLocation] = []
+    var current: CSLNoteLocation? { stack.last }
+    func assign(_ location: CSLNoteLocation, ref: String? = nil) {
+        if let ref, let index = references[ref] { location.index = index; return }
+        location.index = next; next += 1
+        if let ref { references[ref] = location.index }
+    }
+    func generated() -> CSLNoteLocation {
+        let location = CSLNoteLocation(); assign(location); return location
+    }
+    func enter() { stack.append(CSLNoteLocation()) }
+    func leave(ref: String?) { assign(stack.removeLast(),ref:ref) }
 }

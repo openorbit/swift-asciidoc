@@ -87,8 +87,8 @@ struct CSLStyleClassTests {
     func duplicateOrMalformedLayoutsStillFail(_ extra: String) {
         #expect(throws:CSLError.self) { try style(bibliography:extra) }
     }
-    @Test func statefulNoteRulesRemainExplicitlyUnsupported() {
-        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"note\"><citation><layout><choose><if position=\"near-note\"><text term=\"ibid\"/></if><else><text variable=\"title\"/></else></choose></layout></citation></style>"
+    @Test func incrementalDisambiguationRemainsExplicitlyUnsupported() {
+        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"note\"><citation><layout><choose><if disambiguate=\"true\"><text term=\"ibid\"/></if><else><text variable=\"title\"/></else></choose></layout></citation></style>"
         #expect(throws:CSLError.self) { try CSLStyle(xml:xml) }
     }
 

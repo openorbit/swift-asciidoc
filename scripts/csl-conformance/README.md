@@ -69,9 +69,9 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 317 |
+| Passed | 318 |
 | Output mismatch | 95 |
-| Explicitly unsupported | 383 |
+| Explicitly unsupported | 382 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
 
@@ -122,10 +122,15 @@ Citation position conditions add four formerly blocked matches, reaching 317.
 All 313 previous matches and all previously compared output fingerprints remain
 unchanged. Incremental citation-edit fixtures remain unadapted.
 
+Near-note history adds one formerly blocked match, reaching 318. All 317 prior
+matches and all previously compared output fingerprints remain unchanged.
+Note indices are supplied by the batch API or collected from document notes;
+upstream incremental citation-edit protocols remain unadapted.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
 inherited name options, title case, and disambiguation.
-Near-note history and incremental citation transactions remain unsupported.
+Incremental citation transactions remain unsupported.
 These observations identify follow-up work; they do not establish correctness of
 rules still hidden behind earlier validation failures.
 

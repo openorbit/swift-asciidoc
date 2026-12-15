@@ -63,8 +63,8 @@ through emphasis/strong wrappers; it does not create a nested note. HTML produce
 footnote references and definitions, DocBook embeds footnotes, and native PDF
 uses the configured footnote/endnote placement. Note numbering belongs to the
 shared document note model. Ordered-batch history supports subsequent et-al
-thresholds and `first`, `subsequent`, `ibid`, and `ibid-with-locator` conditions.
-Near-note/note-distance rules and automatic note punctuation adjustment remain unsupported.
+thresholds and all five position conditions, including `near-note`.
+Automatic note punctuation adjustment remains unsupported.
 
 ## Categories and independent citation rules
 
@@ -139,7 +139,7 @@ The interpreter supports:
   sorting, is independent per context/format call, and does not affect bibliography
   entries, generated entry citation text, or sort keys. `bibitem` registers an
   entry without counting as a citation. This ordered-batch history does not add
-  incremental editing or note-distance rules.
+  incremental editing.
 - Position conditions support `first`, `subsequent`, `ibid`, and
   `ibid-with-locator`, including multiple values with `match="all/any/none"`.
   Ibid requires the preceding cite in the same cluster to reference the same item,
@@ -148,6 +148,16 @@ The interpreter supports:
   only `subsequent`. `ibid-with-locator` also satisfies `ibid` and `subsequent`.
   Position conditions are false in bibliography entries, helper text, and sort
   keys. Registrations do not interrupt citation adjacency.
+- `near-note` checks the distance from an earlier note citing the same item.
+  `near-note-distance` on `citation` defaults to 5; nonnegative integer overrides
+  include the boundary distance. Ordinary notes and notes in other categories
+  count toward distance. Multiple citations within one note share its index;
+  named references reuse their resolved number. A citation outside notes never
+  satisfies or refreshes note-distance history. Direct API callers supply the
+  document note number as `CSLCitation.noteIndex` (default 0, meaning outside notes).
+  The document processor assigns it automatically for generated citation notes,
+  existing notes, captions and table cells. Each context retains its own item
+  history while using the shared document note numbers.
 - Name labels inherit the enclosing variable, respect their position before/after
   `name`, and support contextual/always/never plurality. Contextual plurality uses
   the original name count before et-al truncation; one corporate name is singular.
@@ -195,7 +205,7 @@ The interpreter supports:
 
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
-unused branches. Dependent styles, near-note and note-distance rules,
+unused branches. Dependent styles, incremental citation transactions,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, ordinal number variables, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
@@ -260,14 +270,14 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 317 passes, 95 mismatches, 383 unsupported, 50 unadapted, and 0 unexpected
+baseline is 318 passes, 95 mismatches, 382 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
 Ordinal-day handling adds one further match, quote punctuation adds 20, and
 nested/boundary handling resolves four punctuation-collision fixtures. Matched
 input quote handling resolves three further fixtures, and structured particle
-handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four.
+handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four. Note-distance support adds one.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

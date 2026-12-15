@@ -109,7 +109,7 @@ public struct CSLStyle: Sendable {
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
             "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen"]).union(Self.inheritedNameOptions), "macro": ["name"],
-            "citation": Self.inheritedNameOptions,
+            "citation": Self.inheritedNameOptions.union(["near-note-distance"]),
             "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"]).union(Self.inheritedNameOptions),
             "layout": ["delimiter"], "group": ["delimiter"],
             "text": ["variable","macro","term","value","form","plural"],
@@ -125,9 +125,12 @@ public struct CSLStyle: Sendable {
         }
         if let position = node["position"] {
             let values = position.split(whereSeparator: \.isWhitespace)
-            guard !values.isEmpty, values.allSatisfy({ ["first","subsequent","ibid","ibid-with-locator"].contains(String($0)) }) else {
+            guard !values.isEmpty, values.allSatisfy({ ["first","subsequent","ibid","ibid-with-locator","near-note"].contains(String($0)) }) else {
                 throw CSLError("Unsupported CSL position=\(position).")
             }
+        }
+        if let raw = node["near-note-distance"] {
+            guard let distance = Int(raw), distance >= 0 else { throw CSLError("Invalid CSL near-note-distance.") }
         }
         let renderers: Set<String> = ["text","number","names","date","group","choose","label"]
         let children: [String:Set<String>] = [

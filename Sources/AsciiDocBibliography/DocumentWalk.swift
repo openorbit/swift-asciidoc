@@ -7,6 +7,7 @@ import AsciiDocCore
 struct CSLDocumentWalk {
     var inline: (String, String?, String, Bool) throws -> [AdocInline]?
     var macro: (AdocBlockMacro) throws -> AdocBlock?
+    var note: (String?, Bool) -> Void = { _,_ in }
     func text(_ text: AdocText) throws -> AdocText { .init(inlines:try nodes(text.inlines),span:text.span) }
     func optional(_ value: AdocText?) throws -> AdocText? { try value.map(text) }
     func nodes(_ nodes: [AdocInline], inNote: Bool = false) throws -> [AdocInline] {
@@ -21,7 +22,10 @@ struct CSLDocumentWalk {
             case .subscript(let xs,let span): return [.subscript(try self.nodes(xs,inNote:inNote),span:span)]
             case .link(let target,let xs,let span): return [.link(target:target,text:try self.nodes(xs,inNote:inNote),span:span)]
             case .xref(let target,let xs,let span): return [.xref(target:target,text:try self.nodes(xs,inNote:inNote),span:span)]
-            case .footnote(let xs,let ref,let id,let span): return [.footnote(content:try self.nodes(xs,inNote:true),ref:ref,id:id,span:span)]
+            case .footnote(let xs,let ref,let id,let span):
+                note(ref,true)
+                defer { note(ref,false) }
+                return [.footnote(content:try self.nodes(xs,inNote:true),ref:ref,id:id,span:span)]
             default: return [node]
             }
         }

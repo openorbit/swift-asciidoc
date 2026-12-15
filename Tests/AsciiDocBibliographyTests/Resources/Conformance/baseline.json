@@ -3937,9 +3937,10 @@
       "status" : "unadapted"
     },
     {
+      "actualFingerprint" : "b6f8dbbca6a87596",
       "id" : "position_NearNoteUnsupported",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "position_NearNoteWithPlugin",
