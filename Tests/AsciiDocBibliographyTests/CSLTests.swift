@@ -165,7 +165,8 @@ struct CSLBackendTests {
         let html = try render(document,backend:.html5)
         #expect(html.contains("text-indent:-1.5em"))
     }
-    @Test func configuredFilesResolveRelativeToDocumentAndProcessingIsIdempotent() throws {
+    @Test(arguments: ["[\"one.json\", \"two.json\"]", "['one.json', /* same XAD JSON5 parser */ 'two.json',]"])
+    func configuredFilesResolveRelativeToDocumentAndProcessingIsIdempotent(_ files: String) throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
         defer { try? FileManager.default.removeItem(at:directory) }
@@ -176,7 +177,7 @@ struct CSLBackendTests {
         try xml.write(to:directory.appendingPathComponent("style.csl"),atomically:true,encoding:.utf8)
         let source = """
         = Shared CSL
-        :csl-files: ["one.json", "two.json"]
+        :csl-files: \(files)
         :csl-style: style.csl
 
         cite:[a,b]
@@ -184,7 +185,8 @@ struct CSLBackendTests {
         bibliography::[]
         """
         let url = directory.appendingPathComponent("source.adoc")
-        let document = AdocParser().parse(text:source,preprocessorOptions:.init(sourceURL:url))
+        let document = AdocParser().parse(text:source,preprocessorOptions:.init(sourceURL:url),xadOptions:.init(enabled:true))
+        #expect(document.typedAttributes["csl-files"] == .array([.string("one.json"), .string("two.json")]))
         let processed = try BibliographyProcessor.prepare(document,sourceURL:url)
         #expect(try BibliographyProcessor.prepare(processed,sourceURL:url) == processed)
         #expect(try render(document,backend:.html5).contains("csl-bibliography"))
@@ -281,5 +283,33 @@ extension CSLEdgeTests {
         let style = try CSLTests().style("<choose><if variable=\"publisher\"><text value=\"wrong\"/></if><else><text value=\"missing\"/></else></choose>")
         let item = try CSLItem(fields:["id":.string("one"),"type":.string("book"),"title":.string("Work"),"publisher":.string("")])
         #expect(try style.format(items:[item],citations:[.init(items:[.init(id:"one")])]).citations[0].plainText() == "[missing]")
+    }
+}
+
+@Suite("CSL XAD attributes")
+struct CSLAttributeTests {
+    @Test func typedAttributesAreAuthoritativeWithoutReparsingTheirText() throws {
+        let document = AdocDocument(attributes:["csl-files":"stale.json"],
+            typedAttributes:["csl-files":.array([.string("one.json"),.string("two.json")])])
+        #expect(try BibliographyProcessor.sourcePaths(document) == ["one.json","two.json"])
+        let typedOnly = AdocDocument(typedAttributes:["csl-files":.array([.string("typed.json")])])
+        #expect(try BibliographyProcessor.sourcePaths(typedOnly) == ["typed.json"])
+    }
+    @Test(arguments:[false,true])
+    func singlePathsAreLiteralAndHaveNoSemicolonSeparator(_ xad: Bool) throws {
+        let document = AdocParser().parse(text:"= Document\n:csl-files: one;two.json\n\nBody.",xadOptions:.init(enabled:xad))
+        #expect(try BibliographyProcessor.sourcePaths(document) == ["one;two.json"])
+    }
+    @Test(arguments:["[]", "['one.json',false]", "['one.json',1]", "['one.json',null]", "['']", "['   ']", "{files:['one.json']}", "['unclosed'"])
+    func invalidStructuredAttributesFailExplicitly(_ raw: String) {
+        let document = AdocParser().parse(text:"= Document\n:csl-files: \(raw)\n\nBody.",xadOptions:.init(enabled:true))
+        #expect(throws:CSLError.self) { try BibliographyProcessor.sourcePaths(document) }
+    }
+    @Test func arraysRequireXADModeAndReportHowToEnableIt() throws {
+        let document = AdocParser().parse(text:"= Document\n:csl-files: [\"one.json\"]\n\nBody.")
+        do {
+            _ = try BibliographyProcessor.sourcePaths(document)
+            Issue.record("Expected an XAD mode diagnostic")
+        } catch let error as CSLError { #expect(error.message.contains("--xad")) }
     }
 }

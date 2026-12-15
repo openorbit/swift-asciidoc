@@ -132,7 +132,7 @@ public struct BibliographyProcessor: Sendable {
     /// Document configuration is deliberately separate from JSON decoding. All
     /// files are local and paths resolve against the document, not a subprocess.
     public static func prepare(_ document: AdocDocument, sourceURL: URL? = nil) throws -> AdocDocument {
-        guard let files = document.attributes["csl-files"] ?? nil else { return document }
+        guard document.typedAttributes["csl-files"] != nil || (document.attributes["csl-files"] ?? nil) != nil else { return document }
         var requests: [AdocBlockMacro] = [], hasCitations = false
         _ = try CSLDocumentWalk(inline: { name,_,_ in if ["cite","citenp","bibitem"].contains(name) { hasCitations = true }; return nil },macro: { macro in if macro.name == "bibliography" { requests.append(macro) }; return nil }).document(document)
         if requests.isEmpty && !hasCitations { return document }
@@ -143,11 +143,7 @@ public struct BibliographyProcessor: Sendable {
             guard !path.isEmpty, !path.contains("://") else { throw CSLError("CSL inputs must be local file paths.") }
             return URL(fileURLWithPath:path,relativeTo:base).standardizedFileURL
         }
-        let paths: [String]
-        if files.trimmingCharacters(in:.whitespaces).hasPrefix("[") {
-            paths = try JSONDecoder().decode([String].self,from:Data(files.utf8))
-        } else { paths = files.split(separator:";").map { $0.trimmingCharacters(in:.whitespaces) } }
-        guard !paths.isEmpty else { throw CSLError("csl-files needs at least one CSL-JSON file.") }
+        let paths = try sourcePaths(document)!
         let catalog = try CSLCatalog(sources:paths.map { path in try CSLSource(name:path,data:Data(contentsOf:local(path))) })
         let contexts = try requests.map { request -> CSLBibliographyContext in
             guard let path = request.attributes["style"] ?? document.attributes["csl-style"] ?? nil else { throw CSLError("Set csl-style or a bibliography style attribute to a local .csl file.") }
@@ -157,5 +153,35 @@ public struct BibliographyProcessor: Sendable {
             return .init(category:request.attributes["category"],style:style)
         }
         return try Self(catalog:catalog,contexts:contexts).process(document)
+    }
+
+    /// XAD owns structured attribute parsing. Consume its typed JSON5 tree;
+    /// ordinary AsciiDoc can supply one literal path without a list grammar.
+    static func sourcePaths(_ document: AdocDocument) throws -> [String]? {
+        let paths: [String]
+        if let value = document.typedAttributes["csl-files"] {
+            guard case .array(let values) = value else {
+                throw CSLError("csl-files must be an XAD JSON5 array of file path strings.")
+            }
+            paths = try values.map { value in
+                guard case .string(let path) = value else {
+                    throw CSLError("Every csl-files array element must be a file path string.")
+                }
+                return path
+            }
+        } else if let raw = document.attributes["csl-files"] ?? nil {
+            let first = raw.trimmingCharacters(in:.whitespacesAndNewlines).first
+            if first == "[" || first == "{" {
+                guard document.xadOptions.enabled else {
+                    throw CSLError("Structured csl-files attributes require XAD parsing; enable --xad or XADOptions(enabled: true).")
+                }
+                throw CSLError("csl-files must be a valid XAD JSON5 array of file path strings.")
+            }
+            paths = [raw]
+        } else { return nil }
+        guard !paths.isEmpty, paths.allSatisfy({ !$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty }) else {
+            throw CSLError("csl-files needs at least one nonempty CSL-JSON file path.")
+        }
+        return paths
     }
 }

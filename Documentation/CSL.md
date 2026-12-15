@@ -20,14 +20,23 @@ See cite:[standard,article(12–14)].
 bibliography::[]
 ```
 
-`csl-files` accepts a JSON array of local file paths, or a semicolon-separated
-list. Multiple sources merge in declaration order. Duplicate IDs fail with both
+`csl-files` accepts one literal local file path, or an XAD JSON5 array of paths.
+Structured values use the same XAD attribute parser and typed attribute tree as
+other XAD attributes; CSL does not parse a separate list syntax. For example,
+`:csl-files: ['standards.json', /* background */ 'references.json',]` supports
+JSON5 single quotes, comments, and trailing commas. Enable XAD when parsing arrays
+(`--xad` for HTML/DocBook, `XADOptions(enabled: true)` in the library; the native
+PDF CLI enables XAD automatically). Empty arrays and non-string elements fail
+explicitly. A semicolon is part of a filename, not a list separator.
+
+Multiple sources merge in declaration order. Duplicate IDs fail with both
 source names, including duplicates within a single file. Files and styles resolve
 relative to the document file; stdin uses the current directory. `csl-style`
 selects a local independent `.csl` style. There is no implicit style download.
 Errors occur before the CLI replaces an existing output.
 
-Each JSON file is a CSL-JSON item array. Items require `id` (string or number)
+Each external data file remains a standard CSL-JSON item array, rather than JSON5.
+Items require `id` (string or number)
 and `type`. Fields retain their JSON structure, including name particles,
 corporate/literal authors, date parts/ranges, categories, numeric values, booleans,
 and custom metadata. Values do not pass through `NSNumber` or CoreFoundation.
@@ -156,7 +165,7 @@ specimens to `output/pdf/native-pdf/`: category and author-date PDF, HTML, and
 DocBook files plus layout metrics. The normal CLI accepts the same input:
 
 ```sh
-swift run asciidoc-swift html Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.html
-swift run asciidoc-swift docbook Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.xml
+swift run asciidoc-swift html --xad Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.html
+swift run asciidoc-swift docbook --xad Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.xml
 swift run asciidoc-swift pdf --engine native Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.pdf
 ```
