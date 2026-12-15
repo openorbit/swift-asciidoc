@@ -66,6 +66,41 @@ shared document note model. Ordered-batch history supports subsequent et-al
 thresholds and all five position conditions, including `near-note`.
 Automatic note punctuation adjustment remains unsupported.
 
+## Citation updates
+
+Library clients can keep a `CSLCitationSession` per bibliography context. Supply
+stable citation IDs and the complete order after an edit; note indices include
+ordinary notes and come from the document, rather than a citation-only counter.
+
+```swift
+var session = try CSLCitationSession(style: style, items: items)
+_ = try session.update(id: "first", citation: .init(items: [.init(id: "book")], noteIndex: 1))
+let update = try session.update(
+    id: "second", citation: .init(items: [.init(id: "book")], noteIndex: 3),
+    before: [.init(id: "first", noteIndex: 1)])
+```
+
+`before` and `after` exclude the edited citation and describe the entire new
+active order. Omitted IDs leave the document. `reorder(_:)` can move, renumber,
+restore or remove registered citations, including clearing the document. Content
+for inactive IDs stays registered for undo/reinsertion. Reusing an ID in `update`
+replaces its content.
+
+Each successful edit returns the complete `order` and `result`, plus `changes`
+with citation IDs, new indices and semantic inlines. Changes include the edited
+citation even when its output is unchanged, as well as inserted, moved and
+otherwise changed citations. `removedIDs` and `bibliographyChanged` let clients
+refresh the document and bibliography. Outputs use the same semantic nodes as
+batch formatting and all three rendering backends. Unknown or duplicate citation
+IDs, invalid note numbers and formatting failures leave both registry and output
+unchanged. Session copies have independent state.
+
+The session recomputes the complete active order through the existing Swift
+formatter on each transaction. This supports insertion, replacement, deletion,
+undo and note renumbering without adding another processor or runtime. It does
+not yet optimize for large interactive documents. Unsupported CSL formatting
+rules still fail explicitly.
+
 ## Categories and independent citation rules
 
 Records may contain `"categories": ["applicable"]` or
@@ -138,8 +173,8 @@ The interpreter supports:
   repeated citations. History follows input occurrence order before citation
   sorting, is independent per context/format call, and does not affect bibliography
   entries, generated entry citation text, or sort keys. `bibitem` registers an
-  entry without counting as a citation. This ordered-batch history does not add
-  incremental editing.
+  entry without counting as a citation. Interactive edits use the citation
+  session API above.
 - Position conditions support `first`, `subsequent`, `ibid`, and
   `ibid-with-locator`, including multiple values with `match="all/any/none"`.
   Ibid requires the preceding cite in the same cluster to reference the same item,
@@ -215,7 +250,7 @@ The interpreter supports:
 
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
-unused branches. Dependent styles, incremental citation transactions,
+unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, ordinal number variables, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
@@ -280,14 +315,16 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 318 passes, 95 mismatches, 382 unsupported, 50 unadapted, and 0 unexpected
+baseline is 328 passes, 96 mismatches, 413 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
 Ordinal-day handling adds one further match, quote punctuation adds 20, and
 nested/boundary handling resolves four punctuation-collision fixtures. Matched
 input quote handling resolves three further fixtures, and structured particle
-handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four. Note-distance support adds one.
+handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four. Note-distance support adds one. Transaction replay adds ten matches and exposes
+one main-text-versus-note history mismatch; 31 newly adapted cases reach explicit
+CSL feature limits. All previously compared outputs remain unchanged.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

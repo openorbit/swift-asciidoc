@@ -21,13 +21,13 @@ public struct CSLCitation: Sendable, Equatable {
     var recordsHistory = true
     public init(items: [CSLCitationItem], noteIndex: Int = 0) { self.items = items; self.noteIndex = noteIndex }
 }
-public struct CSLFormattedEntry: Sendable {
+public struct CSLFormattedEntry: Sendable, Equatable {
     public let id: String
     public let label: [AdocInline]
     public let body: [AdocInline]
     public let citation: [AdocInline]
 }
-public struct CSLResult: Sendable {
+public struct CSLResult: Sendable, Equatable {
     public let citations: [[AdocInline]]
     public let bibliography: [CSLFormattedEntry]
 }

@@ -47,12 +47,52 @@ struct CSLConformanceReport: Codable {
 enum CSLConformance {
     static let comparisonVersion = 1
     struct NotAdapted: Error { let message: String }
+    struct Transaction {
+        let id: String
+        let citation: CSLCitation
+        let before: [CSLCitationReference]
+        let after: [CSLCitationReference]
+        init(_ value: CSLValue) throws {
+            guard let tuple = value.array, tuple.count == 3, let object = tuple[0].object,
+                  Set(object.keys).isSubset(of:["citationID","citationItems","properties"]),
+                  let id = object["citationID"]?.string, !id.isEmpty,
+                  let items = object["citationItems"]?.array, !items.isEmpty else {
+                throw NotAdapted(message:"Malformed or unsupported citation transaction.")
+            }
+            var noteIndex = 0
+            if let value = object["properties"] {
+                guard let properties = value.object, Set(properties.keys).isSubset(of:["noteIndex"]) else {
+                    throw NotAdapted(message:"Unsupported citation transaction properties.")
+                }
+                if let value = properties["noteIndex"] { noteIndex = try Self.noteIndex(value) }
+            }
+            self.id = id
+            citation = .init(items:try items.map(Fixture.item),noteIndex:noteIndex)
+            before = try Self.references(tuple[1]); after = try Self.references(tuple[2])
+        }
+        static func noteIndex(_ value: CSLValue) throws -> Int {
+            guard case .number = value, let raw = value.scalar, let number = Int(raw), number >= 0 else {
+                throw NotAdapted(message:"A transaction noteIndex must be a nonnegative integer.")
+            }
+            return number
+        }
+        static func references(_ value: CSLValue) throws -> [CSLCitationReference] {
+            guard let array = value.array else { throw NotAdapted(message:"Citation transaction order must be an array.") }
+            return try array.map { value in
+                guard let pair = value.array, pair.count == 2, let id = pair[0].string, !id.isEmpty else {
+                    throw NotAdapted(message:"Citation transaction order needs ID/noteIndex pairs.")
+                }
+                return .init(id:id,noteIndex:try noteIndex(pair[1]))
+            }
+        }
+    }
     struct Fixture {
         let mode: String
         let style: String
         let input: [CSLValue]
         let expected: String
         let clusters: [CSLCitation]?
+        let transactions: [Transaction]?
         init(_ object: [String:CSLValue]) throws {
             let known: Set<String> = ["abbreviations","bibentries","bibsection","citation_items","citations","csl","input","mode","result","tags","version"]
             guard Set(object.keys).isSubset(of:known), let mode = object["mode"]?.string,
@@ -60,7 +100,7 @@ enum CSLConformance {
                   let input = object["input"]?.array, let expected = object["result"]?.string else {
                 throw NotAdapted(message:"Unknown or malformed upstream fixture fields/mode.")
             }
-            for field in ["abbreviations","bibentries","bibsection","citations","tags"] {
+            for field in ["abbreviations","bibentries","bibsection","tags"] {
                 if let value = object[field], value != .bool(false), value != .null {
                     throw NotAdapted(message:"Upstream \(field) protocol is not adapted; incremental state/registration/filtering must not be discarded.")
                 }
@@ -76,6 +116,12 @@ enum CSLConformance {
                     return .init(items:try items.map(Self.item))
                 }
             } else { clusters = nil }
+            if let value = object["citations"], value != .bool(false), value != .null {
+                guard let transactions = value.array, !transactions.isEmpty, clusters == nil else {
+                    throw NotAdapted(message:"Citation transactions require a nonempty array without competing citation_items.")
+                }
+                self.transactions = try transactions.map(Transaction.init)
+            } else { transactions = nil }
         }
         static func item(_ value: CSLValue) throws -> CSLCitationItem {
             let keys: Set<String> = ["id","locator","label","prefix","suffix"]
@@ -108,14 +154,26 @@ enum CSLConformance {
                 return try .init(fields:fields)
             }
             stage = "format"
-            let clusters = fixture.clusters ?? [.init(items:items.map { .init(id:$0.id) })]
-            let result = try style.format(items:items,citations:clusters,includeUncited:true,
-                                          includeBibliography:mode == "bibliography",linkCitations:false)
             let actual: String
-            if mode == "citation" {
-                actual = result.citations.map(html).joined(separator:"\n")
+            if let transactions = fixture.transactions {
+                var session = try CSLCitationSession(style:style,items:items,includeBibliography:mode == "bibliography",linkCitations:false)
+                var last: CSLCitationUpdate?
+                for transaction in transactions {
+                    last = try session.update(id:transaction.id,citation:transaction.citation,before:transaction.before,after:transaction.after)
+                }
+                let update = last!
+                if mode == "citation" {
+                    let changed = Set(update.changes.map(\.id))
+                    actual = update.order.enumerated().map { index, reference in
+                        (changed.contains(reference.id) ? ">>" : "..") + "[\(index)] " + html(update.result.citations[index])
+                    }.joined(separator:"\n")
+                } else { actual = bibliography(update.result) }
             } else {
-                actual = bibliography(result)
+                let clusters = fixture.clusters ?? [.init(items:items.map { .init(id:$0.id) })]
+                let result = try style.format(items:items,citations:clusters,includeUncited:true,
+                                              includeBibliography:mode == "bibliography",linkCitations:false)
+                if mode == "citation" { actual = result.citations.map(html).joined(separator:"\n") }
+                else { actual = bibliography(result) }
             }
             stage = "comparison"
             let expected = try CSLHTMLComparison.canonical(fixture.expected)

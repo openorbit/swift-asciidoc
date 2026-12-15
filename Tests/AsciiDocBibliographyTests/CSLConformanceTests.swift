@@ -7,8 +7,8 @@ import Testing
 @Suite("CSL conformance adapter")
 struct CSLConformanceAdapterTests {
     func fixture(expected: String, mode: String = "citation", rule: String = "<text variable=\"title\"/>",
-                 extra: [String:CSLValue] = [:], item: [String:CSLValue]? = nil) throws -> Data {
-        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout>\(rule)</layout></citation><bibliography><layout>\(rule)</layout></bibliography></style>"
+                 extra: [String:CSLValue] = [:], item: [String:CSLValue]? = nil, styleClass: String = "in-text") throws -> Data {
+        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"\(styleClass)\"><citation><layout>\(rule)</layout></citation><bibliography><layout>\(rule)</layout></bibliography></style>"
         let object: [String:CSLValue] = ["mode":.string(mode),"csl":.string(xml),"input":.array([.object(item ?? ["id":.string("one"),"type":.string("book"),"title":.string("A")])]),"result":.string(expected),"version":.string("1.0")]
         return try JSONEncoder().encode(object.merging(extra,uniquingKeysWith: { _,new in new }))
     }
@@ -42,12 +42,41 @@ struct CSLConformanceAdapterTests {
         let rejected = CSLConformance.run(id:"input_noType",data:missing)
         #expect(rejected.status == .unsupported && rejected.stage == "input")
     }
-    @Test func incrementalAndUnsupportedCitationItemProtocolsAreVisible() throws {
+    @Test func malformedTransactionsAndUnsupportedCitationItemProtocolsAreVisible() throws {
         let stateful = try fixture(expected:"A",extra:["citations":.array([.array([])])])
         let result = CSLConformance.run(id:"integration_update",data:stateful)
         #expect(result.status == .unadapted && result.stage == "fixture" && result.mode == "citation")
         let authorOnly = try fixture(expected:"A",extra:["citation_items":.array([.array([.object(["id":.string("one"),"author-only":.bool(true)])])])])
         #expect(CSLConformance.run(id:"citation_authorOnly",data:authorOnly).status == .unadapted)
+    }
+    func transaction(_ id: String, item: String = "one", note: Int = 0, before: [(String,Int)] = [], after: [(String,Int)] = []) -> CSLValue {
+        func references(_ values: [(String,Int)]) -> CSLValue { .array(values.map { .array([.string($0.0),.number(Decimal($0.1))]) }) }
+        return .array([.object(["citationID":.string(id),"citationItems":.array([.object(["id":.string(item)])]),"properties":.object(["noteIndex":.number(Decimal(note))])]),references(before),references(after)])
+    }
+    @Test func transactionsReplayInsertionsAndRenumberingWithChangeMarkers() throws {
+        let values: CSLValue = .array([transaction("first",note:1),transaction("second",note:2,before:[("first",1)]),transaction("inserted",note:1,after:[("first",2),("second",3)])])
+        let rule = "<choose><if variable=\"first-reference-note-number\"><number variable=\"first-reference-note-number\"/></if><else><text variable=\"title\"/></else></choose>"
+        let data = try fixture(expected:">>[0] A\n>>[1] 1\n>>[2] 1",rule:rule,extra:["citations":values],styleClass:"note")
+        #expect(CSLConformance.run(id:"integration_renumber",data:data).status == .passed)
+        let wrongMarkers = try fixture(expected:"..[0] A",extra:["citations":.array([transaction("first")])])
+        #expect(CSLConformance.run(id:"integration_markers",data:wrongMarkers).status == .mismatch)
+    }
+    @Test func transactionBibliographiesExcludeRemovedItems() throws {
+        let items: CSLValue = .array(["one","two"].map { .object(["id":.string($0),"type":.string("book"),"title":.string($0)]) })
+        let transactions: CSLValue = .array([transaction("first"),transaction("second",item:"two",before:[("first",0)]),transaction("second",item:"two")])
+        let data = try fixture(expected:"<div class=\"csl-bib-body\"><div class=\"csl-entry\">two</div></div>",mode:"bibliography",extra:["input":items,"citations":transactions])
+        #expect(CSLConformance.run(id:"bibliography_transactionDelete",data:data).status == .passed)
+    }
+    @Test func unsupportedTransactionPropertiesAreNotDiscarded() throws {
+        let malformed: [CSLValue] = [
+            .array([.object(["citationID":.string("c"),"citationItems":.array([.object(["id":.string("one")])]),"properties":.object(["noteIndex":.string("1")])]),.array([]),.array([])]),
+            .array([.object(["citationID":.string("c"),"citationItems":.array([.object(["id":.string("one")])]),"properties":.object(["mode":.string("author-only")])]),.array([]),.array([])])
+        ]
+        for value in malformed {
+            #expect(CSLConformance.run(id:"integration_invalidProperties",data:try fixture(expected:"A",extra:["citations":.array([value])])).status == .unadapted)
+        }
+        let competing = try fixture(expected:"A",extra:["citations":.array([transaction("c")]),"citation_items":.array([.array([.object(["id":.string("one")])])])])
+        #expect(CSLConformance.run(id:"integration_competingInputs",data:competing).status == .unadapted)
     }
     @Test func explicitClustersKeepLocatorsAndLineBoundaries() throws {
         let clusters: CSLValue = .array([.array([.object(["id":.string("one"),"locator":.number(7)])]),.array([.object(["id":.string("one"),"locator":.string("9–10")])])])

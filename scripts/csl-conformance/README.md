@@ -34,8 +34,8 @@ Every machine fixture gets exactly one outcome:
 - `unsupported`: the processor explicitly rejected a style, input, or rendering
   operation. The stage and diagnostic are recorded.
 - `unadapted`: the fixture protocol cannot yet be represented faithfully, such as
-  incremental `citations` transactions, unsupported citation-item flags,
-  registry updates, or bibliography filtering. These operations are never dropped.
+  unsupported citation-item flags, competing transaction/cluster input,
+  item-registry updates, or bibliography filtering. These operations are never dropped.
   HTML outside the comparator's supported XML-fragment representation is also
   reported here, at the comparison stage.
 - `error`: unexpected harness/processor errors. These always fail the run and
@@ -69,10 +69,10 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 318 |
-| Output mismatch | 95 |
-| Explicitly unsupported | 382 |
-| Fixture protocol not adapted | 50 |
+| Passed | 328 |
+| Output mismatch | 96 |
+| Explicitly unsupported | 413 |
+| Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
 The initial guard-limited baseline had 0 passes. Style-class and optional
@@ -130,13 +130,23 @@ upstream incremental citation-edit protocols remain unadapted.
 First-reference note numbers now use the complete ordered batch and resolved
 note indices. Local tests cover first/same/later notes, numeric citation sort
 keys, forward named definitions, independent categories, and all three backends.
-The upstream incremental citation-edit fixtures for back-references remain
-unadapted; their transactions are not flattened into an ordered-batch test.
+The transaction adapter now replays each edit through `CSLCitationSession`,
+including before/after citation IDs and their updated note numbers. It retains
+and compares the final changed/unchanged markers, indices and rendered output.
+Citation-mode transactions compare the final active citations; bibliography-mode
+transactions compare the active bibliography. Unknown properties/flags and
+competing `citations`/`citation_items` inputs remain unadapted.
+
+This adapts 42 more fixtures: ten match, 31 reach explicit CSL feature limits,
+and one exposes main-text-versus-note history behavior. The baseline reaches
+328 matches, with eight fixtures still unadapted and no unexpected errors.
+All previously compared output fingerprints remain unchanged.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,
 inherited name options, title case, and disambiguation.
-Incremental citation transactions remain unsupported.
+Full recomputation supports citation transactions; separate main-text/note
+histories and further formatting behavior remain follow-up work.
 These observations identify follow-up work; they do not establish correctness of
 rules still hidden behind earlier validation failures.
 
