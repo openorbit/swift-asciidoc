@@ -3911,28 +3911,28 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "6c3cd9b24a8b29c6",
+      "actualFingerprint" : "08a8c707f790694d",
       "id" : "punctuation_FullMontyField",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "6c3cd9b24a8b29c6",
+      "actualFingerprint" : "08a8c707f790694d",
       "id" : "punctuation_FullMontyPlain",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "2c7c7dfa1ad83692",
+      "actualFingerprint" : "6e9305c77b1cd035",
       "id" : "punctuation_FullMontyQuotesIn",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "2920b037e84a25c6",
+      "actualFingerprint" : "ddfe8cd49e334b8d",
       "id" : "punctuation_FullMontyQuotesOut",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "8aac4f1801eb1387",

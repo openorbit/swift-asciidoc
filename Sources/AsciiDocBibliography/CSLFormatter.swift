@@ -46,6 +46,7 @@ private struct CSLFragment {
     var variable = false
     var present = false
     var closingQuote: String?
+    var quoteBeforePunctuation: String?
     var plain: String { nodes.plainText() }
     var empty: Bool { nodes.isEmpty && label.isEmpty }
 }
@@ -56,6 +57,7 @@ private struct CSLFormatter {
     let destination: (String) -> String
     var numbers: [String:Int] = [:]
     var steps = 0
+    var quoteDepth = 0
     let catalog: [String:CSLItem]
 
     mutating func format(_ citations: [CSLCitation], includeUncited: Bool, includeBibliography: Bool, linkCitations: Bool) throws -> CSLResult {
@@ -171,41 +173,51 @@ private struct CSLFormatter {
             if !value.nodes.isEmpty {
                 if !result.nodes.isEmpty && !delimiter.isEmpty { append(delimiter,to:&result) }
                 var nodes = value.nodes
-                if let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,".contains(punctuation), result.closingQuote != nil {
+                if let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
                     append(String(punctuation),to:&result)
                     nodes[0] = .text(String(text.dropFirst()),span:span)
                 }
                 result.nodes += nodes
-                if !nodes.plainText().isEmpty { result.closingQuote = value.closingQuote }
+                if !nodes.plainText().isEmpty { result.closingQuote = value.closingQuote; result.quoteBeforePunctuation = value.quoteBeforePunctuation }
             }
         }
         return result
     }
-    /// Move only punctuation adjacent to quotes emitted by CSL, never literal
-    /// quotation marks in input fields. Edit semantic leaves without flattening styles.
+    /// Normalize adjoining punctuation and place terminal punctuation around
+    /// CSL-generated quotes. Literal quote characters are never reinterpreted.
     func append(_ affix: String, to value: inout CSLFragment) {
         var affix = affix
-        if let quote = value.closingQuote, let punctuation = affix.first, ".,".contains(punctuation), style.localeRules.punctuationInQuote {
-            func insert(_ nodes: inout [AdocInline]) -> Bool {
-                guard let last = nodes.indices.last else { return false }
-                switch nodes[last] {
-                case .text(let text,let span) where text.hasSuffix(quote):
-                    let body = String(text.dropLast(quote.count))
-                    let ending = (nodes.dropLast().plainText()+body).last
-                    let duplicate = ending == punctuation || (punctuation == "." && ending.map { ".!?".contains($0) } == true)
-                    nodes[last] = .text(body+(duplicate ? "" : String(punctuation))+quote,span:span)
-                    return true
-                case .emphasis(var xs,let span): let ok = insert(&xs); nodes[last] = .emphasis(xs,span:span); return ok
-                case .strong(var xs,let span): let ok = insert(&xs); nodes[last] = .strong(xs,span:span); return ok
-                case .superscript(var xs,let span): let ok = insert(&xs); nodes[last] = .superscript(xs,span:span); return ok
-                case .subscript(var xs,let span): let ok = insert(&xs); nodes[last] = .subscript(xs,span:span); return ok
-                case .xref(let target,var xs,let span): let ok = insert(&xs); nodes[last] = .xref(target:target,text:xs,span:span); return ok
-                default: return false
+        if let quote = value.quoteBeforePunctuation, let first = affix.first, "!?".contains(first),
+           let last = value.nodes.plainText().last, ":;".contains(last) {
+            let end = value.nodes.plainText().count
+            CSLInlineBoundary.splice((end-1)..<end,with:"",in:&value.nodes)
+            value.closingQuote = quote
+            value.quoteBeforePunctuation = nil
+        }
+        if let first = affix.first {
+            let plain = value.nodes.plainText()
+            let quote = value.closingQuote ?? ""
+            let inside = !quote.isEmpty && style.localeRules.punctuationInQuote && ".,!?".contains(first)
+            let position = plain.count - quote.count
+            let preceding = Array(plain.prefix(position)).last
+            if let preceding {
+                let duplicate = preceding == first && ".,;:!?".contains(first)
+                let suppress = duplicate || (first == "." && ":;!?".contains(preceding)) || (first == ":" && ";!?".contains(preceding))
+                let replace = "!?".contains(first) && ":;".contains(preceding)
+                if suppress { affix.removeFirst() }
+                else if inside {
+                    CSLInlineBoundary.splice((replace ? position-1 : position)..<position,with:String(first),in:&value.nodes)
+                    affix.removeFirst()
+                } else if replace {
+                    CSLInlineBoundary.splice((position-1)..<position,with:"",in:&value.nodes)
                 }
+            } else if inside {
+                CSLInlineBoundary.splice(position..<position,with:String(first),in:&value.nodes)
+                affix.removeFirst()
             }
-            if insert(&value.nodes) { affix.removeFirst() }
         }
         if !affix.isEmpty {
+            value.quoteBeforePunctuation = style.localeRules.punctuationInQuote && [":",";"].contains(affix) ? value.closingQuote : nil
             value.nodes.append(.text(boundary(affix,after:value.nodes),span:nil))
             value.closingQuote = nil
         }
@@ -222,6 +234,9 @@ private struct CSLFormatter {
         return join(values,delimiter:delimiter)
     }
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        let depth = quoteDepth
+        if node["quotes"] == "true" { quoteDepth += 1 }
+        defer { quoteDepth = depth }
         steps += 1
         guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
         var result = CSLFragment()
@@ -255,7 +270,7 @@ private struct CSLFormatter {
             } else { result.variable = true }
         default: throw CSLError("CSL \(node.name) cannot be rendered here.")
         }
-        return try decorated(result,node:node)
+        return try decorated(result,node:node,depth:depth)
     }
     func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
         var tests: [Bool] = []
@@ -421,7 +436,7 @@ private struct CSLFormatter {
         }
         return try template.map { try decorated(result,node:$0) } ?? result
     }
-    func decorated(_ value: CSLFragment, node: CSLNode) throws -> CSLFragment {
+    func decorated(_ value: CSLFragment, node: CSLNode, depth: Int? = nil) throws -> CSLFragment {
         guard !value.empty else { return value }
         var value = value
         if node["text-case"] != nil || node["strip-periods"] == "true" {
@@ -454,9 +469,13 @@ private struct CSLFormatter {
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
         if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
         if node["quotes"] == "true" {
-            let close = try term("close-quote")
-            value.nodes = [.text(try term("open-quote"),span:nil)]+value.nodes+[.text(close,span:nil)]
-            value.closingQuote = close.isEmpty ? nil : close
+            let inner = (depth ?? quoteDepth) % 2 == 1
+            let close = try term(inner ? "close-inner-quote" : "close-quote")
+            let open = try term(inner ? "open-inner-quote" : "open-quote")
+            let chain = value.closingQuote ?? ""
+            value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
+            value.closingQuote = close.isEmpty ? nil : chain+close
+            value.quoteBeforePunctuation = nil
         }
         if !value.nodes.isEmpty {
             if let prefix = node["prefix"], !prefix.isEmpty { value.nodes.insert(.text(prefix,span:nil),at:0) }

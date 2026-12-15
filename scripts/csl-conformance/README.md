@@ -69,8 +69,8 @@ The macOS run on 2026-12-15 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 200 |
-| Output mismatch | 111 |
+| Passed | 204 |
+| Output mismatch | 107 |
 | Explicitly unsupported | 484 |
 | Fixture protocol not adapted | 50 |
 | Unexpected error | 0 |
@@ -88,7 +88,11 @@ Quote punctuation adds 13 formerly blocked matches and resolves seven existing
 mismatches, reaching 200, with all 180 previous matches retained. Four newly
 reachable cases expose collision and nested/literal-quote differences. The known
 substitution-suppression mismatch also has corrected quote punctuation while its
-remaining duplication stays recorded. No fixture changed to unadapted or unexpected error.
+remaining duplication stays recorded. Boundary normalization then resolves all
+four FullMonty punctuation fixtures, reaching 204 matches with all previous
+matches retained. Generated nested quotes are covered by project-authored
+cross-backend tests; literal-input quote normalization remains separate.
+No fixture changed to unadapted or unexpected error.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include ordinal number variables,

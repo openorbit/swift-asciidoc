@@ -211,6 +211,7 @@ public struct CSLStyle: Sendable {
     ]
     static let englishTerms: [String:String] = {
         var terms = ["and:long":"and","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"n.d.","open-quote:long":"“","close-quote:long":"”"]
+        terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
         terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
