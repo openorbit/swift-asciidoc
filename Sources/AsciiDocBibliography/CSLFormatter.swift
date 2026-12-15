@@ -64,6 +64,8 @@ private struct CSLFormatter {
     var sortingNames = false
     var citedIDs = Set<String>()
     var subsequentCitation = false
+    var citationPositions: Set<String> = []
+    var previousCitation: [CSLCitationItem] = []
     var particleDemotion: String { style.root["demote-non-dropping-particle"] ?? "display-and-sort" }
     let catalog: [String:CSLItem]
 
@@ -151,21 +153,33 @@ private struct CSLFormatter {
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false) throws -> [AdocInline] {
         let previous = subsequentCitation
+        let previousPositions = citationPositions
         subsequentCitation = false
-        defer { subsequentCitation = previous }
+        citationPositions = []
+        defer { subsequentCitation = previous; citationPositions = previousPositions }
         // Classify occurrences before sorting so presentation order cannot change
         // which occurrence was first, including repeated IDs in one cluster.
         var seen = citedIDs
-        let subsequent = items.map { item -> Bool in
-            guard recordHistory else { return false }
-            return !seen.insert(item.id).inserted
+        let positions = items.enumerated().map { index, item -> Set<String> in
+            guard recordHistory else { return [] }
+            var result: Set<String> = [seen.insert(item.id).inserted ? "first" : "subsequent"]
+            let preceding = index > 0 ? items[index-1] : (previousCitation.count == 1 ? previousCitation.first : nil)
+            if let preceding, preceding.id == item.id,
+               preceding.locator == nil || item.locator != nil {
+                result.insert("ibid")
+                if item.locator != preceding.locator || (item.locator != nil && item.label != preceding.label) {
+                    result.insert("ibid-with-locator")
+                }
+            }
+            return result
         }
         let order = try sortedIndices(items,by:style.citation.child("sort"),options:nameDefaults(style.citation))
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = []
         for index in order {
             let item = items[index]
-            subsequentCitation = subsequent[index]
+            citationPositions = positions[index]
+            subsequentCitation = citationPositions.contains("subsequent")
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
             if !value.empty {
                 if !item.prefix.isEmpty { value.nodes.insert(.text(item.prefix,span:nil),at:0) }
@@ -175,7 +189,7 @@ private struct CSLFormatter {
             fragments.append(value)
         }
         let result = try decorated(join(fragments,delimiter:layout["delimiter"] ?? ""),node:layout).nodes
-        if recordHistory { citedIDs = seen }
+        if recordHistory { citedIDs = seen; previousCitation = items }
         return result
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
@@ -348,6 +362,7 @@ private struct CSLFormatter {
         var tests: [Bool] = []
         for (attribute,raw) in node.attributes {
             let values = raw.split(separator:" ").map(String.init)
+            if attribute == "position" { tests += values.map { !sortingNames && citationPositions.contains($0) } }
             if attribute == "type" { tests += values.map { catalog[item.id]!.type == $0 } }
             if attribute == "variable" {
                 tests += values.map { variable in

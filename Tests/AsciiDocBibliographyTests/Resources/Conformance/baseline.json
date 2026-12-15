@@ -1868,14 +1868,16 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "c48642dec1ef692e",
       "id" : "integration_CitationSort",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "a52981cdea911598",
       "id" : "integration_CitationSortTwice",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "integration_DeleteName",
@@ -3873,9 +3875,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "09ee42ae49d816e6",
       "id" : "position_FalseInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "position_FirstTrueOnlyOnce",
@@ -3949,9 +3952,10 @@
       "status" : "unadapted"
     },
     {
+      "actualFingerprint" : "dd77074b895a62e3",
       "id" : "position_TrueInCitation",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "18592480e6f2ab59",

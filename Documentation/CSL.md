@@ -63,8 +63,8 @@ through emphasis/strong wrappers; it does not create a nested note. HTML produce
 footnote references and definitions, DocBook embeds footnotes, and native PDF
 uses the configured footnote/endnote placement. Note numbering belongs to the
 shared document note model. Ordered-batch history supports subsequent et-al
-thresholds. Position tests (`ibid`, first/subsequent/near-note conditions),
-note-distance rules, and automatic note punctuation adjustment remain unsupported.
+thresholds and `first`, `subsequent`, `ibid`, and `ibid-with-locator` conditions.
+Near-note/note-distance rules and automatic note punctuation adjustment remain unsupported.
 
 ## Categories and independent citation rules
 
@@ -139,7 +139,15 @@ The interpreter supports:
   sorting, is independent per context/format call, and does not affect bibliography
   entries, generated entry citation text, or sort keys. `bibitem` registers an
   entry without counting as a citation. This ordered-batch history does not add
-  incremental editing, note-distance, or ibid/position conditions.
+  incremental editing or note-distance rules.
+- Position conditions support `first`, `subsequent`, `ibid`, and
+  `ibid-with-locator`, including multiple values with `match="all/any/none"`.
+  Ibid requires the preceding cite in the same cluster to reference the same item,
+  or the preceding cluster to contain only that item. Adding/changing a locator
+  (including its label) selects `ibid-with-locator`; removing a locator selects
+  only `subsequent`. `ibid-with-locator` also satisfies `ibid` and `subsequent`.
+  Position conditions are false in bibliography entries, helper text, and sort
+  keys. Registrations do not interrupt citation adjacency.
 - Name labels inherit the enclosing variable, respect their position before/after
   `name`, and support contextual/always/never plurality. Contextual plurality uses
   the original name count before et-al truncation; one corporate name is singular.
@@ -187,7 +195,7 @@ The interpreter supports:
 
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
-unused branches. Dependent styles, stateful note rules (position/ibid/near-note),
+unused branches. Dependent styles, near-note and note-distance rules,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, ordinal number variables, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
@@ -252,14 +260,14 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 313 passes, 95 mismatches, 387 unsupported, 50 unadapted, and 0 unexpected
+baseline is 317 passes, 95 mismatches, 383 unsupported, 50 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
 Ordinal-day handling adds one further match, quote punctuation adds 20, and
 nested/boundary handling resolves four punctuation-collision fixtures. Matched
 input quote handling resolves three further fixtures, and structured particle
-handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine.
+handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four.
 Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 

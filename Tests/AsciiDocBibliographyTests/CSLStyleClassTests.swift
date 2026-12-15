@@ -88,7 +88,7 @@ struct CSLStyleClassTests {
         #expect(throws:CSLError.self) { try style(bibliography:extra) }
     }
     @Test func statefulNoteRulesRemainExplicitlyUnsupported() {
-        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"note\"><citation><layout><choose><if position=\"ibid\"><text term=\"ibid\"/></if><else><text variable=\"title\"/></else></choose></layout></citation></style>"
+        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"note\"><citation><layout><choose><if position=\"near-note\"><text term=\"ibid\"/></if><else><text variable=\"title\"/></else></choose></layout></citation></style>"
         #expect(throws:CSLError.self) { try CSLStyle(xml:xml) }
     }
 

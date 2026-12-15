@@ -117,11 +117,17 @@ public struct CSLStyle: Sendable {
             "substitute": [], "et-al": ["term"], "label": ["variable","form","plural"],
             "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
-            "if": ["type","variable","is-numeric","locator","match"], "else-if": ["type","variable","is-numeric","locator","match"], "else": [],
+            "if": ["type","variable","is-numeric","locator","position","match"], "else-if": ["type","variable","is-numeric","locator","position","match"], "else": [],
             "sort": [], "key": ["variable","macro","sort"],
             "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1","punctuation-in-quote"], "single": [], "multiple": []]
         guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
             throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
+        }
+        if let position = node["position"] {
+            let values = position.split(whereSeparator: \.isWhitespace)
+            guard !values.isEmpty, values.allSatisfy({ ["first","subsequent","ibid","ibid-with-locator"].contains(String($0)) }) else {
+                throw CSLError("Unsupported CSL position=\(position).")
+            }
         }
         let renderers: Set<String> = ["text","number","names","date","group","choose","label"]
         let children: [String:Set<String>] = [
