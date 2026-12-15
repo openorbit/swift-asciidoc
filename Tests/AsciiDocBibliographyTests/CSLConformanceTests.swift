@@ -1,0 +1,107 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import Testing
+@testable import AsciiDocBibliography
+
+@Suite("CSL conformance adapter")
+struct CSLConformanceAdapterTests {
+    func fixture(expected: String, mode: String = "citation", rule: String = "<text variable=\"title\"/>",
+                 extra: [String:CSLValue] = [:], item: [String:CSLValue]? = nil) throws -> Data {
+        let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout>\(rule)</layout></citation><bibliography><layout>\(rule)</layout></bibliography></style>"
+        let object: [String:CSLValue] = ["mode":.string(mode),"csl":.string(xml),"input":.array([.object(item ?? ["id":.string("one"),"type":.string("book"),"title":.string("A")])]),"result":.string(expected),"version":.string("1.0")]
+        return try JSONEncoder().encode(object.merging(extra,uniquingKeysWith: { _,new in new }))
+    }
+    @Test func inlineFormattingAliasesCompareWithoutDiscardingStyles() throws {
+        let good = try fixture(expected:"<i>A</i>",rule:"<text variable=\"title\" font-style=\"italic\"/>")
+        #expect(CSLConformance.run(id:"format_alias",data:good).status == .passed)
+        let bad = try fixture(expected:"A",rule:"<text variable=\"title\" font-style=\"italic\"/>")
+        let result = CSLConformance.run(id:"format_missingStyle",data:bad)
+        #expect(result.status == .mismatch)
+        #expect(result.expected == "A" && result.actual == "<em>A</em>")
+    }
+    @Test func bibliographyWrappersIgnoreIndentationButRetainEntriesAndLabels() throws {
+        let expected = "<div class=\"csl-bib-body\">\n  <div class=\"csl-entry\">A</div>\n</div>"
+        #expect(CSLConformance.run(id:"bibliography_wrapping",data:try fixture(expected:expected,mode:"bibliography")).status == .passed)
+        #expect(try CSLHTMLComparison.canonical("<i>A</i>") == CSLHTMLComparison.canonical("<em>A</em>"))
+        #expect(try CSLHTMLComparison.canonical("<div>A</div><div>B</div>") != CSLHTMLComparison.canonical("<div>AB</div>"))
+    }
+    @Test func significantSpacesEntitiesAndPunctuationRemainComparable() throws {
+        #expect(try CSLHTMLComparison.canonical("A&nbsp;B") == CSLHTMLComparison.canonical("A\u{00a0}B"))
+        #expect(try CSLHTMLComparison.canonical("A B") != CSLHTMLComparison.canonical("A  B"))
+        #expect(try CSLHTMLComparison.canonical("A B") != CSLHTMLComparison.canonical("A&nbsp;B"))
+        #expect(try CSLHTMLComparison.canonical("A.") != CSLHTMLComparison.canonical("A"))
+        #expect(try CSLHTMLComparison.canonical("<span class=\"one\">A</span>") != CSLHTMLComparison.canonical("<span class=\"two\">A</span>"))
+    }
+    @Test func unsupportedStylesAreNotPassesAndMissingInputIsNotInvented() throws {
+        let unsupported = try fixture(expected:"A",rule:"<text variable=\"title\" font-variant=\"small-caps\"/>")
+        let result = CSLConformance.run(id:"format_smallCaps",data:unsupported)
+        #expect(result.status == .unsupported && result.stage == "style")
+        #expect(result.actual == nil)
+        let missing = try fixture(expected:"A",item:["id":.string("one"),"title":.string("A")])
+        let rejected = CSLConformance.run(id:"input_noType",data:missing)
+        #expect(rejected.status == .unsupported && rejected.stage == "input")
+    }
+    @Test func incrementalAndUnsupportedCitationItemProtocolsAreVisible() throws {
+        let stateful = try fixture(expected:"A",extra:["citations":.array([.array([])])])
+        let result = CSLConformance.run(id:"integration_update",data:stateful)
+        #expect(result.status == .unadapted && result.stage == "fixture" && result.mode == "citation")
+        let authorOnly = try fixture(expected:"A",extra:["citation_items":.array([.array([.object(["id":.string("one"),"author-only":.bool(true)])])])])
+        #expect(CSLConformance.run(id:"citation_authorOnly",data:authorOnly).status == .unadapted)
+    }
+    @Test func explicitClustersKeepLocatorsAndLineBoundaries() throws {
+        let clusters: CSLValue = .array([.array([.object(["id":.string("one"),"locator":.number(7)])]),.array([.object(["id":.string("one"),"locator":.string("9–10")])])])
+        let data = try fixture(expected:"7\n9–10",rule:"<text variable=\"locator\"/>",extra:["citation_items":clusters])
+        #expect(CSLConformance.run(id:"citation_locators",data:data).status == .passed)
+    }
+    @Test func malformedFixturesCannotDisappearFromTheReport() throws {
+        let result = CSLConformance.run(id:"fixture_broken",data:Data("not json".utf8))
+        #expect(result.status == .error)
+        let report = CSLConformance.report([result],revision:"test",fixtureTreeSHA256:"test")
+        #expect(report.counts["error"] == 1 && report.observations.count == 1)
+    }
+    @Test func baselineTracksOutputChangesEvenForKnownMismatches() throws {
+        let first = CSLConformance.run(id:"same",data:try fixture(expected:"wrong"))
+        let second = CSLConformance.run(id:"same",data:try fixture(expected:"wrong",rule:"<text value=\"different\"/>"))
+        #expect(first.status == .mismatch && second.status == .mismatch)
+        #expect(first.baseline != second.baseline)
+        #expect(CSLConformance.fingerprint("hello") == "a430d84680aabd0b")
+    }
+}
+
+@Suite("Pinned upstream CSL fixtures")
+struct CSLUpstreamConformanceTests {
+    struct Manifest: Decodable {
+        let revision: String
+        let fixtureCount: Int
+        let fixtureTreeSHA256: String
+    }
+    @Test(.enabled(if:ProcessInfo.processInfo.environment["CSL_CONFORMANCE_ROOT"] != nil))
+    func pinnedProcessorFixtures() throws {
+        let environment = ProcessInfo.processInfo.environment
+        func url(_ key: String) throws -> URL { URL(fileURLWithPath:try #require(environment[key],"Run scripts/csl-conformance/run.py to verify the pinned fixture inventory.")) }
+        let root = try url("CSL_CONFORMANCE_ROOT"), reportURL = try url("CSL_CONFORMANCE_REPORT"), baselineURL = try url("CSL_CONFORMANCE_BASELINE")
+        let manifest = try JSONDecoder().decode(Manifest.self,from:Data(contentsOf:url("CSL_CONFORMANCE_MANIFEST")))
+        let files = try FileManager.default.contentsOfDirectory(at:root,includingPropertiesForKeys:nil).filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        #expect(files.count == manifest.fixtureCount)
+        let observations = try files.map { file in CSLConformance.run(id:file.deletingPathExtension().lastPathComponent,data:try Data(contentsOf:file)) }
+        let report = CSLConformance.report(observations,revision:manifest.revision,fixtureTreeSHA256:manifest.fixtureTreeSHA256)
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted,.sortedKeys,.withoutEscapingSlashes]
+        try FileManager.default.createDirectory(at:reportURL.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try encoder.encode(report).write(to:reportURL,options:.atomic)
+        #expect(report.counts["error"] == 0,"Unexpected errors are harness/processor defects, not known unsupported features; see \(reportURL.path).")
+        let current = CSLConformanceBaseline(revision:manifest.revision,comparisonVersion:CSLConformance.comparisonVersion,cases:observations.map(\.baseline))
+        if environment["CSL_CONFORMANCE_RECORD"] == "1" {
+            guard report.counts["error"] == 0, files.count == manifest.fixtureCount else { return }
+            try encoder.encode(current).write(to:baselineURL,options:.atomic)
+        } else {
+            let baseline = try JSONDecoder().decode(CSLConformanceBaseline.self,from:Data(contentsOf:baselineURL))
+            #expect(baseline.revision == current.revision && baseline.comparisonVersion == current.comparisonVersion)
+            let expected = Dictionary(uniqueKeysWithValues:baseline.cases.map { ($0.id,$0) })
+            #expect(baseline.cases.count == observations.count)
+            for value in current.cases {
+                #expect(expected[value.id] == value,"Conformance status/output changed for \(value.id); inspect \(reportURL.path) before recording a new baseline.")
+            }
+        }
+    }
+}

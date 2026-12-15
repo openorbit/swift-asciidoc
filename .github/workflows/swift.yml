@@ -24,6 +24,14 @@ jobs:
       run: swift build -v
     - name: Run tests
       run: swift test -v
+    - name: Check pinned CSL conformance baseline
+      run: python3 scripts/csl-conformance/run.py
+    - name: Upload CSL conformance report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: csl-conformance-macos
+        path: output/csl/conformance.*
 
   linux:
     runs-on: ubuntu-latest
@@ -37,11 +45,19 @@ jobs:
       with:
         swift-version: "6.3.0"
     - name: Install native PDF libraries
-      run: apt-get update && apt-get install -y libharfbuzz-dev libpng-dev zlib1g-dev pkg-config
+      run: apt-get update && apt-get install -y libharfbuzz-dev libpng-dev zlib1g-dev pkg-config python3
     - name: Build
       run: swift build -v
     - name: Run tests
       run: swift test -v
+    - name: Check pinned CSL conformance baseline
+      run: python3 scripts/csl-conformance/run.py
+    - name: Upload CSL conformance report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: csl-conformance-linux
+        path: output/csl/conformance.*
 
   # Temporarily disabled until upstream PathKit supports Windows.
   # windows:

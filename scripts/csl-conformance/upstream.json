@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/citation-style-language/test-suite.git",
+  "revision": "6eefc5b07c6969ab8999e48542acbcc131cba864",
+  "fixtureDirectory": "processor-tests/machines",
+  "fixtureCount": 845,
+  "fixtureTreeSHA256": "e8bf5b005504e74215e111ef0655ecfa05eda5cfd32380fe64823f575a99268a"
+}

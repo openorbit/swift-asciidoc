@@ -1,0 +1,4233 @@
+{
+  "cases" : [
+    {
+      "id" : "affix_CommaAfterQuote",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_InterveningEmpty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_MovingPunctuation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_PrefixFullCitationTextOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_PrefixWithDecorations",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_SpaceWithQuotes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_TextNodeWithMacro",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "affix_WithCommas",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "affix_WordProcessorAffixNoSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_Abnt",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AccidentalAllCaps",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AllCapsLeakage",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ApostropheOnParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ArabicLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AsaSpacing",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AsmJournals",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AuthorPosition",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AuthorYear",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AutomaticallyDeleteItemsFails",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_BadCitationUpdate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_BadDelimiterBeforeCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ByBy",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_CapsAfterOneWordPrefix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ChicagoAuthorDateLooping",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ChineseCharactersFamilyOnlyPluralLabel",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_CitationSortsWithEtAl",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_CollapseFailure",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ContainerTitleShort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ContentPunctuationDuplicate1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ContextualPluralWithMainItemFields",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_CreepingAddNames",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_DelimiterOnLayout",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_DelimitersOnLocator",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DemoPageFullCiteCruftOnSubsequent",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_DisambiguationAddNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DisambiguationAddNamesBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DoubleEncodedAngleBraces",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DroppingGroupDelimiterSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DuplicateSpaces",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DuplicateSpaces2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DuplicateSpaces3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_DuplicateTerminalPunctuationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_EmptyIfMatchNoneFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_EnvAndUrb",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_EtAlSubsequent",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_FourAndFour",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_FrenchApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_GreekStyleProblems",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_GreekStyleTwoEditors",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_IeeePunctuation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_LabelsOutOfPlace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_LegislationCrash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_MatchedAuthorAndDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_MissingItemInJoin",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_MovePunctuationInsideQuotesForLocator",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_NoCaseEscape",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_NoEventInNestedMacroWithOldProcessor",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_NoTitle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_NumberAffixEscape",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_NumberInMacroWithVerticalAlign",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_OldMhraDisambiguationFailure",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_OverwriteCitationItems",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_ProcessorHang1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SectionAndLocator",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SelfLink",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SimpleBib",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SingleQuote",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SingleQuoteXml",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SingletonIfMatchNoneFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SmallCapsEscape",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SortSecondaryKey",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SortSecondaryKeyBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SortedIeeeItalicsFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_StyleError001",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ThesisUniversityAppearsTwice",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_TitleCase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_UndefinedBeforeVal",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_UndefinedInName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_UndefinedInName2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_UndefinedInName3",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_UndefinedNotString",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_UndefinedStr",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_UnisaHarvardInitialization",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_YearSuffixInHarvard1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_YearSuffixLingers",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_disambigHang",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_disambiguate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_effingBug",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_ikeyOne",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_parenthesis",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_parseName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_undefinedCrash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_AuthorCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_AuthorCollapseDifferentAuthorsOneWithEtAl",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_AuthorCollapseNoDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_AuthorCollapseNoDateSorted",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_ChicagoAfterCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesInsert",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesMixed",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesMixed2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesMixed3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesOneOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesWithAffixesGrouped",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesWithAffixesGroupedLocator",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesWithAffixesNoCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_NumericDuplicate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_NumericDuplicate2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_TrailingDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixCollapseNoRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixCollapseNoYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixImplicitCollapseNoYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_EmptyDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_EmptyIsNumericFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_EmptyIsUncertainDateFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_EmptyShortTitleFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_FirstNullAny",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_LocatorIsFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_MatchAll",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_NameAndTextVars",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_NumberIsNumeric",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_NumeralIsNumeric",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_NumeralWithTextIsNumeric",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_RefTypeBranching",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_SingletonIfMatchNone",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_TextIsNotNumeric",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_VariableAll",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_VariableAny",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "condition_VariableNone",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_Accessed",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_AccessedCrash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_DateAD",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_DateBC",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_DateNoDateNoTest",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_DateNoDateWithTest",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_DayOrdinalDayOneOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_DisappearingBug",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_EmptyStrings",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_IgnoreNonexistentSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_InPress",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_January",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_KeyVariable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LiteralFailGracefullyIfNoValue",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-af-ZA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ar-AR",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-bg-BG",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ca-AD",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-cs-CZ",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-da-DK",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-de-AT",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-de-CH",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-de-DE",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-el-GR",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-en-US",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-es-ES",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-et-EE",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-fr-FR",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-he-IL",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-hu-HU",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-is-IS",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-it-IT",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ja-JP",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-kh-KH",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ko-KR",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-mn-MN",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-nb-NO",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-nl-NL",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-pl-PL",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-pt-BR",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-pt-PT",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ro-RO",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ru-RU",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sk-SK",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sl-SL",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sr-RS",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sv-SE",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-th-TH",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-tr-TR",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-uk-UA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-vi-VN",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-zh-CN",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-zh-TW",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericDefault",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericDefaultMissingDay",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericDefaultWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericYear",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericYearMonth",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericYearRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedNumericYearWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextDefault",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextDefaultMissingDay",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextDefaultWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextInStyleLocaleWithTextCase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextMonthFormOverride",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextYear",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextYearMonth",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedTextYearWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedWithInStyleFormatting",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LongMonth",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LopsidedDataYearSuffixCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_MaskNonexistentWithCondition",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_NegativeDateSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_NegativeDateSortViaMacro",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_NegativeDateSortViaMacroOnYearMonthOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_NoDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_NonexistentSortReverseBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_NonexistentSortReverseCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_OtherAlone",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_OtherWithDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_RangeDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_SeasonRange1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_SeasonRange2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_SeasonRange3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_SeasonSubstituteInGroup",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_SortEmptyDatesBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_SortEmptyDatesCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_String",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormFulldateDayRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormFulldateMonthRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormFulldateYearRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormMonthdateMonthRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormMonthdateYearRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormYeardateYearRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_TextFormYeardateYearRangeOpen",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_Uncertain",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_VariousInvalidDates",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_YearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_YearSuffixImplicitWithNoDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_YearSuffixImplicitWithNoDateOneOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_YearSuffixWithNoDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_AndTermUnaffectedByNameDecorations",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_Baseline",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_NestedQuotes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_NestedQuotesInnerReverse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_NoNormalWithoutDecoration",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_SimpleFlipFlop",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "decorations_SimpleQuotes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AddNamesFailure",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AddNamesFailureWithAddGivenname",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AddNamesSuccess",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AllNamesBaseNameCountOnFailureIfYearSuffixAvailable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AllNamesGenerally",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AllNamesSimpleSequence",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AllNamesWithInitialsBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AllNamesWithInitialsGenerally",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg1a",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg1b",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg1c",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg4",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_AndreaEg5",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_BasedOnEtAlSubsequent",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_BasedOnSubsequentFormWithBackref2",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "disambiguate_ByCiteBaseNameCountOnFailureIfYearSuffixAvailable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteDisambiguateCondition",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteGivennameExpandCrossNestedNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteGivennameNoShortFormInitializeWith",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteGivennameShortFormInitializeWith",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteGivennameShortFormNoInitializeWith",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteIncremental1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteIncremental2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteIsDefault",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteMinimalGivennameExpandMinimalNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteRetainNamesOnFailureIfYearSuffixNotAvailable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteTwoAuthorsSameCite",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ByCiteTwoAuthorsSameFamilyName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_CitationLabelDefault",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_CitationLabelInData",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_DifferentSpacingInInitials",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_DisambiguateTrueAndYearSuffixOne",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_DisambiguateTrueReflectedInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_DisambiguateWithThree",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_DisambiguateWithThree2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_DisambiguationHang",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "disambiguate_ExtraTextCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_FailWithYearSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_FamilyNameOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_HonorFullnameInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ImplicitYearSuffixOnceOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_IncrementalExtraText",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_InitializeWithButNoDisambiguation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_LastOnlyFailWithByCite",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_NoTextElementUsesYearSuffixVariable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_PrimaryNameGenerally",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_PrimaryNameWithInitialsLimitedToPrimary",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_PrimaryNameWithNonDroppingParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_PrimaryNameWithParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_SetsOfNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_SkipAccessedYearSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ThreeNoAuthorNoTitleEntries",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_ToInitialOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_Trigraph",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_WithOriginalYear",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearCollapseWithInstitution",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixAndSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixAtTwoLevels",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixFiftyTwoEntries",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "disambiguate_YearSuffixFiftyTwoEntriesByCite",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "disambiguate_YearSuffixMacroSameYearExplicit",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixMacroSameYearImplicit",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixMidInsert",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixMixedDates",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixTwoPairsBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixTwoPairsFirstNameBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixTwoPairsFullNamesBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixWithEtAlSubsequent",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "disambiguate_YearSuffixWithMixedCreatorTypes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_AuthorAsHeading",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_DisplayBlock",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_LostSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_SecondFieldAlignClone",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_SecondFieldAlignMigratePunctuation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "etal_CitationAndBibliographyDecorationsInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "etal_CitationAndBibliographyDecorationsInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "etal_ShortFormOfName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "etal_UseZeroFirst",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_ApostropheInsideTag",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_Apostrophes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_BoldfaceNodeLevelMarkup",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_CompleteCiteInPrefix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_ItalicsFlipped",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_ItalicsSimple",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_ItalicsWithOk",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_ItalicsWithOkAndTextcase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_LeadingMarkupWithApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_LeadingSingleQuote",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_LongComplexPrefix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_NumericField",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_OrphanQuote",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_QuotesInFieldNotOnNode",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_QuotesNodeLevelMarkup",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_SingleBeforeColon",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_SingleQuotesOnItalics",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_SmallCaps",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_StartingApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "form_TitleShort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "form_TitleShortNoLong",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "form_TitleTestNoLongFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "fullstyles_ABdNT",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "fullstyles_APA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "fullstyles_ChicagoArticleTitleQuestion",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "fullstyles_ChicagoAuthorDateSimple",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "fullstyles_ChicagoNoteWithBibliographyWithPublisher",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "group_ComplexNesting",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "group_LegalWithAuthorDate",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "group_ShortOutputOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "group_SuppressTermInMacro",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "group_SuppressTermWhenNoOutputFromPartialDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "group_SuppressValueWithEmptySubgroup",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "group_SuppressWithEmptyNestedDateNode",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "integration_CitationSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "integration_CitationSortTwice",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "integration_DeleteName",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_DisambiguateAddGivenname1",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_DisambiguateAddGivenname2",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_DuplicateItem",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_DuplicateItem2",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_FirstReferenceNoteNumberPositionChange",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_IbidOnInsert",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_IbidWithDifferentLocators",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_SimpleFirstReferenceNoteNumber",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_SimpleIbid",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_SubsequentWhenInterveningFootnote",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "integration_YearSuffixOnOffOn",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "label_CollapsedPageNumberPluralDetection",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_CompactNamesAfterFullNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_EditorTranslator1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_EditorTranslator2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_EmptyLabelVanish",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_EmptyLabelVanishPage",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_ImplicitForm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_MissingReturnsEmpty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_NameLabelThroughSubstitute",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_NoFirstCharCapWithInTextClass",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_NonexistentNameVariableLabel",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralNumberOfVolumes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralPagesWithAlphaPrefix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralWithAmpersand",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralWithAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralWithCommaAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralWithCommaLocalizedAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralWithLocalizedAmpersand",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_PluralWithLocalizedAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_EmptyDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_EmptyPlusOverrideDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_EmptyPlusOverrideStyleOpt",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_EmptyPlusOverrideTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_EmptyStyleOpt",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_EmptyTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_ForceEmptyAndOthersTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_ForceEmptyEtAlTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_NonExistentLocaleDef",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_OverloadWithEmptyString",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_PageRangeDelimiterTermDefined",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_PageRangeDelimiterTermFrenchUndef",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_PageRangeDelimiterTermUndefined",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_SpecificDate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_SpecificStyleOpt",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_SpecificTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_TitleCaseEmptyLangEmptyLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_TitleCaseEmptyLangNonEnglishLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_TitleCaseGarbageLangEmptyLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_TitleCaseGarbageLangEnglishLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_TitleCaseGarbageLangNonEnglishLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_TitleCaseNonEnglishLangUpperEmptyLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locale_UnknownTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locator_SimpleLocators",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locator_SingularEmbeddedLabelAfterPlural",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locator_TermSelection",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locator_TrickyEntryForPlurals",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locator_WithLeadingSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "locator_WorkaroundTestForSubVerbo",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_AllowRepeatDateRenderings",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_CapitalizeFirstOccurringNameParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_CapitalizeFirstOccurringTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_CitationLabelInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_CitationLabelInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_EntrySpacingDouble",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_HangingIndent",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_ImplicitYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_ImplicitYearSuffixExplicitDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_LineSpacingDouble",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_LineSpacingTripleStretch",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_NameParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_NameSuffixNoComma",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_NameSuffixWithComma",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_NumberRangeEnglish",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_NumberRangeFrench",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteDefaultEnglishDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteDefaultEnglishSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteDelimiterTrue",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteFalseSuppressExtra",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteNested",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteSuffixTrue",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_PunctuationInQuoteTrueSuppressExtra",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_QuotesAndBraces1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_QuotesAndBraces2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SecondFieldAlign",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_StripPeriodsExcludeAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_StripPeriodsFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_StripPeriodsTrue",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_StripPeriodsTrueShortForm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SubsequentAuthorSubstitute",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SubsequentAuthorSubstituteNotFooled",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SubsequentAuthorSubstituteOfTitleField",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SuperscriptChars",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SuppressDuplicateVariableRendering",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_SuppressLayoutDelimiterIfPrefixComma",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_TermCapitalizationWithPrefix",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "magic_TextRangeEnglish",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_TextRangeFrench",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AfterInvertedName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AllCapsInitialsUntouched",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AndTextDelimiterPrecedesLastAlways",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ApostropheInGivenName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArabicShortForms",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArticularNameAsSortOrder",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArticularPlain",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArticularShortForm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArticularShortFormCommaSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArticularWithComma",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ArticularWithCommaNameAsSortOrder",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AsianGlyphs",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AuthorCount",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AuthorCountWithMultipleVariables",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AuthorCountWithSameVarContentAndCombinedTermFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AuthorCountWithSameVarContentAndCombinedTermSucceed",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_AuthorEditorCount",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_BibliographyNameFormNeverShrinks",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "name_CelticClanName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CeltsAndToffsCrowdedInitials",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CeltsAndToffsNoHyphens",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CeltsAndToffsSpacedInitials",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CeltsAndToffsWithHyphens",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CollapseRoleLabels",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_Delimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_DelimiterAfterInverted",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EditorTranslatorBoth",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EditorTranslatorSameEmptyTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EditorTranslatorSameWithTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EditorTranslatorWithTranslatorOnlyBib",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EtAlKanji",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EtAlUseLast",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_EtAlWithCombined",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_FirstInitialFullForm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_FormattingOfParticles",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_GreekSimple",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_HebrewAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_HierarchicalDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_HyphenatedFirstName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_HyphenatedNonDroppingParticle1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_HyphenatedNonDroppingParticle2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "9dde1200597567f3",
+      "id" : "name_InTextMarkupInitialize",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "9dde1200597567f3",
+      "id" : "name_InTextMarkupNormalizeInitials",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "name_InheritAttributesEtAlStyle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeFalseEmpty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeFalsePeriod",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeFalsePeriodSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeTrue",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeTrueEmpty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeTruePeriod",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InitialsInitializeTruePeriodSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_Institution",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_InstitutionDecoration",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_LabelAfterPlural",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_LabelAfterPluralDecorations",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_LabelFormatBug",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_LiteralWithComma",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_LongAbbreviation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_LowercaseSurnameSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_MultipleLiteral",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_NoNameNode",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_NonDroppingParticleDefault",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_OnlyFamilyname",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_OnlyGivenname",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_OverridingHierarchicalDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParseNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParsedCommaDelimitedDroppingParticleSortOrderingWithoutAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParsedDroppingParticleWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParsedDroppingParticleWithApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParsedNonDroppingParticleWithAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParsedNonDroppingParticleWithApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParsedUpperCaseNonDroppingParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParticleCaps1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParticleCaps2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParticleCaps3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParticleFormatting",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParticleParse1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_ParticlesDemoteNonDroppingNever",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_PeriodAfterInitials",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_QuashOrdinaryVariableRenderedViaSubstitute",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_RomanianTwo",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SemicolonWithAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SplitInitials",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubsequentAuthorSubstituteMultipleNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubsequentAuthorSubstituteSingleField",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteInheritLabel",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteMacroInheritDecorations",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnDateGroupSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnGroupSpanGroupSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnMacroGroupSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnNamesSingletonGroupSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnNamesSpanGroupSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnNamesSpanNamesSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstituteOnNumberGroupSpanFail",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_SubstitutePartialEach",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_TwoRolesSameRenderingSeparateRoleLabels",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_WesternArticularLowercase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_WesternPrimaryFontStyle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_WesternPrimaryFontStyleTwoAuthors",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_WesternSimple",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_WesternTwoAuthors",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_WithNonBreakingSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_namepartAffixes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_namepartAffixesNameAsSortOrder",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_namepartAffixesNameAsSortOrderDemoteNonDroppingParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_AndOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesEtAlOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_DelimiterPrecedesLastOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlMinOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentMinOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentMinOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentMinOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentMinOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentMinOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentUseFirstOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentUseFirstOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentUseFirstOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlSubsequentUseFirstOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_EtAlUseFirstOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_InitializeWithOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameAsSortOrderOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameDelimiterOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NameFormOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_NamesDelimiterOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnBibliographyInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnBibliographyInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnCitationInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnCitationInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnNamesInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnNamesInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnStyleInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameattr_SortSeparatorOnStyleInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameorder_Long",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameorder_LongNameAsSortDemoteDisplayAndSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameorder_LongNameAsSortDemoteNever",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameorder_Short",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameorder_ShortDemoteDisplayAndSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "nameorder_ShortNameAsSortDemoteNever",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "namespaces_NonNada3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_FailingDelimiters",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_IsNumericWithAlpha",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_LeadingZeros",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_LimitOrdinalsToDayOne",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_MixedPageRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_MixedText",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_NewOrdinalsEdition",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_NewOrdinalsWithGenderChange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_OrdinalSpacing",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_PageFirst",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_PageRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_PlainHyphenOrEnDashAlwaysPlural",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_PreserveDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_SeparateOrdinalNamespaces",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_SimpleNumberArabic",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_SimpleNumberOrdinalLong",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_SimpleNumberOrdinalShort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_SimpleNumberRoman",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_SpacesMakeIsNumericFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_StrangeError",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_Chicago",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_Chicago16",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_ChicagoWeird",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_Expand",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_ExpandWeirdComposite",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_Minimal",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_NoOption",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_NumberPageFirst",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_PluralDetectWithEndash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "page_WithLocaleAndWeirdDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_LabelForced",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_NameLabelAlways",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_NameLabelContextualPlural",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_NameLabelContextualSingular",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_NameLabelDefaultPlural",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_NameLabelDefaultSingular",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "plural_NameLabelNever",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "position_FalseInBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "position_FirstTrueOnlyOnce",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IbidInText",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IbidSeparateCiteSameNote",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IbidWithLocator",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IbidWithMultipleSoloCitesInBackref",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IbidWithPrefixFullStop",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IbidWithSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "position_IfIbidIsTrueThenSubsequentIsTrue",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IfIbidWithLocatorIsTrueThenIbidIsTrue",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_NearNoteFalse",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_NearNoteSameNote",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_NearNoteUnsupported",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "position_NearNoteWithPlugin",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "position_ResetNoteNumbers",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_TrueInCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_DateStripPeriods",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_DefaultYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_DelimiterWithStripPeriodsAndSubstitute1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_DelimiterWithStripPeriodsAndSubstitute2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_DelimiterWithStripPeriodsAndSubstitute3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_DoNotSuppressColonAfterPeriod",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_FieldDuplicates",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_FrenchOrthography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_FullMontyField",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_FullMontyPlain",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_FullMontyQuotesIn",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_FullMontyQuotesOut",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_NoSuppressOfPeriodBeforeSemicolon",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_OnMacro",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_SemicolonDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "punctuation_SuppressPrefixPeriodForDelimiterSemicolon",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "quotes_Punctuation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "quotes_PunctuationNasty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "quotes_PunctuationWithInnerQuote",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "quotes_QuotesUnderQuotesFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "simplespace_case1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_AguStyle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_AguStyleReverseGroups",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_AuthorDateWithYearSuffix",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "sort_BibliographyResortOnUpdate",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_CaseInsensitiveBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_CaseInsensitiveCitation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_ChangeInNameSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_ChicagoYearSuffix1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_ChicagoYearSuffix2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_Citation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_CitationNumberPrimaryAscendingViaMacroBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_CitationNumberPrimaryAscendingViaMacroCitation",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "sort_CitationNumberPrimaryAscendingViaVariableBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_CitationNumberPrimaryAscendingViaVariableCitation",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "sort_CitationSecondaryKey",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_CiteGroupDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_ConditionalMacroDates",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DaleDalebout",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateMacroSortWithSecondFieldAlign",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariableMixedElementsAscendingA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariableMixedElementsAscendingB",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariableMixedElementsDescendingA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariableMixedElementsDescendingB",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariableRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DateVariableRangeMixed",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_DropNameLabelInSort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_EtAlUseLast",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_FamilyOnly",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_GroupedByAuthorstring",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "sort_LatinUnicode",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_LeadingA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_LeadingApostropheOnNameParticle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_LocalizedDateLimitedParts",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_NameImplicitSortOrderAndForm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_NameParticleInNameSortFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_NameParticleInNameSortTrue",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_NameVariable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_NamesUseLast",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_NumberOfAuthorsAsKey",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_OmittedBibRefMixedNumericStyle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_OmittedBibRefNonNumericStyle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_Quotes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_RangeUnaffected",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "sort_SeparateAuthorsAndOthers",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_StatusFieldAscending",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_StatusFieldDescending",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_StripMarkup",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_SubstituteTitle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_TestInheritance",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_VariousNameMacros1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_VariousNameMacros2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_VariousNameMacros3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_WithAndInOneEntry",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sortseparator_SortSeparatorEmpty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_RepeatedNamesOk",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_SharedMacro",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_SubstituteOnlyOnceString",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_SubstituteOnlyOnceTerm",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_SubstituteOnlyOnceTermEmpty",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_SubstituteOnlyOnceVariable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "substitute_SuppressOrdinaryVariable",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "testers_FirstAutoGeneratedZoteroPluginTest",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "testers_SecondAutoGeneratedZoteroPluginTest",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_AfterQuote",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_CapitalizeAll",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_CapitalizeFirst",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_CapitalizeFirstWithDecor",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_CapitalsUntouched",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_ImplicitNocase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_InQuotes",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_LastChar",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_LocaleUnicode",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_Lowercase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_NoSpaceBeforeApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_NonEnglishChars",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_RepeatedTitleBug",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_SentenceCapitalization",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_SkipNameParticlesInTitleCase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_StopWordBeforeHyphen",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCapitalization",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCapitalization2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseNonEnglish",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseNonEnglish2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseWithCleverBrandName",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseWithFinalNocase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseWithHyphens",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseWithInitials",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseWithNonBreakSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleCaseWithVolumeTitle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleWithCircumflex",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleWithEmDash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_TitleWithEnDash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_Uppercase",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "textcase_UppercaseNumber",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "unicode_NonBreakingSpace",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "variables_ContainerTitleShort",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "variables_ContainerTitleShort2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "variables_TitleShortOnShortTitleNoTitle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "variables_TitleShortOnShortTitleNoTitleCondition",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "variables_TitleShortOnShortTitleNoTitleGroup",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "virtual_PageFirst",
+      "stage" : "style",
+      "status" : "unsupported"
+    }
+  ],
+  "comparisonVersion" : 1,
+  "revision" : "6eefc5b07c6969ab8999e48542acbcc131cba864"
+}

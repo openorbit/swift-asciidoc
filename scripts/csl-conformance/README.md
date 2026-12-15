@@ -1,0 +1,118 @@
+# CSL upstream fixture harness
+
+Run from the repository root:
+
+```sh
+python3 scripts/csl-conformance/run.py
+python3 scripts/csl-conformance/run.py --offline
+```
+
+The first command fetches the exact commit in `upstream.json` into the ignored
+`.cache/csl-conformance/upstream` directory. Subsequent runs reuse that checkout;
+`--offline` forbids fetching. An existing checkout can be supplied with `--suite`.
+The driver refuses a different Git revision or changed fixture bytes. The source
+pin includes fixture count and a SHA-256 digest over sorted filenames and their
+individual SHA-256 hashes. It does not update branches or edit supplied checkouts.
+
+Swift 6.3, Python 3.8+, Git, and the package's usual native build libraries are
+required. On macOS, the driver discovers Homebrew's pkg-config paths if the caller
+has not supplied `PKG_CONFIG_PATH`. The processor and adapter run in process in
+Swift. Python/Git are development tooling; there is no reference processor,
+JavaScript, browser, or new application dependency.
+
+The driver runs the opt-in `CSLUpstreamConformanceTests`. Normal `swift test` runs
+only the self-contained adapter tests, without fetching or reading upstream data.
+Both macOS and Linux CI jobs run the pinned upstream baseline separately and
+upload the full report. Linux execution remains subject to CI verification.
+
+## Outcomes and comparison
+
+Every machine fixture gets exactly one outcome:
+
+- `passed`: adapted input and style produced matching canonical HTML.
+- `mismatch`: formatting ran, but output differs from the upstream expectation.
+- `unsupported`: the processor explicitly rejected a style, input, or rendering
+  operation. The stage and diagnostic are recorded.
+- `unadapted`: the fixture protocol cannot yet be represented faithfully, such as
+  incremental `citations` transactions, unsupported citation-item flags,
+  registry updates, or bibliography filtering. These operations are never dropped.
+  HTML outside the comparator's supported XML-fragment representation is also
+  reported here, at the comparison stage.
+- `error`: unexpected harness/processor errors. These always fail the run and
+  cannot be recorded as an accepted baseline.
+
+The adapter preserves upstream styles and records. It adds no dummy bibliography
+layouts, changes no style classes, supplies no missing item types, and does not
+ignore unsupported citation flags. The default fixture contract requests one
+cluster containing all input items; `citation_items` provides explicit clusters,
+with numeric/string locators, prefixes, suffixes, and line-separated results.
+All input items remain registered through `includeUncited`. Incremental fixture
+protocols remain separate until the processor exposes the required state API.
+
+Comparison preserves text, punctuation, significant whitespace, entry/label
+boundaries, tags, and attributes. It decodes XML entities and treats `<i>/<em>`
+and `<b>/<strong>` as equivalent. Only pretty-print whitespace around block
+wrappers is ignored. Optional generated citation hyperlinks are removed for this
+fixture contract; their text and formatting remain. It is not a plain-text
+comparison and is not a general browser/CSS equivalence test.
+
+Reports are written to `output/csl/conformance.json` and `conformance.md` (ignored
+by Git), with a family breakdown, blocking diagnostics, and expected/actual
+canonical HTML for mismatches. Override the destination with `--report`.
+
+## Initial observed baseline
+
+Pinned upstream revision: `6eefc5b07c6969ab8999e48542acbcc131cba864`.
+The macOS run on 2026-12-15 observed all 845 machine fixtures:
+
+| Outcome | Fixtures |
+| --- | ---: |
+| Passed | 0 |
+| Output mismatch | 2 |
+| Explicitly unsupported | 793 |
+| Fixture protocol not adapted | 50 |
+| Unexpected error | 0 |
+
+704 fixtures stop at the current style-class/layout requirements before their
+formatting rules can be exercised. The two rendered mismatches are
+`name_InTextMarkupInitialize` and `name_InTextMarkupNormalizeInitials`, exposing
+uninterpreted markup in name fields. These results identify the first blockers;
+they do not measure correctness of formatting rules hidden behind those blockers.
+
+This is an observed regression baseline, **not a CSL compliance percentage**.
+The upstream corpus includes cases beyond the CSL specification, as the
+[CSL developers page](https://citationstyles.org/developers/) explains. No fixture
+is silently excluded and the harness does not claim all corpus behaviors are
+normative CSL 1.0.2 requirements.
+
+## Reviewing changes
+
+The checked-in `Tests/AsciiDocBibliographyTests/Resources/Conformance/baseline.json`
+records each fixture ID, outcome, stage, and an output fingerprint when rendering
+reaches comparison. A changed output remains visible even if it is still a known
+mismatch. Fingerprints use deterministic FNV-1a for regression tracking; upstream
+source integrity uses SHA-256 independently.
+
+A successful baseline check means observations are unchanged, not that unsupported
+fixtures passed. A change to any outcome or compared output fails the check. After
+reviewing the report, intentionally record the new observations with:
+
+```sh
+python3 scripts/csl-conformance/run.py --offline --record-baseline
+```
+
+Review and commit the baseline diff alongside processor changes. Updating the
+upstream corpus additionally requires reviewing its revision and checksums in
+`upstream.json`; never replace expectations merely to make a run green.
+
+## Provenance and licensing
+
+Source: [citation-style-language/test-suite](https://github.com/citation-style-language/test-suite),
+maintained by the CSL community and Frank G. Bennett, Jr. The checkout retains the
+upstream human and machine fixtures, style metadata, and individual rights
+statements unchanged. It is a test-only external checkout, not a package resource
+or runtime dependency. This repository does not redistribute upstream fixture
+text/styles: it stores only the source pin and observed IDs/statuses/fingerprints.
+Do not infer a blanket Apache license for upstream material from this project's
+license. Consult the original fixture/style rights statements when redistributing
+or adapting that material.

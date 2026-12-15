@@ -159,6 +159,17 @@ third-party locale/style files are bundled or used at runtime. The implementatio
 follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html)
 and [CSL-JSON schema](https://github.com/citation-style-language/schema).
 
+A [pinned upstream conformance harness](../scripts/csl-conformance/README.md) now
+records every one of the upstream suite's 845 machine fixtures. Run
+`python3 scripts/csl-conformance/run.py` to fetch the pinned test-only checkout,
+verify its SHA-256 inventory, and compare the current results with the observed
+baseline. Reports distinguish passes, output mismatches, explicit processor
+rejections, fixture protocols not yet adapted, and unexpected errors. A matching
+baseline is a regression check, not a claim of full CSL compliance. The initial
+baseline is 0 passes, 2 mismatches, 793 unsupported, 50 unadapted, and 0 unexpected
+errors; most fixtures are blocked by style-class/layout requirements. Upstream
+fixtures are not bundled as package/runtime resources.
+
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
 libraries installed. `scripts/native-pdf/run.sh` additionally exports the CSL
 specimens to `output/pdf/native-pdf/`: category and author-date PDF, HTML, and
