@@ -254,6 +254,21 @@ The interpreter supports:
   English vocabulary includes `in`, with normal locale overrides.
 - One name variable per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+- `name-part` rules independently format `given` and `family` components.
+  Given rules style given names and dropping particles; family rules style
+  family names and non-dropping particles, including particles moved by demotion.
+  Natural-order given affixes enclose the given name; family affixes enclose
+  preceding particles and the suffix. In inverted order, given affixes enclose
+  its demoted particles and the suffix stays outside both part affixes. Suffixes
+  retain their text and are outside part-specific font/case formatting.
+  Short names use the family rule; literal organizations use family formatting
+  without personal-name affixes. Missing parts produce no affixes. Initialization
+  precedes part formatting, and shorthand substitutes inherit the parent rules.
+  Conjunctions, delimiters, role labels and et-al terms stay outside part-specific
+  decorations. Direct/macro name sorts retain their structured keys, independent
+  of displayed affixes and case. Rules are validated for unique given/family
+  names and supported attributes in unused branches too. Output remains shared
+  across HTML, DocBook and native PDF.
 - Supported name options inherit from `style` through `citation`/`bibliography`
   to local `names`/`name` rules. `name-form` and `name-delimiter` map to local
   name form/delimiter; `names-delimiter` stays separate (multiple name variables
@@ -584,7 +599,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 426 passes, 61 mismatches, 350 unsupported, 8 unadapted, and 0 unexpected
+baseline is 442 passes, 65 mismatches, 330 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -725,6 +740,17 @@ literal groups from direct literal siblings, preserve empty-variable calls,
 keep explicit empty-term substitution, avoid dangling delimiters/affixes, and
 cover conditions, rich formatting/case protection, margin labels, sort keys
 and all three output backends.
+
+Given/family name-part formatting makes 20 formerly blocked fixtures runnable:
+16 pass and four expose remaining raw-particle inference, apostrophe normalization
+and associated rich-span boundaries. The baseline reaches 442 passes,
+65 mismatches and 330 unsupported cases. All 426 prior passes and every other
+compared output remain unchanged. Two other name-part styles still stop at
+unsupported disambiguation options. Local tests cover natural/inverted affix
+scope, particle demotion, suffix isolation, initials, short and corporate names,
+nullable literal fields, shorthand substitutes, role labels, conjunctions/et-al,
+structured macro sorts, invalid rules, source preservation and all three backends.
+The comparator remains strict and records the four newly exposed differences.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

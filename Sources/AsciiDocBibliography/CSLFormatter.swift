@@ -684,9 +684,17 @@ private struct CSLFormatter {
             return .init(nodes:[.text(CSLNameParts.joined(key),span:nil)],variable:true,present:true,sortKey:key)
         }
         let delimiter = opts["delimiter"] ?? ", "
-        var rendered: [String] = [], inverted: [Bool] = []
+        var rendered: [CSLFragment] = [], inverted: [Bool] = []
+        func plainName(_ text: String) -> CSLFragment { .init(nodes:[.text(text,span:nil)],variable:true,present:!text.isEmpty) }
         for (index,value) in values.enumerated() {
-            if let literal = value["literal"]?.string { rendered.append(literal); inverted.append(false); continue }
+            if !name.children.isEmpty {
+                let invert = opts["form"] != "short" && value["literal"]?.string == nil && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
+                var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)
+                formatted.variable = true; formatted.present = !formatted.empty
+                rendered.append(formatted)
+                inverted.append(invert); continue
+            }
+            if let literal = value["literal"]?.string { rendered.append(plainName(literal)); inverted.append(false); continue }
             guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
             var given = value["given"]?.string ?? ""
             if let initialize = opts["initialize-with"] {
@@ -694,16 +702,16 @@ private struct CSLFormatter {
             }
             let particle = value["non-dropping-particle"]?.string ?? ""
             let surname = CSLNameParts.joined([particle,family])
-            if opts["form"] == "short" { rendered.append(surname); inverted.append(false); continue }
+            if opts["form"] == "short" { rendered.append(plainName(surname)); inverted.append(false); continue }
             let dropping = value["dropping-particle"]?.string ?? ""
             let invert = opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first")
             let demote = invert && particleDemotion == "display-and-sort"
             let first = CSLNameParts.joined([given,dropping,demote ? particle : ""])
             var text = invert ? (demote ? family : surname) + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : CSLNameParts.joined([given,dropping,particle,family])
             if let suffix = value["suffix"]?.string, !suffix.isEmpty { text += (invert ? opts["sort-separator"] ?? ", " : value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
-            rendered.append(text); inverted.append(invert)
+            rendered.append(plainName(text)); inverted.append(invert)
         }
-        var text: String
+        var list: CSLFragment
         var etAl: CSLFragment?
         var etAlSeparator = ""
         func needsDelimiter(_ rule: String, count: Int, inverted: Bool) -> Bool {
@@ -711,9 +719,9 @@ private struct CSLFormatter {
         }
         if abbreviate && useLast {
             let last = rendered.removeLast()
-            text = rendered.joined(separator:delimiter)+delimiter+"… "+last
+            list = join([join(rendered,delimiter:delimiter),plainName(delimiter+"… "),last],delimiter:"")
         } else if abbreviate {
-            text = rendered.joined(separator:delimiter)
+            list = join(rendered,delimiter:delimiter)
             let separator = needsDelimiter(opts["delimiter-precedes-et-al"] ?? "contextual",count:rendered.count,inverted:inverted.last ?? false) ? delimiter : " "
             let rule = node.child("et-al") ?? CSLNode(name:"et-al",attributes:[:])
             let termText = try term(rule["term"] ?? "et-al")
@@ -724,19 +732,20 @@ private struct CSLFormatter {
         } else if rendered.count > 1, let and = opts["and"] {
             let last = rendered.removeLast()
             let separator = needsDelimiter(opts["delimiter-precedes-last"] ?? "contextual",count:rendered.count,inverted:inverted.dropLast().last ?? false) ? delimiter : " "
-            text = rendered.joined(separator:delimiter)+separator+(try term("and",form:and == "symbol" ? "symbol" : "long"))+" "+last
-        } else { text = rendered.joined(separator:delimiter) }
+            let conjunction = separator+(try term("and",form:and == "symbol" ? "symbol" : "long"))+" "
+            list = join([join(rendered,delimiter:delimiter),plainName(conjunction),last],delimiter:"")
+        } else { list = join(rendered,delimiter:delimiter) }
         var result: CSLFragment
         if let etAl {
             var attributes = name.attributes
             let prefix = attributes.removeValue(forKey:"prefix"), suffix = attributes.removeValue(forKey:"suffix")
-            result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:.init(name:"name",attributes:attributes),item:item)
+            result = try decorated(list,node:.init(name:"name",attributes:attributes),item:item)
             result.protectedCase.formUnion(etAl.protectedCase.map { $0 + result.plain.count + etAlSeparator.count })
             result.nodes += [.text(etAlSeparator,span:nil)] + etAl.nodes
             var affixes: [String:String] = [:]
             affixes["prefix"] = prefix; affixes["suffix"] = suffix
             result = try decorated(result,node:.init(name:"name",attributes:affixes),item:item)
-        } else { result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name,item:item) }
+        } else { result = try decorated(list,node:name,item:item) }
         if let label = node.child("label") {
             let text = termValue(variables[0],form:label["form"] ?? "long",plural:labelPlural(label,contextual:nameCount > 1)) ?? ""
             let fragment = try decorated(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]),node:label,item:item)
@@ -747,6 +756,55 @@ private struct CSLFormatter {
         }
         return result
     }
+    /// Font/case scope and affix scope differ for particles and suffixes.
+    mutating func formattedNameParts(_ value: [String:CSLValue], name: CSLNode, options: [String:String], inverted: Bool, item: CSLCitationItem) throws -> CSLFragment {
+        let givenRule = name.children.first { $0["name"] == "given" }
+        let familyRule = name.children.first { $0["name"] == "family" }
+        func attributes(_ rule: CSLNode?, affixes: Bool) -> [String:String] {
+            rule?.attributes.filter { affixes ? ["prefix","suffix"].contains($0.key) : !["name","prefix","suffix"].contains($0.key) } ?? [:]
+        }
+        func combine(_ parts: [CSLFragment]) -> CSLFragment {
+            parts.filter { !$0.empty }.reduce(CSLFragment()) { result,part in
+                let last = result.plain.last
+                let tight = last == nil || last!.isWhitespace || "-'’".contains(last!)
+                return join([result,part],delimiter:tight ? "" : " ")
+            }
+        }
+        func affixed(_ value: CSLFragment, _ rule: CSLNode?) throws -> CSLFragment {
+            try decorated(value,node:.init(name:"name-part",attributes:attributes(rule,affixes:true)),item:item)
+        }
+        func part(_ text: String, _ rule: CSLNode?) throws -> CSLFragment {
+            guard !text.isEmpty else { return .init() }
+            let value = try richLiteral(text)
+            return try decorated(value,node:.init(name:"name-part",attributes:attributes(rule,affixes:false)),item:item)
+        }
+        if let literal = value["literal"]?.string { return try part(literal,familyRule) }
+        guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
+        var given = value["given"]?.string ?? ""
+        if let terminator = options["initialize-with"] {
+            given = CSLNameInitialization.format(given,with:terminator,initialize:options["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
+        }
+        let particle = value["non-dropping-particle"]?.string ?? ""
+        let dropping = value["dropping-particle"]?.string ?? ""
+        let suffix = value["suffix"]?.string ?? ""
+        let familyPart = try part(family,familyRule), particlePart = try part(particle,familyRule)
+        if options["form"] == "short" { return try affixed(combine([particlePart,familyPart]),familyRule) }
+        let givenPart = try part(given,givenRule), droppingPart = try part(dropping,givenRule)
+        let suffixPart = CSLFragment(nodes:suffix.isEmpty ? [] : [.text(suffix,span:nil)])
+        if inverted {
+            let demote = particleDemotion == "display-and-sort"
+            let surname = try affixed(combine(demote ? [familyPart] : [particlePart,familyPart]),familyRule)
+            let first = try affixed(combine([givenPart,droppingPart]+(demote ? [particlePart] : [])),givenRule)
+            let separator = options["sort-separator"] ?? ", "
+            return join([surname,first,suffixPart],delimiter:separator)
+        }
+        var surname = combine([droppingPart,particlePart,familyPart])
+        if !suffix.isEmpty {
+            surname = join([surname,suffixPart],delimiter:value["comma-suffix"] == .bool(true) ? ", " : " ")
+        }
+        return try combine([affixed(givenPart,givenRule),affixed(surname,familyRule)])
+    }
+
     mutating func date(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         guard let date = catalog[item.id]?[node["variable"]!]?.object else { return .init(variable:true) }
         if let literal = date["literal"]?.string {

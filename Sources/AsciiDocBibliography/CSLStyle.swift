@@ -127,7 +127,7 @@ public struct CSLStyle: Sendable {
             "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"]).union(Self.inheritedNameOptions),
             "layout": ["delimiter"], "group": ["delimiter"],
             "text": ["variable","macro","term","value","form","plural"],
-            "names": Set(["variable"]).union(nameOptions), "name": nameOptions,
+            "names": Set(["variable"]).union(nameOptions), "name": nameOptions, "name-part": ["name"],
             "substitute": [], "et-al": ["term"], "label": ["variable","form","plural"],
             "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
@@ -136,6 +136,15 @@ public struct CSLStyle: Sendable {
             "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1","punctuation-in-quote"], "single": [], "multiple": []]
         guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
             throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
+        }
+        if node.name == "name-part" {
+            let allowed: Set<String> = ["name","prefix","suffix","font-style","font-variant","font-weight","vertical-align","text-case"]
+            guard ["given","family"].contains(node["name"] ?? ""), Set(node.attributes.keys).isSubset(of:allowed) else {
+                throw CSLError("CSL name-part requires given/family and supported formatting or affixes.")
+            }
+        }
+        if node.name == "name", Set(node.children.compactMap { $0["name"] }).count != node.children.count {
+            throw CSLError("Duplicate or unnamed CSL name-part.")
         }
         if let position = node["position"] {
             let values = position.split(whereSeparator: \.isWhitespace)
@@ -151,7 +160,7 @@ public struct CSLStyle: Sendable {
             "style":["info","macro","citation","bibliography","locale"], "citation":["sort","layout"],
             "bibliography":["sort","layout"], "layout":renderers, "macro":renderers, "group":renderers,
             "if":renderers,"else-if":renderers,"else":renderers,"substitute":renderers,
-            "choose":["if","else-if","else"],"names":["name","label","substitute","et-al"],
+            "choose":["if","else-if","else"],"names":["name","label","substitute","et-al"],"name":["name-part"],
             "date":["date-part"],"sort":["key"],"locale":["terms","date","style-options"],"terms":["term"],"term":["single","multiple"]]
         guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
             throw CSLError("Unsupported child element in CSL \(node.name).")

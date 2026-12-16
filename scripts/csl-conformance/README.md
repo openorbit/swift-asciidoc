@@ -69,9 +69,9 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 426 |
-| Output mismatch | 61 |
-| Explicitly unsupported | 350 |
+| Passed | 442 |
+| Output mismatch | 65 |
+| Explicitly unsupported | 330 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -349,6 +349,17 @@ literal groups from direct literal siblings, preserve empty-variable calls,
 keep explicit empty-term substitution, avoid dangling delimiters/affixes, and
 cover conditions, rich formatting/case protection, margin labels, sort keys
 and all three output backends.
+
+Given/family name-part formatting makes 20 formerly blocked fixtures runnable:
+16 pass and four expose remaining raw-particle inference, apostrophe normalization
+and associated rich-span boundaries. The baseline reaches 442 passes,
+65 mismatches and 330 unsupported cases. All 426 prior passes and every other
+compared output remain unchanged. Two other name-part styles still stop at
+unsupported disambiguation options. Local tests cover natural/inverted affix
+scope, particle demotion, suffix isolation, initials, short and corporate names,
+nullable literal fields, shorthand substitutes, role labels, conjunctions/et-al,
+structured macro sorts, invalid rules, source preservation and all three backends.
+The comparator remains strict and records the four newly exposed differences.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further
