@@ -726,7 +726,9 @@ private struct CSLFormatter {
     }
     mutating func date(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         guard let date = catalog[item.id]?[node["variable"]!]?.object else { return .init(variable:true) }
-        if let literal = date["literal"]?.string { return .init(nodes:[.text(literal,span:nil)],variable:true,present:true) }
+        if let literal = date["literal"]?.string {
+            return literal.isEmpty ? .init(variable:true) : .init(nodes:[.text(literal,span:nil)],variable:true,present:true)
+        }
         var rules = node.children
         var delimiter = node["delimiter"] ?? ""
         var template: CSLNode?
@@ -785,11 +787,12 @@ private struct CSLFormatter {
                     text = style.localeRules.day(number,month:month)
                 }
                 if form == "numeric-leading-zeros", season == nil { text = String(format:"%02d",number) }
-                fragments.append(.init(nodes:[.text(text,span:nil)],variable:true,present:true))
+                fragments.append(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)],variable:true,present:!text.isEmpty))
             }
             endpoints.append(fragments)
         }
         if sortingNames {
+            guard endpoints.contains(where:{ $0.contains(where:{ $0.present }) }) else { return .init(variable:true) }
             let selected = Set(rules.compactMap { ["year":0,"month":1,"day":2][$0["name"] ?? ""] })
             let key = CSLDateSort.key(dateValues,selected:selected)
             return .init(nodes:[.text(key.joined(separator:" "),span:nil)],variable:true,present:!key.isEmpty,sortKey:key)
@@ -825,6 +828,10 @@ private struct CSLFormatter {
                                try segment(1,Array((last+1)..<rules.count))],delimiter:delimiter)
             } else { result = try segment(0,indices) }
         }
+        // A date call remains a variable even when its selected parts produce
+        // nothing, so enclosing groups suppress their descriptive text/affixes.
+        result.variable = true
+        result.present = !result.empty
         return try template.map { try decorated(result,node:$0,item:item) } ?? result
     }
     func decorated(_ value: CSLFragment, node: CSLNode, depth: Int? = nil, item: CSLCitationItem? = nil) throws -> CSLFragment {

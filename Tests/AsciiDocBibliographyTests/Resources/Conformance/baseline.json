@@ -1864,10 +1864,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "e1f1398b7632f804",
+      "actualFingerprint" : "d6535495f06af591",
       "id" : "group_SuppressTermWhenNoOutputFromPartialDate",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "group_SuppressValueWithEmptySubgroup",

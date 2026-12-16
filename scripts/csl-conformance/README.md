@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 419 |
-| Output mismatch | 67 |
+| Passed | 420 |
+| Output mismatch | 66 |
 | Explicitly unsupported | 351 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -314,6 +314,13 @@ locale term escaping and styling, sorting in both directions, invalid inputs,
 source immutability and all three backends. General EDTF string parsing remains
 outside this change. Numeric date templates intentionally retain season labels
 consistently across the structured representations.
+
+Empty partial-date output then resolves the descriptive-group suppression
+fixture, reaching 420 passes and 66 mismatches. All 419 prior passes and every
+other compared output remain unchanged. Local tests cover empty literal dates,
+empty month/season terms, nested macros and locale templates, source-presence
+conditions, other populated variables, margin labels, missing macro sort keys
+in both directions, source immutability and all three output backends.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

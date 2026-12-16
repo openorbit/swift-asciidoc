@@ -320,6 +320,14 @@ The interpreter supports:
   differing rendered part selects its `range-delimiter` (en dash by default).
   Part formatting and locale display order are preserved; unequal-precision
   endpoints retain their full available fields. Day/month validation rejects unusable values.
+- Date calls with no renderable selected parts still count as variable calls,
+  so enclosing groups suppress their descriptive text and affixes. This includes
+  missing months/days, empty literal dates and empty localized month/season
+  terms, through nested macros and locale templates. Other populated variables
+  and visible date margin labels still keep a group present. Source-presence
+  conditions remain independent of display precision. Date macros with no
+  renderable selected part produce empty sort keys; direct date-variable keys
+  continue to use all supplied date parts.
 - Seasonal dates accept a numeric/string `season` field from 1–4 when a
   structured date lacks a month, plus month codes 13–16 and 21–24. All three
   representations use the same `season-01` through `season-04` locale terms.
@@ -545,7 +553,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 419 passes, 67 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
+baseline is 420 passes, 66 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -652,6 +660,13 @@ compared output remain unchanged. Local coverage includes all three season
 representations, four month forms, locale term overrides/fallback, equivalent
 range encodings, sorting in both directions, precedence, literal formatting,
 invalid inputs, source preservation and all three output backends.
+Empty partial-date output then resolves the descriptive-group suppression
+fixture, reaching 420 passes and 66 mismatches. All 419 prior passes and every
+other compared output remain unchanged. Local tests cover empty literal dates,
+empty month/season terms, nested macros and locale templates, source-presence
+conditions, other populated variables, margin labels, missing macro sort keys
+in both directions, source immutability and all three output backends.
+
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
