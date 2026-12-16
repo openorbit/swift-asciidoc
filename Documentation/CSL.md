@@ -165,12 +165,24 @@ The interpreter supports:
   input text. Text-case and semantic formatting apply to the generated result.
 - Number formatting and `is-numeric` share a grammar for integers with attached
   letter affixes, comma/ampersand lists and hyphen/en-dash ranges. Lists normalize
-  spacing, and non-page ranges use en dashes; page ranges retain their delimiter
-  while `page-range-format` remains unsupported. Affixed tokens such as `D2` or
+  spacing, and non-page ranges use en dashes. Affixed tokens such as `D2` or
   `2nd` remain literal while bare integers transform individually. Leading zeros
   are preserved in numeric form. Nonnumeric content such as `2nd edition` stays
   literal. Number macros used for sorting return numeric keys regardless of their
   display form. This processing is shared by HTML, DocBook and native PDF.
+- Page ranges support `expanded`, `minimal`, `minimal-two`, `chicago` (an alias
+  for Chicago 15), `chicago-15` and `chicago-16`. Abbreviated endpoints expand
+  before applying the selected rule. Compatible letter prefixes, leading zeros,
+  Roman ranges and arbitrarily long decimal identifiers are preserved; literal
+  identifiers and escaped hyphens are not abbreviated. The locale's
+  `page-range-delimiter` is inserted once as literal text (English defaults to an
+  en dash). Without the option, page fields retain their range punctuation;
+  locators normalize ranges even without abbreviation. Abbreviation applies only
+  to page fields and page locators, not other locator types or `page-first`.
+  Both text rendering and the numeric form of `number` retain rich formatting and
+  case protection. Combining this option with ordinal/long-ordinal/Roman number
+  forms for page or locator variables is explicitly unsupported at style loading.
+  Sorting, contextual plurality and source records keep the original values.
 - `page-first` is derived from the visible `page` value, including recognized
   ranges/lists of Arabic or canonical Roman page numbers and attached letter
   affixes. Commas, ampersands, English `and` and a supplied locale's conjunction
@@ -192,8 +204,8 @@ The interpreter supports:
   volume and volume-count labels, with locale overrides and short-form fallback.
   `always`/`never` (and existing boolean aliases) override contextual plurality.
   Missing/whitespace-only values suppress labels, and an empty localized term
-  emits neither its own affixes nor a group delimiter. This does not enable
-  `page-range-format` or infer label types from arbitrary embedded locator text.
+  emits neither its own affixes nor a group delimiter. Label types are not inferred
+  from arbitrary embedded locator text.
 - Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
@@ -405,7 +417,7 @@ This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
-citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, page-range expansion/collapsing, EDTF/raw
+citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, capitalize-all/sentence case rules, additional input markup, further font
 variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
@@ -484,7 +496,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 385 passes, 84 mismatches, 368 unsupported, 8 unadapted, and 0 unexpected
+baseline is 400 passes, 83 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -547,6 +559,14 @@ All 377 prior passes remain unchanged. Two other mismatch outputs now have
 corrected plurality but still expose page-range punctuation and embedded locator
 label handling; both remain tracked. Totals remain supplied metadata, and source
 records are not mutated.
+Page-range expansion, abbreviation and locator delimiter normalization then
+add 13 formerly blocked passes and resolve two existing mismatches, reaching
+400 passes, 83 mismatches and 354 unsupported cases. All 385 prior passes and
+other compared outputs remain unchanged. One newly runnable fixture exposes
+localized ampersand replacement rather than a range error and remains recorded
+as a mismatch. Tests cover every range mode, literal/escaped hyphens, affixes,
+large identifiers, locale delimiters, rich endpoint styles, source preservation,
+sorting and citation/bibliography output in HTML, DocBook and native PDF.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

@@ -95,6 +95,14 @@ enum CSLInlineBoundary {
                 case .link(let target,let xs,let span): return .link(target:target,text:walk(xs),span:span)
                 default: cursor += [node].plainText().unicodeScalars.count; return node
                 }
+            }.filter { node in
+                // Removing a styled range must not leave empty markup behind.
+                switch node {
+                case .text, .styled, .emphasis, .strong, .mono, .mark,
+                     .superscript, .subscript, .xref, .link:
+                    return ![node].plainText().isEmpty
+                default: return true
+                }
             }
         }
         nodes = walk(nodes)

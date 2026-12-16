@@ -1955,9 +1955,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "e4bcbea1a1e3836f",
       "id" : "label_CollapsedPageNumberPluralDetection",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "69cda9ad170f37a5",
@@ -2023,24 +2024,28 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "921cf6d367e503f6",
       "id" : "label_PluralPagesWithAlphaPrefix",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "a451ab0bb2770fae",
       "id" : "label_PluralWithAmpersand",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "e87684b344738706",
       "id" : "label_PluralWithAnd",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "d486a386c2a87530",
       "id" : "label_PluralWithCommaAnd",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "label_PluralWithCommaLocalizedAnd",
@@ -2048,9 +2053,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "a451ab0bb2770fae",
       "id" : "label_PluralWithLocalizedAmpersand",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "label_PluralWithLocalizedAnd",
@@ -2196,10 +2202,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "67d6d52d0a9c1257",
+      "actualFingerprint" : "0ccadcc21c47760b",
       "id" : "locator_SingularEmbeddedLabelAfterPlural",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "locator_TermSelection",
@@ -3707,9 +3713,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "1d5ea4a84787c873",
       "id" : "number_LeadingZeros",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "number_LimitOrdinalsToDayOne",
@@ -3717,9 +3724,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "0c5890dd4cc35435",
       "id" : "number_MixedPageRange",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f07c8affd5804873",
@@ -3804,34 +3812,40 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "532a2480a8ae8ba7",
       "id" : "page_Chicago",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "12263e1a504ff4e7",
       "id" : "page_Chicago16",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "e32571193ee475f8",
       "id" : "page_ChicagoWeird",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "35a335c07024e69e",
       "id" : "page_Expand",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "aa4929cae94da533",
       "id" : "page_ExpandWeirdComposite",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "484b49e4d17ee5aa",
       "id" : "page_Minimal",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f8b855c46f237fa5",
@@ -3857,10 +3871,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "b225be4cb77fb944",
+      "actualFingerprint" : "f2f8fd9a78488360",
       "id" : "plural_LabelForced",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "01deff72b79ddb59",

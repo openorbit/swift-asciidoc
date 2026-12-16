@@ -122,7 +122,7 @@ public struct CSLStyle: Sendable {
         let formatting: Set<String> = ["prefix","suffix","font-style","font-variant","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
-            "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen"]).union(Self.inheritedNameOptions), "macro": ["name"],
+            "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen","page-range-format"]).union(Self.inheritedNameOptions), "macro": ["name"],
             "citation": Self.inheritedNameOptions.union(["near-note-distance"]),
             "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first"]).union(Self.inheritedNameOptions),
             "layout": ["delimiter"], "group": ["delimiter"],
@@ -190,7 +190,12 @@ public struct CSLStyle: Sendable {
             throw CSLError("Unsupported formatting on CSL et-al.")
         }
         if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }
+        if node.name == "style", let format = node["page-range-format"], CSLPageRanges.Format(rawValue:format) == nil { throw CSLError("Invalid CSL page-range-format.") }
         if node.name == "number", let form = node["form"], !["numeric","ordinal","long-ordinal","roman"].contains(form) { throw CSLError("Invalid CSL number form.") }
+        if node.name == "number", root["page-range-format"] != nil, (node["form"] ?? "numeric") != "numeric",
+           node["variable"]?.split(separator:" ").contains(where:{ ["page","locator"].contains(String($0)) }) == true {
+            throw CSLError("Page-range formatting with nonnumeric number forms is unsupported.")
+        }
         if node.name == "date" {
             if let form = node["form"], !["text","numeric"].contains(form) { throw CSLError("Invalid CSL date form.") }
             if let parts = node["date-parts"], node["form"] == nil || !["year","year-month","year-month-day"].contains(parts) { throw CSLError("Invalid CSL date-parts selection.") }
@@ -251,6 +256,7 @@ public struct CSLStyle: Sendable {
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["and others:long"] = "and others"
         terms["ibid:long"] = "ibid."
+        terms["page-range-delimiter:long"] = "–"
         terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
         terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"

@@ -69,9 +69,9 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 385 |
-| Output mismatch | 84 |
-| Explicitly unsupported | 368 |
+| Passed | 400 |
+| Output mismatch | 83 |
+| Explicitly unsupported | 354 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -199,8 +199,8 @@ conditions and styled ranges in number macros) are resolved. The baseline reache
 other compared output fingerprints are unchanged. Local tests additionally cover
 lists, ranges, gender variants, long-ordinal fallback, numeric macro sorting,
 large-value preservation and semantic formatting across all three backends.
-Roman conversion currently covers 1–3999; page-range expansion/collapsing remains
-unsupported.
+Roman conversion covers 1–3999; page-range expansion/collapsing was still
+unsupported at that stage.
 
 English title case makes another 29 fixtures runnable: 17 pass, while 12 expose
 remaining rich-input/`nocase` markup, quote/apostrophe normalization, number-label
@@ -257,8 +257,18 @@ empty locale terms, literal/entity preservation, conditions, sorting, source
 immutability and citations/bibliographies across all three backends. Page/volume
 totals remain input metadata rather than being inferred from page ranges.
 
+Page-range formatting then adds 13 formerly blocked passes and resolves two
+existing mismatches, reaching 400 passes, 83 mismatches and 354 unsupported cases.
+All 385 prior passes and every other compared output remain unchanged. One
+newly runnable fixture exposes localized ampersand replacement and remains a
+mismatch. Expansion, minimal/minimal-two, both Chicago variants, escaped hyphens,
+letter affixes, Roman endpoints and locale delimiters are covered. Local tests
+also check rich endpoint preservation, arbitrarily long decimal identifiers,
+source immutability, sorting and all three output backends. Nonnumeric number
+forms combined with page-range formatting still fail explicitly at style load.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include page-range formatting,
+sorting differences. Common explicit blockers include nonnumeric page-range forms,
 inherited name options, capitalize-all/sentence case, and disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up

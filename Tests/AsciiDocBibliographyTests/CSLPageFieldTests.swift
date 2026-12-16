@@ -15,7 +15,7 @@ struct CSLPageFieldTests {
     func output(_ fields: [String:CSLValue], rule: String = "<text variable=\"page-first\"/>", extra: String = "", locator: String? = nil, label: String = "page") throws -> String {
         try CSLTests().style(rule,extra:extra).format(items:[item(fields)],citations:[.init(items:[.init(id:"a",locator:locator,label:label)])]).citations[0].plainText()
     }
-    @Test(arguments:[("112-128","112"),("112 – 128","112"),("S18-S32","S18"),("xiv–xx","xiv"),("8, 12 & 16","8"),("8 and 12","8"),(" 0012 ","0012"),("3-B","3-B"),("Front-cover","Front-cover"),("327\\-30","327\\-30"),("<i>112–128</i>","112")])
+    @Test(arguments:[("112-128","112"),("112 – 128","112"),("S18-S32","S18"),("xiv–xx","xiv"),("8, 12 & 16","8"),("8 and 12","8"),(" 0012 ","0012"),("3-B","3-B"),("Front-cover","Front-cover"),("327\\-30","327-30"),("<i>112–128</i>","112")])
     func firstPageComesFromTheVisiblePageRange(_ example: (String,String)) throws {
         #expect(try output(["page":.string(example.0)]) == "[\(example.1)]")
     }

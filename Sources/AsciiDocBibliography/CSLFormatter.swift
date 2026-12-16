@@ -526,9 +526,19 @@ private struct CSLFormatter {
                 var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
                 if node.name == "number", let selected {
                     let noun = selected == "locator" ? item.label : selected
-                    text = CSLNumber(text)?.formatted(form:sortingNames ? "numeric" : node["form"] ?? "numeric",variable:selected,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
+                    let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
+                    let numberVariable = selected == "locator" && form == "numeric" ? "page" : selected
+                    text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
                 }
                 result = try richLiteral(text)
+                if let selected, ["page","page-first","locator"].contains(selected), !sortingNames {
+                    let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
+                    let normalize = selected == "locator" || (selected == "page" && format != nil)
+                    let delimiter = try term("page-range-delimiter")
+                    for edit in CSLPageRanges.edits(result.plain,format:format,delimiter:delimiter,normalize:normalize).sorted(by:{ $0.range.lowerBound > $1.range.lowerBound }) {
+                        splice(edit.range,with:edit.replacement,in:&result)
+                    }
+                }
                 result.variable = true; result.present = !result.plain.isEmpty
             } else if let macro = node["macro"] {
                 result = try render(style.macros[macro]!,item:item,options:options)
