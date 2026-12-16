@@ -749,6 +749,12 @@ private struct CSLFormatter {
         var dateValues: [[Int]] = []
         for range in ranges {
             guard var parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+            if parts.count == 1, let year = parts[0].scalar.flatMap(Int.init),
+               CSLDateSort.isOpen([year],endpointCount:ranges.count) {
+                dateValues.append([0])
+                endpoints.append(rules.map { _ in .init() })
+                continue
+            }
             if parts.count == 1, let value = date["season"] {
                 guard let season = value.scalar.flatMap(Int.init), (1...4).contains(season) else { throw CSLError("Invalid CSL season in \(item.id).") }
                 parts.append(.string(String(20+season)))
@@ -809,6 +815,19 @@ private struct CSLFormatter {
         let indices = Array(rules.indices)
         var result: CSLFragment
         if endpoints.count == 1 { result = try segment(0,indices) }
+        else if dateValues.contains(where:{ CSLDateSort.isOpen($0,endpointCount:dateValues.count) }) {
+            let openStart = CSLDateSort.isOpen(dateValues[0],endpointCount:dateValues.count)
+            let openEnd = CSLDateSort.isOpen(dateValues[1],endpointCount:dateValues.count)
+            let concrete = openStart ? 1 : 0
+            result = try segment(concrete,indices,trimPrefix:openStart,trimSuffix:openEnd)
+            if !result.empty {
+                let ranks = ["year":0,"month":1,"day":2]
+                let largest = indices.filter { !endpoints[concrete][$0].empty }.min { ranks[rules[$0]["name"]!]! < ranks[rules[$1]["name"]!]! }
+                let rangeDelimiter = largest.flatMap { rules[$0]["range-delimiter"] } ?? "–"
+                if openStart { result = join([.init(nodes:[.text(rangeDelimiter,span:nil)]),result],delimiter:"") }
+                else { append(rangeDelimiter,to:&result) }
+            }
+        }
         else if dateValues[0].count != dateValues[1].count {
             result = join([try segment(0,indices),try segment(1,indices)],delimiter:"–")
         } else {

@@ -320,6 +320,17 @@ The interpreter supports:
   differing rendered part selects its `range-delimiter` (en dash by default).
   Part formatting and locale display order are preserved; unequal-precision
   endpoints retain their full available fields. Day/month validation rejects unusable values.
+- Structured two-ended ranges recognize `[0]` (numeric or string zero) as an
+  unknown endpoint: `[[1987], [0]]` renders `1987–`, and `[[0], [1987]]` renders
+  `–1987`. The visible endpoint retains its locale format and styling. The
+  largest visible date part supplies the range delimiter; boundary part affixes
+  are trimmed while date-level affixes remain. Entirely unknown ranges, or
+  selections with no visible concrete part, produce no naked range delimiter.
+  Standalone year zero remains unchanged, and empty endpoint arrays are rejected.
+  Open starts sort before finite starts; with equal starts, open ends sort after
+  finite ends. Entirely unknown ranges have empty keys and sort last in either
+  direction. These rules apply to direct and macro citation/bibliography keys.
+  Source metadata is preserved; general EDTF string parsing remains separate.
 - Date calls with no renderable selected parts still count as variable calls,
   so enclosing groups suppress their descriptive text and affixes. This includes
   missing months/days, empty literal dates and empty localized month/season
@@ -352,8 +363,7 @@ The interpreter supports:
   selections. Season components are ignored for chronological sorting, so they
   do not impose a hemisphere-specific order. The same rules apply to citation
   and bibliography sorts in either direction, and source records are unchanged.
-  Literal date text is not parsed; open endpoints and general EDTF handling
-  remain follow-up work.
+  Literal date text is not parsed; general EDTF handling remains follow-up work.
 - Ordinal days use locale suffix rules, month gender, whole-number/last-two-digit/
   last-digit matching, and the legacy CSL suffix scheme. Locale ordinal overrides
   replace the suffix set atomically. `limit-day-ordinals-to-day-1` restricts ordinals
@@ -553,7 +563,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 420 passes, 66 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
+baseline is 421 passes, 65 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -666,6 +676,15 @@ other compared output remain unchanged. Local tests cover empty literal dates,
 empty month/season terms, nested macros and locale templates, source-presence
 conditions, other populated variables, margin labels, missing macro sort keys
 in both directions, source immutability and all three output backends.
+
+Structured open date ranges then resolve the zero-endpoint fixture, reaching
+421 passes and 65 mismatches. All 420 prior passes and every other compared
+output remain unchanged. Local coverage includes open starts/ends, numeric and
+localized templates, selected date parts, scoped affixes, literal delimiters and
+styling, seasons/eras, standalone zero, empty output, source preservation and
+all three backends. Direct/macro sorting treats open bounds as unbounded while
+keeping entirely unknown ranges last in both directions. General EDTF string
+parsing and empty endpoint arrays are not enabled.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

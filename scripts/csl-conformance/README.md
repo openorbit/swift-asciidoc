@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 420 |
-| Output mismatch | 66 |
+| Passed | 421 |
+| Output mismatch | 65 |
 | Explicitly unsupported | 351 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -292,7 +292,7 @@ other compared output remain unchanged. This covers AD/BC display, negative-year
 ordering, date macro precision/conditions and range-end comparisons. Local tests
 also check ascending/descending citation and bibliography sorts, signed integer
 limits, short years, literal/custom era terms, date-part styling, partial dates,
-source immutability and all three output backends. Literal/EDTF dates and open endpoints remain follow-up work. At that stage,
+source immutability and all three output backends. Literal/EDTF parsing remains follow-up work. At that stage, open endpoints,
 season support and missing sort-key placement were also pending.
 
 Missing whole keys now sort last in either direction, resolving five existing
@@ -321,6 +321,15 @@ other compared output remain unchanged. Local tests cover empty literal dates,
 empty month/season terms, nested macros and locale templates, source-presence
 conditions, other populated variables, margin labels, missing macro sort keys
 in both directions, source immutability and all three output backends.
+
+Structured open date ranges then resolve the zero-endpoint fixture, reaching
+421 passes and 65 mismatches. All 420 prior passes and every other compared
+output remain unchanged. Local coverage includes open starts/ends, numeric and
+localized templates, selected date parts, scoped affixes, literal delimiters and
+styling, seasons/eras, standalone zero, empty output, source preservation and
+all three backends. Direct/macro sorting treats open bounds as unbounded while
+keeping entirely unknown ranges last in both directions. General EDTF string
+parsing and empty endpoint arrays are not enabled.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

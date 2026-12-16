@@ -1215,10 +1215,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "b4765eae468cc86c",
+      "actualFingerprint" : "076eb8ca4212fd52",
       "id" : "date_TextFormYeardateYearRangeOpen",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "date_Uncertain",
