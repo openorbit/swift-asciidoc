@@ -19,6 +19,7 @@ enum CSLInlineBoundary {
                     let here = !inserted && range.lowerBound >= start && (range.isEmpty ? range.lowerBound <= cursor : range.lowerBound < cursor)
                     if here { inserted = true }
                     return .text(String(chars[..<lo])+(here ? replacement : "")+String(chars[hi...]),span:span)
+                case .styled(let xs,let style,let span): return .styled(walk(xs),style:style,span:span)
                 case .emphasis(let xs,let span): return .emphasis(walk(xs),span:span)
                 case .strong(let xs,let span): return .strong(walk(xs),span:span)
                 case .mono(let xs,let span): return .mono(walk(xs),span:span)

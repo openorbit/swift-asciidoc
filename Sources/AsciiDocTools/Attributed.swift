@@ -91,6 +91,16 @@ public enum AttributedExport {
         case .strong(let children, _):
             children.forEach { append(inline: $0, traits: traits.union(.strong), link: link, xref: xref, into: &out) }
 
+        case .styled(let children, let change, _):
+            var inherited = AdocInlineStyle.State()
+            inherited.bold = traits.contains(.strong); inherited.italic = traits.contains(.emphasis); inherited.smallCaps = traits.contains(.smallCaps)
+            let state = change.resolved(over:inherited)
+            var next = traits
+            for (enabled,trait) in [(state.bold,InlineTraits.strong),(state.italic,.emphasis),(state.smallCaps,.smallCaps)] {
+                if enabled { next.insert(trait) } else { next.remove(trait) }
+            }
+            children.forEach { append(inline:$0,traits:next,link:link,xref:xref,into:&out) }
+
         case .emphasis(let children, _):
             children.forEach { append(inline: $0, traits: traits.union(.emphasis), link: link, xref: xref, into: &out) }
 
@@ -244,6 +254,7 @@ public enum AttributedImport {
         if traits.contains(.subscript) { node = .subscript([node], span: nil) }
         if traits.contains(.emphasis) { node = .emphasis([node], span: nil) }
         if traits.contains(.strong) { node = .strong([node], span: nil) }
+        if traits.contains(.smallCaps) { node = .styled([node],style:.init(smallCaps:.on),span:nil) }
 
         if let target = link {
             return .link(target: target, text: [node], span: nil)
@@ -339,6 +350,7 @@ struct InlineTraits: OptionSet, Sendable, Hashable {
         self = traits
     }
 
+    static let smallCaps   = InlineTraits(rawValue: 1 << 6)
     static let strong      = InlineTraits(rawValue: 1 << 0)
     static let emphasis    = InlineTraits(rawValue: 1 << 1)
     static let mono        = InlineTraits(rawValue: 1 << 2)

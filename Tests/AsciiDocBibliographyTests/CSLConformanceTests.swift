@@ -34,8 +34,8 @@ struct CSLConformanceAdapterTests {
         #expect(try CSLHTMLComparison.canonical("<span class=\"one\">A</span>") != CSLHTMLComparison.canonical("<span class=\"two\">A</span>"))
     }
     @Test func unsupportedStylesAreNotPassesAndMissingInputIsNotInvented() throws {
-        let unsupported = try fixture(expected:"A",rule:"<text variable=\"title\" font-variant=\"small-caps\"/>")
-        let result = CSLConformance.run(id:"format_smallCaps",data:unsupported)
+        let unsupported = try fixture(expected:"A",rule:"<text variable=\"title\" font-variant=\"petite-caps\"/>")
+        let result = CSLConformance.run(id:"format_unsupportedVariant",data:unsupported)
         #expect(result.status == .unsupported && result.stage == "style")
         #expect(result.actual == nil)
         let missing = try fixture(expected:"A",item:["id":.string("one"),"title":.string("A")])

@@ -111,7 +111,7 @@ public struct ASGBlockMetadata: Codable, Equatable {
     }
 }
 
-public enum ASGInlineSpanVariant: String, Codable { case strong, emphasis, code, mark }
+public enum ASGInlineSpanVariant: String, Codable { case strong, emphasis, code, mark, styled }
 public enum ASGInlineSpanForm: String, Codable { case constrained, unconstrained }
 
 public struct ASGAbstractParentInline: Codable, Equatable {
@@ -132,9 +132,11 @@ public struct ASGInlineSpan: Codable, Equatable {
     public var inlines: ASGInlines
     public var location: ASGLocation?
     public var variant: ASGInlineSpanVariant
+    public var style: AdocInlineStyle? = nil
     public var form: ASGInlineSpanForm
 
-    public init(variant: ASGInlineSpanVariant, form: ASGInlineSpanForm, inlines: ASGInlines, location: ASGLocation? = nil) {
+    public init(variant: ASGInlineSpanVariant, form: ASGInlineSpanForm, inlines: ASGInlines, location: ASGLocation? = nil, style: AdocInlineStyle? = nil) {
+        self.style = style
         self.name = "span"
         self.type = .inline
         self.variant = variant

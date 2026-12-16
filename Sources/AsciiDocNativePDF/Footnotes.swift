@@ -255,7 +255,7 @@ extension Array where Element == AdocInline {
         map { node -> String in
             switch node {
             case .footnote: return ""
-            case .strong(let nodes, _), .emphasis(let nodes, _), .mono(let nodes, _),
+            case .styled(let nodes, _, _), .strong(let nodes, _), .emphasis(let nodes, _), .mono(let nodes, _),
                  .mark(let nodes, _), .superscript(let nodes, _), .subscript(let nodes, _):
                 return nodes.nativeLabelText
             case .link(_, let nodes, _), .xref(_, let nodes, _): return nodes.nativeLabelText

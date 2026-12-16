@@ -210,12 +210,15 @@ public struct NativePDFFontSet: Sendable {
     public var regular: URL
     public var bold: URL
     public var italic: URL
+    /// Supply the matching combined face when custom fonts use bold italic.
+    public var boldItalic: URL?
     /// Nil uses the bundled STIX Two Math face. Custom math faces must be TrueType.
     public var math: URL?
     public var monospace: URL
     public var bodyFamily: String
     public var monospaceFamily: String
-    public init(regular: URL, bold: URL, italic: URL, monospace: URL, bodyFamily: String, monospaceFamily: String, math: URL? = nil) {
+    public init(regular: URL, bold: URL, italic: URL, monospace: URL, bodyFamily: String, monospaceFamily: String, math: URL? = nil, boldItalic: URL? = nil) {
+        self.boldItalic = boldItalic
         self.regular = regular; self.bold = bold; self.italic = italic; self.monospace = monospace
         self.math = math
         self.bodyFamily = bodyFamily; self.monospaceFamily = monospaceFamily
@@ -235,7 +238,7 @@ public struct NativePDFFontSet: Sendable {
         }
         return try .init(regular: file("NotoSerif-Regular"), bold: file("NotoSerif-Bold"),
             italic: file("NotoSerif-Italic"), monospace: file("NotoSansMono-Regular"),
-            bodyFamily: "Noto Serif", monospaceFamily: "Noto Sans Mono")
+            bodyFamily: "Noto Serif", monospaceFamily: "Noto Sans Mono", boldItalic:file("NotoSerif-BoldItalic"))
     }
 }
 

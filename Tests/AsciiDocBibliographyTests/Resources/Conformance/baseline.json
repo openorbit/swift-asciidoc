@@ -201,9 +201,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "78d6340c3b54bc63",
       "id" : "bugreports_DroppingGroupDelimiterSpace",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "bugreports_DuplicateSpaces",
@@ -1269,15 +1270,16 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "52fb2014d6c2c37c",
       "id" : "decorations_NoNormalWithoutDecoration",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "38e3b3527ae81f28",
+      "actualFingerprint" : "7020f77aae5323c3",
       "id" : "decorations_SimpleFlipFlop",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "ae8f12fb67ff7472",
@@ -1709,19 +1711,19 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "756ecc6dd06abf74",
+      "actualFingerprint" : "4af9bce2bcde1b0e",
       "id" : "flipflop_ItalicsFlipped",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "f643af0fa990e418",
+      "actualFingerprint" : "0d08939aca7aea2d",
       "id" : "flipflop_ItalicsSimple",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "d36259564d82cfd5",
+      "actualFingerprint" : "99de2265e3ff94e7",
       "id" : "flipflop_ItalicsWithOk",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1784,9 +1786,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "06a64e347690ce99",
       "id" : "flipflop_SmallCaps",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "flipflop_StartingApostrophe",
@@ -4022,9 +4025,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "ab533ff20e63d2b2",
       "id" : "punctuation_FieldDuplicates",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e10cac32e6ff64d4",
@@ -4499,10 +4503,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "46e706df9a8c95d4",
+      "actualFingerprint" : "8234d1b15cb3b2fb",
       "id" : "textcase_ImplicitNocase",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "3207a00f2ae3d5a6",

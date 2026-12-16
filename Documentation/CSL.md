@@ -328,10 +328,29 @@ The interpreter supports:
   literal. Nesting is bounded to 64 levels; deeper input remains literal.
   Source metadata is unchanged. Style literal values, citation prefixes/suffixes
   and structured name components retain their existing literal handling.
-  Small caps (`sc` or styled spans), `nodecor`, formatting reversal and general
-  HTML/CSS are still unsupported. Native PDF supports script sizing/positioning
-  and linked scripts; its existing restriction on combined font styles remains,
-  and nested text scripts are rejected explicitly.
+  `<sc>` and `<span style="font-variant:small-caps;">` input spans produce
+  small caps and are implicitly case-protected. Input italic, bold and small-caps
+  decorations reverse independently against their inherited font state, even
+  when the surrounding decoration is applied by a macro or parent element.
+  Nested toggles restore the previous state. `<span class="nodecor">` resets
+  these three font properties in its own scope, without protecting text case.
+  Styles support `font-variant="small-caps"`/`"normal"` and individual
+  `font-style="normal"`/`font-weight="normal"` resets; other font properties
+  continue to inherit. Redundant resets emit no extra HTML/DocBook wrappers.
+  Typed `AdocInline.styled` spans carry font changes to all backends and to ASG
+  export (the `styled` span variant with its `style` fields is a package extension).
+  HTML uses CSS; DocBook uses emphasis roles `italic`, `normal`, `normal-weight`,
+  `smallcaps` and `normal-variant`. The package-owned DocBook HTML/FO wrappers
+  map those roles to CSS/XSL-FO without changing vendored upstream stylesheets;
+  other DocBook consumers need equivalent role handling. LaTeX emits scoped font
+  commands. Native PDF supports combined bold italic, font resets and synthesized
+  small caps: lowercase source letters paint as uppercase glyphs at 80% size,
+  with measurements/links using the same geometry. Logical text keeps its original
+  case through PDF ActualText. This synthesis does not select OpenType small-cap
+  alternates. Custom PDF font sets need a matching `boldItalic` face when used.
+  General HTML/CSS and additional font properties remain unsupported. Native PDF
+  also supports script sizing/positioning and linked scripts; nested text scripts
+  and proportional/monospace font combinations remain unsupported.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
   lowercase, capitalize-first and English title-case text transformations.
   Title case capitalizes lowercase words, preserves mixed-case words and acronyms
@@ -356,7 +375,7 @@ Unsupported style elements/attributes are rejected when loading the style, inclu
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, page-range expansion/collapsing, EDTF/raw
-date interpretation, capitalize-all/sentence case rules, additional input markup, font
+date interpretation, capitalize-all/sentence case rules, additional input markup, further font
 variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
@@ -371,9 +390,10 @@ emphasis, labels, and XML anchors. Entry anchors live inside `bibliomixed`,
 so a receiving DocBook stylesheet does not invent an additional label from an
 entry ID; final page typography belongs to its receiving
 stylesheet. Native PDF uses the same content and measured bibliography geometry,
-including per-list line/entry spacing. Its existing inline font limitations apply:
-combined font styles and superscript/subscript text remain unsupported, and margin
-labels currently require plain text. These constraints produce explicit errors.
+including per-list line/entry spacing, combined emphasis, font resets, synthesized
+small caps and superscript/subscript text. Proportional/monospace combinations and
+nested text scripts remain unsupported, and margin labels currently require plain
+text. These constraints produce explicit errors.
 
 ## Library API
 
@@ -433,7 +453,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 369 passes, 96 mismatches, 372 unsupported, 8 unadapted, and 0 unexpected
+baseline is 376 passes, 93 mismatches, 368 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -478,7 +498,13 @@ existing mismatches, reaching 369 passes and 96 mismatches, with unsupported and
 unadapted counts unchanged. All 362 previous passes remain unchanged. Five other
 mismatches now include parsed rich formatting but still expose decoration
 reversal, small caps or nested rich-quote behavior; their new outputs remain
-tracked. Capitalize-all and sentence conversion remain unsupported.
+tracked. Decoration reversal, small caps and font resets then resolve four
+existing mismatches and add three formerly blocked passes, reaching 376 passes,
+93 mismatches and 368 unsupported cases. All 369 previous passes remain unchanged.
+One additional newly runnable fixture exposes a missing page-number value, and
+one existing case now has correct font reversal but still lacks a computed page
+field; both stay recorded as mismatches. Capitalize-all and sentence conversion
+remain unsupported.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

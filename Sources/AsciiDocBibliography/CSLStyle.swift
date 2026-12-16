@@ -119,7 +119,7 @@ public struct CSLStyle: Sendable {
             }
             return
         }
-        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-variant","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
             "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen"]).union(Self.inheritedNameOptions), "macro": ["name"],
@@ -156,7 +156,7 @@ public struct CSLStyle: Sendable {
         guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
             throw CSLError("Unsupported child element in CSL \(node.name).")
         }
-        let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic"],"font-weight":["bold"],
+        let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
             "text-case":["lowercase","uppercase","capitalize-first","title"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
@@ -186,7 +186,7 @@ public struct CSLStyle: Sendable {
             }
         }
         if node.name == "names", node["variable"]!.split(separator:" ").count != 1 { throw CSLError("The initial CSL subset supports one name variable per names element; use substitute for fallback names.") }
-        if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-weight","vertical-align"]) {
+        if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-variant","font-weight","vertical-align"]) {
             throw CSLError("Unsupported formatting on CSL et-al.")
         }
         if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }

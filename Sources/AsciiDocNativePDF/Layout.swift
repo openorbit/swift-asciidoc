@@ -11,6 +11,7 @@ struct StyledRun: Equatable, Codable, Sendable {
     var footnote: FootnoteReference? = nil
     var equation: Equation? = nil
     var script: Script? = nil
+    var smallCaps: Bool? = nil
     /// Logical text is attached once to the first painted fragment of a word.
     /// Later fragments and the inserted hyphen carry an empty replacement.
     var sourceText: String? = nil
@@ -18,6 +19,20 @@ struct StyledRun: Equatable, Codable, Sendable {
     var stretchableSpaces: Int { style == .code || footnote != nil || equation != nil ? 0 : text.filter { $0 == " " }.count }
     func extraWidth(_ spacing: Double) -> Double { Double(stretchableSpaces) * spacing }
     func fontSize(_ size: Double) -> Double { size * (footnote == nil ? 1 : 0.7) * (script == nil ? 1 : 0.7) }
+    /// Synthesized small capitals keep logical source text while measurement
+    /// and painting share the same uppercase glyphs and relative sizes.
+    func textSegments(_ size: Double) -> [(text:String,size:Double)] {
+        guard smallCaps == true else { return [(text,fontSize(size))] }
+        var result: [(text:String,size:Double)] = []
+        for c in text {
+            let raw = String(c), upper = raw.uppercased()
+            let lower = raw == raw.lowercased() && raw != upper
+            let actualSize = fontSize(size) * (lower ? 0.8 : 1)
+            if let last = result.indices.last, result[last].size == actualSize { result[last].text += lower ? upper : raw }
+            else { result.append((lower ? upper : raw,actualSize)) }
+        }
+        return result
+    }
     func baseline(_ baseline: Double, size: Double) -> Double {
         baseline - (footnote == nil ? 0 : size * 0.3) + (script == .superscript ? -size * 0.3 : script == .subscript ? size * 0.2 : 0)
     }
@@ -393,45 +408,58 @@ enum SemanticFlow {
         return result
     }
 
-    static func runs(_ nodes: [AdocInline], style: FontStyle, footnotes: FootnoteCollector? = nil) throws -> [StyledRun] {
+    static func runs(_ nodes: [AdocInline], style: FontStyle, footnotes: FootnoteCollector? = nil, fontState: AdocInlineStyle.State? = nil) throws -> [StyledRun] {
+        var state = fontState ?? .init()
+        if fontState == nil { state.bold = style == .bold || style == .boldItalic; state.italic = style == .italic || style == .boldItalic }
+        func face(_ next: AdocInlineStyle.State) -> FontStyle {
+            next.bold ? (next.italic ? .boldItalic : .bold) : (next.italic ? .italic : .regular)
+        }
         func restyled(_ children: [AdocInline], as next: FontStyle) throws -> [StyledRun] {
-            guard style == .regular || style == next else {
-                throw NativePDFError.unsupported("Combined inline font styles are outside this renderer.")
+            if next == .code || style == .code {
+                guard style == .regular || style == next else { throw NativePDFError.unsupported("Monospace cannot be combined with proportional font emphasis.") }
+                return try runs(children,style:next,footnotes:footnotes,fontState:state)
             }
-            return try runs(children, style: next, footnotes: footnotes)
+            var inherited = state
+            if next == .bold { inherited.bold = true }
+            if next == .italic { inherited.italic = true }
+            return try runs(children,style:face(inherited),footnotes:footnotes,fontState:inherited)
         }
         return try nodes.flatMap { node -> [StyledRun] in
             switch node {
-            case .text(let text, _): return [.init(text: text, style: style)]
+            case .text(let text, _): return [.init(text: text, style: style, smallCaps:state.smallCaps ? true : nil)]
             case .math(let kind, let source, let display, _):
                 guard !display else { throw NativePDFError.unsupported("Display math needs its own paragraph or block, rather than a nested inline container.") }
                 return [.init(text: source, style: .math, equation: try Equation(kind: kind, source: source, display: false))]
             case .footnote(let content, let ref, _, _):
                 guard let footnotes else { throw NativePDFError.unsupported("Nested footnotes are unsupported.") }
                 return [try footnotes.reference(content: content, name: ref)]
+            case .styled(let children, let change, _):
+                let next = change.resolved(over:state)
+                guard style != .code else { throw NativePDFError.unsupported("Font overrides inside monospace text are unsupported.") }
+                return try runs(children,style:face(next),footnotes:footnotes,fontState:next)
             case .strong(let children, _): return try restyled(children, as: .bold)
             case .emphasis(let children, _): return try restyled(children, as: .italic)
             case .mono(let children, _): return try restyled(children, as: .code)
             case .superscript(let children, _), .subscript(let children, _):
                 let script: StyledRun.Script
                 if case .superscript = node { script = .superscript } else { script = .subscript }
-                return try runs(children,style:style,footnotes:footnotes).map { run in
+                return try runs(children,style:style,footnotes:footnotes,fontState:state).map { run in
                     guard run.script == nil else { throw NativePDFError.unsupported("Nested superscript/subscript text is unsupported.") }
                     var run = run; run.script = script; return run
                 }
             case .inlineMacro(let name, let target, let body, let span) where ["http", "https", "mailto"].contains(name):
                 return try runs([.link(target: name + ":" + (target ?? ""),
-                    text: AdocText(plain: body).inlines, span: span)], style: style, footnotes: footnotes)
+                    text: AdocText(plain: body).inlines, span: span)], style: style, footnotes: footnotes,fontState:state)
             case .link(let target, let text, _):
                 let link = try LinkTarget.link(target)
-                let values = text.isEmpty ? [StyledRun(text: target, style: style)] : try runs(text, style: style, footnotes: footnotes)
+                let values = text.isEmpty ? [StyledRun(text: target, style: style,smallCaps:state.smallCaps ? true : nil)] : try runs(text, style: style, footnotes: footnotes,fontState:state)
                 return try values.map { run in
                     guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
                     var run = run; run.link = link; return run
                 }
             case .xref(let target, let text, _):
                 let link = try LinkTarget.local(target.raw)
-                let values = text.isEmpty ? [StyledRun(text: "", style: style)] : try runs(text, style: style, footnotes: footnotes)
+                let values = text.isEmpty ? [StyledRun(text: "", style: style,smallCaps:state.smallCaps ? true : nil)] : try runs(text, style: style, footnotes: footnotes,fontState:state)
                 return try values.map { run in
                     guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
                     var run = run; run.link = link; return run

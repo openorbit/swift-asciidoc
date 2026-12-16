@@ -452,14 +452,16 @@ private struct CSLFormatter {
                 case .formatted(let kind,let children):
                     var value = try renderParts(children)
                     switch kind {
-                    case .italic: value.nodes = [.emphasis(value.nodes,span:nil)]
-                    case .bold: value.nodes = [.strong(value.nodes,span:nil)]
+                    case .italic: value.nodes = [.styled(value.nodes,style:.init(italic:.toggle),span:nil)]
+                    case .bold: value.nodes = [.styled(value.nodes,style:.init(bold:.toggle),span:nil)]
                     case .superscript: value.nodes = [.superscript(value.nodes,span:nil)]
                     case .subscript: value.nodes = [.subscript(value.nodes,span:nil)]
+                    case .smallCaps: value.nodes = [.styled(value.nodes,style:.init(smallCaps:.toggle),span:nil)]
+                    case .nodecor: value.nodes = [.styled(value.nodes,style:.init(italic:.off,bold:.off,smallCaps:.off),span:nil)]
                     case .nocase: break
                     }
                     switch kind {
-                    case .nocase, .superscript, .subscript: value.protectedCase.formUnion(0..<value.plain.count)
+                    case .nocase, .superscript, .subscript, .smallCaps: value.protectedCase.formUnion(0..<value.plain.count)
                     default: break
                     }
                     return value
@@ -755,6 +757,7 @@ private struct CSLFormatter {
                         sourceOffset += chars.count
                         return .text(result,span:span)
                     case .strong(let xs,let span): return .strong(transform(xs),span:span)
+                    case .styled(let xs,let style,let span): return .styled(transform(xs),style:style,span:span)
                     case .emphasis(let xs,let span): return .emphasis(transform(xs),span:span)
                     case .superscript(let xs,let span): return .superscript(transform(xs),span:span)
                     case .subscript(let xs,let span): return .subscript(transform(xs),span:span)
@@ -776,6 +779,9 @@ private struct CSLFormatter {
                 value.nodes = CSLTitleCase.apply(value.nodes,protectedCase:&value.protectedCase)
             }
         }
+        if node["font-style"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(italic:.off),span:nil)] }
+        if node["font-weight"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(bold:.off),span:nil)] }
+        if let variant = node["font-variant"] { value.nodes = [.styled(value.nodes,style:.init(smallCaps:variant == "small-caps" ? .on : .off),span:nil)] }
         if node["font-style"] == "italic" { value.nodes = [.emphasis(value.nodes,span:nil)] }
         if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }

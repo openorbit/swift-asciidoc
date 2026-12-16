@@ -146,8 +146,12 @@ enum PDFPainter {
                                         to: .init(x: x + rule.x2, y: layout.height - baseline + rule.y2)))
                                 }
                             } else {
-                                context.setFont(fonts[run.style].pdf, size: size)
-                                context.show(run.text, at: .init(x: x, y: layout.height - baseline))
+                                var segmentX = x
+                                for segment in run.textSegments(line.size) {
+                                    context.setFont(fonts[run.style].pdf,size:segment.size)
+                                    context.show(segment.text,at:.init(x:segmentX,y:layout.height-baseline))
+                                    segmentX += fonts[run.style].pdf.width(of:segment.text,size:segment.size)
+                                }
                             }
                             if run.link != nil && !generated && run.link?.kind != .footnote && run.link?.kind != .footnoteBacklink {
                                 context.setStrokeColor(teal)
@@ -160,7 +164,7 @@ enum PDFPainter {
                     }
                     if let marker = line.marker {
                         context.withActualText(marker.text + " " + line.logicalText, paint)
-                    } else if line.wordSpacing > 0 || line.runs.contains(where: { $0.sourceText != nil || $0.equation != nil }) {
+                    } else if line.wordSpacing > 0 || line.runs.contains(where: { $0.sourceText != nil || $0.equation != nil || $0.smallCaps == true }) {
                         context.withActualText(line.logicalText, paint)
                     } else {
                         paint(context)

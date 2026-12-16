@@ -17,50 +17,61 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
         return out
     }
 
-    private func render(node: AdocInline, into out: inout String) {
+    private func render(node: AdocInline, into out: inout String, style: AdocInlineStyle.State = .init()) {
         switch node {
         case .text(let s, _):
             out += latexEscape(s)
 
+        case .styled(let xs, let change, _):
+            let next = change.resolved(over:style)
+            out += "{\\normalfont "
+            if next.italic { out += "\\itshape " }
+            if next.bold { out += "\\bfseries " }
+            if next.smallCaps { out += "\\scshape " }
+            xs.forEach { render(node:$0,into:&out,style:next) }
+            out += "}"
+
         case .strong(let xs, _):
+            var next = style; next.bold = true
             out += "\\textbf{"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:next) }
             out += "}"
 
         case .emphasis(let xs, _):
+            var next = style; next.italic = true
             out += "\\textit{"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:next) }
             out += "}"
 
         case .mono(let xs, _):
             out += "\\texttt{"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "}"
 
         case .mark(let xs, _):
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
 
         case .link(let target, let text, _):
             out += "\\href{\(latexEscape(target))}{"
-            text.forEach { render(node: $0, into: &out) }
+            text.forEach { render(node: $0, into: &out, style:style) }
             out += "}"
 
         case .xref(let target, let text, _):
             out += "\\ref{\(latexEscape(target.raw))}"
             if !text.isEmpty {
                 out += "{"
-                text.forEach { render(node: $0, into: &out) }
+                text.forEach { render(node: $0, into: &out, style:style) }
                 out += "}"
             }
 
         case .superscript(let xs, _):
             out += "\\textsuperscript{"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "}"
 
         case .subscript(let xs, _):
             out += "\\textsubscript{"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "}"
 
         case .math(let kind, let body, let display, _):
@@ -123,7 +134,7 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
                     // Definition
                     let i = id ?? 0
                     out.append("\\footnote{\\label{_footnotedef_\(i)}")
-                    content.forEach { render(node: $0, into: &out) }
+                    content.forEach { render(node: $0, into: &out, style:style) }
                     out.append("}")
                 }
             

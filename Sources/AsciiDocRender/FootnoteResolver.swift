@@ -188,6 +188,8 @@ public final class FootnoteResolver {
             
             case .strong(let xs, let span):
                 return .strong(resolveInlines(xs, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex), span: span)
+            case .styled(let xs, let style, let span):
+                return .styled(resolveInlines(xs,collected:&collected,nextId:&nextId,refs:&refs,idToIndex:&idToIndex),style:style,span:span)
             case .emphasis(let xs, let span):
                 return .emphasis(resolveInlines(xs, collected: &collected, nextId: &nextId, refs: &refs, idToIndex: &idToIndex), span: span)
             case .mono(let xs, let span):

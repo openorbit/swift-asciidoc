@@ -19,7 +19,7 @@ and literal blocks with captions, local PNG/JPEG block images, rectangular table
 plain bulleted and decimal numbered lists with continuation paragraphs, clickable
 links, local cross-references, nested section bookmarks, generated contents/object
 lists, named XAD counters, region-bottom footnotes, and document/section endnotes,
-regular/bold/italic/monospace inline runs, superscript/subscript text, the default XAD page master's geometry,
+regular/bold/italic/bold-italic/monospace inline runs, superscript/subscript text, the default XAD page master's geometry,
 literal note-sink policy selection, section-aware running content, printed page labels,
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
 chapter starts, PDF viewer page labels, object caption presentation, optional
@@ -28,7 +28,14 @@ inline and display equations, authored bibliographies with linked citations,
 and sequential column flow. Text superscripts/subscripts use 70% size with a
 raised/lowered baseline; measurements, line spacing, links and painting use the
 same run geometry. This also handles semantic scripts produced by CSL input
-markup. Nested text scripts remain unsupported. Combined font styles and unsupported content fail
+markup. Bold and italic can combine using a matching font face, and typed font
+spans support independent resets and reversible decorations. Small capitals are
+synthesized from uppercase glyphs: lowercase source letters use 80% size while
+uppercase letters retain their size. The same segments drive measurement and
+painting, while PDF ActualText preserves the original source case and Unicode.
+OpenType small-cap alternates are not selected. Custom font sets must supply the
+optional `boldItalic` face if combined emphasis is used. Nested text scripts,
+proportional/monospace font combinations and other unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, paragraph-wide line optimization, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.
@@ -1070,7 +1077,7 @@ By default, each cell has six points of padding and uses ten point text with
 fifteen point leading. The resolved style can change these values. Cell text wraps at its own available width with the same grapheme-safe
 line breaker as prose. Data, header, strong, emphasis, and monospace cell styles
 are supported. Data cells parse inline styles; monospace cells retain literal
-inline-looking characters while using prose whitespace handling. Combined font
+inline-looking characters while using prose whitespace handling. Proportional/monospace font
 styles retain the renderer's explicit rejection. Empty cells still occupy one
 line. Cell overrides and column defaults support left/center/right alignment;
 cell overrides also support top/middle/bottom vertical alignment.
@@ -1621,10 +1628,10 @@ work. Linux and Windows execution remain unverified.
   plus logical text scopes, complete image identity, font descent metrics,
   Link annotations, Unicode outlines, and viewer page-label number trees.
   It is fetched by the main package without a local override.
-- Bundled fonts are unmodified Noto Serif Regular/Bold/Italic and Noto Sans Mono
+- Bundled fonts are unmodified Noto Serif Regular/Bold/Italic/BoldItalic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),
   pinned to `ffebf8c1ee449e544955a7e813c54f9b73848eac`. Source paths are
-  `hinted/ttf/NotoSerif/NotoSerif-{Regular,Bold,Italic}.ttf` and
+  `hinted/ttf/NotoSerif/NotoSerif-{Regular,Bold,Italic,BoldItalic}.ttf` and
   `hinted/ttf/NotoSansMono/NotoSansMono-Regular.ttf`. Copyright 2018 The Noto Project
   Authors; SIL Open Font License 1.1. The original full license and file checksums
   are in `Sources/AsciiDocNativePDF/Resources/Fonts/LICENSE` and `SHA256SUMS`.

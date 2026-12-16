@@ -18,7 +18,7 @@ struct CSLInputMarkupTests {
     @Test func nestedMarkupBecomesSemanticInlines() throws {
         let result = try output("A <i>study of <b>Swift</b></i> and H<sub>2</sub>O with x<sup>2</sup>")
         #expect(result.plainText() == "[A study of Swift and H2O with x2]")
-        #expect(result.contains { if case .emphasis(let xs,_) = $0 { return xs.contains { if case .strong = $0 { return true }; return false } }; return false })
+        #expect(result.contains { if case .styled(let xs,let style,_) = $0, style.italic == .toggle { return xs.contains { if case .styled(_,let inner,_) = $0 { return inner.bold == .toggle }; return false } }; return false })
         #expect(result.contains { if case .subscript = $0 { return true }; return false })
         #expect(result.contains { if case .superscript = $0 { return true }; return false })
     }
@@ -47,7 +47,7 @@ struct CSLInputMarkupTests {
         #expect(try output("A &amp; B &lt;i&gt;literal&lt;/i&gt; &#x03B2; &#233; &nbsp; &unknown; &amp;lt;").plainText() == "[A & B <i>literal</i> β é \u{00a0} &unknown; &lt;]")
         #expect(try output("&#0; &#1; &#xD800; &#xFFFE; &#x110000;").plainText() == "[&#0; &#1; &#xD800; &#xFFFE; &#x110000;]")
     }
-    @Test(arguments:["<i>unclosed","<b>bad</i>","<i onclick='x'>literal</i>","<sc>small caps</sc>","<script>alert(1)</script>","<span class='other'>raw</span>"])
+    @Test(arguments:["<i>unclosed","<b>bad</i>","<i onclick='x'>literal</i>","<script>alert(1)</script>","<span class='other'>raw</span>"])
     func unsupportedOrMalformedMarkupStaysLiteral(_ value: String) throws {
         #expect(try output(value).plainText() == "[\(value)]")
     }
@@ -77,7 +77,7 @@ struct CSLInputMarkupTests {
         for backend in [Backend.html5,.docbook5] {
             let rendered = try DocumentRenderer(engine:StencilTemplateEngine(templateRoot:root.appendingPathComponent("Templates").path),config:.init(backend:backend)).render(document:document)
             #expect(rendered.contains("iPad"))
-            #expect(rendered.contains(backend == .html5 ? "<em>Study</em>" : "<emphasis>Study</emphasis>"))
+            #expect(rendered.contains(backend == .html5 ? "<em>Study</em>" : "<emphasis role=\"italic\">Study</emphasis>"))
             #expect(!rendered.contains("nocase"))
         }
         let pdf = try NativePDFRenderer().render(document)

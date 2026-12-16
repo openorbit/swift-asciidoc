@@ -69,9 +69,9 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 369 |
-| Output mismatch | 96 |
-| Explicitly unsupported | 372 |
+| Passed | 376 |
+| Output mismatch | 93 |
+| Explicitly unsupported | 368 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -221,6 +221,19 @@ new outputs remain recorded. Local tests cover nested markup, malformed/unknown
 tags, bounded depth, one-time entities, protected casing through macros/affixes/
 Unicode expansion/punctuation, sorting, and all three backends. Native PDF gains
 semantic superscript/subscript sizing, baseline offsets, line metrics and links.
+
+Reversible input decorations, small caps and font resets resolve four existing
+mismatches and add three formerly blocked passes, reaching 376 passes, 93
+mismatches and 368 unsupported cases. All 369 prior passes remain unchanged.
+One newly runnable case exposes a missing page value; another existing mismatch
+has corrected font markup but still lacks a computed page field. Both outputs
+remain tracked. Tests cover independent/nested toggles, macro inheritance,
+small-cap case protection, individual resets, nodecor, typed ASG span export,
+all three backends, font selection and small-cap measurement/logical text.
+A real xsltproc conversion verifies the package-owned FO role mappings; a native
+PDF preview was visually reviewed and extracted with Poppler to check original
+case and Unicode preservation. Its small capitals are explicitly synthesized,
+not OpenType small-cap glyph substitution.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include page-range formatting,

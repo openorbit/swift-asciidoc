@@ -22,6 +22,7 @@ enum CSLTitleCase {
             for node in nodes {
                 switch node {
                 case .text(let text,_): chars += text; editable += Array(repeating:!protected,count:text.count)
+                case .styled(let xs,_,_): collect(xs,protected:protected)
                 case .strong(let xs,_), .emphasis(let xs,_), .mark(let xs,_): collect(xs,protected:protected)
                 case .link(_,let xs,_), .xref(_,let xs,_): collect(xs,protected:protected)
                 case .superscript(let xs,_), .subscript(let xs,_), .mono(let xs,_): collect(xs,protected:true)
@@ -98,6 +99,7 @@ enum CSLTitleCase {
                     }
                     return .text(result,span:span)
                 case .strong(let xs,let span): return .strong(transform(xs),span:span)
+                case .styled(let xs,let style,let span): return .styled(transform(xs),style:style,span:span)
                 case .emphasis(let xs,let span): return .emphasis(transform(xs),span:span)
                 case .mark(let xs,let span): return .mark(transform(xs),span:span)
                 case .mono(let xs,let span): return .mono(transform(xs),span:span)

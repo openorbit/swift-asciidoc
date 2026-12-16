@@ -14,6 +14,7 @@ struct CSLDocumentWalk {
         try nodes.flatMap { node in
             switch node {
             case .inlineMacro(let name,let target,let body,_): return try inline(name,target,body,inNote) ?? [node]
+            case .styled(let xs,let style,let span): return [.styled(try self.nodes(xs,inNote:inNote),style:style,span:span)]
             case .strong(let xs,let span): return [.strong(try self.nodes(xs,inNote:inNote),span:span)]
             case .emphasis(let xs,let span): return [.emphasis(try self.nodes(xs,inNote:inNote),span:span)]
             case .mono(let xs,let span): return [.mono(try self.nodes(xs,inNote:inNote),span:span)]

@@ -57,8 +57,34 @@ public struct AdocRange: Sendable, Equatable {
     }
 }
 
+/// Font changes on a semantic span. Toggle is used for in-field emphasis that
+/// reverses the surrounding decoration, independently for each font property.
+public struct AdocInlineStyle: Sendable, Equatable, Codable {
+    public enum Value: String, Sendable, Codable { case on, off, toggle
+        public func resolve(_ inherited: Bool) -> Bool { self == .toggle ? !inherited : self == .on }
+    }
+    public var italic: Value?
+    public var bold: Value?
+    public var smallCaps: Value?
+    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil) {
+        self.italic = italic; self.bold = bold; self.smallCaps = smallCaps
+    }
+    public struct State: Sendable, Equatable {
+        public var italic = false, bold = false, smallCaps = false
+        public init() {}
+    }
+    public func resolved(over inherited: State) -> State {
+        var state = inherited
+        if let italic { state.italic = italic.resolve(state.italic) }
+        if let bold { state.bold = bold.resolve(state.bold) }
+        if let smallCaps { state.smallCaps = smallCaps.resolve(state.smallCaps) }
+        return state
+    }
+}
+
 public enum AdocInline: Sendable, Equatable {
     case text(String, span: AdocRange?)           // plain text leaf
+    case styled([AdocInline], style: AdocInlineStyle, span: AdocRange?)
     case strong([AdocInline], span: AdocRange?)   // ** ** or __ __
     case emphasis([AdocInline], span: AdocRange?) // * * or _ _
     case mono([AdocInline], span: AdocRange?)     // `code` (constrained/unconstrained left for later)
@@ -84,7 +110,8 @@ public extension Array where Element == AdocInline {
             case .text(let s, _):
                 out.append(s)
 
-            case .strong(let xs, _),
+            case .styled(let xs, _, _),
+                 .strong(let xs, _),
                  .emphasis(let xs, _),
                  .mono(let xs, _),
                  .mark(let xs, _),

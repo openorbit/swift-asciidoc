@@ -6,7 +6,7 @@ import Foundation
 /// Unsupported tags stay literal. Unbalanced recognized tags preserve the whole
 /// input, and entity decoding happens after tokenization to prevent reparsing.
 enum CSLInputMarkup {
-    enum Kind { case italic, bold, superscript, `subscript`, nocase }
+    enum Kind { case italic, bold, superscript, `subscript`, nocase, smallCaps, nodecor }
     indirect enum Part {
         case text(String)
         case formatted(Kind, [Part])
@@ -35,17 +35,23 @@ enum CSLInputMarkup {
             let next = text.index(after:end)
             let raw = String(text[start..<next])
             let tag = raw.lowercased()
-            let kinds: [String:Kind] = ["i":.italic,"b":.bold,"sup":.superscript,"sub":.subscript]
+            let kinds: [String:Kind] = ["i":.italic,"b":.bold,"sup":.superscript,"sub":.subscript,"sc":.smallCaps]
             if let kind = kinds[String(tag.dropFirst().dropLast())] {
                 guard stack.count < 64 else { return [.text(decode(text))] }
                 stack.append(.init(tag:String(tag.dropFirst().dropLast()),kind:kind))
             } else if tag.range(of:#"^<span\s+class\s*=\s*("nocase"|'nocase')\s*>$"#,options:.regularExpression) != nil {
                 guard stack.count < 64 else { return [.text(decode(text))] }
                 stack.append(.init(tag:"span",kind:.nocase))
+            } else if tag.range(of:#"^<span\s+class\s*=\s*("nodecor"|'nodecor')\s*>$"#,options:.regularExpression) != nil {
+                guard stack.count < 64 else { return [.text(decode(text))] }
+                stack.append(.init(tag:"span",kind:.nodecor))
+            } else if tag.range(of:#"^<span\s+style\s*=\s*("font-variant:\s*small-caps;?"|'font-variant:\s*small-caps;?')\s*>$"#,options:.regularExpression) != nil {
+                guard stack.count < 64 else { return [.text(decode(text))] }
+                stack.append(.init(tag:"span",kind:.smallCaps))
             } else if tag.range(of:#"^<span(?:\s[^>]*)?>$"#,options:.regularExpression) != nil {
                 guard stack.count < 64 else { return [.text(decode(text))] }
                 stack.append(.init(tag:"span",kind:nil,raw:raw))
-            } else if ["</i>","</b>","</sup>","</sub>","</span>"].contains(tag) {
+            } else if ["</i>","</b>","</sup>","</sub>","</sc>","</span>"].contains(tag) {
                 let name = String(tag.dropFirst(2).dropLast())
                 if name == "span" && stack.last?.tag != "span" {
                     // Closing an unsupported span is ordinary literal text.

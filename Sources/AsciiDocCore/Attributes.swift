@@ -392,6 +392,9 @@ package extension AdocInline {
             let mapped = inner.map { $0.applyingAttributes(using: env) }
             return .strong(mapped, span: span)
 
+        case .styled(let inner, let style, let span):
+            return .styled(inner.map { $0.applyingAttributes(using:env) },style:style,span:span)
+
         case .emphasis(let inner, let span):
             let mapped = inner.map { $0.applyingAttributes(using: env) }
             return .emphasis(mapped, span: span)

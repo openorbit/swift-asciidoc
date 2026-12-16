@@ -1112,6 +1112,9 @@ private extension XADProcessor {
             case .strong(let xs, let span):
                 let mapped = expandInlineMacros(xs, env: &env, warnings: &warnings, locals: locals, macros: &macros, macroStack: macroStack, includeStack: includeStack, sourceURL: sourceURL)
                 result.append(.strong(mapped, span: span))
+            case .styled(let xs, let style, let span):
+                let mapped = expandInlineMacros(xs, env: &env, warnings: &warnings, locals: locals, macros: &macros, macroStack: macroStack, includeStack: includeStack, sourceURL: sourceURL)
+                result.append(.styled(mapped,style:style,span:span))
             case .emphasis(let xs, let span):
                 let mapped = expandInlineMacros(xs, env: &env, warnings: &warnings, locals: locals, macros: &macros, macroStack: macroStack, includeStack: includeStack, sourceURL: sourceURL)
                 result.append(.emphasis(mapped, span: span))

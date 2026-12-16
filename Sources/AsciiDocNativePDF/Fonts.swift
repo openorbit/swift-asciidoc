@@ -3,7 +3,7 @@
 import Foundation
 import SwiftPDF
 
-enum FontStyle: String, Codable, CaseIterable, Sendable { case regular, bold, italic, code, math }
+enum FontStyle: String, Codable, CaseIterable, Sendable { case regular, bold, italic, boldItalic, code, math }
 
 final class FontFace {
     let pdf: TrueTypeFont
@@ -19,10 +19,12 @@ final class FontCatalog {
         let files = try fonts ?? NativePDFFontSet.bundled()
         let mathData = try Data(contentsOf: files.math ?? NativePDFFontSet.bundledMath())
         mathBounds = try MathFontBounds(data: mathData)
-        faces = try [.math: FontFace(data: mathData),.regular: FontFace(data: Data(contentsOf: files.regular)),
+        var loaded: [FontStyle:FontFace] = try [.math: FontFace(data: mathData),.regular: FontFace(data: Data(contentsOf: files.regular)),
             .bold: FontFace(data: Data(contentsOf: files.bold)),
             .italic: FontFace(data: Data(contentsOf: files.italic)),
             .code: FontFace(data: Data(contentsOf: files.monospace))]
+        if let combined = files.boldItalic { loaded[.boldItalic] = try FontFace(data:Data(contentsOf:combined)) }
+        faces = loaded
     }
     subscript(_ style: FontStyle) -> FontFace { faces[style]! }
     func width(_ runs: [StyledRun], size: Double) -> Double {
@@ -30,7 +32,7 @@ final class FontCatalog {
     }
     func width(_ run: StyledRun, size: Double) -> Double {
         if let value = run.equation { return equation(value, size: run.fontSize(size)).width }
-        return self[run.style].pdf.width(of: run.text, size: run.fontSize(size))
+        return run.textSegments(size).reduce(0) { $0 + self[run.style].pdf.width(of:$1.text,size:$1.size) }
     }
     func equation(_ value: Equation, size: Double) -> MathBox {
         let key = EquationKey(source: value.source, syntax: value.syntax.rawValue, display: value.display, size: size)
@@ -43,6 +45,7 @@ final class FontCatalog {
         for block in blocks {
             let runs = block.runs + block.footnotes.flatMap(\.runs) + (block.table?.cellRuns?.flatMap { $0.flatMap { $0 } } ?? [])
             for run in runs {
+                guard faces[run.style] != nil else { throw NativePDFError.invalidStyle("Custom fonts require a boldItalic face for combined emphasis.") }
                 guard let value = run.equation else { continue }
                 let box = equation(value, size: style[block.kind].size > 0 ? style[block.kind].size : style[.body].size)
                 for glyph in box.glyphs {

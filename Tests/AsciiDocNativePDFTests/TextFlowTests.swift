@@ -5,6 +5,30 @@ import AsciiDocCore
 
 @Suite("Native PDF text flow and shaping")
 struct TextFlowTests {
+    @Test func smallCapsMeasurePaintAndExtractTheSameLogicalText() throws {
+        let fonts = try FontCatalog()
+        let source: [AdocInline] = [.styled([.text("MiXeD ßeta",span:nil)],style:.init(smallCaps:.on),span:nil)]
+        let runs = try SemanticFlow.runs(source,style:.regular)
+        let lines = try LineBreaker(fonts:fonts).wrap(runs,size:12,width:45)
+        let wrapped = lines.flatMap { $0 }
+        #expect(lines.map { $0.map(\.logicalText).joined() }.joined(separator:" ") == "MiXeD ßeta")
+        #expect(wrapped.allSatisfy { $0.smallCaps == true })
+        let segments = runs[0].textSegments(12)
+        #expect(segments.map(\.text).joined() == "MIXED SSETA")
+        #expect(segments.contains { abs($0.size-9.6) < 0.00001 })
+        #expect(segments.contains { $0.size == 12 })
+        let measured = segments.reduce(0) { $0 + fonts[.regular].pdf.width(of:$1.text,size:$1.size) }
+        #expect(abs(measured-fonts.width(runs[0],size:12)) < 0.00001)
+    }
+    @Test func combinedEmphasisAndIndividualResetsChooseTheCorrectFace() throws {
+        let nodes: [AdocInline] = [.strong([.emphasis([.text("both",span:nil),.styled([.text("bold",span:nil)],style:.init(italic:.off),span:nil),.styled([.text("italic",span:nil)],style:.init(bold:.off),span:nil)],span:nil)],span:nil)]
+        let runs = try SemanticFlow.runs(nodes,style:.regular)
+        #expect(runs.map(\.style) == [.boldItalic,.bold,.italic])
+        var fonts = try NativePDFFontSet.bundled()
+        fonts.boldItalic = nil
+        let catalog = try FontCatalog(fonts:fonts)
+        #expect(throws:NativePDFError.self) { try catalog.validateEquations([.init(id:0,kind:.paragraph,runs:runs)],style:.init()) }
+    }
     @Test func semanticScriptsKeepSizePositionAndLinksThroughLineBreaking() throws {
         let fonts = try FontCatalog()
         let input: [AdocInline] = [.text("H",span:nil),.subscript([.text("2",span:nil)],span:nil),.text("O and x",span:nil),.superscript([.link(target:"https://example.com",text:[.text("23",span:nil)],span:nil)],span:nil)]
@@ -95,7 +119,9 @@ struct TextFlowTests {
     }
 
     @Test
-    func combinedStylesFailInsteadOfLosingAStyle() throws {
-        #expect(throws: NativePDFError.self) { try makeBlocks("*bold _and italic_*") }
+    func combinedStylesUseTheMatchingFace() throws {
+        let runs = try makeBlocks("*bold _and italic_*").flatMap(\.runs)
+        #expect(runs.contains { $0.style == .boldItalic && $0.text == "and italic" })
+        #expect(runs.contains { $0.style == .bold && $0.text == "bold " })
     }
 }
