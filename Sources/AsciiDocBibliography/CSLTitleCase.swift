@@ -13,6 +13,10 @@ enum CSLTitleCase {
     }
 
     static func apply(_ nodes: [AdocInline]) -> [AdocInline] {
+        var protectedCase = Set<Int>()
+        return apply(nodes,protectedCase:&protectedCase)
+    }
+    static func apply(_ nodes: [AdocInline], protectedCase: inout Set<Int>) -> [AdocInline] {
         var chars: [Character] = [], editable: [Bool] = []
         func collect(_ nodes: [AdocInline], protected: Bool = false) {
             for node in nodes {
@@ -28,6 +32,7 @@ enum CSLTitleCase {
             }
         }
         collect(nodes)
+        for index in protectedCase where editable.indices.contains(index) { editable[index] = false }
         var words: [Range<Int>] = [], cursor = 0
         func alphanumeric(_ c: Character) -> Bool { c.isLetter || c.isNumber }
         while cursor < chars.count {
@@ -80,12 +85,17 @@ enum CSLTitleCase {
             }
         }
         cursor = 0
+        var outputCursor = 0, outputProtection = Set<Int>()
         func transform(_ nodes: [AdocInline]) -> [AdocInline] {
             nodes.map { node in
                 switch node {
                 case .text(let text,let span):
                     var result = ""
-                    for c in text { result += edits[cursor] ?? String(c); cursor += 1 }
+                    for c in text {
+                        let replacement = edits[cursor] ?? String(c)
+                        if protectedCase.contains(cursor) { outputProtection.formUnion(outputCursor..<(outputCursor+replacement.count)) }
+                        result += replacement; cursor += 1; outputCursor += replacement.count
+                    }
                     return .text(result,span:span)
                 case .strong(let xs,let span): return .strong(transform(xs),span:span)
                 case .emphasis(let xs,let span): return .emphasis(transform(xs),span:span)
@@ -95,10 +105,15 @@ enum CSLTitleCase {
                 case .subscript(let xs,let span): return .subscript(transform(xs),span:span)
                 case .link(let target,let xs,let span): return .link(target:target,text:transform(xs),span:span)
                 case .xref(let target,let xs,let span): return .xref(target:target,text:transform(xs),span:span)
-                default: cursor += [node].plainText().count; return node
+                default:
+                    let count = [node].plainText().count
+                    for n in 0..<count where protectedCase.contains(cursor+n) { outputProtection.insert(outputCursor+n) }
+                    cursor += count; outputCursor += count; return node
                 }
             }
         }
-        return transform(nodes)
+        let result = transform(nodes)
+        protectedCase = outputProtection
+        return result
     }
 }

@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 362 |
-| Output mismatch | 103 |
+| Passed | 369 |
+| Output mismatch | 96 |
 | Explicitly unsupported | 372 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -210,6 +210,17 @@ suffixes, Greek symbols and stop words). The baseline reaches 362 passes,
 output fingerprints are unchanged. Local tests cover language defaults/overrides,
 stop-word phrases, compounds, all-uppercase and mixed-case titles, Unicode,
 semantic text boundaries, links, affixes and all three rendering backends.
+
+Rich input markup and case protection resolve seven existing mismatches:
+markup-free sorting, capitalize-first with and without decoration, lowercase,
+and three title-case/nocase cases. The baseline reaches 369 passes and 96
+mismatches; unsupported/unadapted counts are unchanged. All 362 prior passes are
+unchanged. Five other existing mismatches now include parsed formatting but
+retain decoration-reversal, small-caps or nested rich-quote differences. Their
+new outputs remain recorded. Local tests cover nested markup, malformed/unknown
+tags, bounded depth, one-time entities, protected casing through macros/affixes/
+Unicode expansion/punctuation, sorting, and all three backends. Native PDF gains
+semantic superscript/subscript sizing, baseline offsets, line metrics and links.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include page-range formatting,

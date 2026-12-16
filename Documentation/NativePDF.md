@@ -19,13 +19,16 @@ and literal blocks with captions, local PNG/JPEG block images, rectangular table
 plain bulleted and decimal numbered lists with continuation paragraphs, clickable
 links, local cross-references, nested section bookmarks, generated contents/object
 lists, named XAD counters, region-bottom footnotes, and document/section endnotes,
-regular/bold/italic/monospace inline runs, the default XAD page master's geometry,
+regular/bold/italic/monospace inline runs, superscript/subscript text, the default XAD page master's geometry,
 literal note-sink policy selection, section-aware running content, printed page labels,
 mirrored duplex margins, front-matter/body numbering sequences, optional recto
 chapter starts, PDF viewer page labels, object caption presentation, optional
 paragraph hyphenation/justification,
 inline and display equations, authored bibliographies with linked citations,
-and sequential column flow. Combined font styles and unsupported content fail
+and sequential column flow. Text superscripts/subscripts use 70% size with a
+raised/lowered baseline; measurements, line spacing, links and painting use the
+same run geometry. This also handles semantic scripts produced by CSL input
+markup. Nested text scripts remain unsupported. Combined font styles and unsupported content fail
 explicitly. Layout programs, named regions, per-side body dimensions, column balancing, spanning or nested table cells,
 part-scoped sinks, paragraph-wide line optimization, bidi, font fallback, and
 tagged PDF accessibility remain outside the supported subset.

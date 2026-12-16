@@ -308,11 +308,30 @@ The interpreter supports:
   punctuation-in-quote option. Apostrophes, unmatched marks and measurement marks
   without an opener remain literal. Pairing is confined to each prefix; suffixes,
   unquoted catalog fields and literal style text keep their existing treatment.
-  Source data stays unchanged and HTML-like text is escaped rather than parsed.
+  Citation-prefix data stays unchanged and its HTML-like text is escaped rather
+  than parsed.
   The prefix quote pass applies to both note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
+- Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
+  `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
+  semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
+  `nocase` spans (including nested formatting) resist case rules on the field,
+  macros and enclosing elements. Input superscript/subscript spans are implicitly
+  case-protected too. Protection survives quotes, affixes, punctuation edits,
+  period stripping and Unicode case expansion; period stripping still applies.
+  Recognized markup is excluded from direct and macro sort keys.
+  Entity decoding handles `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp` and valid
+  decimal/hex Unicode references allowed in XML once, after tag recognition:
+  encoded tags stay literal. Unknown entities/tags/attributes and malformed recognized markup stay
+  literal. Nesting is bounded to 64 levels; deeper input remains literal.
+  Source metadata is unchanged. Style literal values, citation prefixes/suffixes
+  and structured name components retain their existing literal handling.
+  Small caps (`sc` or styled spans), `nodecor`, formatting reversal and general
+  HTML/CSS are still unsupported. Native PDF supports script sizing/positioning
+  and linked scripts; its existing restriction on combined font styles remains,
+  and nested text scripts are rejected explicitly.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
   lowercase, capitalize-first and English title-case text transformations.
   Title case capitalizes lowercase words, preserves mixed-case words and acronyms
@@ -337,12 +356,13 @@ Unsupported style elements/attributes are rejected when loading the style, inclu
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, page-range expansion/collapsing, EDTF/raw
-date interpretation, capitalize-all/sentence case rules, rich markup in input fields, font
+date interpretation, capitalize-all/sentence case rules, additional input markup, font
 variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
-outside this subset. Input field markup stays literal; embedded HTML markup is not
-interpreted. Malformed rules fail rather than falling back to an arbitrary style.
-The XML reader rejects DTDs/entities and bounds tree depth and size; macro cycles
+outside this subset. Input markup outside the recognized CSL subset stays literal.
+Malformed style rules fail rather than falling back to an arbitrary style.
+The style/locale XML reader rejects DTDs and custom entity declarations and bounds
+tree depth and size; macro cycles
 and excessive evaluation fail explicitly.
 
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
@@ -391,6 +411,9 @@ were independently checked against citeproc-js 2.5.0. No reference processor or
 third-party locale/style files are bundled or used at runtime. The implementation
 follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html)
 and [CSL-JSON schema](https://github.com/citation-style-language/schema).
+The project-authored input parser follows the documented
+[CSL-JSON HTML-like formatting dialect](https://github.com/Juris-M/citeproc-js-docs/blob/master/csl-json/markup.rst#html-like-formatting-tags)
+for the supported subset; it bundles no parser code or documentation from that source.
 
 The title-case stop-word data is bundled as a Swift constant in
 [CSLTitleCaseStopWords.swift](../Sources/AsciiDocBibliography/CSLTitleCaseStopWords.swift),
@@ -410,7 +433,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 362 passes, 103 mismatches, 372 unsupported, 8 unadapted, and 0 unexpected
+baseline is 369 passes, 96 mismatches, 372 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -450,7 +473,12 @@ compared output fingerprints are unchanged. The new mismatches include rich
 input/`nocase` markup, literal quote/apostrophe normalization, number-label
 plurality, and upstream case conventions for short all-caps identifiers, numeric
 suffixes, Greek symbols and stop words. They remain recorded rather than relaxed
-in the comparator. Capitalize-all and sentence conversion remain unsupported.
+in the comparator. Rich input markup and case protection then resolve seven
+existing mismatches, reaching 369 passes and 96 mismatches, with unsupported and
+unadapted counts unchanged. All 362 previous passes remain unchanged. Five other
+mismatches now include parsed rich formatting but still expose decoration
+reversal, small caps or nested rich-quote behavior; their new outputs remain
+tracked. Capitalize-all and sentence conversion remain unsupported.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

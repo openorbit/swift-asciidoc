@@ -152,7 +152,7 @@ enum PDFPainter {
                             if run.link != nil && !generated && run.link?.kind != .footnote && run.link?.kind != .footnoteBacklink {
                                 context.setStrokeColor(teal)
                                 context.setLineWidth(0.5)
-                                let y = layout.height - line.baseline - line.size * 0.12
+                                let y = layout.height - baseline - size * 0.12
                                 context.stroke(.line(from: .init(x: x, y: y), to: .init(x: x + width, y: y)))
                             }
                             x += width

@@ -1,0 +1,102 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+
+/// A bounded parser for the CSL input dialect, not a general HTML interpreter.
+/// Unsupported tags stay literal. Unbalanced recognized tags preserve the whole
+/// input, and entity decoding happens after tokenization to prevent reparsing.
+enum CSLInputMarkup {
+    enum Kind { case italic, bold, superscript, `subscript`, nocase }
+    indirect enum Part {
+        case text(String)
+        case formatted(Kind, [Part])
+    }
+    private struct Frame {
+        var tag: String
+        var kind: Kind?
+        var raw = ""
+        var parts: [Part] = []
+    }
+    static func parse(_ text: String) -> [Part] {
+        var result: [Part] = [], stack: [Frame] = []
+        func append(_ part: Part) {
+            if stack.isEmpty { result.append(part) }
+            else { stack[stack.count-1].parts.append(part) }
+        }
+        var cursor = text.startIndex
+        while cursor < text.endIndex {
+            guard let start = text[cursor...].firstIndex(of:"<") else {
+                append(.text(decode(String(text[cursor...])))); break
+            }
+            if cursor < start { append(.text(decode(String(text[cursor..<start])))) }
+            guard let end = text[start...].firstIndex(of:">") else {
+                append(.text(decode(String(text[start...])))); break
+            }
+            let next = text.index(after:end)
+            let raw = String(text[start..<next])
+            let tag = raw.lowercased()
+            let kinds: [String:Kind] = ["i":.italic,"b":.bold,"sup":.superscript,"sub":.subscript]
+            if let kind = kinds[String(tag.dropFirst().dropLast())] {
+                guard stack.count < 64 else { return [.text(decode(text))] }
+                stack.append(.init(tag:String(tag.dropFirst().dropLast()),kind:kind))
+            } else if tag.range(of:#"^<span\s+class\s*=\s*("nocase"|'nocase')\s*>$"#,options:.regularExpression) != nil {
+                guard stack.count < 64 else { return [.text(decode(text))] }
+                stack.append(.init(tag:"span",kind:.nocase))
+            } else if tag.range(of:#"^<span(?:\s[^>]*)?>$"#,options:.regularExpression) != nil {
+                guard stack.count < 64 else { return [.text(decode(text))] }
+                stack.append(.init(tag:"span",kind:nil,raw:raw))
+            } else if ["</i>","</b>","</sup>","</sub>","</span>"].contains(tag) {
+                let name = String(tag.dropFirst(2).dropLast())
+                if name == "span" && stack.last?.tag != "span" {
+                    // Closing an unsupported span is ordinary literal text.
+                    append(.text(raw))
+                } else {
+                    guard let frame = stack.popLast(), frame.tag == name else { return [.text(decode(text))] }
+                    if let kind = frame.kind { append(.formatted(kind,frame.parts)) }
+                    else {
+                        append(.text(decode(frame.raw)))
+                        for part in frame.parts { append(part) }
+                        append(.text(raw))
+                    }
+                }
+            } else { append(.text(decode(raw))) }
+            cursor = next
+        }
+        return stack.isEmpty ? result : [.text(decode(text))]
+    }
+
+    static func plain(_ text: String) -> String {
+        func flatten(_ parts: [Part]) -> String {
+            parts.map { part in
+                switch part {
+                case .text(let value): value
+                case .formatted(_,let children): flatten(children)
+                }
+            }.joined()
+        }
+        return flatten(parse(text))
+    }
+    static func decode(_ text: String) -> String {
+        let named = ["amp":"&","lt":"<","gt":">","quot":"\"","apos":"'","nbsp":"\u{00a0}"]
+        var result = "", cursor = text.startIndex
+        while cursor < text.endIndex {
+            let c = text[cursor]
+            guard c == "&" else { result.append(c); cursor = text.index(after:cursor); continue }
+            let start = text.index(after:cursor)
+            let limit = text.index(start,offsetBy:16,limitedBy:text.endIndex) ?? text.endIndex
+            guard let end = text[start..<limit].firstIndex(of:";") else { result.append(c); cursor = start; continue }
+            let body = String(text[start..<end])
+            var value = named[body]
+            if body.hasPrefix("#") {
+                let hex = body.hasPrefix("#x") || body.hasPrefix("#X")
+                if let number = UInt32(body.dropFirst(hex ? 2 : 1),radix:hex ? 16 : 10),
+                   let scalar = UnicodeScalar(number),
+                   [9,10,13].contains(number) || (0x20...0xD7FF).contains(number) ||
+                    (0xE000...0xFFFD).contains(number) || (0x10000...0x10FFFF).contains(number) { value = String(scalar) }
+            }
+            if let value { result += value; cursor = text.index(after:end) }
+            else { result.append(c); cursor = start }
+        }
+        return result
+    }
+}

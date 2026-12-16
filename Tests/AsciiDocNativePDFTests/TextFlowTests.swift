@@ -1,9 +1,30 @@
 import Foundation
 import Testing
+import AsciiDocCore
 @testable import AsciiDocNativePDF
 
 @Suite("Native PDF text flow and shaping")
 struct TextFlowTests {
+    @Test func semanticScriptsKeepSizePositionAndLinksThroughLineBreaking() throws {
+        let fonts = try FontCatalog()
+        let input: [AdocInline] = [.text("H",span:nil),.subscript([.text("2",span:nil)],span:nil),.text("O and x",span:nil),.superscript([.link(target:"https://example.com",text:[.text("23",span:nil)],span:nil)],span:nil)]
+        let runs = try SemanticFlow.runs(input,style:.regular)
+        let lines = try LineBreaker(fonts:fonts).wrap(runs,size:12,width:100)
+        let wrapped = lines.flatMap { $0 }
+        let high = try #require(wrapped.first { $0.script == .superscript })
+        let low = try #require(wrapped.first { $0.script == .subscript })
+        #expect(abs(high.fontSize(12)-8.4) < 0.00001)
+        #expect(high.baseline(100,size:12) < 100)
+        #expect(low.baseline(100,size:12) > 100)
+        #expect(high.link != nil)
+        #expect(wrapped.map(\.text).joined() == "H2O and x23")
+        #expect(fonts.width(high,size:12) < fonts[.regular].pdf.width(of:high.text,size:12))
+        let metrics = TextRowMetrics(runs,size:12,leading:12,fonts:fonts)
+        #expect(metrics.height > 12)
+        var coalesced: [StyledRun] = []
+        for run in runs { LineBreaker.append(run,to:&coalesced) }
+        #expect(coalesced.contains { $0.script == .subscript && $0.text == "2" })
+    }
     @Test
     func mixedStyleWordsRemainTogether() throws {
         let fonts = try FontCatalog()

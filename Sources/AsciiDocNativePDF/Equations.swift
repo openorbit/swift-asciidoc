@@ -404,7 +404,7 @@ struct EquationTypesetter {
     }
 }
 
-/// Preserve existing metrics for ordinary text; only equations enlarge a row.
+/// Preserve existing metrics for ordinary text; equations and scripts can enlarge a row.
 struct TextRowMetrics {
     let baseline: Double
     let height: Double
@@ -413,7 +413,13 @@ struct TextRowMetrics {
         for run in runs {
             if let equation = run.equation {
                 let box = fonts.equation(equation, size: run.fontSize(size))
-                above = max(above,box.ascent + size*0.06); below = max(below,box.descent + size*0.06)
+                let shift = -run.baseline(0,size:size)
+                above = max(above,box.ascent + shift + size*0.06); below = max(below,box.descent - shift + size*0.06)
+            } else if run.script != nil {
+                let font = fonts[run.style].pdf, actualSize = run.fontSize(size)
+                let shift = -run.baseline(0,size:size)
+                above = max(above,font.ascent(forSize:actualSize)+shift)
+                below = max(below,font.descent(forSize:actualSize)-shift)
             }
         }
         baseline = above; height = above+below
@@ -441,7 +447,7 @@ enum EquationGeometry {
                 if let value = run.equation {
                     layout.equations.append(.init(blockID: line.blockID, page: line.page, column: line.column,
                         source: value.source, syntax: value.syntax, display: value.display, x: x,
-                        baseline: line.baseline, box: fonts.equation(value, size: run.fontSize(line.size))))
+                        baseline: run.baseline(line.baseline,size:line.size), box: fonts.equation(value, size: run.fontSize(line.size))))
                 }
                 x += fonts.width(run, size: line.size) + run.extraWidth(line.wordSpacing)
             }

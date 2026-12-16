@@ -4,19 +4,23 @@ import Foundation
 import AsciiDocCore
 
 struct StyledRun: Equatable, Codable, Sendable {
+    enum Script: String, Codable, Sendable { case superscript, `subscript` }
     var text: String
     var style: FontStyle
     var link: LinkTarget? = nil
     var footnote: FootnoteReference? = nil
     var equation: Equation? = nil
+    var script: Script? = nil
     /// Logical text is attached once to the first painted fragment of a word.
     /// Later fragments and the inserted hyphen carry an empty replacement.
     var sourceText: String? = nil
     var logicalText: String { sourceText ?? text }
     var stretchableSpaces: Int { style == .code || footnote != nil || equation != nil ? 0 : text.filter { $0 == " " }.count }
     func extraWidth(_ spacing: Double) -> Double { Double(stretchableSpaces) * spacing }
-    func fontSize(_ size: Double) -> Double { footnote == nil ? size : size * 0.7 }
-    func baseline(_ baseline: Double, size: Double) -> Double { footnote == nil ? baseline : baseline - size * 0.3 }
+    func fontSize(_ size: Double) -> Double { size * (footnote == nil ? 1 : 0.7) * (script == nil ? 1 : 0.7) }
+    func baseline(_ baseline: Double, size: Double) -> Double {
+        baseline - (footnote == nil ? 0 : size * 0.3) + (script == .superscript ? -size * 0.3 : script == .subscript ? size * 0.2 : 0)
+    }
 }
 
 enum BlockKind: String, Codable, Equatable {
@@ -408,6 +412,13 @@ enum SemanticFlow {
             case .strong(let children, _): return try restyled(children, as: .bold)
             case .emphasis(let children, _): return try restyled(children, as: .italic)
             case .mono(let children, _): return try restyled(children, as: .code)
+            case .superscript(let children, _), .subscript(let children, _):
+                let script: StyledRun.Script
+                if case .superscript = node { script = .superscript } else { script = .subscript }
+                return try runs(children,style:style,footnotes:footnotes).map { run in
+                    guard run.script == nil else { throw NativePDFError.unsupported("Nested superscript/subscript text is unsupported.") }
+                    var run = run; run.script = script; return run
+                }
             case .inlineMacro(let name, let target, let body, let span) where ["http", "https", "mailto"].contains(name):
                 return try runs([.link(target: name + ":" + (target ?? ""),
                     text: AdocText(plain: body).inlines, span: span)], style: style, footnotes: footnotes)

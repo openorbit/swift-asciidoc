@@ -1263,7 +1263,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "863f2b7a7d6dee3d",
+      "actualFingerprint" : "9f3179355bfcbfb7",
       "id" : "decorations_NestedQuotesInnerReverse",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1274,7 +1274,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "7eb08d89c8a505f4",
+      "actualFingerprint" : "38e3b3527ae81f28",
       "id" : "decorations_SimpleFlipFlop",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1709,13 +1709,13 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "1ef268be0cc98d40",
+      "actualFingerprint" : "756ecc6dd06abf74",
       "id" : "flipflop_ItalicsFlipped",
       "stage" : "comparison",
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "30259c6e92d41530",
+      "actualFingerprint" : "f643af0fa990e418",
       "id" : "flipflop_ItalicsSimple",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4376,10 +4376,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "d41c1d1d99c62783",
+      "actualFingerprint" : "351d29d3d39d485f",
       "id" : "sort_StripMarkup",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "sort_SubstituteTitle",
@@ -4481,16 +4481,16 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "0a758a4bfdab6000",
+      "actualFingerprint" : "7d9379e7b08e3cc5",
       "id" : "textcase_CapitalizeFirst",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "673fe978e3bb80c3",
+      "actualFingerprint" : "8a95c1449d0ff440",
       "id" : "textcase_CapitalizeFirstWithDecor",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "db56a07eaabe7b35",
@@ -4499,7 +4499,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "141ad51e85787180",
+      "actualFingerprint" : "46e706df9a8c95d4",
       "id" : "textcase_ImplicitNocase",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4523,10 +4523,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "1f26dab6629a9ac0",
+      "actualFingerprint" : "5811f42b55e4d665",
       "id" : "textcase_Lowercase",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "78bd9392c378718b",
@@ -4563,16 +4563,16 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "c2c3ee545dd42140",
+      "actualFingerprint" : "47819f35da71bce5",
       "id" : "textcase_TitleCapitalization",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "9364fb31e90d74dc",
+      "actualFingerprint" : "e3ba6ce58cf3f791",
       "id" : "textcase_TitleCapitalization2",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "038535cb61bd9532",
@@ -4592,10 +4592,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "f42218d334b88d8f",
+      "actualFingerprint" : "674743e2259bc490",
       "id" : "textcase_TitleCaseWithFinalNocase",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "152ffe788a09db4b",

@@ -48,6 +48,9 @@ extension CSLStyle {
 
 private struct CSLFragment {
     var nodes: [AdocInline] = []
+    // Grapheme offsets protected by input nocase/sup/sub markup. Internal only;
+    // output remains ordinary semantic inlines for every renderer.
+    var protectedCase: Set<Int> = []
     var label: [AdocInline] = []
     var variable = false
     var present = false
@@ -156,7 +159,7 @@ private struct CSLFormatter {
                         values.append(names.compactMap(\.object).flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion) })
                     } else if let date = catalog[item.id]?[variable]?.object?["date-parts"]?.array?.first?.array {
                         values.append([date.compactMap(\.scalar).joined(separator:"-")])
-                    } else { values.append([value(variable,item:item,short:false)]) }
+                    } else { values.append([CSLInputMarkup.plain(value(variable,item:item,short:false))]) }
                 } else if let macro = key["macro"], let node = style.macros[macro] {
                     values.append(try macroSortKey(node,item:item,options:options))
                 } else { throw CSLError("A CSL sort key needs variable or macro.") }
@@ -248,7 +251,9 @@ private struct CSLFormatter {
                         capitalizeInitialTerm(&value)
                     }
                     value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(item.prefix)
-                    value.nodes.insert(contentsOf:try citationPrefix(item.prefix),at:0)
+                    let prefix = try citationPrefix(item.prefix)
+                    value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plainText().count })
+                    value.nodes.insert(contentsOf:prefix,at:0)
                     value.initialTerm = nil
                 }
                 if !item.suffix.isEmpty { append(item.suffix,to:&value) }
@@ -292,7 +297,7 @@ private struct CSLFormatter {
     func capitalizeInitialTerm(_ value: inout CSLFragment) {
         guard let index = value.initialTerm else { return }
         let character = Array(value.plain)[index]
-        CSLInlineBoundary.splice(index..<(index+1),with:String(character).uppercased(),in:&value.nodes)
+        splice(index..<(index+1),with:String(character).uppercased(),in:&value)
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
         if variable == "first-reference-note-number" { return firstReferenceNoteNumber.map(String.init) ?? "" }
@@ -338,16 +343,31 @@ private struct CSLFormatter {
                 if result.nodes.isEmpty { result.initialTerm = value.initialTerm }
                 if !result.nodes.isEmpty && !delimiter.isEmpty && !value.replacesCitationDelimiter { append(delimiter,to:&result) }
                 var nodes = value.nodes
+                var dropped = 0
                 if !value.replacesCitationDelimiter, let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
                     append(String(punctuation),to:&result)
                     nodes[0] = .text(String(text.dropFirst()),span:span)
+                    dropped = 1
                 }
+                let offset = result.plain.count
+                result.protectedCase.formUnion(value.protectedCase.filter { $0 >= dropped }.map { $0 - dropped + offset })
                 result.nodes += nodes
                 if !nodes.plainText().isEmpty { result.closingQuote = value.closingQuote; result.quoteBeforePunctuation = value.quoteBeforePunctuation }
             }
         }
         if hasSortParts { result.sortKey = sortParts }
         return result
+    }
+    func splice(_ range: Range<Int>, with replacement: String, in value: inout CSLFragment) {
+        let delta = replacement.count - range.count
+        let protectReplacement = value.protectedCase.contains(range.lowerBound) && !range.isEmpty
+        value.protectedCase = Set(value.protectedCase.compactMap { index in
+            if index < range.lowerBound { return index }
+            if index >= range.upperBound { return index + delta }
+            return nil
+        })
+        if protectReplacement { value.protectedCase.formUnion(range.lowerBound..<(range.lowerBound+replacement.count)) }
+        CSLInlineBoundary.splice(range,with:replacement,in:&value.nodes)
     }
     /// Normalize adjoining punctuation and place terminal punctuation around
     /// CSL-generated quotes. Literal quote characters are never reinterpreted.
@@ -356,7 +376,7 @@ private struct CSLFormatter {
         if let quote = value.quoteBeforePunctuation, let first = affix.first, "!?".contains(first),
            let last = value.nodes.plainText().last, ":;".contains(last) {
             let end = value.nodes.plainText().count
-            CSLInlineBoundary.splice((end-1)..<end,with:"",in:&value.nodes)
+            splice((end-1)..<end,with:"",in:&value)
             value.closingQuote = quote
             value.quoteBeforePunctuation = nil
         }
@@ -372,13 +392,13 @@ private struct CSLFormatter {
                 let replace = "!?".contains(first) && ":;".contains(preceding)
                 if suppress { affix.removeFirst() }
                 else if inside {
-                    CSLInlineBoundary.splice((replace ? position-1 : position)..<position,with:String(first),in:&value.nodes)
+                    splice((replace ? position-1 : position)..<position,with:String(first),in:&value)
                     affix.removeFirst()
                 } else if replace {
-                    CSLInlineBoundary.splice((position-1)..<position,with:"",in:&value.nodes)
+                    splice((position-1)..<position,with:"",in:&value)
                 }
             } else if inside {
-                CSLInlineBoundary.splice(position..<position,with:String(first),in:&value.nodes)
+                splice(position..<position,with:String(first),in:&value)
                 affix.removeFirst()
             }
         }
@@ -405,6 +425,7 @@ private struct CSLFormatter {
         let close = try term(inner ? "close-inner-quote" : "close-quote")
         let open = try term(inner ? "open-inner-quote" : "open-quote")
         let chain = value.closingQuote ?? ""
+        value.protectedCase = Set(value.protectedCase.map { $0 + open.count })
         value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
         value.initialTerm = value.initialTerm.map { $0 + open.count }
         value.closingQuote = close.isEmpty ? nil : chain+close
@@ -423,6 +444,30 @@ private struct CSLFormatter {
         }
         return try renderParts(CSLInputQuotes.parse(text),depth:quoteDepth)
     }
+    func richLiteral(_ text: String) throws -> CSLFragment {
+        func renderParts(_ parts: [CSLInputMarkup.Part]) throws -> CSLFragment {
+            try join(parts.map { part in
+                switch part {
+                case .text(let text): return try literal(text)
+                case .formatted(let kind,let children):
+                    var value = try renderParts(children)
+                    switch kind {
+                    case .italic: value.nodes = [.emphasis(value.nodes,span:nil)]
+                    case .bold: value.nodes = [.strong(value.nodes,span:nil)]
+                    case .superscript: value.nodes = [.superscript(value.nodes,span:nil)]
+                    case .subscript: value.nodes = [.subscript(value.nodes,span:nil)]
+                    case .nocase: break
+                    }
+                    switch kind {
+                    case .nocase, .superscript, .subscript: value.protectedCase.formUnion(0..<value.plain.count)
+                    default: break
+                    }
+                    return value
+                }
+            },delimiter:"")
+        }
+        return try renderParts(CSLInputMarkup.parse(text))
+    }
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let depth = quoteDepth
         if node["quotes"] == "true" { quoteDepth += 1 }
@@ -440,8 +485,8 @@ private struct CSLFormatter {
                     let noun = selected == "locator" ? item.label : selected
                     text = CSLNumber(text)?.formatted(form:sortingNames ? "numeric" : node["form"] ?? "numeric",variable:selected,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
                 }
-                result = try literal(text)
-                result.variable = true; result.present = !text.isEmpty
+                result = try richLiteral(text)
+                result.variable = true; result.present = !result.plain.isEmpty
             } else if let macro = node["macro"] {
                 result = try render(style.macros[macro]!,item:item,options:options)
             } else if let name = node["term"] {
@@ -451,7 +496,7 @@ private struct CSLFormatter {
             } else if let text = node["value"], !text.isEmpty { result = try literal(text) }
         case "group", "layout", "macro", "if", "else-if", "else":
             result = try children(node.children,item:item,options:options,delimiter:node["delimiter"] ?? "")
-            if node.name == "group", result.variable && !result.present { result.nodes = []; result.label = [] }
+            if node.name == "group", result.variable && !result.present { result.nodes = []; result.label = []; result.protectedCase = [] }
         case "choose":
             for branch in node.children {
                 if branch.name == "else" || matches(branch,item:item) { result = try render(branch,item:item,options:options); break }
@@ -578,6 +623,7 @@ private struct CSLFormatter {
             var attributes = name.attributes
             let prefix = attributes.removeValue(forKey:"prefix"), suffix = attributes.removeValue(forKey:"suffix")
             result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:.init(name:"name",attributes:attributes),item:item)
+            result.protectedCase.formUnion(etAl.protectedCase.map { $0 + result.plain.count + etAlSeparator.count })
             result.nodes += [.text(etAlSeparator,span:nil)] + etAl.nodes
             var affixes: [String:String] = [:]
             affixes["prefix"] = prefix; affixes["suffix"] = suffix
@@ -679,34 +725,55 @@ private struct CSLFormatter {
             value.initialTerm = index - value.plain.prefix(index).filter { $0 == "." }.count
         }
         if node["text-case"] != nil || node["strip-periods"] == "true" {
-            var capitalized = false
+            var capitalized = false, sourceOffset = 0, outputOffset = 0
+            var protection = Set<Int>()
             func transform(_ nodes: [AdocInline]) -> [AdocInline] {
                 nodes.map { inline in
                     switch inline {
-                    case .text(var text,let span):
-                        if node["strip-periods"] == "true" { text = text.replacingOccurrences(of:".",with:"") }
-                        switch node["text-case"] {
-                        case "uppercase": text = text.uppercased()
-                        case "lowercase": text = text.lowercased()
-                        case "capitalize-first" where !capitalized && !text.isEmpty:
-                            text = String(text.prefix(1)).uppercased()+text.dropFirst(); capitalized = true
-                        default: break
+                    case .text(let text,let span):
+                        let chars = Array(text)
+                        var result = "", start = 0
+                        while start < chars.count {
+                            let protected = value.protectedCase.contains(sourceOffset+start)
+                            var end = start+1
+                            while end < chars.count && value.protectedCase.contains(sourceOffset+end) == protected { end += 1 }
+                            var part = String(chars[start..<end])
+                            if node["strip-periods"] == "true" { part = part.replacingOccurrences(of:".",with:"") }
+                            if !protected {
+                                switch node["text-case"] {
+                                case "uppercase": part = part.uppercased()
+                                case "lowercase": part = part.lowercased()
+                                case "capitalize-first" where !capitalized && !part.isEmpty:
+                                    part = String(part.prefix(1)).uppercased()+part.dropFirst()
+                                default: break
+                                }
+                            }
+                            if !part.isEmpty { capitalized = true }
+                            if protected { protection.formUnion(outputOffset..<(outputOffset+part.count)) }
+                            result += part; outputOffset += part.count; start = end
                         }
-                        return .text(text,span:span)
+                        sourceOffset += chars.count
+                        return .text(result,span:span)
                     case .strong(let xs,let span): return .strong(transform(xs),span:span)
                     case .emphasis(let xs,let span): return .emphasis(transform(xs),span:span)
                     case .superscript(let xs,let span): return .superscript(transform(xs),span:span)
                     case .subscript(let xs,let span): return .subscript(transform(xs),span:span)
-                    default: return inline
+                    case .link(let target,let xs,let span): return .link(target:target,text:transform(xs),span:span)
+                    case .xref(let target,let xs,let span): return .xref(target:target,text:transform(xs),span:span)
+                    default:
+                        let count = [inline].plainText().count
+                        for n in 0..<count where value.protectedCase.contains(sourceOffset+n) { protection.insert(outputOffset+n) }
+                        sourceOffset += count; outputOffset += count; return inline
                     }
                 }
             }
             value.nodes = transform(value.nodes)
+            value.protectedCase = protection
         }
         if node["text-case"] == "title" {
             let language = item.flatMap { catalog[$0.id]?["language"]?.string }
             if CSLTitleCase.isEnglish(language:language,defaultLocale:style.root["default-locale"]) {
-                value.nodes = CSLTitleCase.apply(value.nodes)
+                value.nodes = CSLTitleCase.apply(value.nodes,protectedCase:&value.protectedCase)
             }
         }
         if node["font-style"] == "italic" { value.nodes = [.emphasis(value.nodes,span:nil)] }
@@ -718,6 +785,7 @@ private struct CSLFormatter {
         }
         if !value.nodes.isEmpty {
             if let prefix = node["prefix"], !prefix.isEmpty {
+                value.protectedCase = Set(value.protectedCase.map { $0 + prefix.count })
                 value.nodes.insert(.text(prefix,span:nil),at:0)
                 value.initialTerm = value.initialTerm.map { $0 + prefix.count }
             }
@@ -725,7 +793,7 @@ private struct CSLFormatter {
         }
         if node["display"] == "left-margin" {
             guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }
-            value.label = value.nodes; value.nodes = []
+            value.label = value.nodes; value.nodes = []; value.protectedCase = []
         }
         return value
     }
