@@ -1859,9 +1859,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "4a72a14d79193ae4",
       "id" : "group_SuppressTermInMacro",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d6535495f06af591",
@@ -4463,10 +4464,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "4cdc9a5b17ee8ef8",
+      "actualFingerprint" : "f0ca57f343250908",
       "id" : "substitute_SubstituteOnlyOnceTermEmpty",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "99f110d27e30b289",
@@ -4694,10 +4695,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "ce48ec1d1ac7ce90",
+      "actualFingerprint" : "269e7912b614102b",
       "id" : "variables_TitleShortOnShortTitleNoTitleCondition",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c5f545ec0ce3a340",

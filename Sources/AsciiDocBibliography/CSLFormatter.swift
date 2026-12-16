@@ -361,7 +361,7 @@ private struct CSLFormatter {
             result.variable = result.variable || value.variable
             result.present = result.present || value.present
             result.label += value.label
-            if !value.nodes.isEmpty {
+            if !value.nodes.isEmpty && !value.plain.isEmpty {
                 if result.nodes.isEmpty { result.initialTerm = value.initialTerm }
                 if !result.nodes.isEmpty && !delimiter.isEmpty && !value.replacesCitationDelimiter { append(delimiter,to:&result) }
                 var nodes = value.nodes
@@ -592,7 +592,18 @@ private struct CSLFormatter {
             } else if let text = node["value"], !text.isEmpty { result = try literal(text) }
         case "group", "layout", "macro", "if", "else-if", "else":
             result = try children(node.children,item:item,options:options,delimiter:node["delimiter"] ?? "")
-            if node.name == "group", result.variable && !result.present { result.nodes = []; result.label = []; result.protectedCase = [] }
+            if node.name == "group" || node.name == "macro" {
+                let visible = !result.plain.isEmpty || !result.label.plainText().isEmpty
+                if (result.variable && !result.present) || !visible {
+                    // Keep the variable call for enclosing suppression, while
+                    // discarding hidden text, affixes and sort/quote metadata.
+                    result = .init(variable:result.variable)
+                } else {
+                    // A nonempty nested group or macro acts as a populated
+                    // variable, even when its own output is entirely literal.
+                    result.variable = true; result.present = true
+                }
+            }
         case "choose":
             for branch in node.children {
                 if branch.name == "else" || matches(branch,item:item) { result = try render(branch,item:item,options:options); break }

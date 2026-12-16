@@ -69,9 +69,9 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 423 |
-| Output mismatch | 63 |
-| Explicitly unsupported | 351 |
+| Passed | 426 |
+| Output mismatch | 61 |
+| Explicitly unsupported | 350 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -339,6 +339,16 @@ conditions remain distinct from full-title fallback. Local tests cover both
 aliases, missing/null/empty values, short-only records, conditions, rich markup
 and case protection, direct/macro sorts, JSON source preservation and all three
 output backends. Short titles remain supplied metadata.
+
+Nested-group/macro suppression and empty-child joining then resolve the
+short-title-condition and empty substitute-term fixtures, and add the formerly
+blocked macro-term fixture with the built-in English `in` term. The baseline
+reaches 426 passes, 61 mismatches and 350 unsupported cases. All 423 prior passes
+and every other compared output remain unchanged. Local tests distinguish
+literal groups from direct literal siblings, preserve empty-variable calls,
+keep explicit empty-term substitution, avoid dangling delimiters/affixes, and
+cover conditions, rich formatting/case protection, margin labels, sort keys
+and all three output backends.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

@@ -241,6 +241,17 @@ The interpreter supports:
   from arbitrary embedded locator text.
 - Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
+- Groups and macros suppress their descriptive text when all called variables
+  are empty. A nonempty nested group or macro counts as a populated variable
+  for enclosing group suppression, including literal-only output and margin
+  labels. An empty literal-only group does not introduce a variable call;
+  an empty group that called a variable retains that fact for outer suppression.
+  Empty terms do not manufacture output through group/macro affixes, and
+  suppressed output discards its sort/quote metadata. Empty rendered children
+  contribute no delimiters, including an explicit empty substitute term that
+  stops further fallback. These rules apply through
+  conditional branches and nested macros in all three backends. The minimal
+  English vocabulary includes `in`, with normal locale overrides.
 - One name variable per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
 - Supported name options inherit from `style` through `citation`/`bibliography`
@@ -573,7 +584,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 423 passes, 63 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
+baseline is 426 passes, 61 mismatches, 350 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -704,6 +715,16 @@ conditions remain distinct from full-title fallback. Local tests cover both
 aliases, missing/null/empty values, short-only records, conditions, rich markup
 and case protection, direct/macro sorts, JSON source preservation and all three
 output backends. Short titles remain supplied metadata.
+
+Nested-group/macro suppression and empty-child joining then resolve the
+short-title-condition and empty substitute-term fixtures, and add the formerly
+blocked macro-term fixture with the built-in English `in` term. The baseline
+reaches 426 passes, 61 mismatches and 350 unsupported cases. All 423 prior passes
+and every other compared output remain unchanged. Local tests distinguish
+literal groups from direct literal siblings, preserve empty-variable calls,
+keep explicit empty-term substitution, avoid dangling delimiters/affixes, and
+cover conditions, rich formatting/case protection, margin labels, sort keys
+and all three output backends.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

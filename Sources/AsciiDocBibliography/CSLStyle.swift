@@ -255,6 +255,7 @@ public struct CSLStyle: Sendable {
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["and others:long"] = "and others"
         terms["ibid:long"] = "ibid."
+        terms["in:long"] = "in"
         terms["page-range-delimiter:long"] = "–"
         terms["ad:long"] = "AD"; terms["bc:long"] = "BC"
         for (index,name) in ["Spring","Summer","Autumn","Winter"].enumerated() {
