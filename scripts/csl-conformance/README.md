@@ -65,13 +65,13 @@ canonical HTML for mismatches. Override the destination with `--report`.
 ## Current observed baseline
 
 Pinned upstream revision: `6eefc5b07c6969ab8999e48542acbcc131cba864`.
-The macOS run on 2026-12-15 observed all 845 machine fixtures:
+The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 339 |
-| Output mismatch | 93 |
-| Explicitly unsupported | 405 |
+| Passed | 345 |
+| Output mismatch | 91 |
+| Explicitly unsupported | 401 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -191,8 +191,19 @@ invalidation is retained, including reachable macros, conditions and sort keys.
 All 338 previous matches and other compared output fingerprints are unchanged.
 The comparator still checks the upstream changed/unchanged markers exactly.
 
+Number variables now support ordinal, long-ordinal and Roman forms, sharing
+locale grammar with dates and numeric parsing with conditions. Four formerly
+blocked fixtures pass, and two existing mismatches (attached-letter numeric
+conditions and styled ranges in number macros) are resolved. The baseline reaches
+345 passes, 91 mismatches and 401 unsupported cases. All 339 previous passes and
+other compared output fingerprints are unchanged. Local tests additionally cover
+lists, ranges, gender variants, long-ordinal fallback, numeric macro sorting,
+large-value preservation and semantic formatting across all three backends.
+Roman conversion currently covers 1–3999; page-range expansion/collapsing remains
+unsupported.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include ordinal number variables,
+sorting differences. Common explicit blockers include page-range formatting,
 inherited name options, title case, and disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up

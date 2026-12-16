@@ -314,10 +314,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "b049316b8578c82b",
+      "actualFingerprint" : "7ff4a16bd28f094f",
       "id" : "bugreports_NumberInMacroWithVerticalAlign",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "bugreports_OldMhraDisambiguationFailure",
@@ -651,10 +651,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "09dccb2f68f0a098",
+      "actualFingerprint" : "704e59fab561c2a5",
       "id" : "condition_NumeralWithTextIsNumeric",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "74d2aacbdca94c3b",
@@ -3728,7 +3728,7 @@
     },
     {
       "id" : "number_OrdinalSpacing",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
@@ -3765,19 +3765,22 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "146a84df925262f2",
       "id" : "number_SimpleNumberOrdinalLong",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "3233f7d889c47829",
       "id" : "number_SimpleNumberOrdinalShort",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "adda475463e6c9f3",
       "id" : "number_SimpleNumberRoman",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "number_SpacesMakeIsNumericFalse",
@@ -4613,9 +4616,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "1edadf27ce8fad02",
       "id" : "textcase_UppercaseNumber",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "beb9bcdd39a66674",

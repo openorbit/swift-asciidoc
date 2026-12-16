@@ -11,7 +11,10 @@ struct CSLLocaleRules: Sendable {
         .init(name:"term",attributes:["name":"ordinal-02"],text:"nd"),
         .init(name:"term",attributes:["name":"ordinal-03"],text:"rd")
     ] + [11,12,13].map { .init(name:"term",attributes:["name":"ordinal-\($0)"],text:"th") }
-    var monthGenders: [String:String] = [:]
+    var genders: [String:String] = [:]
+    var longOrdinals: [CSLNode] = ["first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth"].enumerated().map {
+        .init(name:"term",attributes:["name":String(format:"long-ordinal-%02d",$0.offset + 1)],text:$0.element)
+    }
     var limitToFirstDay = false
     var punctuationInQuote = true
 
@@ -19,6 +22,14 @@ struct CSLLocaleRules: Sendable {
         let terms = locale.child("terms")?.children ?? []
         let ordinals = terms.filter { $0["name"] == "ordinal" || ($0["name"]?.hasPrefix("ordinal-") ?? false) }
         if !ordinals.isEmpty { rules = ordinals }
+        // Unlike the atomic short-ordinal set, long ordinal terms inherit
+        // individually, with separate gender variants.
+        for term in terms where term["name"]?.hasPrefix("long-ordinal-") == true {
+            guard let name = term["name"], name.count == 15,
+                  let number = Int(name.suffix(2)), (1...10).contains(number) else { throw CSLError("Invalid CSL long ordinal term name.") }
+            longOrdinals.removeAll { $0["name"] == name && $0["gender-form"] == term["gender-form"] }
+            longOrdinals.append(term)
+        }
         for term in terms {
             for key in ["gender","gender-form"] {
                 if let value = term[key], !["masculine","feminine"].contains(value) { throw CSLError("Invalid CSL term \(key).") }
@@ -27,7 +38,7 @@ struct CSLLocaleRules: Sendable {
             if let name = term["name"], name.hasPrefix("ordinal-") {
                 guard name.count == 10, let number = Int(name.suffix(2)), (0...99).contains(number) else { throw CSLError("Invalid CSL ordinal term name.") }
             }
-            if let name = term["name"], name.hasPrefix("month-"), (term["form"] ?? "long") == "long", let gender = term["gender"] { monthGenders[name] = gender }
+            if let name = term["name"], (term["form"] ?? "long") == "long", let gender = term["gender"] { genders[name] = gender }
         }
         let options = locale.children.filter { $0.name == "style-options" }
         guard options.count <= 1 else { throw CSLError("Duplicate CSL locale style-options.") }
@@ -45,7 +56,16 @@ struct CSLLocaleRules: Sendable {
     }
     func day(_ number: Int, month: Int?) -> String {
         if limitToFirstDay && number != 1 { return String(number) }
-        let gender = month.flatMap { monthGenders[String(format:"month-%02d",$0)] }
+        return ordinal(number,gender:month.flatMap { genders[String(format:"month-%02d",$0)] })
+    }
+    func longOrdinal(_ number: Int, gender: String?) -> String {
+        guard (1...10).contains(number) else { return ordinal(number,gender:gender) }
+        let name = String(format:"long-ordinal-%02d",number)
+        let candidates = longOrdinals.filter { $0["name"] == name }
+        if let gender, let term = candidates.first(where:{ $0["gender-form"] == gender }) { return term.text }
+        return candidates.first(where:{ $0["gender-form"] == nil })?.text ?? ordinal(number,gender:gender)
+    }
+    func ordinal(_ number: Int, gender: String?) -> String {
         let legacy = !rules.contains { $0["name"] == "ordinal" } && (1...4).allSatisfy { n in rules.contains { $0["name"] == String(format:"ordinal-%02d",n) } }
         if legacy {
             let digit = number % 10, teen = number % 100

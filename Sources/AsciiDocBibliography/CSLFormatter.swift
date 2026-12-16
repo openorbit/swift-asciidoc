@@ -434,7 +434,12 @@ private struct CSLFormatter {
         case "text", "number":
             if let variable = node["variable"] {
                 let variables = variable.split(separator:" ").map(String.init)
-                let text = variables.map { value($0,item:item,short:node["form"] == "short") }.first { !$0.isEmpty } ?? ""
+                let selected = variables.first { !value($0,item:item,short:node["form"] == "short").isEmpty }
+                var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
+                if node.name == "number", let selected {
+                    let noun = selected == "locator" ? item.label : selected
+                    text = CSLNumber(text)?.formatted(form:sortingNames ? "numeric" : node["form"] ?? "numeric",variable:selected,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
+                }
                 result = try literal(text)
                 result.variable = true; result.present = !text.isEmpty
             } else if let macro = node["macro"] {
@@ -482,7 +487,7 @@ private struct CSLFormatter {
                     }
                 }
             }
-            if attribute == "is-numeric" { tests += values.map { Double(value($0,item:item,short:false)) != nil } }
+            if attribute == "is-numeric" { tests += values.map { CSLNumber(value($0,item:item,short:false)) != nil } }
             if attribute == "locator" { tests += values.map { item.locator != nil && item.label == $0 } }
         }
         switch node["match"] ?? "all" { case "any": return tests.contains(true); case "none": return !tests.contains(true); default: return !tests.isEmpty && tests.allSatisfy { $0 } }

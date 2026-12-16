@@ -156,6 +156,21 @@ The interpreter supports:
 - Independent `version="1.0"`, `class="in-text"` and `class="note"` styles, a required
   citation layout and optional bibliography layout, named macros, and variable/macro
   sort keys with ascending/descending order.
+- Number variables support `numeric`, `ordinal`, `long-ordinal` and `roman` forms.
+  Ordinals share locale suffix rules with dates and use the gender of the variable's
+  long noun term (or the locator label). Long ordinals use individually inherited
+  locale terms for 1–10 and ordinal suffixes for larger values. The day-1-only
+  option affects dates, not number variables. Roman output covers 1–3999; zero,
+  larger values and integers outside the platform's integer range retain their
+  input text. Text-case and semantic formatting apply to the generated result.
+- Number formatting and `is-numeric` share a grammar for integers with attached
+  letter affixes, comma/ampersand lists and hyphen/en-dash ranges. Lists normalize
+  spacing, and non-page ranges use en dashes; page ranges retain their delimiter
+  while `page-range-format` remains unsupported. Affixed tokens such as `D2` or
+  `2nd` remain literal while bare integers transform individually. Leading zeros
+  are preserved in numeric form. Nonnumeric content such as `2nd edition` stays
+  literal. Number macros used for sorting return numeric keys regardless of their
+  display form. This processing is shared by HTML, DocBook and native PDF.
 - Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
@@ -308,7 +323,7 @@ This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
-citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, ordinal number variables, EDTF/raw
+citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, page-range expansion/collapsing, EDTF/raw
 date interpretation, title/sentence case rules, rich markup in input fields, font
 variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
@@ -371,7 +386,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 339 passes, 93 mismatches, 405 unsupported, 8 unadapted, and 0 unexpected
+baseline is 345 passes, 91 mismatches, 401 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -400,7 +415,11 @@ the ibid-on-insert fixture, reaching 339 passes and 93 mismatches. Position-only
 moves use the complete order without resending content, while reachable first-note
 dependencies still notify affected citations. All previous passes and other
 compared output fingerprints remain unchanged.
-Remaining mismatches stay recorded.
+Number formatting then adds four formerly blocked passes (ordinal, long-ordinal,
+Roman and uppercase Roman output) and resolves two existing mismatches (numeric
+conditions with letter affixes and styled number ranges), reaching 345 passes,
+91 mismatches and 401 unsupported cases. All 339 prior passes and other compared
+output fingerprints are unchanged. Remaining mismatches stay recorded.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

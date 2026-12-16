@@ -190,7 +190,7 @@ public struct CSLStyle: Sendable {
             throw CSLError("Unsupported formatting on CSL et-al.")
         }
         if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }
-        if node.name == "number", let form = node["form"], form != "numeric" { throw CSLError("Only numeric CSL number formatting is supported.") }
+        if node.name == "number", let form = node["form"], !["numeric","ordinal","long-ordinal","roman"].contains(form) { throw CSLError("Invalid CSL number form.") }
         if node.name == "date" {
             if let form = node["form"], !["text","numeric"].contains(form) { throw CSLError("Invalid CSL date form.") }
             if let parts = node["date-parts"], node["form"] == nil || !["year","year-month","year-month-day"].contains(parts) { throw CSLError("Invalid CSL date-parts selection.") }
