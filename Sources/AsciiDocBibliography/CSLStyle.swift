@@ -239,6 +239,15 @@ public struct CSLStyle: Sendable {
     ]
     static let englishTerms: [String:String] = {
         var terms = ["and:long":"and","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"n.d.","open-quote:long":"“","close-quote:long":"”"]
+        for (variable,singular,plural,short,shortPlural) in [
+            ("volume","volume","volumes","vol.","vols."),
+            ("number-of-volumes","volume","volumes","vol.","vols."),
+            ("number-of-pages","page","pages","p.","pp."),
+            ("page-first","page","pages","p.","pp.")
+        ] {
+            terms[variable+":long"] = singular; terms[variable+":long:plural"] = plural
+            terms[variable+":short"] = short; terms[variable+":short:plural"] = shortPlural
+        }
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["and others:long"] = "and others"
         terms["ibid:long"] = "ibid."

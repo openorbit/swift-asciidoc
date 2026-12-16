@@ -85,6 +85,13 @@ enum CSLInputMarkup {
         }
         return flatten(parse(text))
     }
+    /// Encode a computed plain value as CSL input text so the ordinary renderer
+    /// decodes it once without interpreting literal angle brackets as new tags.
+    static func literalSource(_ text: String) -> String {
+        text.replacingOccurrences(of:"&",with:"&amp;")
+            .replacingOccurrences(of:"<",with:"&lt;")
+            .replacingOccurrences(of:">",with:"&gt;")
+    }
     static func decode(_ text: String) -> String {
         let named = ["amp":"&","lt":"<","gt":">","quot":"\"","apos":"'","nbsp":"\u{00a0}"]
         let scalars = text.unicodeScalars

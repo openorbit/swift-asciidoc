@@ -160,7 +160,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "e24e1c602143c074",
+      "actualFingerprint" : "899ac78db7b0204f",
       "id" : "bugreports_ContextualPluralWithMainItemFields",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -201,10 +201,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "78d6340c3b54bc63",
+      "actualFingerprint" : "46dfd9d9075099e9",
       "id" : "bugreports_DroppingGroupDelimiterSpace",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "bugreports_DuplicateSpaces",
@@ -1723,10 +1723,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "99de2265e3ff94e7",
+      "actualFingerprint" : "2101f3f63b976e83",
       "id" : "flipflop_ItalicsWithOk",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "flipflop_ItalicsWithOkAndTextcase",
@@ -1977,10 +1977,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "49908ff47405362f",
+      "actualFingerprint" : "6a0181abb6b3becf",
       "id" : "label_EmptyLabelVanish",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "76dece59fc464e35",
@@ -2017,10 +2017,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "129e974b29913453",
+      "actualFingerprint" : "9cf56cb6ba9f37b0",
       "id" : "label_PluralNumberOfVolumes",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "label_PluralPagesWithAlphaPrefix",
@@ -2207,7 +2207,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "d804564f3685f828",
+      "actualFingerprint" : "81099c8507b4296c",
       "id" : "locator_TrickyEntryForPlurals",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -3743,10 +3743,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "cbf29ce484222325",
+      "actualFingerprint" : "07ee7e07b4b19223",
       "id" : "number_PageFirst",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f23c2df0e4bebb5d",
@@ -3840,16 +3840,16 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "cbf29ce484222325",
+      "actualFingerprint" : "08030607b4c32245",
       "id" : "page_NumberPageFirst",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "cbf29ce484222325",
+      "actualFingerprint" : "07f89207b4ba08a4",
       "id" : "page_PluralDetectWithEndash",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "page_WithLocaleAndWeirdDelimiter",
@@ -4689,10 +4689,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "cbf29ce484222325",
+      "actualFingerprint" : "977666880fdef193",
       "id" : "virtual_PageFirst",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     }
   ],
   "comparisonVersion" : 1,

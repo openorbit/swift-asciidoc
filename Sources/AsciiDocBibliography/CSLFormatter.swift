@@ -304,6 +304,10 @@ private struct CSLFormatter {
         if variable == "citation-number" { return numbers[item.id].map(String.init) ?? "" }
         if variable == "locator" { return item.locator ?? "" }
         let record = catalog[item.id]!
+        if variable == "page-first", let page = record["page"]?.scalar,
+           !CSLInputMarkup.plain(page).trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
+            return CSLInputMarkup.literalSource(CSLPageFields.first(page,conjunction:termValue("and",form:"long",plural:false)))
+        }
         return (short ? record[variable+"-short"]?.scalar : nil) ?? record[variable]?.scalar ?? ""
     }
     func termValue(_ name: String, form: String, plural: Bool) -> String? {
@@ -545,9 +549,10 @@ private struct CSLFormatter {
         case "label":
             let variable = node["variable"]!
             let raw = variable == "locator" ? item.locator ?? "" : value(variable,item:item,short:false)
-            if !raw.isEmpty {
-                let plural = node["plural"] == "always" || node["plural"] == "true" || ((node["plural"] ?? "contextual") == "contextual" && (raw.contains("-") || raw.contains("–") || raw.contains(",")))
-                result = .init(nodes:[.text(try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural),span:nil)],variable:true,present:true)
+            if !raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
+                let plural = labelPlural(node,contextual:CSLPageFields.isPlural(raw,variable:variable,conjunction:termValue("and",form:"long",plural:false)))
+                let label = try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural)
+                result = .init(nodes:label.isEmpty ? [] : [.text(label,span:nil)],variable:true,present:true)
             } else { result.variable = true }
         default: throw CSLError("CSL \(node.name) cannot be rendered here.")
         }
@@ -562,7 +567,7 @@ private struct CSLFormatter {
             if attribute == "variable" {
                 tests += values.map { variable in
                     let present = !value(variable,item:item,short:false).isEmpty
-                    if variable == "first-reference-note-number" { return present }
+                    if ["first-reference-note-number","page-first"].contains(variable) { return present }
                     if present { return true }
                     switch catalog[item.id]?[variable] {
                     case .array(let values): return !values.isEmpty

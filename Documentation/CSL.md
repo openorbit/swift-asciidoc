@@ -171,6 +171,29 @@ The interpreter supports:
   are preserved in numeric form. Nonnumeric content such as `2nd edition` stays
   literal. Number macros used for sorting return numeric keys regardless of their
   display form. This processing is shared by HTML, DocBook and native PDF.
+- `page-first` is derived from the visible `page` value, including recognized
+  ranges/lists of Arabic or canonical Roman page numbers and attached letter
+  affixes. Commas, ampersands, English `and` and a supplied locale's conjunction
+  are understood, including comma-plus-conjunction lists. Leading zeros are kept.
+  A supplied page range takes precedence over explicit `page-first`/short values;
+  without a nonempty page value, an explicit first-page value remains usable.
+  Unsupported literal patterns such as `3-B` or hyphenated words remain intact.
+  Derived output is plain text, with the original page field's markup and source
+  metadata unchanged. Encoded literal text is not reinterpreted or decoded twice.
+  The value is shared by text/number rendering, variable/numeric conditions and
+  direct/macro sort keys in citations and bibliographies across all backends.
+- Contextual numeric labels distinguish identifiers from totals: `volume 2` is
+  singular, while a supplied `number-of-volumes=2` selects `volumes`. Page and
+  volume totals are input metadata and are never inferred from page ranges.
+  Numeric totals greater than one select plural forms, including large integer
+  strings. Recognized lists/ranges select plurals for pages and locators; literal
+  hyphens alone do not. A leading locator range/list retains its plurality before
+  a trailing embedded label. English terms include first-page, page-count,
+  volume and volume-count labels, with locale overrides and short-form fallback.
+  `always`/`never` (and existing boolean aliases) override contextual plurality.
+  Missing/whitespace-only values suppress labels, and an empty localized term
+  emits neither its own affixes nor a group delimiter. This does not enable
+  `page-range-format` or infer label types from arbitrary embedded locator text.
 - Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
   and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
 - One name variable per `names` element, literal/corporate names, particles,
@@ -461,7 +484,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 377 passes, 92 mismatches, 368 unsupported, 8 unadapted, and 0 unexpected
+baseline is 385 passes, 84 mismatches, 368 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -518,7 +541,12 @@ All 376 previous passes and every other compared output fingerprint remain
 unchanged. Local tests cover delimiter font state, rich-span boundaries,
 case protection, multi-character locale terms, punctuation and macro nesting,
 with linked output in all three backends. Unquoted-field typography remains
-outside this change.
+outside this change. Computed first-page values and contextual numeric labels
+then resolve eight existing mismatches, reaching 385 passes and 84 mismatches.
+All 377 prior passes remain unchanged. Two other mismatch outputs now have
+corrected plurality but still expose page-range punctuation and embedded locator
+label handling; both remain tracked. Totals remain supplied metadata, and source
+records are not mutated.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

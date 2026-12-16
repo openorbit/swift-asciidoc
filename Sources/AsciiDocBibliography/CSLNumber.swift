@@ -6,6 +6,7 @@ import Foundation
 /// separated by ranges, commas or ampersands. Parsing is shared with is-numeric.
 struct CSLNumber {
     private let parts: [String]
+    var tokens: [String] { parts.filter { !["-","–",",","&"].contains($0) } }
     init?(_ text: String) {
         let token = #"\p{L}*[0-9]+\p{L}*"#
         let pattern = "^\\s*" + token + "(?:\\s*[-–,&]\\s*" + token + ")*\\s*$"

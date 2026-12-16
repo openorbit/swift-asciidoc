@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 377 |
-| Output mismatch | 92 |
+| Passed | 385 |
+| Output mismatch | 84 |
 | Explicitly unsupported | 368 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -245,6 +245,17 @@ separately styled combining marks, apostrophes, measurements, unmatched marks
 and all three backends. A native PDF
 preview was visually reviewed and its nested punctuation and Unicode checked
 with Poppler. Pairing remains scoped to each field in a generated quote context.
+
+Computed first-page values, contextual numeric plurality and empty-term
+suppression resolve eight existing mismatches, reaching 385 passes and 84
+mismatches. All 377 prior passes remain unchanged. Two other mismatch outputs
+have corrected plurality but still need page-range punctuation or embedded
+locator-label handling, and remain recorded. Unsupported/unadapted counts stay
+unchanged. Tests cover range/list identifiers, Roman pages, localized conjunctions,
+identifier-versus-total semantics, explicit overrides, empty/whitespace values,
+empty locale terms, literal/entity preservation, conditions, sorting, source
+immutability and citations/bibliographies across all three backends. Page/volume
+totals remain input metadata rather than being inferred from page ranges.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include page-range formatting,
