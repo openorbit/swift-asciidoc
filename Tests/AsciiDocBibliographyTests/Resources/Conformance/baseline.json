@@ -1264,10 +1264,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "9f3179355bfcbfb7",
+      "actualFingerprint" : "273791f71977862f",
       "id" : "decorations_NestedQuotesInnerReverse",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "52fb2014d6c2c37c",

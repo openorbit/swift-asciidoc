@@ -275,11 +275,19 @@ The interpreter supports:
   chains retain punctuation inside the innermost generated quote. Adjoining
   punctuation is deduplicated and common terminal/colon/semicolon collisions are
   resolved across fragments. Within a CSL-generated quote context, matched straight,
-  curly, and guillemet pairs in one literal text value are normalized to the
-  locale's quote levels. Word-internal apostrophes, unmatched marks, measurement
-  marks without an opener, and catalog fields outside that context remain literal. Pairing
-  does not cross separate text values, and this is not a general typography or
-  language-aware apostrophe engine. Catalog records retain their original text.
+  curly, and guillemet pairs in a field's visible text are normalized to the
+  locale's quote levels. Pairs can cross supported rich-text spans, including
+  italic/bold reversals, small caps and scripts. Each source delimiter retains
+  its own font state, and spans split during normalization are rejoined without
+  changing their nesting. Separately styled combining marks retain their text
+  during quote replacement and punctuation edits. Case protection follows the source characters through
+  replacements, including multi-character locale quote terms. Parent macros
+  contribute quote depth, and punctuation placement applies to the whole rich pair.
+  Word-internal apostrophes, unmatched marks, measurement marks without an opener,
+  and catalog fields outside that context remain literal. Pairing stays within
+  each source field; separate fields and style literal values are independent.
+  This is not a general typography or language-aware apostrophe engine.
+  Catalog records retain their original text.
 - A term at the start of a note-style citation cluster receives an initial
   capital, including through macros, groups, quotes and formatting. Later cites
   in the cluster retain their original case unless their own citation-item
@@ -453,7 +461,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 376 passes, 93 mismatches, 368 unsupported, 8 unadapted, and 0 unexpected
+baseline is 377 passes, 92 mismatches, 368 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -504,7 +512,13 @@ existing mismatches and add three formerly blocked passes, reaching 376 passes,
 One additional newly runnable fixture exposes a missing page-number value, and
 one existing case now has correct font reversal but still lacks a computed page
 field; both stay recorded as mismatches. Capitalize-all and sentence conversion
-remain unsupported.
+remain unsupported. Whole-field quote matching across rich spans then resolves
+the nested inner-quote reversal fixture, reaching 377 passes and 92 mismatches.
+All 376 previous passes and every other compared output fingerprint remain
+unchanged. Local tests cover delimiter font state, rich-span boundaries,
+case protection, multi-character locale terms, punctuation and macro nesting,
+with linked output in all three backends. Unquoted-field typography remains
+outside this change.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

@@ -23,17 +23,20 @@ enum CSLInputMarkup {
             if stack.isEmpty { result.append(part) }
             else { stack[stack.count-1].parts.append(part) }
         }
-        var cursor = text.startIndex
-        while cursor < text.endIndex {
-            guard let start = text[cursor...].firstIndex(of:"<") else {
-                append(.text(decode(String(text[cursor...])))); break
+        // Tag delimiters are Unicode scalars: a following combining mark may
+        // otherwise join a closing angle bracket into one Character.
+        let scalars = text.unicodeScalars
+        var cursor = scalars.startIndex
+        while cursor < scalars.endIndex {
+            guard let start = scalars[cursor...].firstIndex(of:"<") else {
+                append(.text(decode(String(String.UnicodeScalarView(scalars[cursor...]))))); break
             }
-            if cursor < start { append(.text(decode(String(text[cursor..<start])))) }
-            guard let end = text[start...].firstIndex(of:">") else {
-                append(.text(decode(String(text[start...])))); break
+            if cursor < start { append(.text(decode(String(String.UnicodeScalarView(scalars[cursor..<start]))))) }
+            guard let end = scalars[start...].firstIndex(of:">") else {
+                append(.text(decode(String(String.UnicodeScalarView(scalars[start...]))))); break
             }
-            let next = text.index(after:end)
-            let raw = String(text[start..<next])
+            let next = scalars.index(after:end)
+            let raw = String(String.UnicodeScalarView(scalars[start..<next]))
             let tag = raw.lowercased()
             let kinds: [String:Kind] = ["i":.italic,"b":.bold,"sup":.superscript,"sub":.subscript,"sc":.smallCaps]
             if let kind = kinds[String(tag.dropFirst().dropLast())] {
@@ -84,14 +87,15 @@ enum CSLInputMarkup {
     }
     static func decode(_ text: String) -> String {
         let named = ["amp":"&","lt":"<","gt":">","quot":"\"","apos":"'","nbsp":"\u{00a0}"]
-        var result = "", cursor = text.startIndex
-        while cursor < text.endIndex {
-            let c = text[cursor]
-            guard c == "&" else { result.append(c); cursor = text.index(after:cursor); continue }
-            let start = text.index(after:cursor)
-            let limit = text.index(start,offsetBy:16,limitedBy:text.endIndex) ?? text.endIndex
-            guard let end = text[start..<limit].firstIndex(of:";") else { result.append(c); cursor = start; continue }
-            let body = String(text[start..<end])
+        let scalars = text.unicodeScalars
+        var result = "", cursor = scalars.startIndex
+        while cursor < scalars.endIndex {
+            let c = scalars[cursor]
+            guard c == "&" else { result.unicodeScalars.append(c); cursor = scalars.index(after:cursor); continue }
+            let start = scalars.index(after:cursor)
+            let limit = scalars.index(start,offsetBy:16,limitedBy:scalars.endIndex) ?? scalars.endIndex
+            guard let end = scalars[start..<limit].firstIndex(of:";") else { result.unicodeScalars.append(c); cursor = start; continue }
+            let body = String(String.UnicodeScalarView(scalars[start..<end]))
             var value = named[body]
             if body.hasPrefix("#") {
                 let hex = body.hasPrefix("#x") || body.hasPrefix("#X")
@@ -100,8 +104,8 @@ enum CSLInputMarkup {
                    [9,10,13].contains(number) || (0x20...0xD7FF).contains(number) ||
                     (0xE000...0xFFFD).contains(number) || (0x10000...0x10FFFF).contains(number) { value = String(scalar) }
             }
-            if let value { result += value; cursor = text.index(after:end) }
-            else { result.append(c); cursor = start }
+            if let value { result += value; cursor = scalars.index(after:end) }
+            else { result.unicodeScalars.append(c); cursor = start }
         }
         return result
     }

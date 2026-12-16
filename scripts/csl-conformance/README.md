@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 376 |
-| Output mismatch | 93 |
+| Passed | 377 |
+| Output mismatch | 92 |
 | Explicitly unsupported | 368 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -234,6 +234,17 @@ A real xsltproc conversion verifies the package-owned FO role mappings; a native
 PDF preview was visually reviewed and extracted with Poppler to check original
 case and Unicode preservation. Its small capitals are explicitly synthesized,
 not OpenType small-cap glyph substitution.
+
+Whole-field rich-quote matching resolves the nested inner-quote reversal fixture,
+reaching 377 passes and 92 mismatches. All 376 previous passes and every other
+compared output fingerprint remain unchanged. Supported rich spans no longer
+interrupt quote pairing; original delimiter font state and nocase positions
+survive locale-term replacement and punctuation edits. Tests cover mixed font
+boundaries, macro depth, custom/multi-character quote terms, Unicode expansion,
+separately styled combining marks, apostrophes, measurements, unmatched marks
+and all three backends. A native PDF
+preview was visually reviewed and its nested punctuation and Unicode checked
+with Poppler. Pairing remains scoped to each field in a generated quote context.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include page-range formatting,

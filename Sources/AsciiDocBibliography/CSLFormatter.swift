@@ -448,7 +448,7 @@ private struct CSLFormatter {
         func renderParts(_ parts: [CSLInputMarkup.Part]) throws -> CSLFragment {
             try join(parts.map { part in
                 switch part {
-                case .text(let text): return try literal(text)
+                case .text(let text): return .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)])
                 case .formatted(let kind,let children):
                     var value = try renderParts(children)
                     switch kind {
@@ -468,7 +468,44 @@ private struct CSLFormatter {
                 }
             },delimiter:"")
         }
-        return try renderParts(CSLInputMarkup.parse(text))
+        let value = try renderParts(CSLInputMarkup.parse(text))
+        return quoteDepth > 0 ? try quotedInput(value,depth:quoteDepth) : value
+    }
+    /// Match quote pairs over the visible field, not over individual rich-text
+    /// leaves. Source delimiter styling and nocase positions survive slicing.
+    func quotedInput(_ input: CSLFragment, depth: Int) throws -> CSLFragment {
+        var cursor = 0
+        func take(_ count: Int) -> CSLFragment {
+            let range = cursor..<(cursor+count)
+            cursor += count
+            return .init(nodes:CSLInlineBoundary.slice(range,in:input.nodes),
+                         protectedCase:Set(input.protectedCase.filter { range.contains($0) }.map { $0-range.lowerBound }))
+        }
+        func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> CSLFragment {
+            try join(parts.map { part in
+                switch part {
+                case .text(let text): return take(text.count)
+                case .quote(let children,_,_):
+                    let inner = depth % 2 == 1
+                    let open = try term(inner ? "open-inner-quote" : "open-quote")
+                    let close = try term(inner ? "close-inner-quote" : "close-quote")
+                    var opening = take(1)
+                    splice(0..<1,with:open,in:&opening)
+                    let body = try renderParts(children,depth:depth+1)
+                    var closing = take(1)
+                    splice(0..<1,with:close,in:&closing)
+                    var value = join([opening,body,closing],delimiter:"")
+                    value.closingQuote = close.isEmpty ? nil : (body.closingQuote ?? "")+close
+                    value.quoteBeforePunctuation = nil
+                    return value
+                }
+            },delimiter:"")
+        }
+        let parts = CSLInputQuotes.parse(input.plain)
+        guard parts.contains(where:{ if case .quote = $0 { return true }; return false }) else { return input }
+        var result = try renderParts(parts,depth:depth)
+        result.nodes = CSLInlineBoundary.coalesced(result.nodes)
+        return result
     }
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let depth = quoteDepth
