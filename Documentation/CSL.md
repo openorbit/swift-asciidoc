@@ -156,6 +156,12 @@ The interpreter supports:
 - Independent `version="1.0"`, `class="in-text"` and `class="note"` styles, a required
   citation layout and optional bibliography layout, named macros, and variable/macro
   sort keys with ascending/descending order.
+- Missing/empty whole sort keys follow populated keys in both ascending and
+  descending sorts, for direct variables and macros. When both keys are empty,
+  comparison continues to the next key; complete ties retain citation/input
+  order. Empty components within a populated name/date key retain their normal
+  comparison. Zero and explicit macro fallback text are populated values. This
+  applies equally to citation and bibliography ordering across all backends.
 - Number variables support `numeric`, `ordinal`, `long-ordinal` and `roman` forms.
   Ordinals share locale suffix rules with dates and use the gender of the variable's
   long noun term (or the locator label). Long ordinals use individually inherited
@@ -526,7 +532,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 409 passes, 74 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
+baseline is 414 passes, 69 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -619,6 +625,13 @@ cover era labels, negative years, macro precision/conditions and range-end
 sorting. Local tests also cover the signed integer limits, short years, literal
 locale terms and date-part formatting, partial dates, descending sorts, source
 immutability and citation/bibliography output in all three backends.
+Direction-independent missing-key placement then resolves five existing
+mismatches, reaching 414 passes and 69 mismatches. All 409 prior passes and every
+other compared output remain unchanged. The gains cover missing dates in
+citations/bibliographies and an absent status field. Local tests cover direct
+and macro keys for dates, names, numeric and text fields, both directions,
+secondary keys, stable ties, empty rich/structured values, populated composite
+keys, zero, explicit fallbacks, substitution, affixes and shared backend output.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

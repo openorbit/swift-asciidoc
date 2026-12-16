@@ -170,6 +170,11 @@ private struct CSLFormatter {
         return items.indices.sorted { a,b in
             for i in sort.children.indices {
                 let left = keys[a][i], right = keys[b][i]
+                let leftEmpty = left.allSatisfy(\.isEmpty), rightEmpty = right.allSatisfy(\.isEmpty)
+                // Missing whole keys sort last in either direction. Empty parts
+                // of a populated name/date key retain their normal comparison.
+                if leftEmpty != rightEmpty { return !leftEmpty }
+                if leftEmpty { continue }
                 for part in 0..<max(left.count,right.count) {
                     let result = (part < left.count ? left[part] : "").compare(part < right.count ? right[part] : "",options:[.numeric,.caseInsensitive],locale:Locale(identifier:style.locale))
                     if result != .orderedSame { return sort.children[i]["sort"] == "descending" ? result == .orderedDescending : result == .orderedAscending }

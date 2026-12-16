@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 409 |
-| Output mismatch | 74 |
+| Passed | 414 |
+| Output mismatch | 69 |
 | Explicitly unsupported | 354 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -293,7 +293,17 @@ ordering, date macro precision/conditions and range-end comparisons. Local tests
 also check ascending/descending citation and bibliography sorts, signed integer
 limits, short years, literal/custom era terms, date-part styling, partial dates,
 source immutability and all three output backends. Literal/EDTF dates, seasons,
-missing sort-key placement and open endpoints remain separate follow-up work.
+and open endpoints remain separate follow-up work; missing sort-key placement
+was still pending at that stage.
+
+Missing whole keys now sort last in either direction, resolving five existing
+mismatches and reaching 414 passes and 69 mismatches. All 409 prior passes and
+every other compared output remain unchanged. The newly passing cases cover
+missing dates in citation/bibliography order and an absent status field. Local
+tests cover direct and macro date/name/numeric/text keys, empty rich/structured
+values, both directions, secondary keys and stable ties. Populated composite
+keys, zero, explicit fallback text, substitution and affixes retain their normal
+semantics, with shared output across all three backends.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

@@ -1108,16 +1108,16 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "5d379d5db3783f90",
+      "actualFingerprint" : "6b6490cb367fdb84",
       "id" : "date_NonexistentSortReverseBibliography",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "a335f83c3f0ba32e",
+      "actualFingerprint" : "e8a7f17782faeaf6",
       "id" : "date_NonexistentSortReverseCitation",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "4471d487d3d73ce0",
@@ -1159,16 +1159,16 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "41430e846121e335",
+      "actualFingerprint" : "28cf158e107b72b5",
       "id" : "date_SortEmptyDatesBibliography",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "4727ec22fc28be27",
+      "actualFingerprint" : "19ff44aff87f290f",
       "id" : "date_SortEmptyDatesCitation",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "date_String",
@@ -4382,10 +4382,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "8708c78e34a093e4",
+      "actualFingerprint" : "7d3fefae96fa5a78",
       "id" : "sort_StatusFieldAscending",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7d3fefae96fa5a78",
