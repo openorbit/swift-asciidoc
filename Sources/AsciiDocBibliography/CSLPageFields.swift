@@ -31,7 +31,7 @@ enum CSLPageFields {
         return false
     }
 
-    private static func components(_ raw: String, conjunction: String?) -> [String]? {
+    static func components(_ raw: String, conjunction: String?) -> [String]? {
         let text = raw.trimmingCharacters(in:.whitespacesAndNewlines)
         if let number = CSLNumber(text) { return number.tokens }
         // Labels may describe Roman page ranges and written conjunctions even

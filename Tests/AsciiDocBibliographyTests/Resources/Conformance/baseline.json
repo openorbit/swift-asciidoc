@@ -2053,10 +2053,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "a451ab0bb2770fae",
+      "actualFingerprint" : "6f56adef05d016d4",
       "id" : "label_PluralWithLocalizedAmpersand",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "label_PluralWithLocalizedAnd",
@@ -2193,7 +2193,7 @@
     },
     {
       "id" : "locale_UnknownTerm",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {

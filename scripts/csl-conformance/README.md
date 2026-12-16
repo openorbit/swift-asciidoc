@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 400 |
-| Output mismatch | 83 |
+| Passed | 401 |
+| Output mismatch | 82 |
 | Explicitly unsupported | 354 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -266,6 +266,16 @@ letter affixes, Roman endpoints and locale delimiters are covered. Local tests
 also check rich endpoint preservation, arbitrarily long decimal identifiers,
 source immutability, sorting and all three output backends. Nonnumeric number
 forms combined with page-range formatting still fail explicitly at style load.
+
+Localized numeric-list symbols resolve that ampersand mismatch, reaching 401
+passes and 82 mismatches. All 400 prior passes and every other compared output
+remain unchanged. Numeric and name lists now share the locale's symbol term;
+text terms accept the standard long/short/symbol/verb/verb-short forms and their
+fallback chains. Local tests retain written conjunctions and prose, preserve
+rich formatting/case protection, keep locale strings literal through combined
+range/symbol edits, and cover citations/bibliographies across all three backends. An existing unknown-term
+fixture now reaches formatting rather than style validation and still fails
+explicitly for its missing interviewer term.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include nonnumeric page-range forms,

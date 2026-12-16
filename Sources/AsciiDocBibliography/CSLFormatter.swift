@@ -524,6 +524,7 @@ private struct CSLFormatter {
                 let variables = variable.split(separator:" ").map(String.init)
                 let selected = variables.first { !value($0,item:item,short:node["form"] == "short").isEmpty }
                 var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
+                let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
                 if node.name == "number", let selected {
                     let noun = selected == "locator" ? item.label : selected
                     let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
@@ -531,11 +532,29 @@ private struct CSLFormatter {
                     text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
                 }
                 result = try richLiteral(text)
-                if let selected, ["page","page-first","locator"].contains(selected), !sortingNames {
-                    let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
-                    let normalize = selected == "locator" || (selected == "page" && format != nil)
-                    let delimiter = try term("page-range-delimiter")
-                    for edit in CSLPageRanges.edits(result.plain,format:format,delimiter:delimiter,normalize:normalize).sorted(by:{ $0.range.lowerBound > $1.range.lowerBound }) {
+                if let selected, !sortingNames {
+                    let plain = result.plain
+                    var edits: [CSLPageRanges.Edit] = []
+                    if ["page","page-first","locator"].contains(selected) {
+                        let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
+                        let normalize = selected == "locator" || (selected == "page" && format != nil)
+                        edits = CSLPageRanges.edits(plain,format:format,delimiter:try term("page-range-delimiter"),normalize:normalize)
+                    }
+                    if plain.contains("&"), node.name == "number" || ["page","locator"].contains(selected) {
+                        let numeric = node.name == "number" && numericInput
+                        // Escapes protect literal hyphens, not neighboring list
+                        // symbols; remove them only for this eligibility check.
+                        let pageInput = plain.replacingOccurrences(of:"\\-",with:"-")
+                        let pages = ["page","locator"].contains(selected) && CSLPageFields.components(pageInput,conjunction:termValue("and",form:"long",plural:false)) != nil
+                        // Only numeric lists are separators. Literal titles,
+                        // labels and arbitrary prose keep their ampersands.
+                        if numeric || pages {
+                            edits += CSLNumericConjunction.edits(plain,symbol:try term("and",form:"symbol"))
+                        }
+                    }
+                    // Compute both edits from the source: a locale range term
+                    // may itself contain an ampersand, and must stay literal.
+                    for edit in edits.sorted(by:{ $0.range.lowerBound > $1.range.lowerBound }) {
                         splice(edit.range,with:edit.replacement,in:&result)
                     }
                 }
@@ -670,7 +689,7 @@ private struct CSLFormatter {
         } else if rendered.count > 1, let and = opts["and"] {
             let last = rendered.removeLast()
             let separator = needsDelimiter(opts["delimiter-precedes-last"] ?? "contextual",count:rendered.count,inverted:inverted.dropLast().last ?? false) ? delimiter : " "
-            text = rendered.joined(separator:delimiter)+separator+(and == "symbol" ? "&" : try term("and"))+" "+last
+            text = rendered.joined(separator:delimiter)+separator+(try term("and",form:and == "symbol" ? "symbol" : "long"))+" "+last
         } else { text = rendered.joined(separator:delimiter) }
         var result: CSLFragment
         if let etAl {

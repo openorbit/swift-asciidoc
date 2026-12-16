@@ -170,6 +170,18 @@ The interpreter supports:
   are preserved in numeric form. Nonnumeric content such as `2nd edition` stays
   literal. Number macros used for sorting return numeric keys regardless of their
   display form. This processing is shared by HTML, DocBook and native PDF.
+- Numeric-list ampersands use the locale's `and` term in `symbol` form, with
+  one space on each side. This applies to `number` output and recognized page
+  and locator lists in text output, including Roman pages and rich input. Name
+  lists using `and="symbol"` use the same term; English defaults to `&`.
+  Written conjunctions remain as supplied and do not broaden `is-numeric`.
+  Arbitrary prose, titles and mixed literal locators retain their ampersands.
+  Symbol replacements keep the source symbol's formatting and case protection;
+  locale text is inserted literally and never reinterpreted as markup or ranges.
+  Source metadata and sort keys are unchanged.
+- Text terms support `long`, `short`, `symbol`, `verb` and `verb-short`, including
+  the standard fallback chains (`symbol` → `short` → `long`, `verb-short` →
+  `verb` → `long`). Text variables continue to accept only `long` and `short`.
 - Page ranges support `expanded`, `minimal`, `minimal-two`, `chicago` (an alias
   for Chicago 15), `chicago-15` and `chicago-16`. Abbreviated endpoints expand
   before applying the selected rule. Compatible letter prefixes, leading zeros,
@@ -496,7 +508,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 400 passes, 83 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
+baseline is 401 passes, 82 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -567,6 +579,14 @@ localized ampersand replacement rather than a range error and remains recorded
 as a mismatch. Tests cover every range mode, literal/escaped hyphens, affixes,
 large identifiers, locale delimiters, rich endpoint styles, source preservation,
 sorting and citation/bibliography output in HTML, DocBook and native PDF.
+Localized numeric-list symbols then resolve the newly exposed ampersand
+fixture, reaching 401 passes and 82 mismatches. All 400 prior passes and every
+other compared output remain unchanged. Local coverage includes numeric forms,
+Roman pages, written conjunctions, literal prose, rich symbol styling/case
+protection, escaped hyphens, opaque range/symbol terms, name conjunctions,
+standard term-form fallback and all three output backends. An existing unknown-term
+fixture now reaches formatting rather than style validation and still fails
+explicitly for its missing interviewer term.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

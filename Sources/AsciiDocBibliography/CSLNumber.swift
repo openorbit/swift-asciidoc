@@ -22,8 +22,8 @@ struct CSLNumber {
             switch part {
             case ",": return ", "
             case "&": return " & "
-            // Page-range normalization belongs to page-range-format, which is
-            // not yet supported; other number variables use en dashes.
+            // Page-range decisions run after rich input parsing; keep their
+            // source hyphens here. Other number variables use en dashes.
             case "-": return variable == "page" ? "-" : "–"
             case "–": return "–"
             default:
