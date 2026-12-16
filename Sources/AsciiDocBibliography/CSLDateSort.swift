@@ -11,8 +11,9 @@ enum CSLDateSort {
             // Bias the signed value without arithmetic overflow, including
             // Int.min. Numeric string comparison then orders BC years inversely.
             let orderedYear = UInt(bitPattern:year) ^ (UInt(1) << (UInt.bitWidth-1))
+            let seasonal = values.count > 1 && CSLSeasons.index(values[1]) != nil
             return [String(orderedYear)] + [1,2].map { index in
-                String(selected.contains(index) && index < values.count ? values[index] : 0)
+                String(!seasonal && selected.contains(index) && index < values.count ? values[index] : 0)
             }
         }
         // A single date precedes a range with the same start. Fixed-width key

@@ -746,13 +746,20 @@ private struct CSLFormatter {
         var endpoints: [[CSLFragment]] = []
         var dateValues: [[Int]] = []
         for range in ranges {
-            guard let parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
-            dateValues.append(parts.compactMap { $0.scalar.flatMap(Int.init) })
+            guard var parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+            if parts.count == 1, let value = date["season"] {
+                guard let season = value.scalar.flatMap(Int.init), (1...4).contains(season) else { throw CSLError("Invalid CSL season in \(item.id).") }
+                parts.append(.string(String(20+season)))
+            }
+            var values = parts.compactMap { $0.scalar.flatMap(Int.init) }
+            if values.count > 1, let season = CSLSeasons.index(values[1]) { values[1] = 20+season }
+            dateValues.append(values)
             var fragments: [CSLFragment] = []
             for rule in rules {
                 guard let index = ["year":0,"month":1,"day":2][rule["name"] ?? ""] else { throw CSLError("Invalid CSL date rule.") }
                 guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { fragments.append(.init()); continue }
                 var text = raw
+                let season = index == 1 ? CSLSeasons.index(number) : nil
                 let form = rule["form"] ?? (index == 2 ? "numeric" : "long")
                 if index == 0 {
                     if form == "short" {
@@ -765,15 +772,19 @@ private struct CSLFormatter {
                     }
                 }
                 if index == 1 {
-                    guard (1...12).contains(number) else { throw CSLError("Invalid CSL month in \(item.id).") }
-                    if form == "long" || form == "short" { text = try term(String(format:"month-%02d",number),form:form) }
+                    if let season {
+                        text = try term(String(format:"season-%02d",season),form:form == "short" ? "short" : "long")
+                    } else {
+                        guard (1...12).contains(number) else { throw CSLError("Invalid CSL month in \(item.id).") }
+                        if form == "long" || form == "short" { text = try term(String(format:"month-%02d",number),form:form) }
+                    }
                 }
                 if index == 2 && !(1...31).contains(number) { throw CSLError("Invalid CSL day in \(item.id).") }
                 if index == 2 && form == "ordinal" {
                     let month = parts.count > 1 ? parts[1].scalar.flatMap(Int.init) : nil
                     text = style.localeRules.day(number,month:month)
                 }
-                if form == "numeric-leading-zeros" { text = String(format:"%02d",number) }
+                if form == "numeric-leading-zeros", season == nil { text = String(format:"%02d",number) }
                 fragments.append(.init(nodes:[.text(text,span:nil)],variable:true,present:true))
             }
             endpoints.append(fragments)

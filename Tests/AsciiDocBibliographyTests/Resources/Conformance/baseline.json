@@ -1126,10 +1126,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "64fb3c0c669b9ee4",
+      "actualFingerprint" : "c97160507d219c00",
       "id" : "date_OtherWithDate",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "1c9f40f25e854544",
@@ -1138,25 +1138,28 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "1443f43997902897",
       "id" : "date_SeasonRange1",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "9676f8fdadfc4426",
       "id" : "date_SeasonRange2",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "f4bf1a5d5ad63c8e",
       "id" : "date_SeasonRange3",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "cbf29ce484222325",
+      "actualFingerprint" : "a3041100aae4deb0",
       "id" : "date_SeasonSubstituteInGroup",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "28cf158e107b72b5",

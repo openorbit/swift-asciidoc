@@ -69,9 +69,9 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 414 |
-| Output mismatch | 69 |
-| Explicitly unsupported | 354 |
+| Passed | 419 |
+| Output mismatch | 67 |
+| Explicitly unsupported | 351 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -292,9 +292,8 @@ other compared output remain unchanged. This covers AD/BC display, negative-year
 ordering, date macro precision/conditions and range-end comparisons. Local tests
 also check ascending/descending citation and bibliography sorts, signed integer
 limits, short years, literal/custom era terms, date-part styling, partial dates,
-source immutability and all three output backends. Literal/EDTF dates, seasons,
-and open endpoints remain separate follow-up work; missing sort-key placement
-was still pending at that stage.
+source immutability and all three output backends. Literal/EDTF dates and open endpoints remain follow-up work. At that stage,
+season support and missing sort-key placement were also pending.
 
 Missing whole keys now sort last in either direction, resolving five existing
 mismatches and reaching 414 passes and 69 mismatches. All 409 prior passes and
@@ -304,6 +303,17 @@ tests cover direct and macro date/name/numeric/text keys, empty rich/structured
 values, both directions, secondary keys and stable ties. Populated composite
 keys, zero, explicit fallback text, substitution and affixes retain their normal
 semantics, with shared output across all three backends.
+
+Structured seasons add three formerly blocked season-range passes and resolve
+two existing season-output mismatches, reaching 419 passes, 67 mismatches and
+351 unsupported cases. All 414 prior passes and every other compared output
+remain unchanged. Explicit season fields and both numeric encodings share locale
+terms and range collapsing; season components do not impose an order on date
+sorts. Local tests cover all representations/forms, overrides and fallback,
+locale term escaping and styling, sorting in both directions, invalid inputs,
+source immutability and all three backends. General EDTF string parsing remains
+outside this change. Numeric date templates intentionally retain season labels
+consistently across the structured representations.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

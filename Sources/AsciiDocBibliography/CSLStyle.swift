@@ -257,6 +257,9 @@ public struct CSLStyle: Sendable {
         terms["ibid:long"] = "ibid."
         terms["page-range-delimiter:long"] = "–"
         terms["ad:long"] = "AD"; terms["bc:long"] = "BC"
+        for (index,name) in ["Spring","Summer","Autumn","Winter"].enumerated() {
+            terms[String(format:"season-%02d:long",index+1)] = name
+        }
         terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
         terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
