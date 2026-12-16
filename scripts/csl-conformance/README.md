@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 421 |
-| Output mismatch | 65 |
+| Passed | 423 |
+| Output mismatch | 63 |
 | Explicitly unsupported | 351 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -330,6 +330,15 @@ styling, seasons/eras, standalone zero, empty output, source preservation and
 all three backends. Direct/macro sorting treats open bounds as unbounded while
 keeping entirely unknown ranges last in both directions. General EDTF string
 parsing and empty endpoint arrays are not enabled.
+
+Short-title alias resolution then fixes the journal abbreviation and
+strip-periods fixtures, reaching 423 passes and 63 mismatches. All 421 prior
+passes and every other compared output remain unchanged. Canonical short fields
+precede aliases, empty short forms allow fallback, and explicit short-field
+conditions remain distinct from full-title fallback. Local tests cover both
+aliases, missing/null/empty values, short-only records, conditions, rich markup
+and case protection, direct/macro sorts, JSON source preservation and all three
+output backends. Short titles remain supplied metadata.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

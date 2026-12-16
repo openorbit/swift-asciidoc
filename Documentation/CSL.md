@@ -188,6 +188,16 @@ The interpreter supports:
 - Text terms support `long`, `short`, `symbol`, `verb` and `verb-short`, including
   the standard fallback chains (`symbol` → `short` → `long`, `verb-short` →
   `verb` → `long`). Text variables continue to accept only `long` and `short`.
+- Short titles are supplied metadata. `title-short` and `container-title-short`
+  take precedence over their CSL-JSON aliases `shortTitle` and
+  `journalAbbreviation`. Missing, null or empty-string canonical values allow
+  the alias to supply the value. `form="short"` uses the resolved short field
+  and falls back to the full variable when no short value is available.
+  Explicit short-variable lookups and conditions only use supplied short data;
+  a full title alone does not make `title-short` present. The same resolution
+  applies to direct/macro sorts, rich input and node formatting such as
+  `strip-periods`. Imported field names and values remain intact through
+  rendering and JSON round trips. HTML, DocBook and native PDF share the result.
 - Page ranges support `expanded`, `minimal`, `minimal-two`, `chicago` (an alias
   for Chicago 15), `chicago-15` and `chicago-16`. Abbreviated endpoints expand
   before applying the selected rule. Compatible letter prefixes, leading zeros,
@@ -563,7 +573,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 421 passes, 65 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
+baseline is 423 passes, 63 mismatches, 351 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -685,6 +695,15 @@ styling, seasons/eras, standalone zero, empty output, source preservation and
 all three backends. Direct/macro sorting treats open bounds as unbounded while
 keeping entirely unknown ranges last in both directions. General EDTF string
 parsing and empty endpoint arrays are not enabled.
+
+Short-title alias resolution then fixes the journal abbreviation and
+strip-periods fixtures, reaching 423 passes and 63 mismatches. All 421 prior
+passes and every other compared output remain unchanged. Canonical short fields
+precede aliases, empty short forms allow fallback, and explicit short-field
+conditions remain distinct from full-title fallback. Local tests cover both
+aliases, missing/null/empty values, short-only records, conditions, rich markup
+and case protection, direct/macro sorts, JSON source preservation and all three
+output backends. Short titles remain supplied metadata.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

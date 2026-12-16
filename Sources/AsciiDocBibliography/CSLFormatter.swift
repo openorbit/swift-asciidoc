@@ -314,7 +314,19 @@ private struct CSLFormatter {
            !CSLInputMarkup.plain(page).trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
             return CSLInputMarkup.literalSource(CSLPageFields.first(page,conjunction:termValue("and",form:"long",plural:false)))
         }
-        return (short ? record[variable+"-short"]?.scalar : nil) ?? record[variable]?.scalar ?? ""
+        func fieldValue(_ field: String) -> String? {
+            let candidates: [String]
+            switch field {
+            case "title-short": candidates = [field,"shortTitle"]
+            case "container-title-short": candidates = [field,"journalAbbreviation"]
+            default: candidates = [field]
+            }
+            // Resolve aliases at use time so the imported source stays intact.
+            // An empty short form is unavailable, rather than a blank override.
+            return candidates.lazy.compactMap { record[$0]?.scalar }.first { !$0.isEmpty }
+        }
+        if short, let value = fieldValue(variable+"-short") { return value }
+        return fieldValue(variable) ?? ""
     }
     func termValue(_ name: String, form: String, plural: Bool) -> String? {
         let forms: [String]

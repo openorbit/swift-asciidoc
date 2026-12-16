@@ -148,10 +148,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "ef5afda352198d0b",
+      "actualFingerprint" : "a718e884e974d564",
       "id" : "bugreports_ContainerTitleShort",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "8578e01793b965d3",
@@ -2408,10 +2408,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "c8be1f9a5f45ecad",
+      "actualFingerprint" : "4dea95cb3ab7c3da",
       "id" : "magic_StripPeriodsTrueShortForm",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "magic_SubsequentAuthorSubstitute",
