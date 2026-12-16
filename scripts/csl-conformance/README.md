@@ -264,8 +264,9 @@ newly runnable fixture exposes localized ampersand replacement and remains a
 mismatch. Expansion, minimal/minimal-two, both Chicago variants, escaped hyphens,
 letter affixes, Roman endpoints and locale delimiters are covered. Local tests
 also check rich endpoint preservation, arbitrarily long decimal identifiers,
-source immutability, sorting and all three output backends. Nonnumeric number
-forms combined with page-range formatting still fail explicitly at style load.
+source immutability, sorting and all three output backends. At that stage,
+nonnumeric number forms combined with page-range formatting still failed
+explicitly at style load.
 
 Localized numeric-list symbols resolve that ampersand mismatch, reaching 401
 passes and 82 mismatches. All 400 prior passes and every other compared output
@@ -277,8 +278,16 @@ range/symbol edits, and cover citations/bibliographies across all three backends
 fixture now reaches formatting rather than style validation and still fails
 explicitly for its missing interviewer term.
 
+Ordinal, long-ordinal and Roman number forms now apply after page-range
+expansion/abbreviation, removing that style-loading restriction. All 845 pinned
+observations remain unchanged (401 passes, 82 mismatches): this combination is
+covered by local tests rather than the upstream corpus. Tests include every
+range mode, other locator categories, rich retained-digit styles/case protection,
+opaque locale terms and gender, affixes/literals, numeric limits, sorting, source
+preservation and all three output backends.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include nonnumeric page-range forms,
+sorting differences. Common explicit blockers include further
 inherited name options, capitalize-all/sentence case, and disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up

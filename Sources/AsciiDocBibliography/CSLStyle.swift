@@ -192,10 +192,6 @@ public struct CSLStyle: Sendable {
         if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }
         if node.name == "style", let format = node["page-range-format"], CSLPageRanges.Format(rawValue:format) == nil { throw CSLError("Invalid CSL page-range-format.") }
         if node.name == "number", let form = node["form"], !["numeric","ordinal","long-ordinal","roman"].contains(form) { throw CSLError("Invalid CSL number form.") }
-        if node.name == "number", root["page-range-format"] != nil, (node["form"] ?? "numeric") != "numeric",
-           node["variable"]?.split(separator:" ").contains(where:{ ["page","locator"].contains(String($0)) }) == true {
-            throw CSLError("Page-range formatting with nonnumeric number forms is unsupported.")
-        }
         if node.name == "date" {
             if let form = node["form"], !["text","numeric"].contains(form) { throw CSLError("Invalid CSL date form.") }
             if let parts = node["date-parts"], node["form"] == nil || !["year","year-month","year-month-day"].contains(parts) { throw CSLError("Invalid CSL date-parts selection.") }

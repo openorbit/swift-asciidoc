@@ -525,7 +525,9 @@ private struct CSLFormatter {
                 let selected = variables.first { !value($0,item:item,short:node["form"] == "short").isEmpty }
                 var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
                 let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
-                if node.name == "number", let selected {
+                let deferredNumberForm = numericInput && !sortingNames && style.root["page-range-format"] != nil &&
+                    ["page","locator"].contains(selected ?? "") && (node["form"] ?? "numeric") != "numeric" ? node["form"] : nil
+                if node.name == "number", let selected, deferredNumberForm == nil {
                     let noun = selected == "locator" ? item.label : selected
                     let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
                     let numberVariable = selected == "locator" && form == "numeric" ? "page" : selected
@@ -551,6 +553,10 @@ private struct CSLFormatter {
                         if numeric || pages {
                             edits += CSLNumericConjunction.edits(plain,symbol:try term("and",form:"symbol"))
                         }
+                    }
+                    if let form = deferredNumberForm, let number = CSLNumber(plain) {
+                        let noun = selected == "locator" ? item.label : selected
+                        edits = number.rangeFormattedEdits(in:plain,edits:edits,form:form,gender:style.localeRules.genders[noun],locale:style.localeRules)
                     }
                     // Compute both edits from the source: a locale range term
                     // may itself contain an ampersand, and must stay literal.

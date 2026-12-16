@@ -192,9 +192,14 @@ The interpreter supports:
   locators normalize ranges even without abbreviation. Abbreviation applies only
   to page fields and page locators, not other locator types or `page-first`.
   Both text rendering and the numeric form of `number` retain rich formatting and
-  case protection. Combining this option with ordinal/long-ordinal/Roman number
-  forms for page or locator variables is explicitly unsupported at style loading.
-  Sorting, contextual plurality and source records keep the original values.
+  case protection. Ordinal, long-ordinal and Roman number forms apply after
+  endpoint expansion/abbreviation: minimal `321-328` can render as `321st–8th`
+  or `cccxxi–viii`. Other locator types receive number forms without page
+  abbreviation. Ordinal suffixes inherit the last retained digit's formatting;
+  word/Roman replacements inherit the first retained digit's formatting. Locale
+  delimiters and symbols remain literal even when they contain digits, markup
+  characters or hyphens. Numeric conditions, sorting, contextual plurality and
+  source records keep their original interpretation and values.
 - `page-first` is derived from the visible `page` value, including recognized
   ranges/lists of Arabic or canonical Roman page numbers and attached letter
   affixes. Commas, ampersands, English `and` and a supplied locale's conjunction
@@ -587,6 +592,13 @@ protection, escaped hyphens, opaque range/symbol terms, name conjunctions,
 standard term-form fallback and all three output backends. An existing unknown-term
 fixture now reaches formatting rather than style validation and still fails
 explicitly for its missing interviewer term.
+Page-range formatting can then compose with ordinal, long-ordinal and Roman
+number forms, removing the earlier style-loading restriction. The pinned suite
+has no cases for this combination: all 845 observations remain unchanged at
+401 passes and 82 mismatches. Local tests cover every range mode, page/other
+locators, affixed and literal input, leading zeros and large values, locale
+terms/gender, retained digit styles and case protection, sorting, source
+immutability and citations/bibliographies in all three backends.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

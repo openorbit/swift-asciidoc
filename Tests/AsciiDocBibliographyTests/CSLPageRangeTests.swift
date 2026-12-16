@@ -77,9 +77,8 @@ struct CSLPageRangeTests {
         #expect(try CSLStyle(xml:xml).format(items:items,citations:[.init(items:[.init(id:"a"),.init(id:"b")])]).citations[0].plainText() == "321–5, 321–8")
         #expect(items[0]["page"] == .string("321-328"))
     }
-    @Test func unsupportedFormatsAndNonnumericPageRangeFormsFailAtStyleLoading() {
+    @Test func unsupportedFormatsFailAtStyleLoading() {
         #expect(throws:CSLError.self) { try style("invented") }
-        #expect(throws:CSLError.self) { try style("minimal",node:"<number variable=\"page\" form=\"roman\"/>") }
     }
     @Test func rangesReachCitationsBibliographiesAndAllBackends() throws {
         let style = try style("chicago-16")
