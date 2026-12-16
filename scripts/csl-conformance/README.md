@@ -69,9 +69,9 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 345 |
-| Output mismatch | 91 |
-| Explicitly unsupported | 401 |
+| Passed | 362 |
+| Output mismatch | 103 |
+| Explicitly unsupported | 372 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -202,9 +202,18 @@ large-value preservation and semantic formatting across all three backends.
 Roman conversion currently covers 1–3999; page-range expansion/collapsing remains
 unsupported.
 
+English title case makes another 29 fixtures runnable: 17 pass, while 12 expose
+remaining rich-input/`nocase` markup, quote/apostrophe normalization, number-label
+plurality and case-convention differences (short all-caps identifiers, numeric
+suffixes, Greek symbols and stop words). The baseline reaches 362 passes,
+103 mismatches and 372 unsupported cases. All 345 prior passes and other compared
+output fingerprints are unchanged. Local tests cover language defaults/overrides,
+stop-word phrases, compounds, all-uppercase and mixed-case titles, Unicode,
+semantic text boundaries, links, affixes and all three rendering backends.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include page-range formatting,
-inherited name options, title case, and disambiguation.
+inherited name options, capitalize-all/sentence case, and disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up
 work.
@@ -248,3 +257,10 @@ text/styles: it stores only the source pin and observed IDs/statuses/fingerprint
 Do not infer a blanket Apache license for upstream material from this project's
 license. Consult the original fixture/style rights statements when redistributing
 or adapting that material.
+
+The runtime title-case stop-word constant is a separate, intentionally bundled
+piece of data, not part of the test-only checkout. Its source pin, SHA-256 and full
+upstream MIT notice are in
+[CSLTitleCaseStopWords.swift](../../Sources/AsciiDocBibliography/CSLTitleCaseStopWords.swift);
+see [the CSL guide](../../Documentation/CSL.md#verification-and-provenance) for its
+source and license links. The formatter uses no reference processor at runtime.

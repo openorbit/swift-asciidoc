@@ -314,7 +314,20 @@ The interpreter supports:
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
-  lowercase, and capitalize-first text transformations.
+  lowercase, capitalize-first and English title-case text transformations.
+  Title case capitalizes lowercase words, preserves mixed-case words and acronyms
+  in mixed-case titles, and normalizes all-uppercase titles. CSL stop words and
+  phrases are lowercased except at title boundaries or after sentence punctuation;
+  hyphenated word parts are handled individually. Unicode letters and nonbreaking
+  spaces are supported. Words can cross semantic text leaves without losing
+  italics or link destinations; superscript/subscript and code spans retain their
+  case. Each element's own affixes are added after its case conversion.
+  Item `language` metadata selects whether title case applies. Without it, the
+  style's `default-locale` determines the English/non-English assumption; a
+  processor locale override does not change that assumption. Explicit English
+  items can be title-cased under non-English styles, while non-English items
+  retain their original title case. These rules apply to citations and
+  bibliography entries in all three backends.
 - Separate left-margin/right-inline fields, `second-field-align="flush"`, hanging
   indents, line spacing, and entry spacing. Entry identity, citation text, and visible
   label are separate; author-date bibliographies acquire no invented bracket label.
@@ -324,7 +337,7 @@ Unsupported style elements/attributes are rejected when loading the style, inclu
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, page-range expansion/collapsing, EDTF/raw
-date interpretation, title/sentence case rules, rich markup in input fields, font
+date interpretation, capitalize-all/sentence case rules, rich markup in input fields, font
 variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
 outside this subset. Input field markup stays literal; embedded HTML markup is not
@@ -379,6 +392,17 @@ third-party locale/style files are bundled or used at runtime. The implementatio
 follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html)
 and [CSL-JSON schema](https://github.com/citation-style-language/schema).
 
+The title-case stop-word data is bundled as a Swift constant in
+[CSLTitleCaseStopWords.swift](../Sources/AsciiDocBibliography/CSLTitleCaseStopWords.swift),
+converted without entry changes from the schema's
+[stop-words.json](https://github.com/citation-style-language/schema/blob/e3ce254a72c4470a5ed3b9d23b428017d25674e9/schemas/styles/stop-words.json)
+at revision `e3ce254a72c4470a5ed3b9d23b428017d25674e9`. Source SHA-256:
+`e00a7ab53a61368740003b5a7169d1887c2ed12a6800574bf4f6b789e5bde1e5`.
+It is © 2007–2018 Citation Style Language and contributors, distributed under
+[the upstream MIT license](https://github.com/citation-style-language/schema/blob/e3ce254a72c4470a5ed3b9d23b428017d25674e9/LICENSE.txt),
+whose full notice is retained in the source file. This data requires no runtime
+file lookup, network access or external processor.
+
 A [pinned upstream conformance harness](../scripts/csl-conformance/README.md) now
 records every one of the upstream suite's 845 machine fixtures. Run
 `python3 scripts/csl-conformance/run.py` to fetch the pinned test-only checkout,
@@ -386,7 +410,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 345 passes, 91 mismatches, 401 unsupported, 8 unadapted, and 0 unexpected
+baseline is 362 passes, 103 mismatches, 372 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -419,7 +443,14 @@ Number formatting then adds four formerly blocked passes (ordinal, long-ordinal,
 Roman and uppercase Roman output) and resolves two existing mismatches (numeric
 conditions with letter affixes and styled number ranges), reaching 345 passes,
 91 mismatches and 401 unsupported cases. All 339 prior passes and other compared
-output fingerprints are unchanged. Remaining mismatches stay recorded.
+output fingerprints are unchanged. English title case then makes 29 more cases
+runnable: 17 pass and 12 expose remaining differences, reaching 362 passes,
+103 mismatches and 372 unsupported cases. All 345 previous passes and other
+compared output fingerprints are unchanged. The new mismatches include rich
+input/`nocase` markup, literal quote/apostrophe normalization, number-label
+plurality, and upstream case conventions for short all-caps identifiers, numeric
+suffixes, Greek symbols and stop words. They remain recorded rather than relaxed
+in the comparator. Capitalize-all and sentence conversion remain unsupported.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

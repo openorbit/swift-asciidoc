@@ -131,7 +131,7 @@ private struct CSLFormatter {
                 guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
                 value = try children(Array(layout.children.dropFirst()),item:item,options:nameDefaults(bibliography))
                 value.label = try render(first,item:item,options:nameDefaults(bibliography)).nodes
-                value = try decorated(value,node:layout)
+                value = try decorated(value,node:layout,item:item)
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
             entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
         }
@@ -467,7 +467,7 @@ private struct CSLFormatter {
             } else { result.variable = true }
         default: throw CSLError("CSL \(node.name) cannot be rendered here.")
         }
-        return try decorated(result,node:node,depth:depth)
+        return try decorated(result,node:node,depth:depth,item:item)
     }
     func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
         var tests: [Bool] = []
@@ -565,7 +565,7 @@ private struct CSLFormatter {
             let rule = node.child("et-al") ?? CSLNode(name:"et-al",attributes:[:])
             let termText = try term(rule["term"] ?? "et-al")
             if !termText.isEmpty {
-                etAl = try decorated(.init(nodes:[.text(termText,span:nil)]),node:rule)
+                etAl = try decorated(.init(nodes:[.text(termText,span:nil)]),node:rule,item:item)
                 etAlSeparator = separator
             }
         } else if rendered.count > 1, let and = opts["and"] {
@@ -577,15 +577,15 @@ private struct CSLFormatter {
         if let etAl {
             var attributes = name.attributes
             let prefix = attributes.removeValue(forKey:"prefix"), suffix = attributes.removeValue(forKey:"suffix")
-            result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:.init(name:"name",attributes:attributes))
+            result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:.init(name:"name",attributes:attributes),item:item)
             result.nodes += [.text(etAlSeparator,span:nil)] + etAl.nodes
             var affixes: [String:String] = [:]
             affixes["prefix"] = prefix; affixes["suffix"] = suffix
-            result = try decorated(result,node:.init(name:"name",attributes:affixes))
-        } else { result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name) }
+            result = try decorated(result,node:.init(name:"name",attributes:affixes),item:item)
+        } else { result = try decorated(.init(nodes:[.text(text,span:nil)],variable:true,present:true),node:name,item:item) }
         if let label = node.child("label") {
             let text = termValue(variables[0],form:label["form"] ?? "long",plural:labelPlural(label,contextual:nameCount > 1)) ?? ""
-            let fragment = try decorated(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]),node:label)
+            let fragment = try decorated(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]),node:label,item:item)
             let labelIndex = node.children.firstIndex { $0.name == "label" }!
             let nameIndex = node.children.firstIndex { $0.name == "name" }
             if let nameIndex, labelIndex < nameIndex { result = join([fragment,result],delimiter:"") }
@@ -644,7 +644,7 @@ private struct CSLFormatter {
                 var attrs = rules[index].attributes
                 if trimPrefix && index == visible.first { attrs.removeValue(forKey:"prefix") }
                 if trimSuffix && index == visible.last { attrs.removeValue(forKey:"suffix") }
-                return try decorated(endpoints[endpoint][index],node:.init(name:"date-part",attributes:attrs))
+                return try decorated(endpoints[endpoint][index],node:.init(name:"date-part",attributes:attrs),item:item)
             },delimiter:delimiter)
         }
         let indices = Array(rules.indices)
@@ -669,9 +669,9 @@ private struct CSLFormatter {
                                try segment(1,Array((last+1)..<rules.count))],delimiter:delimiter)
             } else { result = try segment(0,indices) }
         }
-        return try template.map { try decorated(result,node:$0) } ?? result
+        return try template.map { try decorated(result,node:$0,item:item) } ?? result
     }
-    func decorated(_ value: CSLFragment, node: CSLNode, depth: Int? = nil) throws -> CSLFragment {
+    func decorated(_ value: CSLFragment, node: CSLNode, depth: Int? = nil, item: CSLCitationItem? = nil) throws -> CSLFragment {
         guard !value.empty else { return value }
         var value = value
         if node["text-case"] != nil { value.initialTerm = nil }
@@ -702,6 +702,12 @@ private struct CSLFormatter {
                 }
             }
             value.nodes = transform(value.nodes)
+        }
+        if node["text-case"] == "title" {
+            let language = item.flatMap { catalog[$0.id]?["language"]?.string }
+            if CSLTitleCase.isEnglish(language:language,defaultLocale:style.root["default-locale"]) {
+                value.nodes = CSLTitleCase.apply(value.nodes)
+            }
         }
         if node["font-style"] == "italic" { value.nodes = [.emphasis(value.nodes,span:nil)] }
         if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }

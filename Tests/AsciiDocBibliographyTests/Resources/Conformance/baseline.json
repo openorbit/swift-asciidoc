@@ -398,9 +398,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "7e56381ae5eab930",
       "id" : "bugreports_TitleCase",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "bugreports_UndefinedBeforeVal",
@@ -1754,9 +1755,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "5fa38f9a3f31830f",
       "id" : "flipflop_OrphanQuote",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "714cb2228738fc6c",
@@ -1771,9 +1773,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "2945b88a056f2218",
       "id" : "flipflop_SingleBeforeColon",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "flipflop_SingleQuotesOnItalics",
@@ -2011,9 +2014,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "129e974b29913453",
       "id" : "label_PluralNumberOfVolumes",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "label_PluralPagesWithAlphaPrefix",
@@ -2145,9 +2149,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "4a72a14d79193ae4",
       "id" : "locale_TitleCaseEmptyLangEmptyLocale",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "locale_TitleCaseEmptyLangNonEnglishLocale",
@@ -2155,14 +2160,16 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "18622385490aab58",
       "id" : "locale_TitleCaseGarbageLangEmptyLocale",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "6d6d0516fcce8e24",
       "id" : "locale_TitleCaseGarbageLangEnglishLocale",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "locale_TitleCaseGarbageLangNonEnglishLocale",
@@ -2170,9 +2177,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "6d6d0516fcce8e24",
       "id" : "locale_TitleCaseNonEnglishLangUpperEmptyLocale",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "locale_UnknownTerm",
@@ -4462,9 +4470,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "f40b613ddac481b5",
       "id" : "textcase_AfterQuote",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "textcase_CapitalizeAll",
@@ -4484,24 +4493,28 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "db56a07eaabe7b35",
       "id" : "textcase_CapitalsUntouched",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "141ad51e85787180",
       "id" : "textcase_ImplicitNocase",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "3207a00f2ae3d5a6",
       "id" : "textcase_InQuotes",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "5eff25716474ba13",
       "id" : "textcase_LastChar",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "884a7023a16f5709",
@@ -4516,14 +4529,16 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "78bd9392c378718b",
       "id" : "textcase_NoSpaceBeforeApostrophe",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "03b151616e9534a7",
       "id" : "textcase_NonEnglishChars",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "textcase_RepeatedTitleBug",
@@ -4536,29 +4551,34 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "b9dac800b3f5a81a",
       "id" : "textcase_SkipNameParticlesInTitleCase",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "90e9166cc61f87e7",
       "id" : "textcase_StopWordBeforeHyphen",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "c2c3ee545dd42140",
       "id" : "textcase_TitleCapitalization",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "9364fb31e90d74dc",
       "id" : "textcase_TitleCapitalization2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "038535cb61bd9532",
       "id" : "textcase_TitleCaseNonEnglish",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "textcase_TitleCaseNonEnglish2",
@@ -4566,49 +4586,58 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "140dfa6273da2948",
       "id" : "textcase_TitleCaseWithCleverBrandName",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "f42218d334b88d8f",
       "id" : "textcase_TitleCaseWithFinalNocase",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "152ffe788a09db4b",
       "id" : "textcase_TitleCaseWithHyphens",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "1220c3baec5e6bf2",
       "id" : "textcase_TitleCaseWithInitials",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "9bdfa45bec3333cb",
       "id" : "textcase_TitleCaseWithNonBreakSpace",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "3c51e3da26a7faf3",
       "id" : "textcase_TitleCaseWithVolumeTitle",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "36c2e4e2c61018f1",
       "id" : "textcase_TitleWithCircumflex",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "e30b9ff4245f64b6",
       "id" : "textcase_TitleWithEmDash",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "a0c683e21d2f1606",
       "id" : "textcase_TitleWithEnDash",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "textcase_Uppercase",
