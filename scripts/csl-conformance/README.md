@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 401 |
-| Output mismatch | 82 |
+| Passed | 409 |
+| Output mismatch | 74 |
 | Explicitly unsupported | 354 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -285,6 +285,15 @@ covered by local tests rather than the upstream corpus. Tests include every
 range mode, other locator categories, rich retained-digit styles/case protection,
 opaque locale terms and gender, affixes/literals, numeric limits, sorting, source
 preservation and all three output backends.
+
+Localized era labels and chronological date keys resolve eight existing
+mismatches, reaching 409 passes and 74 mismatches. All 401 prior passes and every
+other compared output remain unchanged. This covers AD/BC display, negative-year
+ordering, date macro precision/conditions and range-end comparisons. Local tests
+also check ascending/descending citation and bibliography sorts, signed integer
+limits, short years, literal/custom era terms, date-part styling, partial dates,
+source immutability and all three output backends. Literal/EDTF dates, seasons,
+missing sort-key placement and open endpoints remain separate follow-up work.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

@@ -706,16 +706,16 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "471c7e40593bcdf6",
+      "actualFingerprint" : "3b8a36e6b19cbcb5",
       "id" : "date_DateAD",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "ea5906817fb41cd0",
+      "actualFingerprint" : "ad272640049b3bf8",
       "id" : "date_DateBC",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "cbf29ce484222325",
@@ -1084,22 +1084,22 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "76eb72c4c6dffa10",
+      "actualFingerprint" : "65a695e9d2bc3d6c",
       "id" : "date_NegativeDateSort",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "76eb72c4c6dffa10",
+      "actualFingerprint" : "65a695e9d2bc3d6c",
       "id" : "date_NegativeDateSortViaMacro",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "c8c0fd5dd6f10211",
+      "actualFingerprint" : "250b48ac659df6a1",
       "id" : "date_NegativeDateSortViaMacroOnYearMonthOnly",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6c63f8db80d30962",
@@ -4215,10 +4215,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "847697f0fdcfc91f",
+      "actualFingerprint" : "b000c6c9660025af",
       "id" : "sort_ConditionalMacroDates",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "0c69c50cdb9edbef",
@@ -4263,16 +4263,16 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "6b633caee22f76b7",
+      "actualFingerprint" : "c682de8695bd8b43",
       "id" : "sort_DateVariableRange",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "6b633caee22f76b7",
+      "actualFingerprint" : "c682de8695bd8b43",
       "id" : "sort_DateVariableRangeMixed",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "sort_DropNameLabelInSort",

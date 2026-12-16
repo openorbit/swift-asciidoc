@@ -314,6 +314,19 @@ The interpreter supports:
   differing rendered part selects its `range-delimiter` (en dash by default).
   Part formatting and locale display order are preserved; unequal-precision
   endpoints retain their full available fields. Day/month validation rejects unusable values.
+- Year output appends the locale's `ad` term for years 1–999 and `bc` for
+  negative years, using their absolute magnitude. English defaults to `AD`/`BC`;
+  locale terms control any spacing and are inserted literally inside the date
+  part's formatting. Short years retain their two-digit form and era term.
+  The full signed integer range is safe, including the minimum integer year.
+- Date sort keys use chronological year/month/day values rather than localized
+  month names, short years or era text. Negative years sort inversely by magnitude;
+  missing month/day parts sort as zero. Equal starts compare range ends, with a
+  single date before a range. Direct variable keys use all supplied parts;
+  date macros use only their rendered parts, including localized `date-parts`
+  selections. The same rules apply to citation and bibliography sorts in either
+  direction, and source records are unchanged. Literal date text is not parsed;
+  open endpoints and general season/EDTF handling remain follow-up work.
 - Ordinal days use locale suffix rules, month gender, whole-number/last-two-digit/
   last-digit matching, and the legacy CSL suffix scheme. Locale ordinal overrides
   replace the suffix set atomically. `limit-day-ordinals-to-day-1` restricts ordinals
@@ -513,7 +526,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 401 passes, 82 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
+baseline is 409 passes, 74 mismatches, 354 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -599,6 +612,13 @@ has no cases for this combination: all 845 observations remain unchanged at
 locators, affixed and literal input, leading zeros and large values, locale
 terms/gender, retained digit styles and case protection, sorting, source
 immutability and citations/bibliographies in all three backends.
+Localized AD/BC year output and chronological direct/macro date keys then
+resolve eight existing mismatches, reaching 409 passes and 74 mismatches.
+All 401 prior passes and every other compared output remain unchanged. The gains
+cover era labels, negative years, macro precision/conditions and range-end
+sorting. Local tests also cover the signed integer limits, short years, literal
+locale terms and date-part formatting, partial dates, descending sorts, source
+immutability and citation/bibliography output in all three backends.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build

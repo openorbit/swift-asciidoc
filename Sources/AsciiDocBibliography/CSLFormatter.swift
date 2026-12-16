@@ -157,8 +157,9 @@ private struct CSLFormatter {
                         values.append([value(variable,item:item,short:false)])
                     } else if let names = catalog[item.id]?[variable]?.array {
                         values.append(names.compactMap(\.object).flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion) })
-                    } else if let date = catalog[item.id]?[variable]?.object?["date-parts"]?.array?.first?.array {
-                        values.append([date.compactMap(\.scalar).joined(separator:"-")])
+                    } else if let dates = catalog[item.id]?[variable]?.object?["date-parts"]?.array {
+                        let endpoints = dates.compactMap { $0.array?.compactMap { $0.scalar.flatMap(Int.init) } }
+                        values.append(CSLDateSort.key(endpoints))
                     } else { values.append([CSLInputMarkup.plain(value(variable,item:item,short:false))]) }
                 } else if let macro = key["macro"], let node = style.macros[macro] {
                     values.append(try macroSortKey(node,item:item,options:options))
@@ -748,7 +749,16 @@ private struct CSLFormatter {
                 guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { fragments.append(.init()); continue }
                 var text = raw
                 let form = rule["form"] ?? (index == 2 ? "numeric" : "long")
-                if index == 0 && form == "short" { text = String(format:"%02d",abs(number)%100) }
+                if index == 0 {
+                    if form == "short" {
+                        let digits = String(number.magnitude % 100)
+                        text = digits.count < 2 ? "0"+digits : digits
+                    } else if number < 0 { text = String(number.magnitude) }
+                    if !sortingNames {
+                        if number < 0 { text += try term("bc") }
+                        else if (1...999).contains(number) { text += try term("ad") }
+                    }
+                }
                 if index == 1 {
                     guard (1...12).contains(number) else { throw CSLError("Invalid CSL month in \(item.id).") }
                     if form == "long" || form == "short" { text = try term(String(format:"month-%02d",number),form:form) }
@@ -762,6 +772,11 @@ private struct CSLFormatter {
                 fragments.append(.init(nodes:[.text(text,span:nil)],variable:true,present:true))
             }
             endpoints.append(fragments)
+        }
+        if sortingNames {
+            let selected = Set(rules.compactMap { ["year":0,"month":1,"day":2][$0["name"] ?? ""] })
+            let key = CSLDateSort.key(dateValues,selected:selected)
+            return .init(nodes:[.text(key.joined(separator:" "),span:nil)],variable:true,present:!key.isEmpty,sortKey:key)
         }
         func segment(_ endpoint: Int, _ indices: [Int], trimPrefix: Bool = false, trimSuffix: Bool = false) throws -> CSLFragment {
             let visible = indices.filter { !endpoints[endpoint][$0].empty }
