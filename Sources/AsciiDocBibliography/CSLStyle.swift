@@ -271,11 +271,34 @@ public struct CSLStyle: Sendable {
             ("volume","volume","volumes","vol.","vols."),
             ("number-of-volumes","volume","volumes","vol.","vols."),
             ("number-of-pages","page","pages","p.","pp."),
-            ("page-first","page","pages","p.","pp.")
+            ("page-first","page","pages","p.","pp."),
+            ("book","book","books","bk.","bks."),
+            ("chapter","chapter","chapters","chap.","chaps."),
+            ("chapter-number","chapter","chapters","chap.","chaps."),
+            ("column","column","columns","col.","cols."),
+            ("figure","figure","figures","fig.","figs."),
+            ("folio","folio","folios","fol.","fols."),
+            ("issue","issue","issues","no.","nos."),
+            ("line","line","lines","l.","ll."),
+            ("note","note","notes","n.","nn."),
+            ("opus","opus","opera","op.","opp."),
+            ("paragraph","paragraph","paragraphs","para.","paras."),
+            ("part","part","parts","pt.","pts."),
+            ("section","section","sections","sec.","secs."),
+            ("sub-verbo","sub verbo","sub verbis","s.v.","s.vv."),
+            ("verse","verse","verses","v.","vv."),
+            ("collection-number","number","numbers","no.","nos."),
+            ("edition","edition","editions","ed.","eds."),
+            ("number","number","numbers","no.","nos."),
+            ("version","version","versions","v.","v.")
         ] {
             terms[variable+":long"] = singular; terms[variable+":long:plural"] = plural
             terms[variable+":short"] = short; terms[variable+":short:plural"] = shortPlural
         }
+        for (name,singular,plural) in [("chapter","c.","cc."),("paragraph","¶","¶¶"),("section","§","§§")] {
+            terms[name+":symbol"] = singular; terms[name+":symbol:plural"] = plural
+        }
+        terms["accessed:long"] = "accessed"
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["and others:long"] = "and others"
         terms["ibid:long"] = "ibid."

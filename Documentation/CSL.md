@@ -611,6 +611,19 @@ The interpreter supports:
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
+- The built-in English label vocabulary covers book, chapter, column, figure,
+  folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
+  alongside page and volume. Numeric metadata labels include chapter-number,
+  collection-number, edition, number and version. Long/short forms carry their
+  singular/plural spellings; chapter, paragraph and section also have symbol
+  forms (`c.`/`cc.`, `¶`/`¶¶`, `§`/`§§`). Symbol requests without a specific symbol
+  retain the usual short/long fallback. Contextual ranges/lists and explicit
+  plural options select forms through the existing label rules. The `accessed`
+  term supports access-date output and normal text casing. Inline/external
+  locale definitions, including explicit empty terms, override these defaults.
+  Term names/forms follow the [CSL term vocabulary](https://docs.citationstyles.org/en/stable/specification.html#appendix-ii-terms)
+  with conventional [English locale spellings](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml).
+  This remains a subset of the full locale vocabulary.
 - Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
   `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
   semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
@@ -759,7 +772,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 495 passes, 75 mismatches, 267 unsupported, 8 unadapted, and 0 unexpected
+baseline is 501 passes, 83 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1062,6 +1075,22 @@ citation/bibliography scopes, existing initials, hyphen handling, substitutes,
 rich given-name input, source immutability, secondary-key ties, missing keys in
 both directions and output order in HTML, DocBook and native PDF. No fixture
 or comparator changes are involved.
+
+Expanded built-in English locator/number labels and `accessed` unblock fourteen
+fixtures: six now match exactly and eight reach output comparison. The baseline
+is 501 passes, 83 mismatches, 253 unsupported and 8 unadapted, with no unexpected
+errors. All 495 previous passes and every previously compared output are
+unchanged. New matches cover layout delimiters, IEEE bibliography styling,
+ibid with different locator types, chapter ranges, folio selection and
+opus/sub-verbo handling. Newly exposed mismatches track duplicate whitespace,
+no-date group/suffix handling, mixed contributor layout, page-range handling
+and numeric-form interpretation. The missing `interviewer` verb term remains
+outside this locator/number vocabulary increment. Local Swift Testing cases
+cover singular identifiers versus ranges/lists, irregular plurals, numeric
+metadata labels, symbol selection and fallback, explicit plurality, locale
+and empty-term overrides, missing values, unknown-term errors, and access-date/
+section-symbol output through HTML, DocBook and native PDF. No fixture or
+comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
