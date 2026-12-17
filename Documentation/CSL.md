@@ -667,6 +667,13 @@ The interpreter supports:
   Term names/forms follow the [CSL term vocabulary](https://docs.citationstyles.org/en/stable/specification.html#appendix-ii-terms)
   with conventional [English locale spellings](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml).
   This remains a subset of the full locale vocabulary.
+- Built-in English `no date` has distinct long (`no date`) and short (`n.d.`)
+  forms. The interviewer noun form is intentionally empty; its verb form is
+  `interview by`, also used by the normal `verb-short` fallback. Locale overrides
+  remain form-specific: replacing a long form leaves an inherited short or verb
+  form available. A known empty `text` term emits no affixes or formatting and
+  retains its existing explicit-term substitution behavior. Unknown terms still
+  report a missing-term error.
 - Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
   `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
   semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
@@ -815,7 +822,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 513 passes, 71 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
+baseline is 515 passes, 70 mismatches, 252 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1202,6 +1209,19 @@ name-part formatting, role substitution, distinguishing particles in macro
 sort keys, source immutability and all three publication backends. Particle
 fields are not inferred by this formatting step; optional name parsing retains
 its separate behavior. No fixture or comparator changes are involved.
+
+Correct English no-date forms and the interviewer verb term resolve
+`date_NoDate` and the formerly rejected `locale_UnknownTerm`, reaching
+515 passes, 70 mismatches, 252 unsupported and 8 unadapted cases, with no
+unexpected errors. All 513 previous passes and every other compared output are
+unchanged. Empty `text` terms now emit no affixes; direct term substitutes keep
+their explicit-choice behavior, while invisible macro substitutes can still
+fall through. Local tests cover long/short/symbol/verb fallback paths,
+form-specific and empty overrides, casing and period stripping, interviewer
+role labels and their empty noun form, unknown-term errors, both substitution
+paths, source immutability and HTML/DocBook/native PDF output. The built-in
+vocabulary remains a subset of the full locale data. No fixture or comparator
+changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

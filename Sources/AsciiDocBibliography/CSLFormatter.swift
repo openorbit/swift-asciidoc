@@ -769,7 +769,7 @@ private struct CSLFormatter {
         if let variable = node["variable"] { return try variableFragment(variable,node:node,item:item) }
         if let name = node["term"] {
             let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
-            var result = CSLFragment(nodes:[.text(text,span:nil)])
+            var result = CSLFragment(nodes:text.isEmpty ? [] : [.text(text,span:nil)])
             result.initialTerm = Array(text).firstIndex { String($0).uppercased() != String($0).lowercased() }
             return result
         }
@@ -947,8 +947,10 @@ private struct CSLFormatter {
                     throw error
                 }
                 substitutionDepth = previousDepth
-                // An intentionally empty name marker is still a successful fallback.
-                if !result.empty || (!previousReplacement && replacedBibliographyNames) { return result }
+                // A direct term is an explicit choice even when its locale text
+                // is blank. Empty repeated-name markers also remain successful.
+                let explicitTerm = substitute.name == "text" && substitute["term"] != nil
+                if explicitTerm || !result.empty || (!previousReplacement && replacedBibliographyNames) { return result }
                 suppressedVariables = previousSuppression
                 plannedBibliographyNames = previousPlan; currentBibliographyNames = previousIdentity
                 replacedBibliographyNames = previousReplacement

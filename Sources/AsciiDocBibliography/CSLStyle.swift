@@ -266,7 +266,7 @@ public struct CSLStyle: Sendable {
             .init(name:"date-part",attributes:["name":"year"]) ])
     ]
     static let englishTerms: [String:String] = {
-        var terms = ["and:long":"and","and:symbol":"&","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"n.d.","open-quote:long":"“","close-quote:long":"”"]
+        var terms = ["and:long":"and","and:symbol":"&","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"no date","no date:short":"n.d.","open-quote:long":"“","close-quote:long":"”"]
         for (variable,singular,plural,short,shortPlural) in [
             ("volume","volume","volumes","vol.","vols."),
             ("number-of-volumes","volume","volumes","vol.","vols."),
@@ -313,6 +313,8 @@ public struct CSLStyle: Sendable {
         terms["editortranslator:long"] = "editor & translator"; terms["editortranslator:long:plural"] = "editors & translators"
         terms["editortranslator:short"] = "ed. & trans."; terms["editortranslator:short:plural"] = "eds. & trans."
         terms["editortranslator:verb"] = "edited & translated by"; terms["editortranslator:verb-short"] = "ed. & trans. by"
+        terms["interviewer:long"] = ""
+        terms["interviewer:verb"] = "interview by"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
         for (i, month) in ["January","February","March","April","May","June","July","August","September","October","November","December"].enumerated() {
             let key = String(format:"month-%02d",i+1)

@@ -1128,10 +1128,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "6c63f8db80d30962",
+      "actualFingerprint" : "1756972f870324e9",
       "id" : "date_NoDate",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6b6490cb367fdb84",
@@ -2242,9 +2242,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9b10e52c177cf9ac",
       "id" : "locale_UnknownTerm",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "fbe04a88569dde49",
