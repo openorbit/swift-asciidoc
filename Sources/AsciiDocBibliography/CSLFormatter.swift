@@ -652,13 +652,12 @@ private struct CSLFormatter {
         switch node["match"] ?? "all" { case "any": return tests.contains(true); case "none": return !tests.contains(true); default: return !tests.isEmpty && tests.allSatisfy { $0 } }
     }
     mutating func names(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
-        let variables = node["variable"]!.split(separator:" ").map(String.init)
-        var values: [[String:CSLValue]] = []
-        for variable in variables {
-            values = catalog[item.id]?[variable]?.array?.compactMap(\.object) ?? []
-            if !values.isEmpty { break }
+        let variables = node["variable"]!.split(whereSeparator: \.isWhitespace).map(String.init)
+        var lists = variables.compactMap { variable -> (role: String, values: [[String:CSLValue]])? in
+            let values = catalog[item.id]?[variable]?.array?.compactMap(\.object) ?? []
+            return values.isEmpty ? nil : (variable,values)
         }
-        if values.isEmpty {
+        if lists.isEmpty {
             for substitute in node.child("substitute")?.children ?? [] {
                 var substitute = substitute
                 // A shorthand substitute inherits the original name/label rules,
@@ -666,7 +665,8 @@ private struct CSLFormatter {
                 if substitute.name == "names", substitute.children.isEmpty {
                     substitute.children = node.children.filter { ["name","label","et-al"].contains($0.name) }
                 }
-                let inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) && $0.key != "delimiter" },uniquingKeysWith: { _,new in new })
+                var inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) && $0.key != "delimiter" },uniquingKeysWith: { _,new in new })
+                if let delimiter = node["delimiter"] { inherited["names-delimiter"] = delimiter }
                 let result = try render(substitute,item:item,options:inherited)
                 if !result.empty { return result }
             }
@@ -675,22 +675,37 @@ private struct CSLFormatter {
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let opts = options.merging(node.attributes.filter { $0.key != "delimiter" },uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
             .merging(sortingNames ? sortNameOptions : [:],uniquingKeysWith: { _,new in new })
-        let nameCount = values.count
-        let subsequent = subsequentCitation && !sortingNames
-        let minimum = Int((subsequent ? opts["et-al-subsequent-min"] : nil) ?? opts["et-al-min"] ?? "0") ?? 0
-        let firstCount = Int((subsequent ? opts["et-al-subsequent-use-first"] : nil) ?? opts["et-al-use-first"] ?? "1") ?? 1
-        let useLast = opts["et-al-use-last"] == "true"
-        let abbreviate = minimum > 0 && nameCount >= minimum && nameCount > firstCount && (!useLast || nameCount >= firstCount+2)
-        if abbreviate {
-            let last = values.last!
-            values = Array(values.prefix(firstCount))
-            if useLast { values.append(last) }
+        // Collapse only an exact editor/translator selection with identical
+        // complete input lists, before any abbreviation or display conversion.
+        if variables.count == 2, Set(variables) == ["editor","translator"],
+           lists.count == 2, lists[0].values == lists[1].values {
+            lists = [("editortranslator",lists[0].values)]
         }
         if opts["form"] == "count" {
-            let count = String(values.count)
+            let count = String(lists.reduce(0) { $0 + abbreviatedNames($1.values,options:opts).values.count })
             let result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
             return sortingNames ? result : try decorated(result,node:name,item:item)
         }
+        var fragments: [CSLFragment] = []
+        for list in lists {
+            fragments.append(try nameList(list.values,role:list.role,node:node,item:item,options:opts))
+        }
+        return join(fragments,delimiter:node["delimiter"] ?? options["names-delimiter"] ?? "")
+    }
+    func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String]) -> (values: [[String:CSLValue]], abbreviated: Bool) {
+        let subsequent = subsequentCitation && !sortingNames
+        let minimum = Int((subsequent ? options["et-al-subsequent-min"] : nil) ?? options["et-al-min"] ?? "0") ?? 0
+        let firstCount = Int((subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"] ?? "1") ?? 1
+        let useLast = options["et-al-use-last"] == "true"
+        let abbreviate = minimum > 0 && values.count >= minimum && values.count > firstCount && (!useLast || values.count >= firstCount+2)
+        guard abbreviate else { return (values,false) }
+        return (Array(values.prefix(firstCount)) + (useLast ? [values.last!] : []),true)
+    }
+    mutating func nameList(_ input: [[String:CSLValue]], role: String, node: CSLNode, item: CSLCitationItem, options opts: [String:String]) throws -> CSLFragment {
+        let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
+        let nameCount = input.count
+        let (values,abbreviate) = abbreviatedNames(input,options:opts)
+        let useLast = opts["et-al-use-last"] == "true"
         if sortingNames {
             let key = values.flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short") }
             return .init(nodes:[.text(CSLNameParts.joined(key),span:nil)],variable:true,present:true,sortKey:key)
@@ -760,7 +775,7 @@ private struct CSLFormatter {
             result = try decorated(result,node:.init(name:"name",attributes:affixes),item:item)
         } else { result = try decorated(list,node:name,item:item) }
         if let label = node.child("label") {
-            let text = termValue(variables[0],form:label["form"] ?? "long",plural:labelPlural(label,contextual:nameCount > 1)) ?? ""
+            let text = termValue(role,form:label["form"] ?? "long",plural:labelPlural(label,contextual:nameCount > 1)) ?? ""
             let fragment = try decorated(.init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]),node:label,item:item)
             let labelIndex = node.children.firstIndex { $0.name == "label" }!
             let nameIndex = node.children.firstIndex { $0.name == "name" }

@@ -194,7 +194,10 @@ public struct CSLStyle: Sendable {
                 throw CSLError("CSL substitute must be the last child of names.")
             }
         }
-        if node.name == "names", node["variable"]!.split(separator:" ").count != 1 { throw CSLError("The initial CSL subset supports one name variable per names element; use substitute for fallback names.") }
+        if node.name == "names" {
+            let variables = node["variable"]!.split(whereSeparator: \.isWhitespace)
+            guard !variables.isEmpty, Set(variables).count == variables.count else { throw CSLError("CSL names requires a nonempty list of distinct variables.") }
+        }
         if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-variant","font-weight","vertical-align"]) {
             throw CSLError("Unsupported formatting on CSL et-al.")
         }
@@ -272,6 +275,9 @@ public struct CSLStyle: Sendable {
         }
         terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
         terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
+        terms["editortranslator:long"] = "editor & translator"; terms["editortranslator:long:plural"] = "editors & translators"
+        terms["editortranslator:short"] = "ed. & trans."; terms["editortranslator:short:plural"] = "eds. & trans."
+        terms["editortranslator:verb"] = "edited & translated by"; terms["editortranslator:verb-short"] = "ed. & trans. by"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
         for (i, month) in ["January","February","March","April","May","June","July","August","September","October","November","December"].enumerated() {
             let key = String(format:"month-%02d",i+1)

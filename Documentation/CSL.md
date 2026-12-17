@@ -176,7 +176,8 @@ The interpreter supports:
   are omitted. Counts used in macro sort keys compare numerically, with missing
   counts last in either direction. Subsequent-citation abbreviation affects
   displayed counts without changing bibliography or helper-citation counts.
-  Multiple name variables and editor/translator collapsing remain unsupported.
+  Counts sum all selected role lists after abbreviation and editor/translator
+  collapsing.
 - Number variables support `numeric`, `ordinal`, `long-ordinal` and `roman` forms.
   Ordinals share locale suffix rules with dates and use the gender of the variable's
   long noun term (or the locator label). Long ordinals use individually inherited
@@ -267,8 +268,24 @@ The interpreter supports:
   stops further fallback. These rules apply through
   conditional branches and nested macros in all three backends. The minimal
   English vocabulary includes `in`, with normal locale overrides.
-- One name variable per `names` element, literal/corporate names, particles,
+- One or more name variables per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+  Populated role lists render in the requested order; empty lists leave no
+  delimiters. Each role restarts first-name inversion, applies et-al independently,
+  and uses its own label and original-count plurality. Substitution occurs only
+  when all selected lists are empty. Shorthand substitutes inherit the name,
+  label, et-al and list-delimiter rules, while explicit child rules take priority.
+  A `names` element's own formatting/affixes enclose the joined result once;
+  its `name` formatting/affixes apply to each list.
+- An exact `editor translator` selection (in either order) collapses identical
+  complete lists before abbreviation and uses the `editortranslator` label.
+  Equality compares structured input, so distinct full lists with identical
+  abbreviated display remain separate. Other role combinations are independent.
+  The [CSL names rule](https://docs.citationstyles.org/en/stable/specification.html#names)
+  also applies without a label or with an explicitly empty combined term: names
+  still render once, and an empty term suppresses only the label and its affixes.
+  The built-in English vocabulary includes long, short, verb and verb-short
+  combined-role terms; style/locale overrides and label plurality still apply.
 - `name-part` rules independently format `given` and `family` components.
   Given rules style given names and dropping particles; family rules style
   family names and non-dropping particles, including particles moved by demotion.
@@ -286,9 +303,9 @@ The interpreter supports:
   across HTML, DocBook and native PDF.
 - Supported name options inherit from `style` through `citation`/`bibliography`
   to local `names`/`name` rules. `name-form` and `name-delimiter` map to local
-  name form/delimiter; `names-delimiter` stays separate (multiple name variables
-  remain unsupported). Initialization uses the exact separator specified by
-  `initialize-with`, including an empty string. `initialize-with-hyphen` controls
+  name form/delimiter; `names-delimiter` separately joins role lists, with a local
+  `delimiter` on `names` taking priority. Initialization uses the exact separator
+  specified by `initialize-with`, including an empty string. `initialize-with-hyphen` controls
   hyphens between initials; `initialize="false"` retains full given-name tokens
   while punctuating existing separate or period-delimited initials, including
   explicitly period-marked multi-letter groups such as `Ph.M.E.`. This does
@@ -641,7 +658,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 449 passes, 64 mismatches, 324 unsupported, 8 unadapted, and 0 unexpected
+baseline is 463 passes, 67 mismatches, 307 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -828,7 +845,24 @@ lists and substitutes, inherited count forms, displayed formatting/affixes,
 numeric ascending/descending sorting, missing keys, nested macros, override
 priority and isolation between keys and display, subsequent citation history,
 invalid options in unused bibliography rules and all three output backends.
-Multiple name variables and editor/translator collapsing remain follow-up work.
+Multiple name variables and editor/translator collapsing were still follow-up
+work at that point.
+
+Multiple name-variable rendering makes 17 formerly blocked fixtures runnable:
+14 pass, reaching 463 passes, 67 mismatches and 307 unsupported cases. All
+449 prior passes and every other previously compared output remain unchanged.
+The newly exposed `name_EditorTranslatorSameEmptyTerm` mismatch records the
+specification's collapse rule: identical editor/translator lists render once
+and an empty combined term suppresses only the label. The fixture expects two
+separate role lists instead. `name_EditorTranslatorSameWithTerm` expects `tran.`
+where the built-in short combined term uses `trans.`. `number_PreserveDelimiter`
+exposes an existing page-hyphen/range-dash difference. All three remain tracked
+without comparator or fixture changes. Further multi-role fixtures still require
+citation collapse or disambiguation. Local tests cover role order,
+list/name delimiter inheritance and overrides, missing lists and substitutes,
+per-role plurality/abbreviation/inversion, exact structured-list collapse,
+empty/overridden combined terms, aggregate counts and sorts, rich case protection,
+source preservation, invalid variable lists and all three output backends.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

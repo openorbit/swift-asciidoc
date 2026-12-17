@@ -69,9 +69,9 @@ The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 449 |
-| Output mismatch | 64 |
-| Explicitly unsupported | 324 |
+| Passed | 463 |
+| Output mismatch | 67 |
+| Explicitly unsupported | 307 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -395,11 +395,28 @@ lists and substitutes, inherited count forms, displayed formatting/affixes,
 numeric ascending/descending sorting, missing keys, nested macros, override
 priority and isolation between keys and display, subsequent citation history,
 invalid options in unused bibliography rules and all three output backends.
-Multiple name variables and editor/translator collapsing remain follow-up work.
+Multiple name variables and editor/translator collapsing were still follow-up
+work at that point.
+
+Multiple name-variable rendering makes 17 formerly blocked fixtures runnable:
+14 pass, reaching 463 passes, 67 mismatches and 307 unsupported cases. All
+449 prior passes and every other previously compared output remain unchanged.
+The newly exposed `name_EditorTranslatorSameEmptyTerm` mismatch records the
+specification's collapse rule: identical editor/translator lists render once
+and an empty combined term suppresses only the label. The fixture expects two
+separate role lists instead. `name_EditorTranslatorSameWithTerm` expects `tran.`
+where the built-in short combined term uses `trans.`. `number_PreserveDelimiter`
+exposes an existing page-hyphen/range-dash difference. All three remain tracked
+without comparator or fixture changes. Further multi-role fixtures still require
+citation collapse or disambiguation. Local tests cover role order,
+list/name delimiter inheritance and overrides, missing lists and substitutes,
+per-role plurality/abbreviation/inversion, exact structured-list collapse,
+empty/overridden combined terms, aggregate counts and sorts, rich case protection,
+source preservation, invalid variable lists and all three output backends.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include further
-inherited name options and disambiguation.
+sorting differences. Common explicit blockers include citation collapse and
+disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up
 work.
