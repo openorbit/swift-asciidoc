@@ -60,6 +60,8 @@ private struct CSLFragment {
     // Grapheme offset of the first cased character in a leading term.
     var initialTerm: Int?
     var replacesCitationDelimiter = false
+    // Provenance of visible values; role labels alone do not consume their data.
+    var renderedVariables = Set<String>()
     var plain: String { nodes.plainText() }
     var empty: Bool { nodes.isEmpty && label.isEmpty }
 }
@@ -80,6 +82,9 @@ private struct CSLFormatter {
     var sortingNames = false
     // Sort-key overrides outrank local name rules, only while evaluating that macro.
     var sortNameOptions: [String:String] = [:]
+    // Per rendering occurrence/key; source lookups in conditions remain unchanged.
+    var suppressedVariables = Set<String>()
+    var substitutionDepth = 0
     var textHistory = CSLCitationHistory()
     var noteHistory = CSLCitationHistory()
     var subsequentCitation = false
@@ -130,12 +135,14 @@ private struct CSLFormatter {
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
         for id in order {
+            suppressedVariables = []; substitutionDepth = 0
             let item = CSLCitationItem(id:id)
             var value: CSLFragment
             if bibliography["second-field-align"] == "flush" {
                 guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
+                let label = try render(first,item:item,options:nameDefaults(bibliography)).nodes
                 value = try children(Array(layout.children.dropFirst()),item:item,options:nameDefaults(bibliography))
-                value.label = try render(first,item:item,options:nameDefaults(bibliography)).nodes
+                value.label = label
                 value = try decorated(value,node:layout,item:item)
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
             entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
@@ -187,23 +194,32 @@ private struct CSLFormatter {
     }
     mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem, options: [String:String], key: CSLNode) throws -> [String] {
         let previous = sortingNames, previousOptions = sortNameOptions
+        let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
+        suppressedVariables = []; substitutionDepth = 0
         sortingNames = true
         sortNameOptions = [:]
         for (source,target) in [("names-min","et-al-min"),("names-use-first","et-al-use-first"),("names-use-last","et-al-use-last")] {
             sortNameOptions[target] = key[source]
         }
-        defer { sortingNames = previous; sortNameOptions = previousOptions }
+        defer {
+            sortingNames = previous; sortNameOptions = previousOptions
+            suppressedVariables = previousSuppression; substitutionDepth = previousDepth
+        }
         let result = try render(node,item:item,options:options)
         return result.sortKey ?? [result.plain]
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false, noteIndex: Int = 0) throws -> [AdocInline] {
         let previous = subsequentCitation
+        let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
         let previousPositions = citationPositions
         let previousNoteNumber = firstReferenceNoteNumber
         subsequentCitation = false
         citationPositions = []
         firstReferenceNoteNumber = nil
-        defer { subsequentCitation = previous; citationPositions = previousPositions; firstReferenceNoteNumber = previousNoteNumber }
+        defer {
+            subsequentCitation = previous; citationPositions = previousPositions; firstReferenceNoteNumber = previousNoteNumber
+            suppressedVariables = previousSuppression; substitutionDepth = previousDepth
+        }
         // Classify occurrences before sorting so presentation order cannot change
         // which occurrence was first, including repeated IDs in one cluster.
         var history = noteIndex == 0 ? textHistory : noteHistory
@@ -252,6 +268,7 @@ private struct CSLFormatter {
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = []
         for index in order {
+            suppressedVariables = []; substitutionDepth = 0
             let item = items[index]
             firstReferenceNoteNumber = firstNotes[index]
             citationPositions = positions[index]
@@ -364,6 +381,7 @@ private struct CSLFormatter {
         for value in values {
             sortParts += value.sortKey ?? (value.plain.isEmpty ? [] : [value.plain])
             hasSortParts = hasSortParts || value.sortKey != nil
+            result.renderedVariables.formUnion(value.renderedVariables)
             result.variable = result.variable || value.variable
             result.present = result.present || value.present
             result.label += value.label
@@ -536,6 +554,7 @@ private struct CSLFormatter {
         return result
     }
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        let previousSuppression = suppressedVariables
         let depth = quoteDepth
         if node["quotes"] == "true" { quoteDepth += 1 }
         defer { quoteDepth = depth }
@@ -546,7 +565,7 @@ private struct CSLFormatter {
         case "text", "number":
             if let variable = node["variable"] {
                 let variables = variable.split(separator:" ").map(String.init)
-                let selected = variables.first { !value($0,item:item,short:node["form"] == "short").isEmpty }
+                let selected = variables.first { !suppressedVariables.contains($0) && !value($0,item:item,short:node["form"] == "short").isEmpty }
                 var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
                 let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
                 let deferredNumberForm = numericInput && !sortingNames && style.root["page-range-format"] != nil &&
@@ -589,6 +608,7 @@ private struct CSLFormatter {
                     }
                 }
                 result.variable = true; result.present = !result.plain.isEmpty
+                if let selected, result.present { result.renderedVariables.insert(selected) }
             } else if let macro = node["macro"] {
                 result = try render(style.macros[macro]!,item:item,options:options)
             } else if let name = node["term"] {
@@ -615,10 +635,16 @@ private struct CSLFormatter {
                 if branch.name == "else" || matches(branch,item:item) { result = try render(branch,item:item,options:options); break }
             }
         case "names": result = try names(node,item:item,options:options)
-        case "date": result = try date(node,item:item,options:options)
+        case "date":
+            let variable = node["variable"]!
+            if suppressedVariables.contains(variable) { result = .init(variable:true) }
+            else {
+                result = try date(node,item:item,options:options)
+                if !result.plain.isEmpty { result.renderedVariables.insert(variable) }
+            }
         case "label":
             let variable = node["variable"]!
-            let raw = variable == "locator" ? item.locator ?? "" : value(variable,item:item,short:false)
+            let raw = suppressedVariables.contains(variable) ? "" : value(variable,item:item,short:false)
             if !raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
                 let plural = labelPlural(node,contextual:CSLPageFields.isPlural(raw,variable:variable,conjunction:termValue("and",form:"long",plural:false)))
                 let label = try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural)
@@ -626,7 +652,15 @@ private struct CSLFormatter {
             } else { result.variable = true }
         default: throw CSLError("CSL \(node.name) cannot be rendered here.")
         }
-        return try decorated(result,node:node,depth:depth,item:item)
+        result = try decorated(result,node:node,depth:depth,item:item)
+        if result.plain.isEmpty && result.label.plainText().isEmpty {
+            // Invisible or discarded candidates must not consume source fields.
+            suppressedVariables = previousSuppression
+            result.renderedVariables = []
+        } else if substitutionDepth > 0 {
+            suppressedVariables.formUnion(result.renderedVariables)
+        }
+        return result
     }
     func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
         var tests: [Bool] = []
@@ -653,9 +687,9 @@ private struct CSLFormatter {
     }
     mutating func names(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let variables = node["variable"]!.split(whereSeparator: \.isWhitespace).map(String.init)
-        var lists = variables.compactMap { variable -> (role: String, values: [[String:CSLValue]])? in
-            let values = catalog[item.id]?[variable]?.array?.compactMap(\.object) ?? []
-            return values.isEmpty ? nil : (variable,values)
+        var lists = variables.compactMap { variable -> (role: String, values: [[String:CSLValue]], variables: [String])? in
+            let values: [[String:CSLValue]] = suppressedVariables.contains(variable) ? [] : catalog[item.id]?[variable]?.array?.compactMap(\.object) ?? []
+            return values.isEmpty ? nil : (variable,values,[variable])
         }
         if lists.isEmpty {
             for substitute in node.child("substitute")?.children ?? [] {
@@ -667,8 +701,17 @@ private struct CSLFormatter {
                 }
                 var inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) && $0.key != "delimiter" },uniquingKeysWith: { _,new in new })
                 if let delimiter = node["delimiter"] { inherited["names-delimiter"] = delimiter }
-                let result = try render(substitute,item:item,options:inherited)
+                let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
+                substitutionDepth += 1
+                let result: CSLFragment
+                do { result = try render(substitute,item:item,options:inherited) }
+                catch {
+                    suppressedVariables = previousSuppression; substitutionDepth = previousDepth
+                    throw error
+                }
+                substitutionDepth = previousDepth
                 if !result.empty { return result }
+                suppressedVariables = previousSuppression
             }
             return .init(variable:true)
         }
@@ -679,16 +722,21 @@ private struct CSLFormatter {
         // complete input lists, before any abbreviation or display conversion.
         if variables.count == 2, Set(variables) == ["editor","translator"],
            lists.count == 2, lists[0].values == lists[1].values {
-            lists = [("editortranslator",lists[0].values)]
+            lists = [("editortranslator",lists[0].values,["editor","translator"])]
         }
         if opts["form"] == "count" {
             let count = String(lists.reduce(0) { $0 + abbreviatedNames($1.values,options:opts).values.count })
-            let result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
+            var result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
+            result.renderedVariables = Set(lists.flatMap(\.variables))
             return sortingNames ? result : try decorated(result,node:name,item:item)
         }
         var fragments: [CSLFragment] = []
         for list in lists {
-            fragments.append(try nameList(list.values,role:list.role,node:node,item:item,options:opts))
+            var fragment = try nameList(list.values,role:list.role,node:node,item:item,options:opts)
+            if !fragment.plain.isEmpty {
+                fragment.renderedVariables = Set(list.variables)
+            }
+            fragments.append(fragment)
         }
         return join(fragments,delimiter:node["delimiter"] ?? options["names-delimiter"] ?? "")
     }

@@ -397,6 +397,20 @@ The interpreter supports:
   missing name-label terms produce no label or affixes. The small built-in English
   vocabulary includes editor and translator labels; local term overrides can supply
   other roles. This does not add a bundled third-party locale file.
+- Variables rendered through a [name substitute](https://docs.citationstyles.org/en/stable/specification.html#substitute)
+  are suppressed for the rest of that output occurrence, including later uses
+  inside the selected substitute's
+  macros. Earlier output stays intact; ordinary repeats outside substitution are
+  unchanged. Suppressed values contribute neither repeated text nor orphaned
+  labels, affixes or group descriptions. Conditions still inspect source data.
+  Names (including both collapsed editor/translator roles), counts, text, numbers
+  and dates participate; label-only output does not consume its source value.
+  Invisible/discarded output does not consume fields, and failed substitute
+  candidates restore their suppression state. An explicit empty term still stops
+  fallback without consuming a variable. Suppression resets for each citation
+  occurrence, bibliography entry, generated helper citation and macro sort key.
+  Flush-margin bibliography fields are evaluated in source order before the body.
+  Input records remain unchanged in every backend.
 - Localized text/numeric date templates from inline or external locale XML,
   with built-in minimal English formats. `date-parts` selects year, year-month,
   or year-month-day; child date-part overrides retain locale order and affixes.
@@ -581,8 +595,7 @@ unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
-variants/resets, suppression of already substituted variables,
-and advanced name/date/number behavior remain
+variants/resets, and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
 Malformed style rules fail rather than falling back to an arbitrary style.
 The style/locale XML reader rejects DTDs and custom entity declarations and bounds
@@ -658,7 +671,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 463 passes, 67 mismatches, 307 unsupported, 8 unadapted, and 0 unexpected
+baseline is 466 passes, 64 mismatches, 307 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -863,6 +876,20 @@ list/name delimiter inheritance and overrides, missing lists and substitutes,
 per-role plurality/abbreviation/inversion, exact structured-list collapse,
 empty/overridden combined terms, aggregate counts and sorts, rich case protection,
 source preservation, invalid variable lists and all three output backends.
+
+Substituted-variable suppression resolves three existing mismatches:
+`magic_SuppressDuplicateVariableRendering`,
+`name_QuashOrdinaryVariableRenderedViaSubstitute` and
+`substitute_SuppressOrdinaryVariable`. The baseline reaches 466 passes and
+64 mismatches, with 307 unsupported and 8 unadapted cases. All 463 prior passes
+and every other compared output remain unchanged. Local tests distinguish
+ordinary repetition from substitution, preserve earlier output and source-data
+conditions, suppress nested macro/name/count/date/number duplicates and orphaned
+groups/labels, retain original source-variable identity for combined/custom roles,
+restore invisible output state, and isolate citation occurrences, bibliography
+entries, helper citations and sort keys. Flush-margin fields now evaluate before
+the body in source order. Rich formatting and source records are preserved across
+HTML, DocBook and native PDF. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

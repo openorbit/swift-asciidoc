@@ -69,8 +69,8 @@ The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 463 |
-| Output mismatch | 67 |
+| Passed | 466 |
+| Output mismatch | 64 |
 | Explicitly unsupported | 307 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -413,6 +413,20 @@ list/name delimiter inheritance and overrides, missing lists and substitutes,
 per-role plurality/abbreviation/inversion, exact structured-list collapse,
 empty/overridden combined terms, aggregate counts and sorts, rich case protection,
 source preservation, invalid variable lists and all three output backends.
+
+Substituted-variable suppression resolves three existing mismatches:
+`magic_SuppressDuplicateVariableRendering`,
+`name_QuashOrdinaryVariableRenderedViaSubstitute` and
+`substitute_SuppressOrdinaryVariable`. The baseline reaches 466 passes and
+64 mismatches, with 307 unsupported and 8 unadapted cases. All 463 prior passes
+and every other compared output remain unchanged. Local tests distinguish
+ordinary repetition from substitution, preserve earlier output and source-data
+conditions, suppress nested macro/name/count/date/number duplicates and orphaned
+groups/labels, retain original source-variable identity for combined/custom roles,
+restore invisible output state, and isolate citation occurrences, bibliography
+entries, helper citations and sort keys. Flush-margin fields now evaluate before
+the body in source order. Rich formatting and source records are preserved across
+HTML, DocBook and native PDF. No fixture or comparator changes are involved.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include citation collapse and
