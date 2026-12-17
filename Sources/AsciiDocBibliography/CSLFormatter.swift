@@ -360,13 +360,16 @@ private struct CSLFormatter {
                         capitalizeInitialTerm(&value)
                     }
                     value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(item.prefix)
-                    let prefix = try citationPrefix(item.prefix)
+                    let prefix = try citationAffixQuotes(item.prefix)
                     value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plainText().count })
                     value.nodes.insert(contentsOf:prefix,at:0)
                     value.initialTerm = nil
                     value.leadingStyleSpace = false
                 }
-                if !item.suffix.isEmpty { append(item.suffix,to:&value,styleSpace:false) }
+                if !item.suffix.isEmpty {
+                    let suffix = try citationAffixQuotes(item.suffix).plainText()
+                    append(suffix,to:&value,styleSpace:false)
+                }
                 if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
             }
             fragments.append(value)
@@ -418,9 +421,9 @@ private struct CSLFormatter {
         }
         return join(output,delimiter:delimiter,delimiters:delimiters)
     }
-    /// Localize balanced prefix quotes without applying style-affix punctuation
-    /// rules to the prefix's literal commas or periods.
-    func citationPrefix(_ text: String) throws -> [AdocInline] {
+    /// Localize balanced quotes within one citation-item affix. Internal commas,
+    /// periods and whitespace remain literal; callers handle the cite boundary.
+    func citationAffixQuotes(_ text: String) throws -> [AdocInline] {
         func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> [AdocInline] {
             try parts.flatMap { part -> [AdocInline] in
                 switch part {

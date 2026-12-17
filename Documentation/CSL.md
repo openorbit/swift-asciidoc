@@ -626,17 +626,20 @@ The interpreter supports:
   Other leading characters (including whitespace) retain the normal delimiter.
   This applies to linked and unlinked output, preserves first-cite punctuation,
   and leaves internal style group delimiters unchanged.
-- Balanced straight quote pairs in a citation-item prefix use the locale's
+- Balanced straight quote pairs in citation-item prefixes and suffixes use the locale's
   outer/inner quote terms at successive nesting levels. Existing curly and
   guillemet pairs keep their supplied delimiters and establish the level of
-  nested straight pairs. Commas
+  nested straight pairs. Internal commas
   and periods stay in their supplied positions, independently of the style's
   punctuation-in-quote option. Apostrophes, unmatched marks and measurement marks
-  without an opener remain literal. Pairing is confined to each prefix; suffixes,
-  unquoted catalog fields and literal style text keep their existing treatment.
-  Citation-prefix data stays unchanged and its HTML-like text is escaped rather
-  than parsed.
-  The prefix quote pass applies to both note and in-text styles.
+  without an opener remain literal. Pairing is confined to each individual
+  affix; pairs do not cross from the prefix through the cite into the suffix.
+  Unquoted catalog fields and literal style affixes keep their existing treatment.
+  Citation-item data stays unchanged and its HTML-like text is escaped rather
+  than parsed. A suffix's leading comma/period still follows the existing
+  punctuation boundary rule for a preceding style-quoted cite, while punctuation
+  within the suffix remains in its supplied position. Both affix quote passes
+  apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   English terms are built in. Other locales require an explicitly supplied local
   XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
@@ -801,7 +804,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 507 passes, 77 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
+baseline is 510 passes, 74 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1161,6 +1164,20 @@ records, citation-edit recomputation, source immutability and all three
 publication backends. Source data, conditions, sort keys and final date output
 remain available throughout normal processing. No fixture or comparator changes
 are involved.
+
+Citation-item suffixes now share the balanced-quote localizer already used by
+prefixes. This resolves `affix_MovingPunctuation`, `affix_SpaceWithQuotes` and
+`label_EditorTranslator2`, reaching 510 passes, 74 mismatches, 253 unsupported
+and 8 unadapted cases, with no unexpected errors. All 507 previous passes and
+every other compared output are unchanged. The leading suffix punctuation
+continues to respect a preceding style-quoted cite, while punctuation inside
+the suffix remains literal. Local tests cover nested straight and supplied
+curly/guillemet pairs, custom locale terms, both style classes, separate affix
+scopes, unmatched quotes, measurement marks and apostrophes, quote-boundary
+punctuation, source immutability, links, formatting, literal markup and output
+through HTML, DocBook and native PDF. Style affixes and unquoted catalog fields
+retain their existing handling; broader literal typography remains separate.
+No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

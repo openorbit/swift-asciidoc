@@ -52,7 +52,7 @@ struct CSLPrefixQuoteTests {
         let citation = CSLCitation(items:[.init(id:"a",prefix:raw,suffix:" He said \"suffix\"")],noteIndex:1)
         let result = try style().format(items:CSLCitationHistoryTests().items(),citations:[citation])
         #expect(citation.items[0].prefix == raw)
-        #expect(result.citations[0].plainText() == "He said “yes.” Ibid. He said \"suffix\"")
+        #expect(result.citations[0].plainText() == "He said “yes.” Ibid. He said “suffix”")
         guard case .xref(let target,let children,_) = result.citations[0].first else { Issue.record("Missing link"); return }
         #expect(target.raw == "a")
         #expect(children.contains { if case .emphasis(let nodes,_) = $0 { return nodes.plainText() == "Ibid." }; return false })

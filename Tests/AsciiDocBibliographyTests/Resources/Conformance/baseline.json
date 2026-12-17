@@ -13,10 +13,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "69ebd746fcc69ee7",
+      "actualFingerprint" : "12478719baffa88e",
       "id" : "affix_MovingPunctuation",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e2489af59b1f71bd",
@@ -31,10 +31,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "819587f5aaf05fc6",
+      "actualFingerprint" : "cae1da3ee12850ef",
       "id" : "affix_SpaceWithQuotes",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6404e46115e1fb59",
@@ -2022,10 +2022,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "d45edef1ce93be5b",
+      "actualFingerprint" : "d842c8befd4906ee",
       "id" : "label_EditorTranslator2",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6a0181abb6b3becf",
