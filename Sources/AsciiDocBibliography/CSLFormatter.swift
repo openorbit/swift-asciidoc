@@ -102,6 +102,10 @@ private struct CSLFormatter {
     var suppressedVariables = Set<String>()
     var substitutionDepth = 0
     var citationNumberOverride: String?
+    var yearSuffixNumbers: [String:Int] = [:]
+    var explicitYearSuffix = false
+    var yearSuffixConsumed = false
+    var probingAmbiguity = false
     var renderingBibliography = false
     var bibliographyNameDepth = 0
     var sawBibliographyNames = false
@@ -134,6 +138,7 @@ private struct CSLFormatter {
     mutating func format(_ citations: [CSLCitation], includeUncited: Bool, includeBibliography: Bool, linkCitations: Bool) throws -> CSLResult {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
         let lookup = catalog
+        explicitYearSuffix = style.explicitlyRendersYearSuffix(in:style.citation) || style.explicitlyRendersYearSuffix(in:style.bibliography)
         var order: [String] = [], seen = Set<String>()
         for citation in citations {
             guard citation.noteIndex >= 0 else { throw CSLError("CSL noteIndex must be nonnegative.") }
@@ -154,12 +159,14 @@ private struct CSLFormatter {
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
+        try assignYearSuffixes(order)
         var rendered: [[AdocInline]] = []
         for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex)) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
         for id in order {
+            yearSuffixConsumed = false
             renderingBibliography = bibliography["subsequent-author-substitute"] != nil
             sawBibliographyNames = false; plannedBibliographyNames = false
             replacedBibliographyNames = false; currentBibliographyNames = nil
@@ -180,6 +187,30 @@ private struct CSLFormatter {
         }
         return .init(citations:rendered,bibliography:entries)
     }
+    // Probe first-position cites without occurrence affixes/locators/history.
+    // Name lists use their most restrictive first/subsequent et-al settings;
+    // a shorter later list can require suffixes on the first cite as well.
+    // All probes remain suffix-free, including uncited bibliography entries.
+    mutating func assignYearSuffixes(_ order: [String]) throws {
+        guard style.citation["disambiguate-add-year-suffix"] == "true", order.count > 1 else { return }
+        probingAmbiguity = true
+        defer { probingAmbiguity = false }
+        var groups: [String:[String]] = [:]
+        for id in order {
+            let key = try renderCitation([.init(id:id)],linked:false).plainText()
+            if !key.isEmpty { groups[key,default:[]].append(id) }
+        }
+        for group in groups.values where group.count > 1 {
+            for (index,id) in group.enumerated() { yearSuffixNumbers[id] = index }
+        }
+    }
+    func yearSuffix(_ id: String) -> String { yearSuffixNumbers[id].map(CSLYearSuffix.label) ?? "" }
+    mutating func appendImplicitYearSuffix(to value: inout CSLFragment, item: CSLCitationItem) {
+        guard !sortingNames, !explicitYearSuffix, !yearSuffixConsumed,
+              !value.plain.isEmpty, let index = yearSuffixNumbers[item.id] else { return }
+        value.nodes += [.text(CSLYearSuffix.label(index),span:nil)]
+        yearSuffixConsumed = true
+    }
     mutating func sorted(_ items: [CSLCitationItem], by sort: CSLNode?, options: [String:String] = [:]) throws -> [CSLCitationItem] {
         try sortedIndices(items,by:sort,options:options).map { items[$0] }
     }
@@ -193,7 +224,9 @@ private struct CSLFormatter {
             var values: [[String]] = []
             for key in sort.children {
                 if let variable = key["variable"] {
-                    if variable == "first-reference-note-number" {
+                    if variable == "year-suffix" {
+                        values.append([yearSuffixNumbers[item.id].map { String($0+1) } ?? ""])
+                    } else if variable == "first-reference-note-number" {
                         values.append([value(variable,item:item,short:false)])
                     } else if let names = catalog[item.id]?[variable]?.array {
                         values.append(names.compactMap(\.object).flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion) })
@@ -241,6 +274,7 @@ private struct CSLFormatter {
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false, noteIndex: Int = 0) throws -> [AdocInline] {
         let previous = subsequentCitation
+        let previousYearSuffixConsumed = yearSuffixConsumed
         let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
         let previousPositions = citationPositions
         let previousNoteNumber = firstReferenceNoteNumber
@@ -249,6 +283,7 @@ private struct CSLFormatter {
         firstReferenceNoteNumber = nil
         defer {
             subsequentCitation = previous; citationPositions = previousPositions; firstReferenceNoteNumber = previousNoteNumber
+            yearSuffixConsumed = previousYearSuffixConsumed
             suppressedVariables = previousSuppression; substitutionDepth = previousDepth
         }
         // Classify occurrences before sorting so presentation order cannot change
@@ -259,7 +294,7 @@ private struct CSLFormatter {
         var noteDistances = lastCitedNote
         let distance = Int(style.citation["near-note-distance"] ?? "5")!
         let positions = items.enumerated().map { index, item -> Set<String> in
-            guard recordHistory else { return [] }
+            guard recordHistory else { return probingAmbiguity ? ["first"] : [] }
             var result: Set<String> = [seen.insert(item.id).inserted ? "first" : "subsequent"]
             if noteIndex > 0 {
                 if let last = noteDistances[item.id], noteIndex >= last, noteIndex - last <= distance {
@@ -299,6 +334,7 @@ private struct CSLFormatter {
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = [], signatures: [[AdocInline]?] = []
         for index in order {
+            yearSuffixConsumed = false
             suppressedVariables = []; substitutionDepth = 0
             let item = items[index]
             firstReferenceNoteNumber = firstNotes[index]
@@ -403,6 +439,7 @@ private struct CSLFormatter {
         splice(index..<(index+1),with:String(character).uppercased(),in:&value)
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
+        if variable == "year-suffix" { return yearSuffix(item.id) }
         if variable == "first-reference-note-number" { return firstReferenceNoteNumber.map(String.init) ?? "" }
         if variable == "citation-number" { return citationNumberOverride ?? numbers[item.id].map(String.init) ?? "" }
         if variable == "locator" { return item.locator ?? "" }
@@ -680,6 +717,9 @@ private struct CSLFormatter {
         result.variable = true; result.present = !result.plain.isEmpty
         if let selected, result.present {
             result.renderedVariables.insert(selected)
+            if sortingNames, selected == "year-suffix" {
+                result.sortKey = [yearSuffixNumbers[item.id].map { String($0+1) } ?? ""]
+            }
             if selected == "citation-number" {
                 result.citationNumberCalls = 1
                 result.numericCitationCalls = node.name == "text" || (node["form"] ?? "numeric") == "numeric" ? 1 : 0
@@ -777,7 +817,7 @@ private struct CSLFormatter {
             if attribute == "variable" {
                 tests += values.map { variable in
                     let present = !value(variable,item:item,short:false).isEmpty
-                    if ["first-reference-note-number","page-first"].contains(variable) { return present }
+                    if ["first-reference-note-number","page-first","year-suffix"].contains(variable) { return present }
                     if present { return true }
                     switch catalog[item.id]?[variable] {
                     case .array(let values): return !values.isEmpty
@@ -923,7 +963,13 @@ private struct CSLFormatter {
         return result
     }
     func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String]) -> (values: [[String:CSLValue]], abbreviated: Bool) {
-        let subsequent = subsequentCitation && !sortingNames
+        let first = abbreviatedNames(values,options:options,subsequent:false)
+        guard !sortingNames else { return first }
+        let later = abbreviatedNames(values,options:options,subsequent:true)
+        if probingAmbiguity { return later.values.count < first.values.count ? later : first }
+        return subsequentCitation ? later : first
+    }
+    func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], subsequent: Bool) -> (values: [[String:CSLValue]], abbreviated: Bool) {
         let minimum = Int((subsequent ? options["et-al-subsequent-min"] : nil) ?? options["et-al-min"] ?? "0") ?? 0
         let firstCount = Int((subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"] ?? "1") ?? 1
         let useLast = options["et-al-use-last"] == "true"
@@ -1153,7 +1199,9 @@ private struct CSLFormatter {
                 var attrs = rules[index].attributes
                 if trimPrefix && index == visible.first { attrs.removeValue(forKey:"prefix") }
                 if trimSuffix && index == visible.last { attrs.removeValue(forKey:"suffix") }
-                return try decorated(endpoints[endpoint][index],node:.init(name:"date-part",attributes:attrs),item:item)
+                var part = endpoints[endpoint][index]
+                if rules[index]["name"] == "year" { appendImplicitYearSuffix(to:&part,item:item) }
+                return try decorated(part,node:.init(name:"date-part",attributes:attrs),item:item)
             },delimiter:delimiter)
         }
         let indices = Array(rules.indices)

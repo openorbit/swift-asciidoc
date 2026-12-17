@@ -194,6 +194,30 @@ The interpreter supports:
   bibliography entries; editing citation sessions recomputes ranges normally.
   This is shared by HTML, DocBook and native PDF. Year/year-suffix collapsing
   and author-based cite grouping remain unsupported.
+- `disambiguate-add-year-suffix="true"` assigns `a` through `z`, then `aa`,
+  `ab` and so on to records with identical nonempty first-position citation text.
+  Names are compared using the more restrictive first/subsequent et-al settings,
+  so later abbreviation can require suffixes on first cites.
+  Each group starts at `a`, following bibliography sort order (selection
+  order without a bibliography sort). Included uncited records participate too;
+  per-occurrence locators, prefixes, suffixes and citation history do not affect
+  the comparison. Bibliography-only similarities do not create an ambiguity.
+  Suffixes are computed for each formatting transaction without changing input
+  records; citation-session insertions/removals can update earlier citations.
+  By default a suffix follows the first year actually rendered through `date`
+  in each cite or bibliography entry, before that date part's formatting/affixes.
+  Later dates and range endpoints do not repeat it, and missing years or literal
+  dates do not acquire an invented year. An explicit `text variable="year-suffix"`
+  reachable from either output layout, including nested macros and conditional
+  branches, disables automatic placement in both scopes: styles must explicitly
+  place the suffix wherever wanted. Unused macros, sort-only macros and variable
+  conditions alone do not disable automatic placement. Direct and macro citation
+  sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
+  over any input `year-suffix` field. Name/given-name disambiguation, the
+  `disambiguate` condition, ambiguity from alternate position branches,
+  generated `citation-label` values and year-based
+  collapsing remain outside this increment. HTML, DocBook and native PDF use
+  the same generated inlines.
 - Layout affixes participate in the layout's formatting, casing, quotes and
   period stripping, as required by the [CSL affix rule](https://docs.citationstyles.org/en/stable/specification.html#affixes).
   Other elements' own affixes remain outside those transformations.
@@ -645,7 +669,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-disambiguation/year-suffix assignment,
+name/given-name disambiguation and disambiguation conditions, generated citation labels,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
@@ -724,7 +748,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 485 passes, 72 mismatches, 280 unsupported, 8 unadapted, and 0 unexpected
+baseline is 492 passes, 78 mismatches, 267 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -996,6 +1020,24 @@ edit recomputation and all three backends. Empty matched name fallbacks remain
 successful even when their enclosing group becomes invisible. Twelve nested
 macros exercise every new rule; matching work stays outside recursive dispatch.
 Unknown rules still fail at load; fixture data and the comparator are unchanged.
+
+Year-suffix disambiguation adds seven exact matches, reaching 492 passes,
+78 mismatches, 267 unsupported and 8 unadapted cases, with no unexpected errors.
+All 485 prior passes and every previously compared output are unchanged.
+The new matches cover citation-update cleanup, mixed creator fallbacks,
+subsequent-name abbreviation, explicit suffixes and bibliography order, and
+first-year-only automatic placement. Six newly runnable mismatches expose
+three generated/supplied citation-label cases and three author-macro sorting
+cases; the latter produce the appropriate independent suffix groups but retain
+an ordering difference from the reference processor. Three no-date fixtures
+advance from style rejection to the missing built-in `accessed` locale term.
+These gaps remain visible in the baseline rather than changing fixture data
+or the comparator. Local Swift Testing cases cover assignment order, independent
+groups, uncited entries, repeated IDs, shorter first/subsequent name forms,
+missing/literal/range dates, explicit placement and macro reachability, numeric
+suffix sorting beyond `z`, source immutability, transaction edits, twelve nested
+macros and HTML/DocBook/native PDF output. Name expansion, alternate-position
+ambiguity and citation-label generation remain separate follow-up work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

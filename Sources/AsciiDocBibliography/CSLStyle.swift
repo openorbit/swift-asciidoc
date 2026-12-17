@@ -97,6 +97,18 @@ public struct CSLStyle: Sendable {
         }
         return uses(citation)
     }
+    /// Only output text calls count: conditions, sort-only macros and unused macros
+    /// must not disable automatic date-year suffix placement.
+    func explicitlyRendersYearSuffix(in container: CSLNode?) -> Bool {
+        guard let layout = container?.child("layout") else { return false }
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            if node.name == "text", node["variable"]?.split(whereSeparator: \.isWhitespace).contains("year-suffix") == true { return true }
+            if let name = node["macro"], visited.insert(name).inserted, let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return uses(layout)
+    }
     private func checkMacros(_ node: CSLNode, stack: [String], checked: inout Set<String>) throws {
         if let name = node["macro"] {
             guard let macro = macros[name] else { throw CSLError("Unknown CSL macro \(name).") }
@@ -123,7 +135,7 @@ public struct CSLStyle: Sendable {
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
             "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen","page-range-format"]).union(Self.inheritedNameOptions), "macro": ["name"],
-            "citation": Self.inheritedNameOptions.union(["near-note-distance","collapse","after-collapse-delimiter"]),
+            "citation": Self.inheritedNameOptions.union(["near-note-distance","collapse","after-collapse-delimiter","disambiguate-add-year-suffix"]),
             "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first","subsequent-author-substitute","subsequent-author-substitute-rule"]).union(Self.inheritedNameOptions),
             "layout": ["delimiter"], "group": ["delimiter"],
             "text": ["variable","macro","term","value","form","plural"],
@@ -167,7 +179,7 @@ public struct CSLStyle: Sendable {
         }
         let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
-            "subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
+            "disambiguate-add-year-suffix":["true","false"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
