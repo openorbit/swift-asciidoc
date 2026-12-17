@@ -2539,9 +2539,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "2b69a6349671e39d",
       "id" : "name_AuthorCount",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "name_AuthorCountWithMultipleVariables",
@@ -4368,14 +4369,16 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "1619c017f9cbd5ee",
       "id" : "sort_NamesUseLast",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "beb1873e445568d8",
       "id" : "sort_NumberOfAuthorsAsKey",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "081e0981039a4a32",

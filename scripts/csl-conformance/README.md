@@ -69,9 +69,9 @@ The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 446 |
+| Passed | 449 |
 | Output mismatch | 64 |
-| Explicitly unsupported | 327 |
+| Explicitly unsupported | 324 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -384,6 +384,18 @@ crossing formatting/link boundaries, separately styled combining marks, Unicode
 case expansion with protected spans, period stripping, scientific/code spans,
 citations, bibliographies and all three output backends. Neither fixture inputs
 nor the comparator are relaxed to hide these differences.
+
+Name counts and macro-sort abbreviation overrides add three formerly blocked
+passes: `name_AuthorCount`, `sort_NumberOfAuthorsAsKey` and `sort_NamesUseLast`.
+The baseline reaches 449 passes, 64 mismatches and 324 unsupported cases. All
+446 prior passes and every other compared output remain unchanged. Other
+count-bearing styles still stop at unsupported citation collapse/disambiguation.
+Local tests cover et-al and retained-last counts, literal organizations, empty
+lists and substitutes, inherited count forms, displayed formatting/affixes,
+numeric ascending/descending sorting, missing keys, nested macros, override
+priority and isolation between keys and display, subsequent citation history,
+invalid options in unused bibliography rules and all three output backends.
+Multiple name variables and editor/translator collapsing remain follow-up work.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

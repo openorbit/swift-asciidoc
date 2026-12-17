@@ -78,6 +78,8 @@ private struct CSLFormatter {
     var steps = 0
     var quoteDepth = 0
     var sortingNames = false
+    // Sort-key overrides outrank local name rules, only while evaluating that macro.
+    var sortNameOptions: [String:String] = [:]
     var textHistory = CSLCitationHistory()
     var noteHistory = CSLCitationHistory()
     var subsequentCitation = false
@@ -162,7 +164,7 @@ private struct CSLFormatter {
                         values.append(CSLDateSort.key(endpoints))
                     } else { values.append([CSLInputMarkup.plain(value(variable,item:item,short:false))]) }
                 } else if let macro = key["macro"], let node = style.macros[macro] {
-                    values.append(try macroSortKey(node,item:item,options:options))
+                    values.append(try macroSortKey(node,item:item,options:options,key:key))
                 } else { throw CSLError("A CSL sort key needs variable or macro.") }
             }
             keys.append(values)
@@ -183,10 +185,14 @@ private struct CSLFormatter {
             return a < b
         }
     }
-    mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [String] {
-        let previous = sortingNames
+    mutating func macroSortKey(_ node: CSLNode, item: CSLCitationItem, options: [String:String], key: CSLNode) throws -> [String] {
+        let previous = sortingNames, previousOptions = sortNameOptions
         sortingNames = true
-        defer { sortingNames = previous }
+        sortNameOptions = [:]
+        for (source,target) in [("names-min","et-al-min"),("names-use-first","et-al-use-first"),("names-use-last","et-al-use-last")] {
+            sortNameOptions[target] = key[source]
+        }
+        defer { sortingNames = previous; sortNameOptions = previousOptions }
         let result = try render(node,item:item,options:options)
         return result.sortKey ?? [result.plain]
     }
@@ -668,6 +674,7 @@ private struct CSLFormatter {
         }
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let opts = options.merging(node.attributes.filter { $0.key != "delimiter" },uniquingKeysWith: { _,new in new }).merging(name.attributes,uniquingKeysWith: { _,new in new })
+            .merging(sortingNames ? sortNameOptions : [:],uniquingKeysWith: { _,new in new })
         let nameCount = values.count
         let subsequent = subsequentCitation && !sortingNames
         let minimum = Int((subsequent ? opts["et-al-subsequent-min"] : nil) ?? opts["et-al-min"] ?? "0") ?? 0
@@ -678,6 +685,11 @@ private struct CSLFormatter {
             let last = values.last!
             values = Array(values.prefix(firstCount))
             if useLast { values.append(last) }
+        }
+        if opts["form"] == "count" {
+            let count = String(values.count)
+            let result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
+            return sortingNames ? result : try decorated(result,node:name,item:item)
         }
         if sortingNames {
             let key = values.flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short") }

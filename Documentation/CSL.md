@@ -162,6 +162,21 @@ The interpreter supports:
   order. Empty components within a populated name/date key retain their normal
   comparison. Zero and explicit macro fallback text are populated values. This
   applies equally to citation and bibliography ordering across all backends.
+- Macro sort keys accept `names-min`, `names-use-first` and `names-use-last`.
+  These override the corresponding et-al settings even on local name rules,
+  throughout nested macros and name substitutes. Overrides apply only to that
+  key, not another key or displayed citations/bibliography entries. Direct
+  name-variable keys retain their complete long-form lists. Labels and et-al
+  terms do not enter structured name sort keys.
+- `name form="count"` (also inherited via `name-form`) returns the number of
+  rendered names after et-al truncation, including a retained last name but not
+  et-al terms or ellipses. Empty lists remain empty and allow substitutes or
+  enclosing-group suppression. Literal organizations each count as one name.
+  Normal formatting and affix scopes apply to displayed counts; role labels
+  are omitted. Counts used in macro sort keys compare numerically, with missing
+  counts last in either direction. Subsequent-citation abbreviation affects
+  displayed counts without changing bibliography or helper-citation counts.
+  Multiple name variables and editor/translator collapsing remain unsupported.
 - Number variables support `numeric`, `ordinal`, `long-ordinal` and `roman` forms.
   Ordinals share locale suffix rules with dates and use the gender of the variable's
   long noun term (or the locator label). Long ordinals use individually inherited
@@ -626,7 +641,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 446 passes, 64 mismatches, 327 unsupported, 8 unadapted, and 0 unexpected
+baseline is 449 passes, 64 mismatches, 324 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -802,6 +817,18 @@ crossing formatting/link boundaries, separately styled combining marks, Unicode
 case expansion with protected spans, period stripping, scientific/code spans,
 citations, bibliographies and all three output backends. Neither fixture inputs
 nor the comparator are relaxed to hide these differences.
+
+Name counts and macro-sort abbreviation overrides add three formerly blocked
+passes: `name_AuthorCount`, `sort_NumberOfAuthorsAsKey` and `sort_NamesUseLast`.
+The baseline reaches 449 passes, 64 mismatches and 324 unsupported cases. All
+446 prior passes and every other compared output remain unchanged. Other
+count-bearing styles still stop at unsupported citation collapse/disambiguation.
+Local tests cover et-al and retained-last counts, literal organizations, empty
+lists and substitutes, inherited count forms, displayed formatting/affixes,
+numeric ascending/descending sorting, missing keys, nested macros, override
+priority and isolation between keys and display, subsequent citation history,
+invalid options in unused bibliography rules and all three output backends.
+Multiple name variables and editor/translator collapsing remain follow-up work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -132,7 +132,7 @@ public struct CSLStyle: Sendable {
             "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
             "if": ["type","variable","is-numeric","locator","position","match"], "else-if": ["type","variable","is-numeric","locator","position","match"], "else": [],
-            "sort": [], "key": ["variable","macro","sort"],
+            "sort": [], "key": ["variable","macro","sort","names-min","names-use-first","names-use-last"],
             "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1","punctuation-in-quote"], "single": [], "multiple": []]
         guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
             throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
@@ -165,14 +165,14 @@ public struct CSLStyle: Sendable {
         guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
             throw CSLError("Unsupported child element in CSL \(node.name).")
         }
-        let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
+        let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
             "text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
-            "et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
+            "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
         for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
-        for key in ["line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"] {
+        for key in ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"] {
             if let raw = node[key] {
                 guard let value = Int(raw), value >= (key == "entry-spacing" ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
             }
@@ -216,8 +216,8 @@ public struct CSLStyle: Sendable {
             let forms: [String: Set<String>] = ["year":["long","short"],"month":["long","short","numeric","numeric-leading-zeros"],"day":["numeric","numeric-leading-zeros","ordinal"]]
             guard let name = node["name"], let values = forms[name], values.contains(node["form"] ?? (name == "day" ? "numeric" : "long")) else { throw CSLError("Unsupported CSL date-part.") }
         }
-        if node.name == "name", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL name form.") }
-        if node.name == "names", let form = node["form"], !["short","long"].contains(form) { throw CSLError("Unsupported CSL names form.") }
+        if node.name == "name", let form = node["form"], !["short","long","count"].contains(form) { throw CSLError("Unsupported CSL name form.") }
+        if node.name == "names", let form = node["form"], !["short","long","count"].contains(form) { throw CSLError("Unsupported CSL names form.") }
         if node.name == "text", let form = node["form"] {
             let forms = node["term"] == nil ? ["short","long"] : ["short","long","symbol","verb","verb-short"]
             if !forms.contains(form) { throw CSLError("Unsupported CSL text form.") }
