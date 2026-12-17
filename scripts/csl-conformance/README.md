@@ -69,9 +69,9 @@ The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 466 |
-| Output mismatch | 64 |
-| Explicitly unsupported | 307 |
+| Passed | 481 |
+| Output mismatch | 70 |
+| Explicitly unsupported | 286 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -428,9 +428,29 @@ entries, helper citations and sort keys. Flush-margin fields now evaluate before
 the body in source order. Rich formatting and source records are preserved across
 HTML, DocBook and native PDF. No fixture or comparator changes are involved.
 
+Numeric citation collapsing makes 21 formerly blocked fixtures runnable: 14 pass
+and seven expose remaining whitespace, punctuation/page-range, casing,
+abbreviation or transaction-notification differences. The layout-affix scope fix
+also resolves `collapse_CitationNumberRangesWithAffixesNoCollapse`, reaching
+481 passes, 70 mismatches and 286 unsupported cases. All 466 prior passes remain
+unchanged. Five other cases advance from style rejection to explicit input or
+missing-term checks (`accessed`, `issue` and `collection-number` terms, or empty
+item types). `flipflop_BoldfaceNodeLevelMarkup` now applies the layout's bold font
+to the full output but still escapes literal-node markup; its changed output
+remains tracked. The new mismatch IDs are `bugreports_DuplicateSpaces`,
+`bugreports_IeeePunctuation`, `bugreports_UndefinedNotString`,
+`display_SecondFieldAlignMigratePunctuation`, `sort_RangeUnaffected`,
+`variables_ContainerTitleShort` and `variables_ContainerTitleShort2`.
+Every other compared output is unchanged. Local tests cover run thresholds,
+ordering/duplicates, explicit sorting, range separators, nested macros/groups,
+endpoint affixes and styling, layout scope, locators/item affixes, nonnumeric or
+repeated number calls, margin-only values, conditional structure, history,
+linked endpoints, citation edits and all three output backends. Fixtures and the
+comparator are unchanged; year-based collapsing remains explicitly unsupported.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
-sorting differences. Common explicit blockers include citation collapse and
-disambiguation.
+sorting differences. Common explicit blockers include year/year-suffix citation
+collapsing and disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up
 work.

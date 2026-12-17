@@ -62,6 +62,8 @@ private struct CSLFragment {
     var replacesCitationDelimiter = false
     // Provenance of visible values; role labels alone do not consume their data.
     var renderedVariables = Set<String>()
+    var citationNumberCalls = 0
+    var numericCitationCalls = 0
     var plain: String { nodes.plainText() }
     var empty: Bool { nodes.isEmpty && label.isEmpty }
 }
@@ -85,6 +87,7 @@ private struct CSLFormatter {
     // Per rendering occurrence/key; source lookups in conditions remain unchanged.
     var suppressedVariables = Set<String>()
     var substitutionDepth = 0
+    var citationNumberOverride: String?
     var textHistory = CSLCitationHistory()
     var noteHistory = CSLCitationHistory()
     var subsequentCitation = false
@@ -266,7 +269,7 @@ private struct CSLFormatter {
         }
         let order = try sortedIndices(items,by:style.citation.child("sort"),options:nameDefaults(style.citation),firstReferenceNotes:firstNotes)
         let layout = style.citation.child("layout")!
-        var fragments: [CSLFragment] = []
+        var fragments: [CSLFragment] = [], signatures: [[AdocInline]?] = []
         for index in order {
             suppressedVariables = []; substitutionDepth = 0
             let item = items[index]
@@ -274,6 +277,12 @@ private struct CSLFormatter {
             citationPositions = positions[index]
             subsequentCitation = citationPositions.contains("subsequent")
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
+            if order.count >= 3, style.citation["collapse"] == "citation-number", value.renderedVariables == ["citation-number"],
+               value.citationNumberCalls == 1, value.numericCitationCalls == 1,
+               !value.plain.isEmpty, value.label.isEmpty,
+               item.locator == nil, item.prefix.isEmpty, item.suffix.isEmpty {
+                signatures.append(try citationShape(layout,item:item))
+            } else { signatures.append(nil) }
             if !value.empty {
                 if !item.prefix.isEmpty {
                     if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(item.prefix) {
@@ -290,7 +299,7 @@ private struct CSLFormatter {
             }
             fragments.append(value)
         }
-        var joined = join(fragments,delimiter:layout["delimiter"] ?? "")
+        var joined = collapseCitations(fragments,signatures:signatures,numbers:order.map { numbers[items[$0].id]! },delimiter:layout["delimiter"] ?? "")
         if style.citationClass == .note, layout["text-case"] == nil { capitalizeInitialTerm(&joined) }
         let result = try decorated(joined,node:layout).nodes
         if recordHistory {
@@ -299,6 +308,43 @@ private struct CSLFormatter {
             lastCitedNote = noteDistances
         }
         return result
+    }
+    /// Compare the actual rendered structure with just the cite number normalized.
+    /// No replacement is made in user text, affixes or link destinations.
+    mutating func citationShape(_ layout: CSLNode, item: CSLCitationItem) throws -> [AdocInline] {
+        let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
+        let previousOverride = citationNumberOverride
+        suppressedVariables = []; substitutionDepth = 0; citationNumberOverride = "0"
+        defer {
+            suppressedVariables = previousSuppression; substitutionDepth = previousDepth
+            citationNumberOverride = previousOverride
+        }
+        return try children(layout.children,item:item,options:nameDefaults(style.citation)).nodes
+    }
+    func collapseCitations(_ fragments: [CSLFragment], signatures: [[AdocInline]?], numbers: [Int], delimiter: String) -> CSLFragment {
+        var output: [CSLFragment] = [], delimiters: [Int:String] = [:]
+        var cursor = 0, afterRange = false
+        func append(_ fragment: CSLFragment, collapsed: Bool) {
+            if afterRange, !fragment.plain.isEmpty {
+                delimiters[output.count] = style.citation["after-collapse-delimiter"] ?? delimiter
+            }
+            output.append(fragment)
+            if !fragment.plain.isEmpty { afterRange = collapsed }
+        }
+        while cursor < fragments.count {
+            var end = cursor+1
+            if let signature = signatures[cursor] {
+                while end < fragments.count, numbers[end] == numbers[end-1]+1,
+                      signatures[end] == signature { end += 1 }
+            }
+            if end-cursor >= 3 {
+                append(join([fragments[cursor],fragments[end-1]],delimiter:"–"),collapsed:true)
+            } else {
+                for i in cursor..<end { append(fragments[i],collapsed:false) }
+            }
+            cursor = end
+        }
+        return join(output,delimiter:delimiter,delimiters:delimiters)
     }
     /// Localize balanced prefix quotes without applying style-affix punctuation
     /// rules to the prefix's literal commas or periods.
@@ -330,7 +376,7 @@ private struct CSLFormatter {
     }
     func value(_ variable: String, item: CSLCitationItem, short: Bool) -> String {
         if variable == "first-reference-note-number" { return firstReferenceNoteNumber.map(String.init) ?? "" }
-        if variable == "citation-number" { return numbers[item.id].map(String.init) ?? "" }
+        if variable == "citation-number" { return citationNumberOverride ?? numbers[item.id].map(String.init) ?? "" }
         if variable == "locator" { return item.locator ?? "" }
         let record = catalog[item.id]!
         if variable == "page-first", let page = record["page"]?.scalar,
@@ -375,19 +421,22 @@ private struct CSLFormatter {
         default: return contextual
         }
     }
-    func join(_ values: [CSLFragment], delimiter: String) -> CSLFragment {
+    func join(_ values: [CSLFragment], delimiter: String, delimiters: [Int:String] = [:]) -> CSLFragment {
         var result = CSLFragment()
         var sortParts: [String] = [], hasSortParts = false
-        for value in values {
+        for (index,value) in values.enumerated() {
+            let separator = delimiters[index] ?? delimiter
             sortParts += value.sortKey ?? (value.plain.isEmpty ? [] : [value.plain])
             hasSortParts = hasSortParts || value.sortKey != nil
             result.renderedVariables.formUnion(value.renderedVariables)
+            result.citationNumberCalls += value.citationNumberCalls
+            result.numericCitationCalls += value.numericCitationCalls
             result.variable = result.variable || value.variable
             result.present = result.present || value.present
             result.label += value.label
             if !value.nodes.isEmpty && !value.plain.isEmpty {
                 if result.nodes.isEmpty { result.initialTerm = value.initialTerm }
-                if !result.nodes.isEmpty && !delimiter.isEmpty && !value.replacesCitationDelimiter { append(delimiter,to:&result) }
+                if !result.nodes.isEmpty && !separator.isEmpty && !value.replacesCitationDelimiter { append(separator,to:&result) }
                 var nodes = value.nodes
                 var dropped = 0
                 if !value.replacesCitationDelimiter, let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
@@ -608,7 +657,13 @@ private struct CSLFormatter {
                     }
                 }
                 result.variable = true; result.present = !result.plain.isEmpty
-                if let selected, result.present { result.renderedVariables.insert(selected) }
+                if let selected, result.present {
+                    result.renderedVariables.insert(selected)
+                    if selected == "citation-number" {
+                        result.citationNumberCalls = 1
+                        result.numericCitationCalls = node.name == "text" || (node["form"] ?? "numeric") == "numeric" ? 1 : 0
+                    }
+                }
             } else if let macro = node["macro"] {
                 result = try render(style.macros[macro]!,item:item,options:options)
             } else if let name = node["term"] {
@@ -656,7 +711,7 @@ private struct CSLFormatter {
         if result.plain.isEmpty && result.label.plainText().isEmpty {
             // Invisible or discarded candidates must not consume source fields.
             suppressedVariables = previousSuppression
-            result.renderedVariables = []
+            result.renderedVariables = []; result.citationNumberCalls = 0; result.numericCitationCalls = 0
         } else if substitutionDepth > 0 {
             suppressedVariables.formUnion(result.renderedVariables)
         }
@@ -1013,6 +1068,17 @@ private struct CSLFormatter {
     func decorated(_ value: CSLFragment, node: CSLNode, depth: Int? = nil, item: CSLCitationItem? = nil) throws -> CSLFragment {
         guard !value.empty else { return value }
         var value = value
+        func affixes(_ value: inout CSLFragment) {
+            guard !value.nodes.isEmpty else { return }
+            if let prefix = node["prefix"], !prefix.isEmpty {
+                value.protectedCase = Set(value.protectedCase.map { $0 + prefix.count })
+                value.nodes.insert(.text(prefix,span:nil),at:0)
+                value.initialTerm = value.initialTerm.map { $0 + prefix.count }
+            }
+            if let suffix = node["suffix"], !suffix.isEmpty { append(suffix,to:&value) }
+        }
+        // Unlike other rendering elements, layout affixes are within its styles.
+        if node.name == "layout" { affixes(&value) }
         if node["text-case"] != nil { value.initialTerm = nil }
         if node["strip-periods"] == "true", let index = value.initialTerm {
             value.initialTerm = index - value.plain.prefix(index).filter { $0 == "." }.count
@@ -1080,14 +1146,7 @@ private struct CSLFormatter {
         if node["quotes"] == "true" {
             value = try wrapQuote(value,depth:depth ?? quoteDepth)
         }
-        if !value.nodes.isEmpty {
-            if let prefix = node["prefix"], !prefix.isEmpty {
-                value.protectedCase = Set(value.protectedCase.map { $0 + prefix.count })
-                value.nodes.insert(.text(prefix,span:nil),at:0)
-                value.initialTerm = value.initialTerm.map { $0 + prefix.count }
-            }
-            if let suffix = node["suffix"], !suffix.isEmpty { append(suffix,to:&value) }
-        }
+        if node.name != "layout" { affixes(&value) }
         if node["display"] == "left-margin" {
             guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }
             value.label = value.nodes; value.nodes = []; value.protectedCase = []

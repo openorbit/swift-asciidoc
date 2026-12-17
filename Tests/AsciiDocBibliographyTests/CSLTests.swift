@@ -111,7 +111,7 @@ struct CSLTests {
         #expect(table.rows[0].cells[0].inlines?.plainText() == "[2]")
         _ = try NativePDFRenderer().render(result)
     }
-    @Test(arguments:["collapse=\"citation-number\"","disambiguate-add-year-suffix=\"true\""])
+    @Test(arguments:["collapse=\"year\"","disambiguate-add-year-suffix=\"true\""])
     func unsupportedCSLBehaviorFailsAtLoad(_ attribute: String) {
         let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation \(attribute)><layout><text variable=\"title\"/></layout></citation><bibliography><layout><text variable=\"title\"/></layout></bibliography></style>"
         #expect(throws:CSLError.self) { try CSLStyle(xml:xml) }

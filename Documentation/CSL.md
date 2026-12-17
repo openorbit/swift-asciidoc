@@ -178,6 +178,25 @@ The interpreter supports:
   displayed counts without changing bibliography or helper-citation counts.
   Counts sum all selected role lists after abbreviation and editor/translator
   collapsing.
+- `citation collapse="citation-number"` collapses increasing runs of at least
+  three numeric cites, using an en dash. Two cites, descending order, gaps and
+  duplicates remain separate boundaries; sorting remains controlled by `sort`.
+  A cite must render exactly one ordinary numeric `citation-number` and no other
+  variable value, with no margin field, locator or per-item prefix/suffix.
+  Rendered structure must match across the run, including conditional literals
+  and semantic formatting. Numeric forms such as Roman/ordinal and repeated
+  number calls stay separate. Literal digits in affixes are never rewritten.
+  Endpoint element/group affixes, styles and individual links are retained;
+  the range dash stays outside endpoint links. Layout styling and affixes apply
+  to the resulting cluster. `after-collapse-delimiter` overrides the separator
+  only after a real collapsed range and preserves explicit whitespace or an
+  empty value. Hidden middle cites still register numbering, history and complete
+  bibliography entries; editing citation sessions recomputes ranges normally.
+  This is shared by HTML, DocBook and native PDF. Year/year-suffix collapsing
+  and author-based cite grouping remain unsupported.
+- Layout affixes participate in the layout's formatting, casing, quotes and
+  period stripping, as required by the [CSL affix rule](https://docs.citationstyles.org/en/stable/specification.html#affixes).
+  Other elements' own affixes remain outside those transformations.
 - Number variables support `numeric`, `ordinal`, `long-ordinal` and `roman` forms.
   Ordinals share locale suffix rules with dates and use the gender of the variable's
   long noun term (or the locator label). Long ordinals use individually inherited
@@ -578,7 +597,8 @@ The interpreter supports:
   italics or link destinations; superscript/subscript and code spans retain their
   case. Separately styled combining marks retain their formatting, and Unicode
   case expansion preserves the positions of protected spans. Each element's own
-  affixes are added after its case conversion.
+  affixes are added after its case conversion, except for layout affixes as
+  described above.
   Item `language` metadata selects whether title case applies. Without it, the
   style's `default-locale` determines the English/non-English assumption; a
   processor locale override does not change that assumption. Explicit English
@@ -593,7 +613,7 @@ This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
-citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
+author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
@@ -671,7 +691,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 466 passes, 64 mismatches, 307 unsupported, 8 unadapted, and 0 unexpected
+baseline is 481 passes, 70 mismatches, 286 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -890,6 +910,26 @@ restore invisible output state, and isolate citation occurrences, bibliography
 entries, helper citations and sort keys. Flush-margin fields now evaluate before
 the body in source order. Rich formatting and source records are preserved across
 HTML, DocBook and native PDF. No fixture or comparator changes are involved.
+
+Numeric citation collapsing makes 21 formerly blocked fixtures runnable: 14 pass
+and seven expose remaining whitespace, punctuation/page-range, casing,
+abbreviation or transaction-notification differences. The layout-affix scope fix
+also resolves `collapse_CitationNumberRangesWithAffixesNoCollapse`, reaching
+481 passes, 70 mismatches and 286 unsupported cases. All 466 prior passes remain
+unchanged. Five other cases advance from style rejection to explicit input or
+missing-term checks (`accessed`, `issue` and `collection-number` terms, or empty
+item types). `flipflop_BoldfaceNodeLevelMarkup` now applies the layout's bold font
+to the full output but still escapes literal-node markup; its changed output
+remains tracked. The new mismatch IDs are `bugreports_DuplicateSpaces`,
+`bugreports_IeeePunctuation`, `bugreports_UndefinedNotString`,
+`display_SecondFieldAlignMigratePunctuation`, `sort_RangeUnaffected`,
+`variables_ContainerTitleShort` and `variables_ContainerTitleShort2`.
+Every other compared output is unchanged. Local tests cover run thresholds,
+ordering/duplicates, explicit sorting, range separators, nested macros/groups,
+endpoint affixes and styling, layout scope, locators/item affixes, nonnumeric or
+repeated number calls, margin-only values, conditional structure, history,
+linked endpoints, citation edits and all three output backends. Fixtures and the
+comparator are unchanged; year-based collapsing remains explicitly unsupported.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
