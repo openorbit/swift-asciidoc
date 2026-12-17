@@ -64,6 +64,10 @@ private struct CSLFragment {
     // Grapheme offsets protected by input nocase/sup/sub markup. Internal only;
     // output remains ordinary semantic inlines for every renderer.
     var protectedCase: Set<Int> = []
+    // Only spaces produced by style affixes/delimiters participate in boundary
+    // collision removal. Field text and per-occurrence affixes stay literal.
+    var leadingStyleSpace = false
+    var trailingStyleSpace = false
     var label: [AdocInline] = []
     var variable = false
     var present = false
@@ -357,8 +361,9 @@ private struct CSLFormatter {
                     value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plainText().count })
                     value.nodes.insert(contentsOf:prefix,at:0)
                     value.initialTerm = nil
+                    value.leadingStyleSpace = false
                 }
-                if !item.suffix.isEmpty { append(item.suffix,to:&value) }
+                if !item.suffix.isEmpty { append(item.suffix,to:&value,styleSpace:false) }
                 if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
             }
             fragments.append(value)
@@ -501,8 +506,16 @@ private struct CSLFormatter {
             result.present = result.present || value.present
             result.label += value.label
             if !value.nodes.isEmpty && !value.plain.isEmpty {
-                if result.nodes.isEmpty { result.initialTerm = value.initialTerm }
+                var value = value
+                if result.nodes.isEmpty {
+                    result.initialTerm = value.initialTerm
+                    result.leadingStyleSpace = value.leadingStyleSpace
+                }
                 if !result.nodes.isEmpty && !separator.isEmpty && !value.replacesCitationDelimiter { append(separator,to:&result) }
+                if result.trailingStyleSpace && value.leadingStyleSpace,
+                   result.plain.last == " ", value.plain.first == " " {
+                    splice(0..<1,with:"",in:&value)
+                }
                 var nodes = value.nodes
                 var dropped = 0
                 if !value.replacesCitationDelimiter, let first = nodes.first, case .text(let text,let span) = first, let punctuation = text.first, ".,;:!?".contains(punctuation), !result.nodes.isEmpty {
@@ -513,7 +526,10 @@ private struct CSLFormatter {
                 let offset = result.plain.count
                 result.protectedCase.formUnion(value.protectedCase.filter { $0 >= dropped }.map { $0 - dropped + offset })
                 result.nodes += nodes
-                if !nodes.plainText().isEmpty { result.closingQuote = value.closingQuote; result.quoteBeforePunctuation = value.quoteBeforePunctuation }
+                if !nodes.plainText().isEmpty {
+                    result.closingQuote = value.closingQuote; result.quoteBeforePunctuation = value.quoteBeforePunctuation
+                    result.trailingStyleSpace = value.trailingStyleSpace
+                }
             }
         }
         if hasSortParts { result.sortKey = sortParts }
@@ -530,10 +546,11 @@ private struct CSLFormatter {
         if protectReplacement { value.protectedCase.formUnion(range.lowerBound..<(range.lowerBound+replacement.count)) }
         CSLInlineBoundary.splice(range,with:replacement,in:&value.nodes)
     }
-    /// Normalize adjoining punctuation and place terminal punctuation around
+    /// Normalize adjoining style spaces/punctuation and place terminal punctuation around
     /// CSL-generated quotes. Literal quote characters are never reinterpreted.
-    func append(_ affix: String, to value: inout CSLFragment) {
+    func append(_ affix: String, to value: inout CSLFragment, styleSpace: Bool = true) {
         var affix = affix
+        if styleSpace, value.trailingStyleSpace, value.plain.last == " ", affix.first == " " { affix.removeFirst() }
         if let quote = value.quoteBeforePunctuation, let first = affix.first, "!?".contains(first),
            let last = value.nodes.plainText().last, ":;".contains(last) {
             let end = value.nodes.plainText().count
@@ -565,9 +582,20 @@ private struct CSLFormatter {
         }
         if !affix.isEmpty {
             value.quoteBeforePunctuation = style.localeRules.punctuationInQuote && [":",";"].contains(affix) ? value.closingQuote : nil
+            if value.plain.isEmpty { value.leadingStyleSpace = styleSpace && affix.first == " " }
             value.nodes.append(.text(boundary(affix,after:value.nodes),span:nil))
+            value.trailingStyleSpace = styleSpace && affix.last == " "
             value.closingQuote = nil
         }
+    }
+    func prependStyleAffix(_ prefix: String, to value: inout CSLFragment) {
+        var prefix = prefix
+        if value.leadingStyleSpace, value.plain.first == " ", prefix.last == " " { prefix.removeLast() }
+        guard !prefix.isEmpty else { return }
+        value.protectedCase = Set(value.protectedCase.map { $0 + prefix.count })
+        value.nodes.insert(.text(prefix,span:nil),at:0)
+        value.initialTerm = value.initialTerm.map { $0 + prefix.count }
+        value.leadingStyleSpace = prefix.first == " "
     }
     func boundary(_ affix: String, after nodes: [AdocInline]) -> String {
         guard let first = affix.first, let last = nodes.plainText().last else { return affix }
@@ -589,6 +617,8 @@ private struct CSLFormatter {
         value.protectedCase = Set(value.protectedCase.map { $0 + open.count })
         value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
         value.initialTerm = value.initialTerm.map { $0 + open.count }
+        if !open.isEmpty { value.leadingStyleSpace = false }
+        if !close.isEmpty { value.trailingStyleSpace = false }
         value.closingQuote = close.isEmpty ? nil : chain+close
         value.quoteBeforePunctuation = nil
         return value
@@ -1257,9 +1287,7 @@ private struct CSLFormatter {
         func affixes(_ value: inout CSLFragment) {
             guard !value.nodes.isEmpty else { return }
             if let prefix = node["prefix"], !prefix.isEmpty {
-                value.protectedCase = Set(value.protectedCase.map { $0 + prefix.count })
-                value.nodes.insert(.text(prefix,span:nil),at:0)
-                value.initialTerm = value.initialTerm.map { $0 + prefix.count }
+                prependStyleAffix(prefix,to:&value)
             }
             if let suffix = node["suffix"], !suffix.isEmpty { append(suffix,to:&value) }
         }

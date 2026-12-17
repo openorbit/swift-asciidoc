@@ -229,6 +229,15 @@ The interpreter supports:
   generated `citation-label` values and year-based
   collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
+- Adjacent ASCII spaces from style prefixes, suffixes and delimiters lose one
+  duplicate per boundary. The edge provenance survives macros, nested groups,
+  semantic formatting and citation links, so nested affixes and a delimiter
+  beside an affix do not create accidental doubled spacing. Trimming retains
+  inline containers and remaps case-protected positions. Internal spaces and
+  repeated spaces within one affix are retained; field/literal text,
+  citation-item prefixes/suffixes, nonbreaking spaces and line breaks keep their
+  supplied whitespace. This is a boundary rule rather than a global whitespace
+  normalization pass.
 - Layout affixes participate in the layout's formatting, casing, quotes and
   period stripping, as required by the [CSL affix rule](https://docs.citationstyles.org/en/stable/specification.html#affixes).
   Other elements' own affixes remain outside those transformations.
@@ -772,7 +781,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 501 passes, 83 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
+baseline is 504 passes, 80 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1090,6 +1099,19 @@ cover singular identifiers versus ranges/lists, irregular plurals, numeric
 metadata labels, symbol selection and fallback, explicit plurality, locale
 and empty-term overrides, missing values, unknown-term errors, and access-date/
 section-symbol output through HTML, DocBook and native PDF. No fixture or
+comparator changes are involved.
+
+Style-space boundary handling resolves all three `bugreports_DuplicateSpaces*`
+fixtures, reaching 504 passes, 80 mismatches, 253 unsupported and 8 unadapted,
+with no unexpected errors. All 501 previous passes are unchanged. Eight further
+mismatches lose excess style spacing while retaining their separate page-range,
+apostrophe, no-date/suffix, literal-group and short-container-title gaps; their
+updated output fingerprints remain tracked. The other compared outputs are
+unchanged. Local tests exercise affix/delimiter and nested-affix collisions,
+punctuation separators, deliberate repeated spaces, field/literal whitespace,
+nonbreaking spaces and line breaks, macro formatting, protected casing,
+citation-item affixes, links and all three publication backends. Space provenance
+and boundary edits remain outside recursive renderer dispatch. No fixture or
 comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.

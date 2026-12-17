@@ -213,22 +213,22 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "a2da46d32f3ecc70",
+      "actualFingerprint" : "f02895ca9e27af24",
       "id" : "bugreports_DuplicateSpaces",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "120c03ee4756c58c",
+      "actualFingerprint" : "e0ad22d5dcebbb88",
       "id" : "bugreports_DuplicateSpaces2",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "392a8b0a7bce1c11",
+      "actualFingerprint" : "f2929c9c92f258a3",
       "id" : "bugreports_DuplicateSpaces3",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "bugreports_DuplicateTerminalPunctuationInBibliography",
@@ -273,7 +273,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "0d7a4bed1f1f3042",
+      "actualFingerprint" : "2d1f1699c9d8e49c",
       "id" : "bugreports_IeeePunctuation",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -487,7 +487,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "5bd3e994fba5b459",
+      "actualFingerprint" : "a4abb17003b923ab",
       "id" : "bugreports_parenthesis",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1262,19 +1262,19 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "fac15afc952f315f",
+      "actualFingerprint" : "c1d7ddc2ce343bed",
       "id" : "date_YearSuffixImplicitWithNoDate",
       "stage" : "comparison",
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "e7acba079b3025d0",
+      "actualFingerprint" : "d63469885f7aa0dc",
       "id" : "date_YearSuffixImplicitWithNoDateOneOnly",
       "stage" : "comparison",
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "fac15afc952f315f",
+      "actualFingerprint" : "c1d7ddc2ce343bed",
       "id" : "date_YearSuffixWithNoDate",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1708,7 +1708,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "01d833f39a9f017e",
+      "actualFingerprint" : "bd8d561a6c51d97e",
       "id" : "display_SecondFieldAlignMigratePunctuation",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -2016,7 +2016,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "cca98615681678b4",
+      "actualFingerprint" : "f2324de93a9d4024",
       "id" : "label_EditorTranslator1",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4780,7 +4780,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "cb52d95ac9d81e74",
+      "actualFingerprint" : "a938275b09019cda",
       "id" : "variables_ContainerTitleShort2",
       "stage" : "comparison",
       "status" : "mismatch"
