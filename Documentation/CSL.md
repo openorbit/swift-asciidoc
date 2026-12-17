@@ -426,6 +426,17 @@ The interpreter supports:
   while punctuating existing separate or period-delimited initials, including
   explicitly period-marked multi-letter groups such as `Ph.M.E.`. This does
   not add language-specific name parsing or infer initials from every spelling.
+- Lowercase-leading words embedded in a given-name value remain full text
+  during initialization, with a space separating them from neighboring initials.
+  This covers particle text such as `de` or `van der`, including its supplied
+  punctuation and lowercase-leading compounds such as `al-Rahman`. Within an
+  uppercase-leading compound given name, lowercase continuations are omitted
+  when initializing (`Jean-luc` becomes `J.`); capitalized components retain the
+  normal initial/hyphen rules. `initialize="false"` keeps the full compound.
+  Lowercase-only given names remain full without an invented leading space.
+  The shared rule applies to name-part formatting, role substitutes and macro
+  sort keys; direct name-variable keys retain their full-name behavior. It uses
+  a derived formatting view, leaving the imported name fields intact.
 - Structured Western name particles honor `demote-non-dropping-particle` on
   `style`: `never`, `sort-only`, and `display-and-sort` (the default). Display
   and sorting are independent; variable and macro name sort keys retain separate
@@ -804,7 +815,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 510 passes, 74 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
+baseline is 513 passes, 71 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1178,6 +1189,19 @@ punctuation, source immutability, links, formatting, literal markup and output
 through HTML, DocBook and native PDF. Style affixes and unquoted catalog fields
 retain their existing handling; broader literal typography remains separate.
 No fixture or comparator changes are involved.
+
+Preserving lowercase given-name particle text resolves
+`name_CeltsAndToffsCrowdedInitials` and `name_CeltsAndToffsSpacedInitials`;
+capitalized-compound handling also resolves `name_LowercaseSurnameSuffix`.
+The baseline reaches 513 passes, 71 mismatches, 253 unsupported and 8 unadapted
+cases, with no unexpected errors. All 510 previous passes and every other
+compared output are unchanged. Local tests cover spaced/unspaced/empty initial
+terminators, lowercase words and punctuation, multiple particles, compound
+names, Unicode case, existing initials, `initialize="false"`, hyphen options,
+name-part formatting, role substitution, distinguishing particles in macro
+sort keys, source immutability and all three publication backends. Particle
+fields are not inferred by this formatting step; optional name parsing retains
+its separate behavior. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

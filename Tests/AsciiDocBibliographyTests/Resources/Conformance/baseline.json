@@ -2628,10 +2628,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "b3e06d6eef1cb664",
+      "actualFingerprint" : "280b304d25459eeb",
       "id" : "name_CeltsAndToffsCrowdedInitials",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "768a5697abc68e0d",
@@ -2640,10 +2640,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "91e54d05fd9c58be",
+      "actualFingerprint" : "e80bb1518362552f",
       "id" : "name_CeltsAndToffsSpacedInitials",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "40395bb97a8c56c8",
@@ -2883,10 +2883,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "5ac98b83a0704791",
+      "actualFingerprint" : "b586587a8092f196",
       "id" : "name_LowercaseSurnameSuffix",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "da53785972080381",

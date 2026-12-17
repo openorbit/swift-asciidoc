@@ -7,7 +7,15 @@ enum CSLNameInitialization {
         struct Token { let text: String; let initial: Bool; let hyphen: Bool }
         var tokens: [Token] = []
         for word in given.split(whereSeparator: \.isWhitespace) {
+            // Lowercase-leading words are particle text, not given-name
+            // initials. Keep the whole word, including its punctuation/hyphens.
+            if word.first?.isLowercase == true {
+                tokens.append(.init(text:String(word),initial:false,hyphen:false))
+                continue
+            }
             for (index,part) in word.split(separator:"-").enumerated() {
+                // Only capitalized parts of a compound given name initialize.
+                if initialize && index > 0 && part.first?.isLowercase == true { continue }
                 let pieces = part.split(separator:".")
                 let initials = !pieces.isEmpty && (part.contains(".") || pieces.allSatisfy { $0.count == 1 && $0.first!.isLetter })
                 if initials {
