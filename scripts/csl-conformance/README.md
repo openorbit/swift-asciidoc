@@ -69,8 +69,8 @@ The macOS run on 2026-12-16 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 442 |
-| Output mismatch | 65 |
+| Passed | 445 |
+| Output mismatch | 62 |
 | Explicitly unsupported | 330 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
@@ -360,6 +360,16 @@ scope, particle demotion, suffix isolation, initials, short and corporate names,
 nullable literal fields, shorthand substitutes, role labels, conjunctions/et-al,
 structured macro sorts, invalid rules, source preservation and all three backends.
 The comparator remains strict and records the four newly exposed differences.
+
+Personal-name apostrophe display resolves three existing mismatches, reaching
+445 passes and 62 mismatches. All 442 prior passes remain unchanged. Five other
+mismatch outputs gain typographic apostrophes but retain particle-inference,
+rich-span or title-typography differences. Optional particle rescue requires a
+per-name `parse-names` opt-in; fixture inputs are not rewritten to enable it.
+The existing default-inference expectations therefore remain tracked rather than
+silently changing the meaning of structured CSL-JSON names. Local tests cover
+explicit-field and quote protection, flag forms, particle/affix behavior,
+source preservation, sort keys and all three backends.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further

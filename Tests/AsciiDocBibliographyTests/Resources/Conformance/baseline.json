@@ -70,10 +70,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "a5a8e6dc6fba205c",
+      "actualFingerprint" : "e3faab5422a3b0b8",
       "id" : "bugreports_ApostropheOnParticle",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "bugreports_ArabicLocale",
@@ -2484,10 +2484,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "3355793447359e52",
+      "actualFingerprint" : "8b0b36c63a8ce346",
       "id" : "name_ApostropheInGivenName",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "964d6cfbaa4a5856",
@@ -2873,10 +2873,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "ee5b81b78467d57b",
+      "actualFingerprint" : "cb01a59fad27a8df",
       "id" : "name_ParsedCommaDelimitedDroppingParticleSortOrderingWithoutAffixes",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f49ae52c9566eb36",
@@ -2885,7 +2885,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "643678ab30d5e35b",
+      "actualFingerprint" : "ffefd838319918f7",
       "id" : "name_ParsedDroppingParticleWithApostrophe",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -2897,7 +2897,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "298d0bb2a247a151",
+      "actualFingerprint" : "c1f03bac8d972775",
       "id" : "name_ParsedNonDroppingParticleWithApostrophe",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -2939,7 +2939,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "a29d16ea574f3d56",
+      "actualFingerprint" : "fc7afe6f02620986",
       "id" : "name_ParticlesDemoteNonDroppingNever",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4331,7 +4331,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "349c8f3fbd32a43d",
+      "actualFingerprint" : "76d80ad9614c5df5",
       "id" : "sort_LeadingApostropheOnNameParticle",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4570,7 +4570,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "78bd9392c378718b",
+      "actualFingerprint" : "7fd913f5465d1fb7",
       "id" : "textcase_NoSpaceBeforeApostrophe",
       "stage" : "comparison",
       "status" : "mismatch"

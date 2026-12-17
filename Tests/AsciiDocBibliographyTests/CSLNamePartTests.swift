@@ -50,7 +50,7 @@ struct CSLNamePartTests {
         let familyOnly: [String:CSLValue] = ["family":.string("Rue")]
         #expect(try result(affixes,people:[familyOnly]).citations[0].plainText() == "[(RUE)]")
         let tight: [String:CSLValue] = ["given":.string("Ada"),"dropping-particle":.string("d'"),"family":.string("Rue")]
-        #expect(try result(affixes,people:[tight]).citations[0].plainText() == "[[Ada] (d'RUE)]")
+        #expect(try result(affixes,people:[tight]).citations[0].plainText() == "[[Ada] (d’RUE)]")
     }
     @Test func literalNamesUseFamilyFormattingWithoutPersonalAffixes() throws {
         #expect(try result(affixes,people:[["literal":.string("Widget Inc.")]]).citations[0].plainText() == "[WIDGET INC.]")

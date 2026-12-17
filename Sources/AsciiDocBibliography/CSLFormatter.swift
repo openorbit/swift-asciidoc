@@ -686,7 +686,8 @@ private struct CSLFormatter {
         let delimiter = opts["delimiter"] ?? ", "
         var rendered: [CSLFragment] = [], inverted: [Bool] = []
         func plainName(_ text: String) -> CSLFragment { .init(nodes:[.text(text,span:nil)],variable:true,present:!text.isEmpty) }
-        for (index,value) in values.enumerated() {
+        for (index,source) in values.enumerated() {
+            let value = CSLNameParts.display(source)
             if !name.children.isEmpty {
                 let invert = opts["form"] != "short" && value["literal"]?.string == nil && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
                 var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)

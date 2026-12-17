@@ -284,8 +284,26 @@ The interpreter supports:
   family, particle, given, and suffix components. Short names retain non-dropping
   particles and omit dropping particles. Apostrophe/hyphen-ended particles join
   without an extra space. Literal corporate names remain intact for display;
-  English leading articles are omitted from their sort keys. Particles embedded
-  in `family` stay part of that field; this does not infer particles from raw names.
+  English leading articles are omitted from their sort keys. By default,
+  particles embedded in `family` stay part of that field.
+- Optional personal-name input rescue is enabled per name with `parse-names`:
+  boolean `true`, numeric `1`, or string `"true"`/`"1"`. It derives lowercase
+  family prefixes before an uppercase family component and trailing lowercase
+  given-name words as particle fields, including apostrophe/hyphen boundaries.
+  Explicit particle strings, including empty strings, take precedence. Matching
+  outer double quotes protect a family from splitting and are removed only in
+  this opt-in view. All-lowercase families, markup-bearing fields, comma-delimited
+  given names and literal institutions are not heuristically split. Suffixes
+  remain supplied metadata. This is a limited
+  [input-rescue extension](https://github.com/Juris-M/citeproc-js/blob/master/attic/citeproc-doc.rst#input-data-rescue),
+  separate from CSL's structured-name rules. Both direct and macro sorts use
+  the same derived view; the original records and flags remain intact.
+- Personal-name display normalizes straight apostrophes adjacent to letters to
+  typographic apostrophes, including given names and explicit particles. Literal
+  institutions retain their supplied text; markup tag attributes are not edited.
+  This display change leaves ordinary sort keys and source data unchanged.
+  Inferred particles use the same initialization, demotion, part-formatting and
+  affix rules as supplied particles in HTML, DocBook and native PDF.
 - Name-list abbreviation supports contextual/always/never/after-inverted-name
   delimiter rules and `et-al-use-last`, which retains the last author after an
   ellipsis when at least two names would be omitted from the leading list.
@@ -599,7 +617,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 442 passes, 65 mismatches, 330 unsupported, 8 unadapted, and 0 unexpected
+baseline is 445 passes, 62 mismatches, 330 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -752,6 +770,14 @@ nullable literal fields, shorthand substitutes, role labels, conjunctions/et-al,
 structured macro sorts, invalid rules, source preservation and all three backends.
 The comparator remains strict and records the four newly exposed differences.
 
+Personal-name apostrophe display resolves three existing mismatches, reaching
+445 passes and 62 mismatches. All 442 prior passes remain unchanged. Five other
+mismatch outputs now use typographic name apostrophes but still expose default
+particle-inference, rich-span or title-text typography differences; they remain
+tracked. Particle input rescue is opt-in and does not change the pinned fixture
+inputs to enable parsing. Local tests cover flag forms, explicit-field priority,
+quoted families, apostrophe/hyphen boundaries, part-affix scope, literal names,
+source/sort-key preservation, direct/macro sorting and all three backends.
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
