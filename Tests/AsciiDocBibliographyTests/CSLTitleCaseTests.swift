@@ -51,13 +51,13 @@ struct CSLTitleCaseTests {
     }
     @Test func wordsCanCrossSemanticLeavesWithoutLosingFormattingOrLinks() {
         let input: [AdocInline] = [.text("an intr",span:nil),.emphasis([.text("oduction",span:nil)],span:nil),.text(" to ",span:nil),.link(target:"https://example.com/swift",text:[.text("swift",span:nil)],span:nil),.text(" and API",span:nil)]
-        let result = CSLTitleCase.apply(input)
+        let result = CSLWordCase.apply(input)
         #expect(result.plainText() == "An Introduction to Swift and API")
         #expect(result[1] == input[1])
         #expect(result[3] == .link(target:"https://example.com/swift",text:[.text("Swift",span:nil)],span:nil))
     }
     @Test func scientificAndCodeSpansKeepTheirCase() {
-        let result = CSLTitleCase.apply([.text("notes on ",span:nil),.superscript([.text("mRNA",span:nil)],span:nil),.text(" and ",span:nil),.mono([.text("iPad",span:nil)],span:nil),.text(" in biology",span:nil)])
+        let result = CSLWordCase.apply([.text("notes on ",span:nil),.superscript([.text("mRNA",span:nil)],span:nil),.text(" and ",span:nil),.mono([.text("iPad",span:nil)],span:nil),.text(" in biology",span:nil)])
         #expect(result.plainText() == "Notes on mRNA and iPad in Biology")
         #expect(result[1] == .superscript([.text("mRNA",span:nil)],span:nil))
     }

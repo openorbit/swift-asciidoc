@@ -942,7 +942,8 @@ private struct CSLFormatter {
         if node["strip-periods"] == "true", let index = value.initialTerm {
             value.initialTerm = index - value.plain.prefix(index).filter { $0 == "." }.count
         }
-        if node["text-case"] != nil || node["strip-periods"] == "true" {
+        let wordForm = node["text-case"].flatMap(CSLWordCase.Form.init(rawValue:))
+        if wordForm == nil && (node["text-case"] != nil || node["strip-periods"] == "true") {
             var capitalized = false, sourceOffset = 0, outputOffset = 0
             var protection = Set<Int>()
             func transform(_ nodes: [AdocInline]) -> [AdocInline] {
@@ -989,11 +990,10 @@ private struct CSLFormatter {
             value.nodes = transform(value.nodes)
             value.protectedCase = protection
         }
-        if node["text-case"] == "title" {
+        if let wordForm {
             let language = item.flatMap { catalog[$0.id]?["language"]?.string }
-            if CSLTitleCase.isEnglish(language:language,defaultLocale:style.root["default-locale"]) {
-                value.nodes = CSLTitleCase.apply(value.nodes,protectedCase:&value.protectedCase)
-            }
+            let enabled = wordForm != .title || CSLWordCase.isEnglish(language:language,defaultLocale:style.root["default-locale"])
+            value.nodes = CSLWordCase.apply(value.nodes,protectedCase:&value.protectedCase,form:enabled ? wordForm : nil,stripPeriods:node["strip-periods"] == "true")
         }
         if node["font-style"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(italic:.off),span:nil)] }
         if node["font-weight"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(bold:.off),span:nil)] }

@@ -65,13 +65,13 @@ canonical HTML for mismatches. Override the destination with `--report`.
 ## Current observed baseline
 
 Pinned upstream revision: `6eefc5b07c6969ab8999e48542acbcc131cba864`.
-The macOS run on 2026-12-16 observed all 845 machine fixtures:
+The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 445 |
-| Output mismatch | 62 |
-| Explicitly unsupported | 330 |
+| Passed | 446 |
+| Output mismatch | 64 |
+| Explicitly unsupported | 327 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -371,9 +371,23 @@ silently changing the meaning of structured CSL-JSON names. Local tests cover
 explicit-field and quote protection, flag forms, particle/affix behavior,
 source preservation, sort keys and all three backends.
 
+Word-based `capitalize-all` and legacy `sentence` casing make three more fixtures
+runnable: one passes and two remain tracked mismatches. The baseline reaches
+446 passes, 64 mismatches and 327 unsupported cases. All 445 prior passes and
+every other compared output remain unchanged. `textcase_SentenceCapitalization`
+expects lowercasing of mixed-case words; the implementation instead follows the
+[CSL sentence-case rule](https://docs.citationstyles.org/en/stable/specification.html#sentence-case-conversion)
+and preserves their case. `flipflop_ItalicsWithOkAndTextcase` expects a lowercase
+`v.` inside a font-reset span; font resets do not imply case protection here.
+Local tests cover both forms, language independence, own-affix scope, words
+crossing formatting/link boundaries, separately styled combining marks, Unicode
+case expansion with protected spans, period stripping, scientific/code spans,
+citations, bibliographies and all three output backends. Neither fixture inputs
+nor the comparator are relaxed to hide these differences.
+
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include further
-inherited name options, capitalize-all/sentence case, and disambiguation.
+inherited name options and disambiguation.
 Full recomputation supports citation transactions, with separate main-text and
 note histories. Further formatting and citation-position rules remain follow-up
 work.

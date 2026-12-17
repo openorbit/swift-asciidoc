@@ -1734,9 +1734,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "367963a64f10af66",
       "id" : "flipflop_ItalicsWithOkAndTextcase",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "e73d91fe33f2ba62",
@@ -4517,9 +4518,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9877a4d2729fd305",
       "id" : "textcase_CapitalizeAll",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7d9379e7b08e3cc5",
@@ -4587,9 +4589,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "7d9379e7b08e3cc5",
       "id" : "textcase_SentenceCapitalization",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "b9dac800b3f5a81a",

@@ -516,14 +516,23 @@ The interpreter supports:
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
-  lowercase, capitalize-first and English title-case text transformations.
+  lowercase, capitalize-first, capitalize-all, legacy sentence case and English
+  title-case text transformations. `capitalize-all` capitalizes each lowercase
+  word while preserving mixed-case words and acronyms. Deprecated `sentence`
+  follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html#sentence-case-conversion):
+  uppercase input becomes sentence case; lower/mixed input only capitalizes its
+  first word if lowercase, preserving subsequent words. Both forms apply in any
+  language. Case-protected text is excluded from sentence-case classification.
+  Period stripping precedes word casing, including across formatting boundaries.
   Title case capitalizes lowercase words, preserves mixed-case words and acronyms
   in mixed-case titles, and normalizes all-uppercase titles. CSL stop words and
   phrases are lowercased except at title boundaries or after sentence punctuation;
   hyphenated word parts are handled individually. Unicode letters and nonbreaking
   spaces are supported. Words can cross semantic text leaves without losing
   italics or link destinations; superscript/subscript and code spans retain their
-  case. Each element's own affixes are added after its case conversion.
+  case. Separately styled combining marks retain their formatting, and Unicode
+  case expansion preserves the positions of protected spans. Each element's own
+  affixes are added after its case conversion.
   Item `language` metadata selects whether title case applies. Without it, the
   style's `default-locale` determines the English/non-English assumption; a
   processor locale override does not change that assumption. Explicit English
@@ -539,7 +548,7 @@ Unsupported style elements/attributes are rejected when loading the style, inclu
 unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 citation grouping/collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
-date interpretation, capitalize-all/sentence case rules, additional input markup, further font
+date interpretation, additional input markup, further font
 variants/resets, suppression of already substituted variables,
 and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
@@ -617,7 +626,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 445 passes, 62 mismatches, 330 unsupported, 8 unadapted, and 0 unexpected
+baseline is 446 passes, 64 mismatches, 327 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -668,7 +677,8 @@ existing mismatches and add three formerly blocked passes, reaching 376 passes,
 One additional newly runnable fixture exposes a missing page-number value, and
 one existing case now has correct font reversal but still lacks a computed page
 field; both stay recorded as mismatches. Capitalize-all and sentence conversion
-remain unsupported. Whole-field quote matching across rich spans then resolves
+were still unsupported at that point. Whole-field quote matching across rich
+spans then resolves
 the nested inner-quote reversal fixture, reaching 377 passes and 92 mismatches.
 All 376 previous passes and every other compared output fingerprint remain
 unchanged. Local tests cover delimiter font state, rich-span boundaries,
@@ -778,6 +788,21 @@ tracked. Particle input rescue is opt-in and does not change the pinned fixture
 inputs to enable parsing. Local tests cover flag forms, explicit-field priority,
 quoted families, apostrophe/hyphen boundaries, part-affix scope, literal names,
 source/sort-key preservation, direct/macro sorting and all three backends.
+
+Word-based `capitalize-all` and legacy `sentence` casing make three more fixtures
+runnable: one passes and two remain tracked mismatches. The baseline reaches
+446 passes, 64 mismatches and 327 unsupported cases. All 445 prior passes and
+every other compared output remain unchanged. `textcase_SentenceCapitalization`
+expects lowercasing of mixed-case words; the implementation instead follows the
+[CSL sentence-case rule](https://docs.citationstyles.org/en/stable/specification.html#sentence-case-conversion)
+and preserves their case. `flipflop_ItalicsWithOkAndTextcase` expects a lowercase
+`v.` inside a font-reset span; font resets do not imply case protection here.
+Local tests cover both forms, language independence, own-affix scope, words
+crossing formatting/link boundaries, separately styled combining marks, Unicode
+case expansion with protected spans, period stripping, scientific/code spans,
+citations, bibliographies and all three output backends. Neither fixture inputs
+nor the comparator are relaxed to hide these differences.
+
 Upstream fixtures are not bundled as package/runtime resources.
 
 Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
