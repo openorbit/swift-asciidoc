@@ -69,9 +69,9 @@ The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 481 |
-| Output mismatch | 70 |
-| Explicitly unsupported | 286 |
+| Passed | 484 |
+| Output mismatch | 72 |
+| Explicitly unsupported | 281 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -447,6 +447,24 @@ endpoint affixes and styling, layout scope, locators/item affixes, nonnumeric or
 repeated number calls, margin-only values, conditional structure, history,
 linked endpoints, citation edits and all three output backends. Fixtures and the
 comparator are unchanged; year-based collapsing remains explicitly unsupported.
+
+The default and explicit `complete-all` repeated-author substitution makes five more
+fixtures runnable: three pass, reaching 484 passes, 72 mismatches and 281
+unsupported cases. All 481 prior passes and every other compared output remain
+unchanged. The new passes are `bugreports_NoEventInNestedMacroWithOldProcessor`,
+`magic_SubsequentAuthorSubstitute` and
+`magic_SubsequentAuthorSubstituteOfTitleField`. `display_SecondFieldAlignClone`
+still exposes apostrophe typography in ordinary titles, and
+`name_SubsequentAuthorSubstituteMultipleNames` expects `tran.` rather than the
+built-in `trans.` label; both remain tracked. Two other styles advance to missing
+`accessed` locale-term checks. Per-name/partial repeat rules still fail explicitly.
+Local tests cover sorted adjacency, runs and breaks, the first `names` element,
+affix and styling scopes, literal/empty markers, name/field fallbacks,
+short and abbreviated names, normalized source parts, margin fields, independent
+citations/helpers/sorts, session edits and all three backends. Leaf formatting and
+repeat matching are separated from recursive dispatch to reduce stack use;
+a regression with twelve nested macros and the full pinned corpus verify this path.
+No fixture or comparator changes are involved.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include year/year-suffix citation

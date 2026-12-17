@@ -305,6 +305,24 @@ The interpreter supports:
   still render once, and an empty term suppresses only the label and its affixes.
   The built-in English vocabulary includes long, short, verb and verb-short
   combined-role terms; style/locale overrides and label plurality still apply.
+- Bibliography `subsequent-author-substitute` supports its default and explicit
+  `subsequent-author-substitute-rule="complete-all"` behavior. The first nonempty
+  `names` element in an entry is compared with its counterpart in the immediately
+  preceding entry, after bibliography sorting. A complete match replaces its
+  entire inner output, including name-level affixes, role labels, conjunctions
+  and et-al text. The `names` element's own affixes and styling still apply to
+  the literal replacement marker. An empty marker hides the list while retaining
+  those outer affixes. Later name elements remain unchanged.
+  Comparison uses the canonical structured parts of names retained by abbreviation,
+  including given names even under short surname-only display, and any retained
+  last name. Omitted et-al names do not affect a match. Parsing flags, empty parts
+  and unused personal fields of literal organizations do not change identity.
+  Shorthand name fallbacks and repeated rendered field fallbacks also participate;
+  successful field consumption persists when the marker is empty. Entries without
+  a rendered name/fallback break the run. Citations, helper citations, sort keys
+  and input records retain their original names. Session edits recompute markers.
+  `complete-each`, `partial-each` and `partial-first` remain explicitly unsupported,
+  including rules in an unused bibliography. Output is shared by all three backends.
 - `name-part` rules independently format `given` and `family` components.
   Given rules style given names and dropping particles; family rules style
   family names and non-dropping particles, including particles moved by demotion.
@@ -615,7 +633,8 @@ unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
-variants/resets, and advanced name/date/number behavior remain
+variants/resets, per-name/partial subsequent-author substitution, and advanced
+name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
 Malformed style rules fail rather than falling back to an arbitrary style.
 The style/locale XML reader rejects DTDs and custom entity declarations and bounds
@@ -691,7 +710,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 481 passes, 70 mismatches, 286 unsupported, 8 unadapted, and 0 unexpected
+baseline is 484 passes, 72 mismatches, 281 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -930,6 +949,24 @@ endpoint affixes and styling, layout scope, locators/item affixes, nonnumeric or
 repeated number calls, margin-only values, conditional structure, history,
 linked endpoints, citation edits and all three output backends. Fixtures and the
 comparator are unchanged; year-based collapsing remains explicitly unsupported.
+
+The default and explicit `complete-all` repeated-author substitution makes five more
+fixtures runnable: three pass, reaching 484 passes, 72 mismatches and 281
+unsupported cases. All 481 prior passes and every other compared output remain
+unchanged. The new passes are `bugreports_NoEventInNestedMacroWithOldProcessor`,
+`magic_SubsequentAuthorSubstitute` and
+`magic_SubsequentAuthorSubstituteOfTitleField`. `display_SecondFieldAlignClone`
+still exposes apostrophe typography in ordinary titles, and
+`name_SubsequentAuthorSubstituteMultipleNames` expects `tran.` rather than the
+built-in `trans.` label; both remain tracked. Two other styles advance to missing
+`accessed` locale-term checks. Per-name/partial repeat rules still fail explicitly.
+Local tests cover sorted adjacency, runs and breaks, the first `names` element,
+affix and styling scopes, literal/empty markers, name/field fallbacks,
+short and abbreviated names, normalized source parts, margin fields, independent
+citations/helpers/sorts, session edits and all three backends. Leaf formatting and
+repeat matching are separated from recursive dispatch to reduce stack use;
+a regression with twelve nested macros and the full pinned corpus verify this path.
+No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -218,7 +218,7 @@
     },
     {
       "id" : "bugreports_DuplicateSpaces2",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
@@ -305,9 +305,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "b6079df4b73d0c60",
       "id" : "bugreports_NoEventInNestedMacroWithOldProcessor",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "bugreports_NoTitle",
@@ -481,7 +482,7 @@
     },
     {
       "id" : "bugreports_parenthesis",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
@@ -1680,9 +1681,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "f5ec1b24585341fa",
       "id" : "display_SecondFieldAlignClone",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "01d833f39a9f017e",
@@ -2436,9 +2438,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "8c03018c6257d43b",
       "id" : "magic_SubsequentAuthorSubstitute",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "magic_SubsequentAuthorSubstituteNotFooled",
@@ -2446,9 +2449,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "9e58c987a3ddaaf6",
       "id" : "magic_SubsequentAuthorSubstituteOfTitleField",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "79c2c81c98f64c57",
@@ -3001,9 +3005,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "4bf6d58f61523ac5",
       "id" : "name_SubsequentAuthorSubstituteMultipleNames",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "name_SubsequentAuthorSubstituteSingleField",

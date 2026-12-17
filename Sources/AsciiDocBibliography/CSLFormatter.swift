@@ -46,6 +46,11 @@ extension CSLStyle {
     }
 }
 
+private enum CSLBibliographyNameIdentity: Equatable {
+    case names([[[String:CSLValue]]])
+    case fallback([AdocInline])
+}
+
 private struct CSLFragment {
     var nodes: [AdocInline] = []
     // Grapheme offsets protected by input nocase/sup/sub markup. Internal only;
@@ -62,6 +67,7 @@ private struct CSLFragment {
     var replacesCitationDelimiter = false
     // Provenance of visible values; role labels alone do not consume their data.
     var renderedVariables = Set<String>()
+    var bibliographyNameIdentity: CSLBibliographyNameIdentity?
     var citationNumberCalls = 0
     var numericCitationCalls = 0
     var plain: String { nodes.plainText() }
@@ -88,6 +94,12 @@ private struct CSLFormatter {
     var suppressedVariables = Set<String>()
     var substitutionDepth = 0
     var citationNumberOverride: String?
+    var renderingBibliography = false
+    var bibliographyNameDepth = 0
+    var sawBibliographyNames = false
+    var previousBibliographyNames: CSLBibliographyNameIdentity?
+    var currentBibliographyNames: CSLBibliographyNameIdentity?
+    var bibliographyConsumedVariables = Set<String>()
     var textHistory = CSLCitationHistory()
     var noteHistory = CSLCitationHistory()
     var subsequentCitation = false
@@ -138,6 +150,9 @@ private struct CSLFormatter {
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
         for id in order {
+            renderingBibliography = bibliography["subsequent-author-substitute"] != nil
+            sawBibliographyNames = false; currentBibliographyNames = nil
+            bibliographyConsumedVariables = []
             suppressedVariables = []; substitutionDepth = 0
             let item = CSLCitationItem(id:id)
             var value: CSLFragment
@@ -148,6 +163,8 @@ private struct CSLFormatter {
                 value.label = label
                 value = try decorated(value,node:layout,item:item)
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
+            previousBibliographyNames = currentBibliographyNames
+            renderingBibliography = false
             entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
         }
         return .init(citations:rendered,bibliography:entries)
@@ -428,6 +445,7 @@ private struct CSLFormatter {
             let separator = delimiters[index] ?? delimiter
             sortParts += value.sortKey ?? (value.plain.isEmpty ? [] : [value.plain])
             hasSortParts = hasSortParts || value.sortKey != nil
+            if result.bibliographyNameIdentity == nil { result.bibliographyNameIdentity = value.bibliographyNameIdentity }
             result.renderedVariables.formUnion(value.renderedVariables)
             result.citationNumberCalls += value.citationNumberCalls
             result.numericCitationCalls += value.numericCitationCalls
@@ -602,6 +620,95 @@ private struct CSLFormatter {
         result.nodes = CSLInlineBoundary.coalesced(result.nodes)
         return result
     }
+    // Keep leaf formatting temporaries off every recursive container/macro frame.
+    func variableFragment(_ variable: String, node: CSLNode, item: CSLCitationItem) throws -> CSLFragment {
+        var result = CSLFragment()
+        let variables = variable.split(separator:" ").map(String.init)
+        let selected = variables.first { !suppressedVariables.contains($0) && !value($0,item:item,short:node["form"] == "short").isEmpty }
+        var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
+        let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
+        let deferredNumberForm = numericInput && !sortingNames && style.root["page-range-format"] != nil &&
+            ["page","locator"].contains(selected ?? "") && (node["form"] ?? "numeric") != "numeric" ? node["form"] : nil
+        if node.name == "number", let selected, deferredNumberForm == nil {
+            let noun = selected == "locator" ? item.label : selected
+            let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
+            let numberVariable = selected == "locator" && form == "numeric" ? "page" : selected
+            text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
+        }
+        result = try richLiteral(text)
+        if let selected, !sortingNames {
+            let plain = result.plain
+            var edits: [CSLPageRanges.Edit] = []
+            if ["page","page-first","locator"].contains(selected) {
+                let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
+                let normalize = selected == "locator" || (selected == "page" && format != nil)
+                edits = CSLPageRanges.edits(plain,format:format,delimiter:try term("page-range-delimiter"),normalize:normalize)
+            }
+            if plain.contains("&"), node.name == "number" || ["page","locator"].contains(selected) {
+                let numeric = node.name == "number" && numericInput
+                // Escapes protect literal hyphens, not neighboring list
+                // symbols; remove them only for this eligibility check.
+                let pageInput = plain.replacingOccurrences(of:"\\-",with:"-")
+                let pages = ["page","locator"].contains(selected) && CSLPageFields.components(pageInput,conjunction:termValue("and",form:"long",plural:false)) != nil
+                // Only numeric lists are separators. Literal titles,
+                // labels and arbitrary prose keep their ampersands.
+                if numeric || pages {
+                    edits += CSLNumericConjunction.edits(plain,symbol:try term("and",form:"symbol"))
+                }
+            }
+            if let form = deferredNumberForm, let number = CSLNumber(plain) {
+                let noun = selected == "locator" ? item.label : selected
+                edits = number.rangeFormattedEdits(in:plain,edits:edits,form:form,gender:style.localeRules.genders[noun],locale:style.localeRules)
+            }
+            // Compute both edits from the source: a locale range term
+            // may itself contain an ampersand, and must stay literal.
+            for edit in edits.sorted(by:{ $0.range.lowerBound > $1.range.lowerBound }) {
+                splice(edit.range,with:edit.replacement,in:&result)
+            }
+        }
+        result.variable = true; result.present = !result.plain.isEmpty
+        if let selected, result.present {
+            result.renderedVariables.insert(selected)
+            if selected == "citation-number" {
+                result.citationNumberCalls = 1
+                result.numericCitationCalls = node.name == "text" || (node["form"] ?? "numeric") == "numeric" ? 1 : 0
+            }
+        }
+        return result
+    }
+    func textFragment(_ node: CSLNode, item: CSLCitationItem) throws -> CSLFragment {
+        if let variable = node["variable"] { return try variableFragment(variable,node:node,item:item) }
+        if let name = node["term"] {
+            let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
+            var result = CSLFragment(nodes:[.text(text,span:nil)])
+            result.initialTerm = Array(text).firstIndex { String($0).uppercased() != String($0).lowercased() }
+            return result
+        }
+        if let text = node["value"], !text.isEmpty { return try literal(text) }
+        return .init()
+    }
+    mutating func dateOrLabelFragment(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        var result = CSLFragment()
+        switch node.name {
+        case "date":
+            let variable = node["variable"]!
+            if suppressedVariables.contains(variable) { result = .init(variable:true) }
+            else {
+                result = try date(node,item:item,options:options)
+                if !result.plain.isEmpty { result.renderedVariables.insert(variable) }
+            }
+        case "label":
+            let variable = node["variable"]!
+            let raw = suppressedVariables.contains(variable) ? "" : value(variable,item:item,short:false)
+            if !raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
+                let plural = labelPlural(node,contextual:CSLPageFields.isPlural(raw,variable:variable,conjunction:termValue("and",form:"long",plural:false)))
+                let label = try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural)
+                result = .init(nodes:label.isEmpty ? [] : [.text(label,span:nil)],variable:true,present:true)
+            } else { result.variable = true }
+        default: preconditionFailure("Expected a date or label rendering element.")
+        }
+        return result
+    }
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let previousSuppression = suppressedVariables
         let depth = quoteDepth
@@ -612,65 +719,8 @@ private struct CSLFormatter {
         var result = CSLFragment()
         switch node.name {
         case "text", "number":
-            if let variable = node["variable"] {
-                let variables = variable.split(separator:" ").map(String.init)
-                let selected = variables.first { !suppressedVariables.contains($0) && !value($0,item:item,short:node["form"] == "short").isEmpty }
-                var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
-                let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
-                let deferredNumberForm = numericInput && !sortingNames && style.root["page-range-format"] != nil &&
-                    ["page","locator"].contains(selected ?? "") && (node["form"] ?? "numeric") != "numeric" ? node["form"] : nil
-                if node.name == "number", let selected, deferredNumberForm == nil {
-                    let noun = selected == "locator" ? item.label : selected
-                    let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
-                    let numberVariable = selected == "locator" && form == "numeric" ? "page" : selected
-                    text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
-                }
-                result = try richLiteral(text)
-                if let selected, !sortingNames {
-                    let plain = result.plain
-                    var edits: [CSLPageRanges.Edit] = []
-                    if ["page","page-first","locator"].contains(selected) {
-                        let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
-                        let normalize = selected == "locator" || (selected == "page" && format != nil)
-                        edits = CSLPageRanges.edits(plain,format:format,delimiter:try term("page-range-delimiter"),normalize:normalize)
-                    }
-                    if plain.contains("&"), node.name == "number" || ["page","locator"].contains(selected) {
-                        let numeric = node.name == "number" && numericInput
-                        // Escapes protect literal hyphens, not neighboring list
-                        // symbols; remove them only for this eligibility check.
-                        let pageInput = plain.replacingOccurrences(of:"\\-",with:"-")
-                        let pages = ["page","locator"].contains(selected) && CSLPageFields.components(pageInput,conjunction:termValue("and",form:"long",plural:false)) != nil
-                        // Only numeric lists are separators. Literal titles,
-                        // labels and arbitrary prose keep their ampersands.
-                        if numeric || pages {
-                            edits += CSLNumericConjunction.edits(plain,symbol:try term("and",form:"symbol"))
-                        }
-                    }
-                    if let form = deferredNumberForm, let number = CSLNumber(plain) {
-                        let noun = selected == "locator" ? item.label : selected
-                        edits = number.rangeFormattedEdits(in:plain,edits:edits,form:form,gender:style.localeRules.genders[noun],locale:style.localeRules)
-                    }
-                    // Compute both edits from the source: a locale range term
-                    // may itself contain an ampersand, and must stay literal.
-                    for edit in edits.sorted(by:{ $0.range.lowerBound > $1.range.lowerBound }) {
-                        splice(edit.range,with:edit.replacement,in:&result)
-                    }
-                }
-                result.variable = true; result.present = !result.plain.isEmpty
-                if let selected, result.present {
-                    result.renderedVariables.insert(selected)
-                    if selected == "citation-number" {
-                        result.citationNumberCalls = 1
-                        result.numericCitationCalls = node.name == "text" || (node["form"] ?? "numeric") == "numeric" ? 1 : 0
-                    }
-                }
-            } else if let macro = node["macro"] {
-                result = try render(style.macros[macro]!,item:item,options:options)
-            } else if let name = node["term"] {
-                let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
-                result.nodes = [.text(text,span:nil)]
-                result.initialTerm = Array(text).firstIndex { String($0).uppercased() != String($0).lowercased() }
-            } else if let text = node["value"], !text.isEmpty { result = try literal(text) }
+            if let macro = node["macro"] { result = try render(style.macros[macro]!,item:item,options:options) }
+            else { result = try textFragment(node,item:item) }
         case "group", "layout", "macro", "if", "else-if", "else":
             result = try children(node.children,item:item,options:options,delimiter:node["delimiter"] ?? "")
             if node.name == "group" || node.name == "macro" {
@@ -689,28 +739,18 @@ private struct CSLFormatter {
             for branch in node.children {
                 if branch.name == "else" || matches(branch,item:item) { result = try render(branch,item:item,options:options); break }
             }
-        case "names": result = try names(node,item:item,options:options)
-        case "date":
-            let variable = node["variable"]!
-            if suppressedVariables.contains(variable) { result = .init(variable:true) }
-            else {
-                result = try date(node,item:item,options:options)
-                if !result.plain.isEmpty { result.renderedVariables.insert(variable) }
-            }
-        case "label":
-            let variable = node["variable"]!
-            let raw = suppressedVariables.contains(variable) ? "" : value(variable,item:item,short:false)
-            if !raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
-                let plural = labelPlural(node,contextual:CSLPageFields.isPlural(raw,variable:variable,conjunction:termValue("and",form:"long",plural:false)))
-                let label = try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural)
-                result = .init(nodes:label.isEmpty ? [] : [.text(label,span:nil)],variable:true,present:true)
-            } else { result.variable = true }
+        case "names": result = try renderedNames(node,item:item,options:options)
+        case "date", "label": result = try dateOrLabelFragment(node,item:item,options:options)
         default: throw CSLError("CSL \(node.name) cannot be rendered here.")
         }
+        return try finishRender(result,node:node,depth:depth,item:item,previousSuppression:previousSuppression)
+    }
+    mutating func finishRender(_ input: CSLFragment, node: CSLNode, depth: Int, item: CSLCitationItem, previousSuppression: Set<String>) throws -> CSLFragment {
+        var result = input
         result = try decorated(result,node:node,depth:depth,item:item)
         if result.plain.isEmpty && result.label.plainText().isEmpty {
             // Invisible or discarded candidates must not consume source fields.
-            suppressedVariables = previousSuppression
+            suppressedVariables = previousSuppression.union(renderingBibliography ? bibliographyConsumedVariables : [])
             result.renderedVariables = []; result.citationNumberCalls = 0; result.numericCitationCalls = 0
         } else if substitutionDepth > 0 {
             suppressedVariables.formUnion(result.renderedVariables)
@@ -739,6 +779,29 @@ private struct CSLFormatter {
             if attribute == "locator" { tests += values.map { item.locator != nil && item.label == $0 } }
         }
         switch node["match"] ?? "all" { case "any": return tests.contains(true); case "none": return !tests.contains(true); default: return !tests.isEmpty && tests.allSatisfy { $0 } }
+    }
+    // Keep bibliography matching out of the large recursive render frame.
+    mutating func renderedNames(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
+        let firstNames = bibliographyNameDepth == 0
+        bibliographyNameDepth += 1
+        defer { bibliographyNameDepth -= 1 }
+        var result = try names(node,item:item,options:options)
+        if firstNames, renderingBibliography, !sortingNames, !sawBibliographyNames,
+           !result.plain.isEmpty || !result.label.plainText().isEmpty {
+            sawBibliographyNames = true
+            let identity = result.bibliographyNameIdentity ?? .fallback(result.nodes)
+            result.bibliographyNameIdentity = identity
+            currentBibliographyNames = identity
+            // Successful fallback consumption survives an empty repeat marker.
+            bibliographyConsumedVariables.formUnion(suppressedVariables)
+            if identity == previousBibliographyNames {
+                let marker = style.bibliography!["subsequent-author-substitute"]!
+                result.nodes = [.text(marker,span:nil)]; result.label = []; result.protectedCase = []
+                result.initialTerm = nil; result.closingQuote = nil; result.quoteBeforePunctuation = nil
+                result.sortKey = nil; result.citationNumberCalls = 0; result.numericCitationCalls = 0
+            }
+        }
+        return result
     }
     mutating func names(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let variables = node["variable"]!.split(whereSeparator: \.isWhitespace).map(String.init)
@@ -779,10 +842,19 @@ private struct CSLFormatter {
            lists.count == 2, lists[0].values == lists[1].values {
             lists = [("editortranslator",lists[0].values,["editor","translator"])]
         }
+        let identity: CSLBibliographyNameIdentity? = renderingBibliography && !sortingNames ? .names(lists.map {
+            abbreviatedNames($0.values,options:opts).values.map { source in
+                let parsed = CSLNameParts.parsed(source)
+                if let literal = parsed["literal"]?.string { return ["literal":CSLValue.string(literal)] }
+                let parts: Set<String> = ["family","given","suffix","dropping-particle","non-dropping-particle","comma-suffix"]
+                return parsed.filter { parts.contains($0.key) && $0.value != .string("") && ($0.key != "comma-suffix" || $0.value == .bool(true)) }
+            }
+        }) : nil
         if opts["form"] == "count" {
             let count = String(lists.reduce(0) { $0 + abbreviatedNames($1.values,options:opts).values.count })
             var result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
             result.renderedVariables = Set(lists.flatMap(\.variables))
+            result.bibliographyNameIdentity = identity
             return sortingNames ? result : try decorated(result,node:name,item:item)
         }
         var fragments: [CSLFragment] = []
@@ -793,7 +865,9 @@ private struct CSLFormatter {
             }
             fragments.append(fragment)
         }
-        return join(fragments,delimiter:node["delimiter"] ?? options["names-delimiter"] ?? "")
+        var result = join(fragments,delimiter:node["delimiter"] ?? options["names-delimiter"] ?? "")
+        result.bibliographyNameIdentity = identity
+        return result
     }
     func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String]) -> (values: [[String:CSLValue]], abbreviated: Bool) {
         let subsequent = subsequentCitation && !sortingNames
