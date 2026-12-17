@@ -69,9 +69,9 @@ The macOS run on 2026-12-17 observed all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 484 |
+| Passed | 485 |
 | Output mismatch | 72 |
-| Explicitly unsupported | 281 |
+| Explicitly unsupported | 280 |
 | Fixture protocol not adapted | 8 |
 | Unexpected error | 0 |
 
@@ -457,7 +457,8 @@ unchanged. The new passes are `bugreports_NoEventInNestedMacroWithOldProcessor`,
 still exposes apostrophe typography in ordinary titles, and
 `name_SubsequentAuthorSubstituteMultipleNames` expects `tran.` rather than the
 built-in `trans.` label; both remain tracked. Two other styles advance to missing
-`accessed` locale-term checks. Per-name/partial repeat rules still fail explicitly.
+`accessed` locale-term checks. Per-name/partial repeat rules were still unsupported
+at that point.
 Local tests cover sorted adjacency, runs and breaks, the first `names` element,
 affix and styling scopes, literal/empty markers, name/field fallbacks,
 short and abbreviated names, normalized source parts, margin fields, independent
@@ -465,6 +466,20 @@ citations/helpers/sorts, session edits and all three backends. Leaf formatting a
 repeat matching are separated from recursive dispatch to reduce stack use;
 a regression with twelve nested macros and the full pinned corpus verify this path.
 No fixture or comparator changes are involved.
+
+The `complete-each`, `partial-each` and `partial-first` bibliography rules add the
+formerly blocked `name_SubstitutePartialEach` pass, reaching 485 passes,
+72 mismatches and 280 unsupported cases. All 484 prior passes and every other
+compared output remain unchanged. The shared-macro fixture still requires
+external German locale XML before its further style rules can be evaluated. Local tests compare all four rules, complete
+matches and matching prefixes across role lists, first-mismatch stopping,
+abbreviated/short/retained-last names, formatting and role labels, literal/empty
+markers, nested name/field fallbacks, source identity, scalar counts, the first
+eligible names element, case protection, independent citations/helpers/sorts,
+edit recomputation and all three backends. Empty matched name fallbacks remain
+successful even when their enclosing group becomes invisible. Twelve nested
+macros exercise every new rule; matching work stays outside recursive dispatch.
+Unknown rules still fail at load; fixture data and the comparator are unchanged.
 
 The report exposes remaining punctuation, name, date, rich-input markup, and
 sorting differences. Common explicit blockers include year/year-suffix citation

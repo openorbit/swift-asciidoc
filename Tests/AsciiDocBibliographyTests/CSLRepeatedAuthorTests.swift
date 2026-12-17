@@ -104,8 +104,8 @@ struct CSLRepeatedAuthorTests {
         #expect(update.result.bibliography.map { $0.body.plainText() } == ["Gray","Park","Gray"])
         #expect(update.bibliographyChanged)
     }
-    @Test(arguments:["complete-each","partial-each","partial-first","unknown"])
-    func unsupportedRulesFailEvenOnUnusedBibliographies(_ rule: String) {
+    @Test(arguments:["unknown",""])
+    func invalidRulesFailEvenOnUnusedBibliographies(_ rule: String) {
         #expect(throws:CSLError.self) { try style(ruleName:rule) }
     }
     @Test func repeatedAuthorsReachAllBackendsAndKeepCitationNames() throws {

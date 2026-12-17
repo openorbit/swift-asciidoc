@@ -3076,9 +3076,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "45f95ad1156967a5",
       "id" : "name_SubstitutePartialEach",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "ad1ac16ebb6a0a67",

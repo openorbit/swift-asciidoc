@@ -49,6 +49,14 @@ extension CSLStyle {
 private enum CSLBibliographyNameIdentity: Equatable {
     case names([[[String:CSLValue]]])
     case fallback([AdocInline])
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs,rhs) {
+        case (.names(let a),.names(let b)): return a.flatMap { $0 } == b.flatMap { $0 }
+        case (.fallback(let a),.fallback(let b)): return a == b
+        default: return false
+        }
+    }
 }
 
 private struct CSLFragment {
@@ -97,6 +105,8 @@ private struct CSLFormatter {
     var renderingBibliography = false
     var bibliographyNameDepth = 0
     var sawBibliographyNames = false
+    var plannedBibliographyNames = false
+    var replacedBibliographyNames = false
     var previousBibliographyNames: CSLBibliographyNameIdentity?
     var currentBibliographyNames: CSLBibliographyNameIdentity?
     var bibliographyConsumedVariables = Set<String>()
@@ -151,7 +161,8 @@ private struct CSLFormatter {
         var entries: [CSLFormattedEntry] = []
         for id in order {
             renderingBibliography = bibliography["subsequent-author-substitute"] != nil
-            sawBibliographyNames = false; currentBibliographyNames = nil
+            sawBibliographyNames = false; plannedBibliographyNames = false
+            replacedBibliographyNames = false; currentBibliographyNames = nil
             bibliographyConsumedVariables = []
             suppressedVariables = []; substitutionDepth = 0
             let item = CSLCitationItem(id:id)
@@ -787,18 +798,40 @@ private struct CSLFormatter {
         defer { bibliographyNameDepth -= 1 }
         var result = try names(node,item:item,options:options)
         if firstNames, renderingBibliography, !sortingNames, !sawBibliographyNames,
-           !result.plain.isEmpty || !result.label.plainText().isEmpty {
+           !result.plain.isEmpty || !result.label.plainText().isEmpty || (plannedBibliographyNames && currentBibliographyNames != nil) {
             sawBibliographyNames = true
-            let identity = result.bibliographyNameIdentity ?? .fallback(result.nodes)
+            let identity = result.bibliographyNameIdentity ?? currentBibliographyNames ?? .fallback(result.nodes)
             result.bibliographyNameIdentity = identity
             currentBibliographyNames = identity
             // Successful fallback consumption survives an empty repeat marker.
             bibliographyConsumedVariables.formUnion(suppressedVariables)
-            if identity == previousBibliographyNames {
+            let rule = style.bibliography?["subsequent-author-substitute-rule"] ?? "complete-all"
+            let wholeFallback: Bool
+            if case .fallback = identity { wholeFallback = true } else { wholeFallback = false }
+            if identity == previousBibliographyNames && (rule == "complete-all" || wholeFallback) {
                 let marker = style.bibliography!["subsequent-author-substitute"]!
                 result.nodes = [.text(marker,span:nil)]; result.label = []; result.protectedCase = []
                 result.initialTerm = nil; result.closingQuote = nil; result.quoteBeforePunctuation = nil
                 result.sortKey = nil; result.citationNumberCalls = 0; result.numericCitationCalls = 0
+            }
+        }
+        return result
+    }
+    func bibliographyNameReplacements(_ identity: CSLBibliographyNameIdentity?) -> [Set<Int>] {
+        guard let identity, let previousIdentity = previousBibliographyNames,
+              case .names(let current) = identity, case .names(let previous) = previousIdentity else { return [] }
+        let rule = style.bibliography?["subsequent-author-substitute-rule"] ?? "complete-all"
+        if rule == "complete-each" {
+            return identity == previousIdentity ? current.map { Set($0.indices) } : []
+        }
+        guard rule == "partial-each" || rule == "partial-first" else { return [] }
+        let prior = previous.flatMap { $0 }
+        var result = current.map { _ in Set<Int>() }, offset = 0
+        for list in current.indices {
+            for name in current[list].indices {
+                guard offset < prior.count, current[list][name] == prior[offset] else { return result }
+                result[list].insert(name); offset += 1
+                if rule == "partial-first" { return result }
             }
         }
         return result
@@ -820,16 +853,23 @@ private struct CSLFormatter {
                 var inherited = options.merging(node.attributes.filter { CSLStyle.nameOptions.contains($0.key) && $0.key != "delimiter" },uniquingKeysWith: { _,new in new })
                 if let delimiter = node["delimiter"] { inherited["names-delimiter"] = delimiter }
                 let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
+                let previousPlan = plannedBibliographyNames, previousIdentity = currentBibliographyNames
+                let previousReplacement = replacedBibliographyNames
                 substitutionDepth += 1
                 let result: CSLFragment
                 do { result = try render(substitute,item:item,options:inherited) }
                 catch {
                     suppressedVariables = previousSuppression; substitutionDepth = previousDepth
+                    plannedBibliographyNames = previousPlan; currentBibliographyNames = previousIdentity
+                    replacedBibliographyNames = previousReplacement
                     throw error
                 }
                 substitutionDepth = previousDepth
-                if !result.empty { return result }
+                // An intentionally empty name marker is still a successful fallback.
+                if !result.empty || (!previousReplacement && replacedBibliographyNames) { return result }
                 suppressedVariables = previousSuppression
+                plannedBibliographyNames = previousPlan; currentBibliographyNames = previousIdentity
+                replacedBibliographyNames = previousReplacement
             }
             return .init(variable:true)
         }
@@ -850,7 +890,11 @@ private struct CSLFormatter {
                 return parsed.filter { parts.contains($0.key) && $0.value != .string("") && ($0.key != "comma-suffix" || $0.value == .bool(true)) }
             }
         }) : nil
+        let firstEligible = renderingBibliography && !sortingNames && !sawBibliographyNames && !plannedBibliographyNames
+        let replacements = firstEligible ? bibliographyNameReplacements(identity) : []
+        let hasReplacements = replacements.contains { !$0.isEmpty }
         if opts["form"] == "count" {
+            if firstEligible { plannedBibliographyNames = true; currentBibliographyNames = identity }
             let count = String(lists.reduce(0) { $0 + abbreviatedNames($1.values,options:opts).values.count })
             var result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
             result.renderedVariables = Set(lists.flatMap(\.variables))
@@ -858,8 +902,9 @@ private struct CSLFormatter {
             return sortingNames ? result : try decorated(result,node:name,item:item)
         }
         var fragments: [CSLFragment] = []
-        for list in lists {
-            var fragment = try nameList(list.values,role:list.role,node:node,item:item,options:opts)
+        for (index,list) in lists.enumerated() {
+            let replacing = index < replacements.count ? replacements[index] : []
+            var fragment = try nameList(list.values,role:list.role,node:node,item:item,options:opts,replacing:replacing)
             if !fragment.plain.isEmpty {
                 fragment.renderedVariables = Set(list.variables)
             }
@@ -867,6 +912,14 @@ private struct CSLFormatter {
         }
         var result = join(fragments,delimiter:node["delimiter"] ?? options["names-delimiter"] ?? "")
         result.bibliographyNameIdentity = identity
+        if firstEligible, !result.plain.isEmpty || !result.label.plainText().isEmpty || hasReplacements {
+            plannedBibliographyNames = true; currentBibliographyNames = identity
+            replacedBibliographyNames = hasReplacements
+            if hasReplacements && substitutionDepth > 0 {
+                let variables = Set(lists.flatMap(\.variables))
+                suppressedVariables.formUnion(variables); bibliographyConsumedVariables.formUnion(variables)
+            }
+        }
         return result
     }
     func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String]) -> (values: [[String:CSLValue]], abbreviated: Bool) {
@@ -878,7 +931,7 @@ private struct CSLFormatter {
         guard abbreviate else { return (values,false) }
         return (Array(values.prefix(firstCount)) + (useLast ? [values.last!] : []),true)
     }
-    mutating func nameList(_ input: [[String:CSLValue]], role: String, node: CSLNode, item: CSLCitationItem, options opts: [String:String]) throws -> CSLFragment {
+    mutating func nameList(_ input: [[String:CSLValue]], role: String, node: CSLNode, item: CSLCitationItem, options opts: [String:String], replacing: Set<Int> = []) throws -> CSLFragment {
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let nameCount = input.count
         let (values,abbreviate) = abbreviatedNames(input,options:opts)
@@ -915,6 +968,11 @@ private struct CSLFormatter {
             var text = invert ? (demote ? family : surname) + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : CSLNameParts.joined([given,dropping,particle,family])
             if let suffix = value["suffix"]?.string, !suffix.isEmpty { text += (invert ? opts["sort-separator"] ?? ", " : value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
             rendered.append(plainName(text)); inverted.append(invert)
+        }
+        if !replacing.isEmpty, let marker = style.bibliography?["subsequent-author-substitute"] {
+            for index in replacing where rendered.indices.contains(index) {
+                rendered[index] = .init(nodes:[.text(marker,span:nil)],variable:true,present:true)
+            }
         }
         var list: CSLFragment
         var etAl: CSLFragment?

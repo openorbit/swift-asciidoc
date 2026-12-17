@@ -321,8 +321,23 @@ The interpreter supports:
   successful field consumption persists when the marker is empty. Entries without
   a rendered name/fallback break the run. Citations, helper citations, sort keys
   and input records retain their original names. Session edits recompute markers.
-  `complete-each`, `partial-each` and `partial-first` remain explicitly unsupported,
-  including rules in an unused bibliography. Output is shared by all three backends.
+  Output is shared by all three backends.
+- The other [subsequent-author substitution rules](https://docs.citationstyles.org/en/stable/specification.html#reference-grouping)
+  replace individual names. `complete-each` requires the same complete match as
+  `complete-all`, then replaces every rendered name. `partial-each` replaces a
+  matching prefix, stopping at the first differing name. `partial-first` replaces
+  only the first matching name. Later matching names after a mismatch remain
+  intact. Comparisons follow name order across role lists within that first
+  `names` element. Each entry retains its original identity for the following comparison,
+  independently of printed markers.
+  These three rules keep conjunctions, et-al terms, role labels, list affixes and
+  surrounding styling; name-part styling is removed only from replaced names.
+  Empty markers retain that list punctuation and still count as successful
+  fallbacks. Exact repeated field fallbacks are treated as single values;
+  scalar `form="count"` output is unchanged by these individual-name rules.
+  Nested name fallbacks, the first eligible element, case protection, independent
+  citations/helpers/sorts and edit recomputation follow the same rules above.
+  Unknown rule values fail when loading, including unused bibliography rules.
 - `name-part` rules independently format `given` and `family` components.
   Given rules style given names and dropping particles; family rules style
   family names and non-dropping particles, including particles moved by demotion.
@@ -633,8 +648,7 @@ unused branches. Dependent styles,
 disambiguation/year-suffix assignment,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
-variants/resets, per-name/partial subsequent-author substitution, and advanced
-name/date/number behavior remain
+variants/resets, and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
 Malformed style rules fail rather than falling back to an arbitrary style.
 The style/locale XML reader rejects DTDs and custom entity declarations and bounds
@@ -710,7 +724,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 484 passes, 72 mismatches, 281 unsupported, 8 unadapted, and 0 unexpected
+baseline is 485 passes, 72 mismatches, 280 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -959,7 +973,8 @@ unchanged. The new passes are `bugreports_NoEventInNestedMacroWithOldProcessor`,
 still exposes apostrophe typography in ordinary titles, and
 `name_SubsequentAuthorSubstituteMultipleNames` expects `tran.` rather than the
 built-in `trans.` label; both remain tracked. Two other styles advance to missing
-`accessed` locale-term checks. Per-name/partial repeat rules still fail explicitly.
+`accessed` locale-term checks. Per-name/partial repeat rules were still unsupported
+at that point.
 Local tests cover sorted adjacency, runs and breaks, the first `names` element,
 affix and styling scopes, literal/empty markers, name/field fallbacks,
 short and abbreviated names, normalized source parts, margin fields, independent
@@ -967,6 +982,20 @@ citations/helpers/sorts, session edits and all three backends. Leaf formatting a
 repeat matching are separated from recursive dispatch to reduce stack use;
 a regression with twelve nested macros and the full pinned corpus verify this path.
 No fixture or comparator changes are involved.
+
+The `complete-each`, `partial-each` and `partial-first` bibliography rules add the
+formerly blocked `name_SubstitutePartialEach` pass, reaching 485 passes,
+72 mismatches and 280 unsupported cases. All 484 prior passes and every other
+compared output remain unchanged. The shared-macro fixture still requires
+external German locale XML before its further style rules can be evaluated. Local tests compare all four rules, complete
+matches and matching prefixes across role lists, first-mismatch stopping,
+abbreviated/short/retained-last names, formatting and role labels, literal/empty
+markers, nested name/field fallbacks, source identity, scalar counts, the first
+eligible names element, case protection, independent citations/helpers/sorts,
+edit recomputation and all three backends. Empty matched name fallbacks remain
+successful even when their enclosing group becomes invisible. Twelve nested
+macros exercise every new rule; matching work stays outside recursive dispatch.
+Unknown rules still fail at load; fixture data and the comparator are unchanged.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
