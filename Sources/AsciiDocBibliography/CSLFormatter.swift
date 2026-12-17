@@ -71,6 +71,9 @@ private struct CSLFragment {
     var label: [AdocInline] = []
     var variable = false
     var present = false
+    // A computed year-suffix call activates enclosing groups even before a
+    // suffix is assigned. Preserve it through otherwise invisible containers.
+    var yearSuffixCall = false
     var sortKey: [String]?
     var closingQuote: String?
     var quoteBeforePunctuation: String?
@@ -504,6 +507,7 @@ private struct CSLFormatter {
             result.numericCitationCalls += value.numericCitationCalls
             result.variable = result.variable || value.variable
             result.present = result.present || value.present
+            result.yearSuffixCall = result.yearSuffixCall || value.yearSuffixCall
             result.label += value.label
             if !value.nodes.isEmpty && !value.plain.isEmpty {
                 var value = value
@@ -744,7 +748,8 @@ private struct CSLFormatter {
                 splice(edit.range,with:edit.replacement,in:&result)
             }
         }
-        result.variable = true; result.present = !result.plain.isEmpty
+        result.yearSuffixCall = variables.contains("year-suffix") && !suppressedVariables.contains("year-suffix")
+        result.variable = true; result.present = result.yearSuffixCall || !result.plain.isEmpty
         if let selected, result.present {
             result.renderedVariables.insert(selected)
             if sortingNames, selected == "year-suffix" {
@@ -809,7 +814,7 @@ private struct CSLFormatter {
                 if (result.variable && !result.present) || !visible {
                     // Keep the variable call for enclosing suppression, while
                     // discarding hidden text, affixes and sort/quote metadata.
-                    result = .init(variable:result.variable)
+                    result = .init(variable:result.variable,present:result.yearSuffixCall,yearSuffixCall:result.yearSuffixCall)
                 } else {
                     // A nonempty nested group or macro acts as a populated
                     // variable, even when its own output is entirely literal.

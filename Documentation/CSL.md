@@ -229,6 +229,15 @@ The interpreter supports:
   generated `citation-label` values and year-based
   collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
+- A `year-suffix` variable call activates enclosing groups even when no suffix
+  has been assigned. This keeps descriptive text such as `n.d.` visible while
+  suffixes are still being determined, or when an entry needs no suffix.
+  Activation survives invisible nested groups/macros; those empty containers
+  and the empty suffix call still emit no affixes or formatting. Ordinary empty
+  variables retain normal group suppression. This control state neither
+  invents a suffix value nor makes `variable="year-suffix"` conditions true;
+  conditions continue to test the computed assignment. Empty suffix macros
+  retain missing sort keys and allow ordinary name-substitute fallbacks.
 - Adjacent ASCII spaces from style prefixes, suffixes and delimiters lose one
   duplicate per boundary. The edge provenance survives macros, nested groups,
   semantic formatting and citation links, so nested affixes and a delimiter
@@ -781,7 +790,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 504 passes, 80 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
+baseline is 505 passes, 79 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1113,6 +1122,20 @@ nonbreaking spaces and line breaks, macro formatting, protected casing,
 citation-item affixes, links and all three publication backends. Space provenance
 and boundary edits remain outside recursive renderer dispatch. No fixture or
 comparator changes are involved.
+
+Empty computed year-suffix calls now activate enclosing groups without
+inventing visible suffixes or affixes. `date_YearSuffixImplicitWithNoDateOneOnly`
+now matches exactly, reaching 505 passes, 79 mismatches, 253 unsupported and
+8 unadapted cases, with no unexpected errors. All 504 previous passes and
+all other compared outputs are unchanged except for two related no-date
+fixtures: both now retain `n.d.`, but still need ambiguity handling that does
+not let different access dates distinguish otherwise identical no-date cites.
+Their remaining mismatch fingerprints are tracked explicitly. Local tests
+cover enabled/disabled suffix assignment, invisible nested containers, ordinary
+missing-variable suppression, computed-value conditions and forged input,
+empty macro sort keys, name-substitute fallbacks, sorted suffix assignment,
+citation-edit recomputation, source immutability, case protection and all three
+publication backends. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
