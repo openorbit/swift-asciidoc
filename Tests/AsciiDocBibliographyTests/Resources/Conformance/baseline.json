@@ -1650,22 +1650,22 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "b066913f20c9153c",
+      "actualFingerprint" : "a42ab57c52048b96",
       "id" : "disambiguate_YearSuffixTwoPairsBibliography",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "b066913f20c9153c",
+      "actualFingerprint" : "a42ab57c52048b96",
       "id" : "disambiguate_YearSuffixTwoPairsFirstNameBibliography",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "66122857b0dbbe2a",
+      "actualFingerprint" : "f72239963e4431ae",
       "id" : "disambiguate_YearSuffixTwoPairsFullNamesBibliography",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_YearSuffixWithEtAlSubsequent",

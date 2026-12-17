@@ -168,6 +168,17 @@ The interpreter supports:
   key, not another key or displayed citations/bibliography entries. Direct
   name-variable keys retain their complete long-form lists. Labels and et-al
   terms do not enter structured name sort keys.
+- Name-based macro sort keys honor `initialize-with`, `initialize` and the
+  style's `initialize-with-hyphen` rule, after name parsing and before comparison.
+  Initialized given names can tie, allowing later names or secondary keys to
+  decide order. These settings inherit through the normal style/citation/
+  bibliography/names/name scopes and apply to name substitutes as well.
+  `initialize="false"` retains full given words while normalizing existing
+  initials; absent `initialize-with` retains the full given value. Short-form
+  keys omit given names. Direct name-variable keys continue to compare complete
+  long-form names regardless of display initialization. Input records remain
+  unchanged, including rich markup stripped from given names for initialization
+  in the derived macro key.
 - `name form="count"` (also inherited via `name-form`) returns the number of
   rendered names after et-al truncation, including a retained last name but not
   et-al terms or ellipses. Empty lists remain empty and allow substitutes or
@@ -748,7 +759,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 492 passes, 78 mismatches, 267 unsupported, 8 unadapted, and 0 unexpected
+baseline is 495 passes, 75 mismatches, 267 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1038,6 +1049,19 @@ missing/literal/range dates, explicit placement and macro reachability, numeric
 suffix sorting beyond `z`, source immutability, transaction edits, twelve nested
 macros and HTML/DocBook/native PDF output. Name expansion, alternate-position
 ambiguity and citation-label generation remain separate follow-up work.
+
+Initialized macro name sort keys resolve the three
+`disambiguate_YearSuffixTwoPairs*Bibliography` ordering mismatches, reaching
+495 passes, 75 mismatches, 267 unsupported and 8 unadapted cases, with no
+unexpected errors. All 492 previous passes and every other compared output are
+unchanged. The full-given-name citation variant still receives no unnecessary
+suffixes; the two initialized variants retain independent suffix groups in the
+correct bibliography order. Local tests cover empty/spaced/unspaced initial
+terminators, full-name direct keys, `initialize="false"`, short form, inherited
+citation/bibliography scopes, existing initials, hyphen handling, substitutes,
+rich given-name input, source immutability, secondary-key ties, missing keys in
+both directions and output order in HTML, DocBook and native PDF. No fixture
+or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -983,7 +983,13 @@ private struct CSLFormatter {
         let (values,abbreviate) = abbreviatedNames(input,options:opts)
         let useLast = opts["et-al-use-last"] == "true"
         if sortingNames {
-            let key = values.flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short") }
+            // Macro keys retain the macro's initialization rules, unlike direct
+            // variable keys, which compare the complete long-form given names.
+            let key = values.flatMap {
+                CSLNameParts.sortKey($0,demotion:particleDemotion,short:opts["form"] == "short",
+                    initializeWith:opts["initialize-with"],initialize:opts["initialize"] != "false",
+                    hyphenate:style.root["initialize-with-hyphen"] != "false")
+            }
             return .init(nodes:[.text(CSLNameParts.joined(key),span:nil)],variable:true,present:true,sortKey:key)
         }
         let delimiter = opts["delimiter"] ?? ", "

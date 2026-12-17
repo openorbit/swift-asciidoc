@@ -59,7 +59,7 @@ enum CSLNameParts {
             return result + ((last.isWhitespace || "-'’".contains(last)) ? "" : " ") + part
         }
     }
-    static func sortKey(_ source: [String:CSLValue], demotion: String, short: Bool = false) -> [String] {
+    static func sortKey(_ source: [String:CSLValue], demotion: String, short: Bool = false, initializeWith: String? = nil, initialize: Bool = true, hyphenate: Bool = true) -> [String] {
         let name = parsed(source)
         if let literal = name["literal"]?.string {
             var value = literal
@@ -69,8 +69,12 @@ enum CSLNameParts {
         let particle = name["non-dropping-particle"]?.string ?? ""
         let family = name["family"]?.string ?? ""
         let dropping = short ? "" : name["dropping-particle"]?.string ?? ""
+        var given = name["given"]?.string ?? ""
+        if !short, let initializeWith {
+            given = CSLNameInitialization.format(CSLInputMarkup.plain(given),with:initializeWith,initialize:initialize,hyphenate:hyphenate)
+        }
         return [demotion == "never" ? joined([particle,family]) : family,
                 joined([dropping,demotion == "never" ? "" : particle]),
-                short ? "" : name["given"]?.string ?? "",short ? "" : name["suffix"]?.string ?? ""]
+                short ? "" : given,short ? "" : name["suffix"]?.string ?? ""]
     }
 }
