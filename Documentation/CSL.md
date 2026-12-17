@@ -229,6 +229,17 @@ The interpreter supports:
   generated `citation-label` values and year-based
   collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
+- Access dates rendered by `date variable="accessed"` are omitted from
+  ambiguity probes, so different access dates do not avoid otherwise required
+  year suffixes. Descriptive groups around an omitted date undergo ordinary
+  empty-variable suppression during the probe. Source-presence conditions
+  still use the real data, and other rendered dates, months/days and text can
+  still distinguish citations. Actual citations and bibliography/helper entries
+  retain their complete access dates, including literal dates. Direct/macro
+  date sort keys continue to use real date metadata under the existing sorting
+  rules. Normal first-year or explicit suffix placement still applies.
+  Included uncited records participate, and citation edits recompute suffixes
+  without changing imported data.
 - A `year-suffix` variable call activates enclosing groups even when no suffix
   has been assigned. This keeps descriptive text such as `n.d.` visible while
   suffixes are still being determined, or when an entry needs no suffix.
@@ -790,7 +801,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 505 passes, 79 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
+baseline is 507 passes, 77 mismatches, 253 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1136,6 +1147,20 @@ missing-variable suppression, computed-value conditions and forged input,
 empty macro sort keys, name-substitute fallbacks, sorted suffix assignment,
 citation-edit recomputation, source immutability, case protection and all three
 publication backends. No fixture or comparator changes are involved.
+
+Omitting access-date output only during ambiguity probes resolves
+`date_YearSuffixImplicitWithNoDate` and `date_YearSuffixWithNoDate`, reaching
+507 passes, 77 mismatches, 253 unsupported and 8 unadapted cases, with no
+unexpected errors. All 505 prior passes and every other compared output are
+unchanged. Together with the preceding group-activation fix, all three no-date/
+access-date fixtures now match exactly. Local tests cover dated and undated
+cites, direct/macro access-date sorting, other rendered date variables and
+month/day differences, source-presence conditions and distinguishing text,
+implicit suffix placement, literal access dates, disabled assignment, uncited
+records, citation-edit recomputation, source immutability and all three
+publication backends. Source data, conditions, sort keys and final date output
+remain available throughout normal processing. No fixture or comparator changes
+are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

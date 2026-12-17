@@ -1262,10 +1262,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "368ef7aac731cee3",
+      "actualFingerprint" : "812cf4a292418bfe",
       "id" : "date_YearSuffixImplicitWithNoDate",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "828dbfee415e50e2",
@@ -1274,10 +1274,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "368ef7aac731cee3",
+      "actualFingerprint" : "812cf4a292418bfe",
       "id" : "date_YearSuffixWithNoDate",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f9251b36fcc69a83",

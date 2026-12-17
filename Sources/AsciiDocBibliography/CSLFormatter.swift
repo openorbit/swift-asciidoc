@@ -778,8 +778,12 @@ private struct CSLFormatter {
         switch node.name {
         case "date":
             let variable = node["variable"]!
-            if suppressedVariables.contains(variable) { result = .init(variable:true) }
-            else {
+            // Access dates are descriptive metadata, not distinguishing cite
+            // content. Omit only their display while probing ambiguity; source
+            // conditions, sort keys and final output still use the real date.
+            if suppressedVariables.contains(variable) || (probingAmbiguity && !sortingNames && variable == "accessed") {
+                result = .init(variable:true)
+            } else {
                 result = try date(node,item:item,options:options)
                 if !result.plain.isEmpty { result.renderedVariables.insert(variable) }
             }
