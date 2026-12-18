@@ -182,13 +182,21 @@ The interpreter supports:
 - Direct and macro name sort keys compare recognized rich markup's text and
   omit Unicode punctuation from family, given, particle and suffix components.
   Editorial brackets and leading apostrophes therefore do not sort before the
-  name's letters. Particle joining happens before punctuation removal, retaining
-  tight apostrophe/hyphen joins and the existing demotion rules. Corporate-name
+  name's letters. Structured particle components retain comparison word
+  boundaries before punctuation removal; display retains tight apostrophe/hyphen
+  joins. The existing demotion rules select primary/secondary components. Corporate-name
   article handling uses the decoded comparison view. Entities are decoded once;
   spaces, letters, digits and non-punctuation symbols retain their existing
   comparison behavior. Equal keys use secondary keys or stable input order.
   This normalization affects comparison only; imported and displayed names
   retain their text and punctuation.
+- Non-demoted structured particles and family names compare as separate words;
+  combined secondary particles retain their own word boundary too. A display
+  such as `d’Wade` or `al-One` therefore sorts using the particle/family boundary,
+  without inserting a space into the displayed name. Both direct and macro
+  keys follow this rule, including ascending/descending and short-form keys.
+  Raw-family particle extraction remains opt-in through `parse-names`; explicit
+  particle fields, including empty strings, keep their existing priority.
 - `name form="count"` (also inherited via `name-form`) returns the number of
   rendered names after et-al truncation, including a retained last name but not
   et-al terms or ellipses. Empty lists remain empty and allow substitutes or
@@ -1248,6 +1256,19 @@ single-pass entity decoding, source/display preservation and all three
 publication backends. Existing apostrophe-display assertions now distinguish
 source preservation from normalized comparison keys. No fixture or comparator
 changes are involved.
+
+Structured particle sorting now keeps a comparison word boundary between a
+non-demoted particle and its family name, and between combined secondary
+particles. Display still joins apostrophe/hyphen particles tightly. Authored
+regressions cover both key types, all demotion modes, ascending/descending
+order, combined secondary particles, short form, opt-in raw-name parsing,
+explicit empty-field priority, source preservation and all three backends.
+The pinned corpus baseline is unchanged at 516 passes, 69 mismatches,
+252 unsupported and 8 unadapted cases, with no unexpected errors or changed
+output fingerprints. In particular, the remaining leading-apostrophe fixture
+embeds particles in raw family strings without opting into parsing; this
+increment preserves that input policy rather than enabling inference globally.
+No fixture, comparator or baseline changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

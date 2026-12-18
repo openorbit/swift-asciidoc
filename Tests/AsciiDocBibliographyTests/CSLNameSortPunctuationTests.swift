@@ -44,7 +44,7 @@ struct CSLNameSortPunctuationTests {
     }
     @Test func particlesJoinBeforeNormalizationAndDemotionKeepsItsOwnScope() throws {
         let records = try [item("v",family:"Voss"),item("t",family:"Horne",extra:["non-dropping-particle":.string("’t")]),item("d",family:"Wade",extra:["non-dropping-particle":.string("d’")]),item("dc",family:"Day")]
-        #expect(try format(records,style:style(root:#"demote-non-dropping-particle="never""#)).bibliography.map(\.id) == ["dc","d","t","v"])
+        #expect(try format(records,style:style(root:#"demote-non-dropping-particle="never""#)).bibliography.map(\.id) == ["d","dc","t","v"])
         #expect(try format(records,style:style(root:#"demote-non-dropping-particle="sort-only""#)).bibliography.map(\.id) == ["dc","t","v","d"])
     }
     @Test func givenPartsSuffixesAndInitializedMacroKeysIgnorePunctuation() throws {

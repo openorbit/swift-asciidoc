@@ -53,10 +53,10 @@ enum CSLNameParts {
         return name
     }
 
-    static func joined(_ parts: [String]) -> String {
+    static func joined(_ parts: [String], tightParticles: Bool = true) -> String {
         parts.filter { !$0.isEmpty }.reduce("") { result, part in
             guard let last = result.last else { return part }
-            return result + ((last.isWhitespace || "-'’".contains(last)) ? "" : " ") + part
+            return result + ((last.isWhitespace || (tightParticles && "-'’".contains(last))) ? "" : " ") + part
         }
     }
     static func sortKey(_ source: [String:CSLValue], demotion: String, short: Bool = false, initializeWith: String? = nil, initialize: Bool = true, hyphenate: Bool = true) -> [String] {
@@ -73,12 +73,12 @@ enum CSLNameParts {
         if !short, let initializeWith {
             given = CSLNameInitialization.format(given,with:initializeWith,initialize:initialize,hyphenate:hyphenate)
         }
-        return [demotion == "never" ? joined([particle,family]) : family,
-                joined([dropping,demotion == "never" ? "" : particle]),
+        return [demotion == "never" ? joined([particle,family],tightParticles:false) : family,
+                joined([dropping,demotion == "never" ? "" : particle],tightParticles:false),
                 short ? "" : given,short ? "" : CSLInputMarkup.plain(name["suffix"]?.string ?? "")].map(comparisonText)
     }
-    /// Ignore Unicode punctuation after joining already-decoded name parts, so
-    /// apostrophe/hyphen joins stay tight and entities are decoded only once.
+    /// Ignore punctuation after joining decoded comparison components. Sorting
+    /// keeps word boundaries between particles; display may join them tightly.
     private static func comparisonText(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.filter {
             !CharacterSet.punctuationCharacters.contains($0)
