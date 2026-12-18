@@ -241,8 +241,8 @@ The interpreter supports:
   use the computed visible sequence; role-label plurality still follows the
   original list. Each session edit recomputes these
   derived counts without changing imported name arrays. The default/`false`
-  setting retains ordinary abbreviation. Given-name/initial expansion remains
-  unsupported and is still rejected at style load.
+  setting retains ordinary abbreviation. Given-name expansion follows the
+  by-cite rules below.
 - `if`/`else-if disambiguate="true"` conditionally expands otherwise identical
   citations. Conditions activate progressively in encounter order: a title may
   distinguish some items, while only a still-ambiguous subset needs an edition
@@ -259,7 +259,21 @@ The interpreter supports:
   macros do not trigger expansion. Each formatting transaction/session edit
   recomputes state from the selected records without changing their source fields.
   If extra text cannot fully distinguish records, year suffixes can resolve the
-  remaining groups. Given-name expansion remains unsupported.
+  remaining groups.
+- `disambiguate-add-givenname="true"` supports the default and explicit
+  `givenname-disambiguation-rule="by-cite"`. Only ambiguous personal names in
+  colliding citations expand: surname-only names acquire initials when the style
+  supplies `initialize-with`, then full given names if initials still collide.
+  Without initialization, expansion goes directly to full names. Expansion stops
+  at the first distinguishing person; identical full names retain their ordinary
+  abbreviation. Given names are tried before additional coauthors, conditional
+  disambiguation text, and year suffixes, including newly revealed coauthors.
+  Bibliographies retain the required minimum detail without abbreviating names
+  already printed in full. Retained last et-al names use their original person
+  index. Rich name formatting survives expansion; sort macros keep their original
+  rules. Selection/session edits recompute forms without changing source records.
+  Global `all-names`, `all-names-with-initials`, `primary-name`, and
+  `primary-name-with-initials` rules remain explicitly unsupported.
 - `disambiguate-add-year-suffix="true"` assigns `a` through `z`, then `aa`,
   `ab` and so on to records with identical nonempty first- or subsequent-form text after
   conditional disambiguation.
@@ -280,8 +294,8 @@ The interpreter supports:
   place the suffix wherever wanted. Unused macros, sort-only macros and variable
   conditions alone do not disable automatic placement. Direct and macro citation
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
-  over any input `year-suffix` field. Given-name disambiguation,
-  ambiguity confined to ibid/near-note-specific branches,
+  over any input `year-suffix` field.
+  Ambiguity confined to ibid/near-note-specific branches and
   year-based collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
 - Styles with reachable position tests additionally compare generic subsequent
@@ -504,7 +518,7 @@ The interpreter supports:
   sort keys continue to use plain name components and the same initialization
   plan, independently of display fonts. Source fields remain unchanged, and the
   shared inlines reach HTML, DocBook and native PDF. This is formatted-name
-  initialization, separate from still-unsupported given-name disambiguation.
+  initialization; ambiguous citations can additionally expand given names as described above.
 - An exact `editor translator` selection (in either order) collapses identical
   complete lists before abbreviation and uses the `editortranslator` label.
   Equality compares structured input, so distinct full lists with identical
@@ -918,7 +932,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-given-name disambiguation,
+global given-name disambiguation rules,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
@@ -997,7 +1011,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 547 passes, 63 mismatches, 227 unsupported, 8 unadapted, and 0 unexpected
+baseline is 588 passes, 69 mismatches, 180 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1548,8 +1562,9 @@ bibliography detail, unchanged sorts, disabled/invalid flags, subsequent forms,
 included uncited entries, unconsumed history, session edits, deep macros,
 source preservation and HTML/DocBook/native PDF output. Ambiguity bookkeeping
 caches shared group memberships instead of allocating an item-to-item peer
-table. The old unsupported-option test now checks still-unsupported given-name
-expansion. No fixture or comparator changes are involved.
+table. At that stage, the unsupported-option test checked given-name expansion;
+it now checks unsupported global given-name rules. No fixture or comparator
+changes are involved.
 
 Shared rich formatting for corporate literal and family-only names resolves
 `testers_FirstAutoGeneratedZoteroPluginTest` and
@@ -1600,6 +1615,24 @@ separators, literal generated terminators and one-time entity decoding, rich
 family/particle/suffix fields, unchanged sorting and source metadata, and
 HTML/DocBook/native PDF output. Existing initialization/sorting regressions also
 pass. No fixture or comparator changes are involved.
+
+Default/by-cite given-name disambiguation adds 41 corpus passes, reaching
+588 passes, 69 mismatches, 180 unsupported and 8 unadapted cases, with no
+unexpected errors. All 547 previous passes and their compared outputs remain
+unchanged. The 48 changed observations comprise those passes, six newly exposed
+mismatches and one style reaching an existing missing short-form `anonymous`
+term error. The new mismatches concern historical citation-update markers
+(`bugreports_OldMhraDisambiguationFailure`, `disambiguate_DisambiguationHang`),
+raw page-range hyphens (`simplespace_case1`), family-field versus literal corporate
+repeat-author identity (`sort_ChicagoYearSuffix1/2`), and a role label lost during
+repeat-author substitution (`sort_SeparateAuthorsAndOthers`). These remain
+recorded limitations; fixtures, adapter and comparator are unchanged.
+
+Swift Testing regressions cover initials/full-name escalation, failed trials,
+multiple coauthors and retained last names, interaction with additional-name,
+conditional and year-suffix methods, bibliography detail, selection/session edits,
+rich fonts, unchanged sorting/source records, deep macros, unsupported global
+rules and HTML/DocBook/native PDF output. The full suite passes 1,101 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

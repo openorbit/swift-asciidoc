@@ -133,7 +133,7 @@
     },
     {
       "id" : "bugreports_ChicagoAuthorDateLooping",
-      "stage" : "style",
+      "stage" : "format",
       "status" : "unsupported"
     },
     {
@@ -335,9 +335,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "1f9608e1dc3aa122",
       "id" : "bugreports_OldMhraDisambiguationFailure",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "1e56535ad01f85d4",
@@ -357,9 +358,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "227f46d3ee01b277",
       "id" : "bugreports_SelfLink",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "bugreports_SimpleBib",
@@ -372,9 +374,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "6bba12566deba45f",
       "id" : "bugreports_SingleQuoteXml",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "27a9fbd07d327ad6",
@@ -421,14 +424,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "de8839c349889349",
       "id" : "bugreports_UndefinedBeforeVal",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "cf4260c3a0732b64",
       "id" : "bugreports_UndefinedInName",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "bugreports_UndefinedInName2",
@@ -459,9 +464,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "b11eed38fd0209c7",
       "id" : "bugreports_YearSuffixInHarvard1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7ac8e06a4e413e2c",
@@ -486,9 +492,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "15ee0b245cb1e6f7",
       "id" : "bugreports_ikeyOne",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "a4abb17003b923ab",
@@ -1333,9 +1340,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a000c1d139757fc0",
       "id" : "disambiguate_AddNamesFailureWithAddGivenname",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f03278e4a85b0b96",
@@ -1375,14 +1383,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a33e05168c21cfae",
       "id" : "disambiguate_AndreaEg1b",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "f6649ee7cee1b36e",
       "id" : "disambiguate_AndreaEg1c",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_AndreaEg2",
@@ -1395,14 +1405,16 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "a33e05168c21cfae",
       "id" : "disambiguate_AndreaEg4",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "05f03b91c32887f1",
       "id" : "disambiguate_AndreaEg5",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d9b08782043c5c0c",
@@ -1417,34 +1429,40 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "22d7d94d9de1b473",
       "id" : "disambiguate_ByCiteBaseNameCountOnFailureIfYearSuffixAvailable",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "28706056f8df97a7",
       "id" : "disambiguate_ByCiteDisambiguateCondition",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "24bdb11626c667ab",
       "id" : "disambiguate_ByCiteGivennameExpandCrossNestedNames",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "db7c819c15cdcdce",
       "id" : "disambiguate_ByCiteGivennameNoShortFormInitializeWith",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "206e71667f7a8c39",
       "id" : "disambiguate_ByCiteGivennameShortFormInitializeWith",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "082dbd680d64708e",
       "id" : "disambiguate_ByCiteGivennameShortFormNoInitializeWith",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_ByCiteIncremental1",
@@ -1462,24 +1480,28 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "49b1c8927b2741fd",
       "id" : "disambiguate_ByCiteMinimalGivennameExpandMinimalNames",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "22d7d94d9de1b473",
       "id" : "disambiguate_ByCiteRetainNamesOnFailureIfYearSuffixNotAvailable",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "fc52086aa0477b8a",
       "id" : "disambiguate_ByCiteTwoAuthorsSameCite",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "2d1b4288a2b1291a",
       "id" : "disambiguate_ByCiteTwoAuthorsSameFamilyName",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "9cf6c11f1612eb75",
@@ -1510,9 +1532,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "deacd3ce8596638d",
       "id" : "disambiguate_DisambiguateWithThree",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "58e3b63ead4306ad",
@@ -1521,29 +1544,34 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "01cd2deeb5a025de",
       "id" : "disambiguate_DisambiguationHang",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "3502fb8ad4274d51",
       "id" : "disambiguate_ExtraTextCitation",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "d8cdc506e74653da",
       "id" : "disambiguate_FailWithYearSuffix",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "e30a6638d9ea922d",
       "id" : "disambiguate_FamilyNameOnly",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "c09b854699295430",
       "id" : "disambiguate_HonorFullnameInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "fe930dcb943e8aa0",
@@ -1648,24 +1676,28 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "c5ae32e78fcc1186",
       "id" : "disambiguate_YearSuffixFiftyTwoEntriesByCite",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "51b4fb8042c5e708",
       "id" : "disambiguate_YearSuffixMacroSameYearExplicit",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "51b4fb8042c5e708",
       "id" : "disambiguate_YearSuffixMacroSameYearImplicit",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "80737b578be49ca2",
       "id" : "disambiguate_YearSuffixMidInsert",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_YearSuffixMixedDates",
@@ -1887,14 +1919,16 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "a963083584e322cc",
       "id" : "fullstyles_ChicagoArticleTitleQuestion",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "8a0c61fe564b9b5f",
       "id" : "fullstyles_ChicagoAuthorDateSimple",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "ad15d2c9c371f4bb",
@@ -1936,9 +1970,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "2541dd7dd4f0cb32",
       "id" : "group_SuppressWithEmptyNestedDateNode",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c48642dec1ef692e",
@@ -1959,24 +1994,28 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "4922a38c7a309b45",
       "id" : "integration_DisambiguateAddGivenname1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "0f482a7b30380539",
       "id" : "integration_DisambiguateAddGivenname2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "a7f12b8dbe9fd158",
       "id" : "integration_DuplicateItem",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "a7f12b8dbe9fd158",
       "id" : "integration_DuplicateItem2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e3dd85397a37f4e4",
@@ -2015,9 +2054,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "c175ee462da67b0c",
       "id" : "integration_YearSuffixOnOffOn",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e4bcbea1a1e3836f",
@@ -2708,9 +2748,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "de18a3c69be3c4a2",
       "id" : "name_EditorTranslatorBoth",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "ea3b67f8c330dcd8",
@@ -2725,9 +2766,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "20b278c67ccedf11",
       "id" : "name_EditorTranslatorWithTranslatorOnlyBib",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "name_EtAlKanji",
@@ -4237,9 +4279,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "6568b2ca241c2d5d",
       "id" : "simplespace_case1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "sort_AguStyle",
@@ -4281,14 +4324,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "b37243680426d5fa",
       "id" : "sort_ChicagoYearSuffix1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "b37243680426d5fa",
       "id" : "sort_ChicagoYearSuffix2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "b291fe673ec44812",
@@ -4392,9 +4437,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9f61a7986d1777f6",
       "id" : "sort_DropNameLabelInSort",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c82fd72b474c950f",
@@ -4497,9 +4543,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "75cc44e0b42ba984",
       "id" : "sort_SeparateAuthorsAndOthers",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "7d3fefae96fa5a78",

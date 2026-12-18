@@ -99,9 +99,20 @@ private struct CSLNameExpansion {
     let role: String
     var count: Int
 }
+private struct CSLGivenSlot: Hashable {
+    let role: String
+    let index: Int
+}
+private struct CSLGivenName {
+    let slot: CSLGivenSlot
+    let signature: String
+    let full: String
+    let next: Int?
+}
 private struct CSLAmbiguityItem {
     let conditions: Int
     let names: [CSLNameExpansion]
+    var given: [CSLGivenName] = []
 }
 private typealias CSLAmbiguityGroup = [String:CSLAmbiguityItem]
 
@@ -125,6 +136,9 @@ private struct CSLFormatter {
     var probingAmbiguity = false
     var probingBibliographyNames = false
     var includeExpandedBibliographyProbes = false
+    // Per original person slot: 1 requires initials, 2 requires full given names.
+    var expandedGivenForms: [String:[CSLGivenSlot:Int]] = [:]
+    var givenNameCandidates: [String:[CSLGivenName]] = [:]
     var expandedNameCounts: [String:[String:Int]] = [:]
     var nameExpansionCandidates: [String:[CSLNameExpansion]] = [:]
     var probingSubsequentCitation = false
@@ -240,19 +254,20 @@ private struct CSLFormatter {
         let conditional = style.citationUsesDisambiguation()
         let suffixes = style.citation["disambiguate-add-year-suffix"] == "true"
         let addNames = style.citation["disambiguate-add-names"] == "true"
-        guard (conditional || suffixes || addNames), order.count > 1 else { return }
+        let addGiven = style.citation["disambiguate-add-givenname"] == "true"
+        guard (conditional || suffixes || addNames || addGiven), order.count > 1 else { return }
         probingAmbiguity = true
         defer { probingAmbiguity = false }
         var groups = try ambiguityGroups(order)
-        if addNames {
-            groups = try expandNames(order,groups:groups)
-            if !expandedNameCounts.isEmpty, style.bibliography != nil {
-                includeExpandedBibliographyProbes = true
-                groups = try ambiguityGroups(order)
-                _ = try expandNames(order,groups:groups)
-                includeExpandedBibliographyProbes = false
-                groups = try ambiguityGroups(order)
-            }
+        if addGiven { groups = try expandGivenNames(order,groups:groups) }
+        if addNames { groups = try expandNames(order,groups:groups) }
+        if (!expandedNameCounts.isEmpty || !expandedGivenForms.isEmpty), style.bibliography != nil {
+            includeExpandedBibliographyProbes = true
+            groups = try ambiguityGroups(order)
+            if addGiven { groups = try expandGivenNames(order,groups:groups) }
+            if addNames { _ = try expandNames(order,groups:groups) }
+            includeExpandedBibliographyProbes = false
+            groups = try ambiguityGroups(order)
         }
         if conditional {
             // Activate one more encountered condition for each still-ambiguous
@@ -291,11 +306,11 @@ private struct CSLFormatter {
         for mode in modes {
             probingSubsequentCitation = mode.subsequent; probingNoteReferences = mode.notes
             disambiguationConditionsSeen = [:]
-            nameExpansionCandidates = [:]
+            nameExpansionCandidates = [:]; givenNameCandidates = [:]
             var groups: [String:CSLAmbiguityGroup] = [:]
             for id in order {
                 let key = try renderCitation([.init(id:id)],linked:false).plainText()
-                if !key.isEmpty { groups[key,default:[:]][id] = .init(conditions:disambiguationConditionsSeen[id,default:0],names:nameExpansionCandidates[id] ?? []) }
+                if !key.isEmpty { groups[key,default:[:]][id] = .init(conditions:disambiguationConditionsSeen[id,default:0],names:nameExpansionCandidates[id] ?? [],given:givenNameCandidates[id] ?? []) }
             }
             result += groups.values.filter { $0.count > 1 }
         }
@@ -310,42 +325,67 @@ private struct CSLFormatter {
                 probe.subsequentCitation = false; probe.citationPositions = []
                 probe.firstReferenceNoteNumber = nil; probe.disambiguationConditionCursor = 0
                 probe.suppressedVariables = []; probe.substitutionDepth = 0
-                probe.nameExpansionCandidates = [:]
+                probe.nameExpansionCandidates = [:]; probe.givenNameCandidates = [:]
                 let value = try probe.render(bibliography.child("layout")!,item:.init(id:id),options:nameDefaults(bibliography))
                 steps = probe.steps
                 let key = value.label.plainText()+value.plain
-                if !key.isEmpty { groups[key,default:[:]][id] = .init(conditions:0,names:probe.nameExpansionCandidates[id] ?? []) }
+                if !key.isEmpty { groups[key,default:[:]][id] = .init(conditions:0,names:probe.nameExpansionCandidates[id] ?? [],given:probe.givenNameCandidates[id] ?? []) }
             }
-            result += groups.values.filter { $0.count > 1 && $0.keys.contains { expandedNameCounts[$0] != nil } }
+            result += groups.values.filter { $0.count > 1 && $0.keys.contains { expandedNameCounts[$0] != nil || expandedGivenForms[$0] != nil } }
         }
         return result
     }
-    mutating func expandNames(_ order: [String], groups initial: [CSLAmbiguityGroup]) throws -> [CSLAmbiguityGroup] {
-        var groups = initial, committed = expandedNameCounts
-        func distinguished(_ before: [CSLAmbiguityGroup], _ after: [CSLAmbiguityGroup]) -> Set<String> {
-            let afterMembers = after.map { Set($0.keys) }
-            var memberships: [String:[Int]] = [:]
-            for (index,members) in afterMembers.enumerated() {
-                for id in members { memberships[id,default:[]].append(index) }
+    func distinguished(_ before: [CSLAmbiguityGroup], _ after: [CSLAmbiguityGroup]) -> Set<String> {
+        let afterMembers = after.map { Set($0.keys) }
+        var memberships: [String:[Int]] = [:]
+        for (index,members) in afterMembers.enumerated() {
+            for id in members { memberships[id,default:[]].append(index) }
+        }
+        var result = Set<String>()
+        for group in before {
+            let members = Set(group.keys)
+            // Items with the same post-probe memberships lose exactly the
+            // same peers from this group. Cache that decision rather than
+            // materializing a quadratic table of item-to-item peers.
+            var changed: [[Int]:Bool] = [:]
+            for id in members {
+                let signature = memberships[id] ?? []
+                if changed[signature] == nil {
+                    let covered = signature.reduce(into:Set<String>()) { $0.formUnion(afterMembers[$1]) }
+                    changed[signature] = !members.isSubset(of:covered)
+                }
+                if changed[signature] == true { result.insert(id) }
             }
-            var result = Set<String>()
-            for group in before {
-                let members = Set(group.keys)
-                // Items with the same post-probe memberships lose exactly the
-                // same peers from this group. Cache that decision rather than
-                // materializing a quadratic table of item-to-item peers.
-                var changed: [[Int]:Bool] = [:]
-                for id in members {
-                    let signature = memberships[id] ?? []
-                    if changed[signature] == nil {
-                        let covered = signature.reduce(into:Set<String>()) { $0.formUnion(afterMembers[$1]) }
-                        changed[signature] = !members.isSubset(of:covered)
+        }
+        return result
+    }
+
+    mutating func expandGivenNames(_ order: [String], groups initial: [CSLAmbiguityGroup]) throws -> [CSLAmbiguityGroup] {
+        var groups = initial, committed = expandedGivenForms
+        while true {
+            var advancing: [String:CSLGivenName] = [:]
+            for group in groups {
+                for (id,probe) in group where advancing[id] == nil {
+                    advancing[id] = probe.given.first { candidate in
+                        candidate.next != nil && group.contains { otherID,other in
+                            otherID != id && other.given.contains {
+                                $0.signature == candidate.signature && $0.full != candidate.full
+                            }
+                        }
                     }
-                    if changed[signature] == true { result.insert(id) }
                 }
             }
-            return result
+            guard !advancing.isEmpty else { break }
+            let before = groups
+            for (id,candidate) in advancing { expandedGivenForms[id,default:[:]][candidate.slot] = candidate.next! }
+            groups = try ambiguityGroups(order)
+            for id in distinguished(before,groups) { committed[id] = expandedGivenForms[id] }
         }
+        expandedGivenForms = committed
+        return try ambiguityGroups(order)
+    }
+    mutating func expandNames(_ order: [String], groups initial: [CSLAmbiguityGroup]) throws -> [CSLAmbiguityGroup] {
+        var groups = initial, committed = expandedNameCounts
         var attemptedRoles = Set<String>()
         while true {
             var role: String?
@@ -370,6 +410,7 @@ private struct CSLFormatter {
                 let before = groups
                 for (id,candidate) in advancing { expandedNameCounts[id,default:[:]][role] = candidate.count }
                 groups = try ambiguityGroups(order)
+                if style.citation["disambiguate-add-givenname"] == "true" { groups = try expandGivenNames(order,groups:groups) }
                 for id in distinguished(before,groups) { committed[id] = expandedNameCounts[id] }
             }
             // Discard unsuccessful additions before trying another role, or
@@ -1272,8 +1313,14 @@ private struct CSLFormatter {
         func plainName(_ text: String) -> CSLFragment { .init(nodes:[.text(text,span:nil)],variable:true,present:!text.isEmpty) }
         for (index,source) in values.enumerated() {
             let value = CSLNameParts.display(source)
-            let invert = opts["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
-            var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)
+            let sourceIndex = abbreviate && useLast && index == values.count-1 ? input.count-1 : index
+            let slot = CSLGivenSlot(role:role,index:sourceIndex)
+            let options = givenOptions(opts,minimum:expandedGivenForms[item.id]?[slot] ?? 0)
+            let invert = invertedName(value,options:options,index:index)
+            var formatted = try formattedNameParts(value,name:name,options:options,inverted:invert,item:item)
+            if probingAmbiguity && style.citation["disambiguate-add-givenname"] == "true" {
+                try recordGivenName(value,name:name,options:opts,slot:slot,index:index,item:item,current:formatted)
+            }
             formatted.variable = true; formatted.present = !formatted.empty
             rendered.append(formatted); inverted.append(invert)
         }
@@ -1326,6 +1373,42 @@ private struct CSLFormatter {
             else { result = join([result,fragment],delimiter:"") }
         }
         return result
+    }
+    func givenOptions(_ options: [String:String], minimum: Int) -> [String:String] {
+        guard minimum > 0 else { return options }
+        var result = options
+        result["form"] = "long"
+        if minimum >= 2 { result["initialize"] = "false" }
+        return result
+    }
+    func invertedName(_ value: [String:CSLValue], options: [String:String], index: Int) -> Bool {
+        options["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty &&
+            (options["name-as-sort-order"] == "all" || (index == 0 && options["name-as-sort-order"] == "first"))
+    }
+    mutating func recordGivenName(_ value: [String:CSLValue], name: CSLNode, options: [String:String], slot: CSLGivenSlot, index: Int, item: CSLCitationItem, current: CSLFragment) throws {
+        let scope = CSLNode(name:"name",attributes:name.attributes.filter { !["prefix","suffix"].contains($0.key) })
+        func signature(_ fragment: CSLFragment) throws -> String {
+            try decorated(fragment,node:scope,item:item).plain.lowercased()
+        }
+        let currentSignature = try signature(current)
+        guard value["literal"]?.string == nil, !(value["given"]?.string ?? "").isEmpty else {
+            givenNameCandidates[item.id,default:[]].append(.init(slot:slot,signature:currentSignature,full:currentSignature,next:nil))
+            return
+        }
+        let fullOptions = givenOptions(options,minimum:2)
+        let full = try formattedNameParts(value,name:name,options:fullOptions,inverted:invertedName(value,options:fullOptions,index:index),item:item)
+        let fullIdentity = CSLNameParts.sortKey(value,demotion:particleDemotion).joined(separator:"\u{1f}").lowercased()
+        let canInitialize = !(value["family"]?.string ?? "").isEmpty && options["initialize-with"] != nil && options["initialize"] != "false"
+        let baseline = options["form"] == "short" ? 0 : canInitialize ? 1 : 2
+        let level = max(baseline,expandedGivenForms[item.id]?[slot] ?? 0)
+        var next: Int?
+        if level < 2 {
+            let candidate = level == 0 && canInitialize ? 1 : 2
+            let nextOptions = givenOptions(options,minimum:candidate)
+            let nextValue = candidate == 2 ? full : try formattedNameParts(value,name:name,options:nextOptions,inverted:invertedName(value,options:nextOptions,index:index),item:item)
+            if try signature(nextValue) != currentSignature { next = candidate }
+        }
+        givenNameCandidates[item.id,default:[]].append(.init(slot:slot,signature:currentSignature,full:fullIdentity,next:next))
     }
     /// Font/case scope and affix scope differ for particles and suffixes.
     mutating func formattedNameParts(_ value: [String:CSLValue], name: CSLNode, options: [String:String], inverted: Bool, item: CSLCitationItem) throws -> CSLFragment {
