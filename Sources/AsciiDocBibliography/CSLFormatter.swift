@@ -95,6 +95,16 @@ private struct CSLCitationHistory {
     var noteIndex = 0
 }
 
+private struct CSLNameExpansion {
+    let role: String
+    var count: Int
+}
+private struct CSLAmbiguityItem {
+    let conditions: Int
+    let names: [CSLNameExpansion]
+}
+private typealias CSLAmbiguityGroup = [String:CSLAmbiguityItem]
+
 private struct CSLFormatter {
     let style: CSLStyle
     let items: [CSLItem]
@@ -113,6 +123,10 @@ private struct CSLFormatter {
     var explicitYearSuffix = false
     var yearSuffixConsumed = false
     var probingAmbiguity = false
+    var probingBibliographyNames = false
+    var includeExpandedBibliographyProbes = false
+    var expandedNameCounts: [String:[String:Int]] = [:]
+    var nameExpansionCandidates: [String:[CSLNameExpansion]] = [:]
     var probingSubsequentCitation = false
     var probingNoteReferences = false
     var ambiguityHasMainTextCitations = false
@@ -224,10 +238,21 @@ private struct CSLFormatter {
     mutating func disambiguate(_ order: [String]) throws {
         let conditional = style.citationUsesDisambiguation()
         let suffixes = style.citation["disambiguate-add-year-suffix"] == "true"
-        guard (conditional || suffixes), order.count > 1 else { return }
+        let addNames = style.citation["disambiguate-add-names"] == "true"
+        guard (conditional || suffixes || addNames), order.count > 1 else { return }
         probingAmbiguity = true
         defer { probingAmbiguity = false }
         var groups = try ambiguityGroups(order)
+        if addNames {
+            groups = try expandNames(order,groups:groups)
+            if !expandedNameCounts.isEmpty, style.bibliography != nil {
+                includeExpandedBibliographyProbes = true
+                groups = try ambiguityGroups(order)
+                _ = try expandNames(order,groups:groups)
+                includeExpandedBibliographyProbes = false
+                groups = try ambiguityGroups(order)
+            }
+        }
         if conditional {
             // Activate one more encountered condition for each still-ambiguous
             // item. Resolved items retain their minimal expansion. Re-probe the
@@ -236,7 +261,7 @@ private struct CSLFormatter {
                 var changed = false
                 var advancing = Set<String>()
                 for group in groups {
-                    for (id,conditions) in group where disambiguationLevels[id,default:0] < conditions {
+                    for (id,probe) in group where disambiguationLevels[id,default:0] < probe.conditions {
                         advancing.insert(id)
                     }
                 }
@@ -250,7 +275,7 @@ private struct CSLFormatter {
         }
         if suffixes { assignYearSuffixes(order,groups:groups) }
     }
-    mutating func ambiguityGroups(_ order: [String]) throws -> [[String:Int]] {
+    mutating func ambiguityGroups(_ order: [String]) throws -> [CSLAmbiguityGroup] {
         let previousSubsequent = probingSubsequentCitation, previousNotes = probingNoteReferences
         defer { probingSubsequentCitation = previousSubsequent; probingNoteReferences = previousNotes }
         var modes = [(subsequent:false,notes:false)]
@@ -261,20 +286,99 @@ private struct CSLFormatter {
                 modes.append((subsequent:true,notes:false))
             }
         }
-        var result: [[String:Int]] = []
+        var result: [CSLAmbiguityGroup] = []
         for mode in modes {
             probingSubsequentCitation = mode.subsequent; probingNoteReferences = mode.notes
             disambiguationConditionsSeen = [:]
-            var groups: [String:[String:Int]] = [:]
+            nameExpansionCandidates = [:]
+            var groups: [String:CSLAmbiguityGroup] = [:]
             for id in order {
                 let key = try renderCitation([.init(id:id)],linked:false).plainText()
-                if !key.isEmpty { groups[key,default:[:]][id] = disambiguationConditionsSeen[id,default:0] }
+                if !key.isEmpty { groups[key,default:[:]][id] = .init(conditions:disambiguationConditionsSeen[id,default:0],names:nameExpansionCandidates[id] ?? []) }
             }
             result += groups.values.filter { $0.count > 1 }
         }
+        if includeExpandedBibliographyProbes, let bibliography = style.bibliography {
+            var groups: [String:CSLAmbiguityGroup] = [:]
+            for id in order {
+                // A value copy isolates bibliography state and repeat markers
+                // from citation probes; the evaluation budget still accumulates.
+                var probe = self
+                probe.probingBibliographyNames = true
+                probe.renderingBibliography = false
+                probe.subsequentCitation = false; probe.citationPositions = []
+                probe.firstReferenceNoteNumber = nil; probe.disambiguationConditionCursor = 0
+                probe.suppressedVariables = []; probe.substitutionDepth = 0
+                probe.nameExpansionCandidates = [:]
+                let value = try probe.render(bibliography.child("layout")!,item:.init(id:id),options:nameDefaults(bibliography))
+                steps = probe.steps
+                let key = value.label.plainText()+value.plain
+                if !key.isEmpty { groups[key,default:[:]][id] = .init(conditions:0,names:probe.nameExpansionCandidates[id] ?? []) }
+            }
+            result += groups.values.filter { $0.count > 1 && $0.keys.contains { expandedNameCounts[$0] != nil } }
+        }
         return result
     }
-    mutating func assignYearSuffixes(_ order: [String], groups: [[String:Int]]) {
+    mutating func expandNames(_ order: [String], groups initial: [CSLAmbiguityGroup]) throws -> [CSLAmbiguityGroup] {
+        var groups = initial, committed = expandedNameCounts
+        func distinguished(_ before: [CSLAmbiguityGroup], _ after: [CSLAmbiguityGroup]) -> Set<String> {
+            let afterMembers = after.map { Set($0.keys) }
+            var memberships: [String:[Int]] = [:]
+            for (index,members) in afterMembers.enumerated() {
+                for id in members { memberships[id,default:[]].append(index) }
+            }
+            var result = Set<String>()
+            for group in before {
+                let members = Set(group.keys)
+                // Items with the same post-probe memberships lose exactly the
+                // same peers from this group. Cache that decision rather than
+                // materializing a quadratic table of item-to-item peers.
+                var changed: [[Int]:Bool] = [:]
+                for id in members {
+                    let signature = memberships[id] ?? []
+                    if changed[signature] == nil {
+                        let covered = signature.reduce(into:Set<String>()) { $0.formUnion(afterMembers[$1]) }
+                        changed[signature] = !members.isSubset(of:covered)
+                    }
+                    if changed[signature] == true { result.insert(id) }
+                }
+            }
+            return result
+        }
+        var attemptedRoles = Set<String>()
+        while true {
+            var role: String?
+            for id in order {
+                for group in groups {
+                    if let candidate = group[id]?.names.first(where:{ !attemptedRoles.contains($0.role) }) {
+                        role = candidate.role; break
+                    }
+                }
+                if role != nil { break }
+            }
+            guard let role else { break }
+            attemptedRoles.insert(role)
+            while true {
+                var advancing: [String:CSLNameExpansion] = [:]
+                for group in groups {
+                    for (id,probe) in group where advancing[id] == nil {
+                        if let candidate = probe.names.first(where:{ $0.role == role }) { advancing[id] = candidate }
+                    }
+                }
+                guard !advancing.isEmpty else { break }
+                let before = groups
+                for (id,candidate) in advancing { expandedNameCounts[id,default:[:]][role] = candidate.count }
+                groups = try ambiguityGroups(order)
+                for id in distinguished(before,groups) { committed[id] = expandedNameCounts[id] }
+            }
+            // Discard unsuccessful additions before trying another role, or
+            // falling through to conditional text and year suffixes.
+            expandedNameCounts = committed
+            groups = try ambiguityGroups(order)
+        }
+        return groups
+    }
+    mutating func assignYearSuffixes(_ order: [String], groups: [CSLAmbiguityGroup]) {
         guard !groups.isEmpty else { return }
         // Overlapping groups across positions must share one suffix sequence:
         // a/b may collide in the first form while b/c collide subsequently.
@@ -1076,8 +1180,22 @@ private struct CSLFormatter {
            lists.count == 2, lists[0].values == lists[1].values {
             lists = [("editortranslator",lists[0].values,["editor","translator"])]
         }
-        let identity: CSLBibliographyNameIdentity? = renderingBibliography && !sortingNames ? .names(lists.map {
-            abbreviatedNames($0.values,options:opts).values.map { source in
+        if probingAmbiguity && !sortingNames {
+            for list in lists {
+                let visible = abbreviatedNames(list.values,options:opts,itemID:item.id,role:list.role)
+                if visible.abbreviated {
+                    let leading = visible.values.count - (opts["et-al-use-last"] == "true" ? 1 : 0)
+                    let candidate = CSLNameExpansion(role:list.role,count:leading+1)
+                    var candidates = nameExpansionCandidates[item.id] ?? []
+                    if let index = candidates.firstIndex(where:{ $0.role == list.role }) {
+                        candidates[index].count = min(candidates[index].count,candidate.count)
+                    } else { candidates.append(candidate) }
+                    nameExpansionCandidates[item.id] = candidates
+                }
+            }
+        }
+        let identity: CSLBibliographyNameIdentity? = renderingBibliography && !sortingNames ? .names(lists.map { list in
+            abbreviatedNames(list.values,options:opts,itemID:item.id,role:list.role).values.map { source in
                 let parsed = CSLNameParts.parsed(source)
                 if let literal = parsed["literal"]?.string { return ["literal":CSLValue.string(literal)] }
                 let parts: Set<String> = ["family","given","suffix","dropping-particle","non-dropping-particle","comma-suffix"]
@@ -1089,7 +1207,7 @@ private struct CSLFormatter {
         let hasReplacements = replacements.contains { !$0.isEmpty }
         if opts["form"] == "count" {
             if firstEligible { plannedBibliographyNames = true; currentBibliographyNames = identity }
-            let count = String(lists.reduce(0) { $0 + abbreviatedNames($1.values,options:opts).values.count })
+            let count = String(lists.reduce(0) { $0 + abbreviatedNames($1.values,options:opts,itemID:item.id,role:$1.role).values.count })
             var result = CSLFragment(nodes:[.text(count,span:nil)],variable:true,present:true,sortKey:sortingNames ? [count] : nil)
             result.renderedVariables = Set(lists.flatMap(\.variables))
             result.bibliographyNameIdentity = identity
@@ -1116,16 +1234,17 @@ private struct CSLFormatter {
         }
         return result
     }
-    func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String]) -> (values: [[String:CSLValue]], abbreviated: Bool) {
-        let first = abbreviatedNames(values,options:options,subsequent:false)
-        guard !sortingNames else { return first }
-        let later = abbreviatedNames(values,options:options,subsequent:true)
+    func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], itemID: String, role: String) -> (values: [[String:CSLValue]], abbreviated: Bool) {
+        let first = abbreviatedNames(values,options:options,subsequent:false,itemID:itemID,role:role)
+        guard !sortingNames && !probingBibliographyNames else { return first }
+        let later = abbreviatedNames(values,options:options,subsequent:true,itemID:itemID,role:role)
         if probingAmbiguity { return later.values.count < first.values.count ? later : first }
         return subsequentCitation ? later : first
     }
-    func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], subsequent: Bool) -> (values: [[String:CSLValue]], abbreviated: Bool) {
+    func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], subsequent: Bool, itemID: String, role: String) -> (values: [[String:CSLValue]], abbreviated: Bool) {
         let minimum = Int((subsequent ? options["et-al-subsequent-min"] : nil) ?? options["et-al-min"] ?? "0") ?? 0
-        let firstCount = Int((subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"] ?? "1") ?? 1
+        let requested = Int((subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"] ?? "1") ?? 1
+        let firstCount = max(requested,sortingNames ? 0 : expandedNameCounts[itemID]?[role] ?? 0)
         let useLast = options["et-al-use-last"] == "true"
         let abbreviate = minimum > 0 && values.count >= minimum && values.count > firstCount && (!useLast || values.count >= firstCount+2)
         guard abbreviate else { return (values,false) }
@@ -1134,7 +1253,7 @@ private struct CSLFormatter {
     mutating func nameList(_ input: [[String:CSLValue]], role: String, node: CSLNode, item: CSLCitationItem, options opts: [String:String], replacing: Set<Int> = []) throws -> CSLFragment {
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let nameCount = input.count
-        let (values,abbreviate) = abbreviatedNames(input,options:opts)
+        let (values,abbreviate) = abbreviatedNames(input,options:opts,itemID:item.id,role:role)
         let useLast = opts["et-al-use-last"] == "true"
         if sortingNames {
             // Macro keys retain the macro's initialization rules, unlike direct

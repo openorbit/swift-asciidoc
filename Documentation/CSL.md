@@ -223,6 +223,26 @@ The interpreter supports:
   bibliography entries; editing citation sessions recomputes ranges normally.
   This is shared by HTML, DocBook and native PDF. Year/year-suffix collapsing
   and author-based cite grouping remain unsupported.
+- `disambiguate-add-names="true"` reveals names hidden by et-al abbreviation
+  before conditional disambiguation or year-suffix assignment. Still-ambiguous
+  entries add one leading name at a time; successful subsets retain only the
+  useful additions, and unsuccessful trials revert to their prior abbreviation.
+  Roles are attempted in rendered selection order, with independent minimum
+  visible counts for each item/role. This also handles name substitutes, repeated
+  role lists and the merged editor/translator role. `et-al-use-last` preserves its
+  last-name/ellipsis rules as the leading list grows, without duplicating names.
+  First/subsequent probes, included uncited entries and current note back-references
+  use the same comparison policy as the other disambiguation methods below.
+  After name additions distinguish citations, bibliography probes can add further
+  names if its own shorter formatting would otherwise hide the distinguishing
+  detail. Bibliography-only collisions do not initiate this method. Repeat-author
+  markers are excluded from these probes. Sort macros retain their original
+  abbreviation rules. Final name lists, name-part formatting and name counts
+  use the computed visible sequence; role-label plurality still follows the
+  original list. Each session edit recomputes these
+  derived counts without changing imported name arrays. The default/`false`
+  setting retains ordinary abbreviation. Given-name/initial expansion remains
+  unsupported and is still rejected at style load.
 - `if`/`else-if disambiguate="true"` conditionally expands otherwise identical
   citations. Conditions activate progressively in encounter order: a title may
   distinguish some items, while only a still-ambiguous subset needs an edition
@@ -239,7 +259,7 @@ The interpreter supports:
   macros do not trigger expansion. Each formatting transaction/session edit
   recomputes state from the selected records without changing their source fields.
   If extra text cannot fully distinguish records, year suffixes can resolve the
-  remaining groups. Name/given-name expansion remains unsupported.
+  remaining groups. Given-name expansion remains unsupported.
 - `disambiguate-add-year-suffix="true"` assigns `a` through `z`, then `aa`,
   `ab` and so on to records with identical nonempty first- or subsequent-form text after
   conditional disambiguation.
@@ -260,7 +280,7 @@ The interpreter supports:
   place the suffix wherever wanted. Unused macros, sort-only macros and variable
   conditions alone do not disable automatic placement. Direct and macro citation
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
-  over any input `year-suffix` field. Name/given-name disambiguation,
+  over any input `year-suffix` field. Given-name disambiguation,
   ambiguity confined to ibid/near-note-specific branches,
   year-based collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
@@ -851,7 +871,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-name/given-name disambiguation,
+given-name disambiguation,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
@@ -930,7 +950,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 529 passes, 63 mismatches, 245 unsupported, 8 unadapted, and 0 unexpected
+baseline is 539 passes, 67 mismatches, 231 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1454,6 +1474,35 @@ independent repeated-label suffixes and explicit year-suffix calls, direct/macro
 sort order beyond `z`, computed variable conditions, included uncited entries,
 source preservation and HTML/DocBook/native PDF output. No fixture or comparator
 changes are involved.
+
+Additional-name disambiguation resolves ten newly interpreted fixtures:
+`disambiguate_AddNamesFailure`, `disambiguate_AddNamesSuccess`,
+`disambiguate_AndreaEg1a`, `disambiguate_DisambiguateWithThree2`,
+`disambiguate_ThreeNoAuthorNoTitleEntries`, `disambiguate_YearSuffixAtTwoLevels`,
+`name_AfterInvertedName`, `number_SpacesMakeIsNumericFalse`,
+`punctuation_SuppressPrefixPeriodForDelimiterSemicolon` and
+`quotes_PunctuationNasty`. The baseline reaches 539 passes, 67 mismatches,
+231 unsupported and 8 unadapted cases, with no unexpected errors. All 529 previous
+passes and every other previously compared output remain unchanged.
+
+Four additional styles now reach comparison: `affix_WithCommas` exposes a
+citation-affix comma/semicolon collision; `magic_SubsequentAuthorSubstituteNotFooled`
+expects the historical short translator term `tran.` rather than the current
+built-in `trans.`; the two `testers_*AutoGeneratedZoteroPluginTest` fixtures need
+rich markup in corporate literal names. These remain explicit mismatches.
+Four further styles advance to missing `presented at` locale terms, and
+`flipflop_Apostrophes` reaches invalid input with an empty item type. None are
+silently dropped or adjusted by the comparator.
+
+Local Swift Testing regressions cover minimal and deeper additions, unsuccessful
+trial rollback and retained successful subsets, ordering before conditional text
+and suffixes, last-name ellipses, independent roles and fallback names, extra
+bibliography detail, unchanged sorts, disabled/invalid flags, subsequent forms,
+included uncited entries, unconsumed history, session edits, deep macros,
+source preservation and HTML/DocBook/native PDF output. Ambiguity bookkeeping
+caches shared group memberships instead of allocating an item-to-item peer
+table. The old unsupported-option test now checks still-unsupported given-name
+expansion. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
