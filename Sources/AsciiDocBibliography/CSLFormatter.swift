@@ -1272,29 +1272,10 @@ private struct CSLFormatter {
         func plainName(_ text: String) -> CSLFragment { .init(nodes:[.text(text,span:nil)],variable:true,present:!text.isEmpty) }
         for (index,source) in values.enumerated() {
             let value = CSLNameParts.display(source)
-            if !name.children.isEmpty || value["literal"]?.string != nil || (value["given"]?.string ?? "").isEmpty {
-                let invert = opts["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
-                var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)
-                formatted.variable = true; formatted.present = !formatted.empty
-                rendered.append(formatted)
-                inverted.append(invert); continue
-            }
-            guard value["family"]?.string != nil || value["given"]?.string != nil else { throw CSLError("CSL name in \(item.id) needs family, given or literal.") }
-            let family = value["family"]?.string ?? ""
-            var given = value["given"]?.string ?? ""
-            if !family.isEmpty, let initialize = opts["initialize-with"] {
-                given = CSLNameInitialization.format(given,with:initialize,initialize:opts["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
-            }
-            let particle = value["non-dropping-particle"]?.string ?? ""
-            let surname = CSLNameParts.joined([particle,family])
-            if opts["form"] == "short" { rendered.append(plainName(surname)); inverted.append(false); continue }
-            let dropping = value["dropping-particle"]?.string ?? ""
-            let invert = !family.isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
-            let demote = invert && particleDemotion == "display-and-sort"
-            let first = CSLNameParts.joined([given,dropping,demote ? particle : ""])
-            var text = invert ? (demote ? family : surname) + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : CSLNameParts.joined([given,dropping,particle,family])
-            if let suffix = value["suffix"]?.string, !suffix.isEmpty { text += (invert ? opts["sort-separator"] ?? ", " : value["comma-suffix"] == .bool(true) ? ", " : " ")+suffix }
-            rendered.append(plainName(text)); inverted.append(invert)
+            let invert = opts["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
+            var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)
+            formatted.variable = true; formatted.present = !formatted.empty
+            rendered.append(formatted); inverted.append(invert)
         }
         if !replacing.isEmpty, let marker = style.bibliography?["subsequent-author-substitute"] {
             for index in replacing where rendered.indices.contains(index) {
@@ -1371,17 +1352,19 @@ private struct CSLFormatter {
         if let literal = value["literal"]?.string { return try part(literal,familyRule) }
         guard value["family"]?.string != nil || value["given"]?.string != nil else { throw CSLError("CSL name in \(item.id) needs family, given or literal.") }
         let family = value["family"]?.string ?? ""
-        var given = value["given"]?.string ?? ""
-        if !family.isEmpty, let terminator = options["initialize-with"] {
-            given = CSLNameInitialization.format(given,with:terminator,initialize:options["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
-        }
+        let given = value["given"]?.string ?? ""
         let particle = value["non-dropping-particle"]?.string ?? ""
         let dropping = value["dropping-particle"]?.string ?? ""
         let suffix = value["suffix"]?.string ?? ""
         let familyPart = try part(family,familyRule), particlePart = try part(particle,familyRule)
         if options["form"] == "short" { return try affixed(combine([particlePart,familyPart]),familyRule) }
-        let givenPart = try part(given,givenRule), droppingPart = try part(dropping,givenRule)
-        let suffixPart = CSLFragment(nodes:suffix.isEmpty ? [] : [.text(suffix,span:nil)])
+        var givenPart = try richLiteral(given)
+        if !family.isEmpty, let terminator = options["initialize-with"] {
+            givenPart.nodes = CSLNameInitialization.apply(givenPart.nodes,protectedCase:&givenPart.protectedCase,with:terminator,initialize:options["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
+        }
+        givenPart = try decorated(givenPart,node:.init(name:"name-part",attributes:attributes(givenRule,affixes:false)),item:item)
+        let droppingPart = try part(dropping,givenRule)
+        let suffixPart = try part(suffix,nil)
         if inverted {
             let demote = particleDemotion == "display-and-sort"
             let surname = try affixed(combine(demote ? [familyPart] : [particlePart,familyPart]),familyRule)

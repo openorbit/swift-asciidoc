@@ -490,6 +490,21 @@ The interpreter supports:
   repeated-author identity still uses the original structured name. A supplied
   corporate literal takes priority over personal given/family fields and is not
   initialized or inverted. HTML, DocBook and native PDF share the resulting inlines.
+- Personal names use one semantic rendering path with or without `name-part`
+  rules. Recognized rich markup in family/given names, particles and suffixes
+  retains its font/case structure. Given-name initialization and normalization
+  operate on visible text rather than markup syntax: a bold `John` becomes a bold
+  `J.`, including its generated period. Compound hyphens and gaps keep their
+  source styling; multi-letter initials preserve the styles of their individual
+  letters. Separately styled combining marks retain their own styling, while
+  generated punctuation inherits the base glyph's font. Case-protected positions
+  are remapped after truncation. Existing particle, `initialize="false"`, hyphen
+  and exact `initialize-with` separator rules still apply. Generated terminators
+  are literal text; source entities are decoded only once. Direct and macro
+  sort keys continue to use plain name components and the same initialization
+  plan, independently of display fonts. Source fields remain unchanged, and the
+  shared inlines reach HTML, DocBook and native PDF. This is formatted-name
+  initialization, separate from still-unsupported given-name disambiguation.
 - An exact `editor translator` selection (in either order) collapses identical
   complete lists before abbreviation and uses the `editortranslator` label.
   Equality compares structured input, so distinct full lists with identical
@@ -841,8 +856,9 @@ The interpreter supports:
   decimal/hex Unicode references allowed in XML once, after tag recognition:
   encoded tags stay literal. Unknown entities/tags/attributes and malformed recognized markup stay
   literal. Nesting is bounded to 64 levels; deeper input remains literal.
-  Source metadata is unchanged. Style literal values, citation prefixes/suffixes
-  and structured name components retain their existing literal handling.
+  Source metadata is unchanged. Style literal values and citation prefixes/suffixes
+  retain their existing literal handling; name components use the shared semantic
+  name renderer described above.
   `<sc>` and `<span style="font-variant:small-caps;">` input spans produce
   small caps and are implicitly case-protected. Input italic, bold and small-caps
   decorations reverse independently against their inherited font state, even
@@ -981,7 +997,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 545 passes, 65 mismatches, 227 unsupported, 8 unadapted, and 0 unexpected
+baseline is 547 passes, 63 mismatches, 227 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1567,6 +1583,23 @@ with missing event data, locale overrides and explicitly empty terms, casing and
 period stripping, type conditions, source preservation, legacy/canonical locator
 conditions and ibid history, balanced versus unmatched/measurement quotes, and
 HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
+
+Semantic personal-name initialization resolves `name_InTextMarkupInitialize`
+and `name_InTextMarkupNormalizeInitials`, reaching 547 passes, 63 mismatches,
+227 unsupported and 8 unadapted cases, with no unexpected errors. All 545 previous
+passes and every other compared output remain unchanged. The duplicate plain-name
+rendering branch is removed; one formatter now handles personal and corporate
+names with or without name-part rules. Plain sort-key initialization and rich
+initialization share the same token/spacing plan.
+
+Local Swift Testing regressions cover styled full names and existing initials,
+punctuation and gap fonts, compounds and lowercase particles, initialize=false,
+multi-letter initials across font boundaries, separately styled combining marks,
+case-protection remapping, name-part fonts/affixes, empty/period/nonbreaking-space
+separators, literal generated terminators and one-time entity decoding, rich
+family/particle/suffix fields, unchanged sorting and source metadata, and
+HTML/DocBook/native PDF output. Existing initialization/sorting regressions also
+pass. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -121,7 +121,7 @@ enum CSLWordCase {
         return edits
     }
 
-    private static func rewrite(_ nodes: [AdocInline], edits: [Int:String], protectedCase: inout Set<Int>) -> [AdocInline] {
+    static func rewrite(_ nodes: [AdocInline], edits: [Int:String], protectedCase: inout Set<Int>) -> [AdocInline] {
         guard !edits.isEmpty else { return nodes }
         let chars = Array(nodes.plainText())
         var replacements: [Int:String] = [:], protectedScalars = Set<Int>(), scalarOffset = 0

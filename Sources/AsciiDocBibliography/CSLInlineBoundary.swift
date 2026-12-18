@@ -67,6 +67,35 @@ enum CSLInlineBoundary {
         return result
     }
 
+    /// Give generated punctuation the semantic style of its source glyph.
+    /// A separately styled combining mark does not change the base glyph style.
+    static func inheritingStyle(at index: Int, in nodes: [AdocInline], text: String) -> [AdocInline] {
+        let scalar = nodes.plainText().prefix(index).unicodeScalars.count
+        func locate(_ nodes: [AdocInline], at offset: Int) -> [AdocInline] {
+            var cursor = 0
+            for node in nodes {
+                let count = [node].plainText().unicodeScalars.count
+                defer { cursor += count }
+                guard offset < cursor+count else { continue }
+                let local = offset-cursor
+                switch node {
+                case .styled(let xs,let style,let span): return [.styled(locate(xs,at:local),style:style,span:span)]
+                case .strong(let xs,let span): return [.strong(locate(xs,at:local),span:span)]
+                case .emphasis(let xs,let span): return [.emphasis(locate(xs,at:local),span:span)]
+                case .mono(let xs,let span): return [.mono(locate(xs,at:local),span:span)]
+                case .mark(let xs,let span): return [.mark(locate(xs,at:local),span:span)]
+                case .superscript(let xs,let span): return [.superscript(locate(xs,at:local),span:span)]
+                case .subscript(let xs,let span): return [.subscript(locate(xs,at:local),span:span)]
+                case .xref(let target,let xs,let span): return [.xref(target:target,text:locate(xs,at:local),span:span)]
+                case .link(let target,let xs,let span): return [.link(target:target,text:locate(xs,at:local),span:span)]
+                default: return [.text(text,span:nil)]
+                }
+            }
+            return [.text(text,span:nil)]
+        }
+        return locate(nodes,at:scalar)
+    }
+
     static func splice(_ range: Range<Int>, with replacement: String, in nodes: inout [AdocInline]) {
         let plain = nodes.plainText()
         let bounds = plain.prefix(range.lowerBound).unicodeScalars.count..<plain.prefix(range.upperBound).unicodeScalars.count
