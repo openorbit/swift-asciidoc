@@ -179,6 +179,16 @@ The interpreter supports:
   long-form names regardless of display initialization. Input records remain
   unchanged, including rich markup stripped from given names for initialization
   in the derived macro key.
+- Direct and macro name sort keys compare recognized rich markup's text and
+  omit Unicode punctuation from family, given, particle and suffix components.
+  Editorial brackets and leading apostrophes therefore do not sort before the
+  name's letters. Particle joining happens before punctuation removal, retaining
+  tight apostrophe/hyphen joins and the existing demotion rules. Corporate-name
+  article handling uses the decoded comparison view. Entities are decoded once;
+  spaces, letters, digits and non-punctuation symbols retain their existing
+  comparison behavior. Equal keys use secondary keys or stable input order.
+  This normalization affects comparison only; imported and displayed names
+  retain their text and punctuation.
 - `name form="count"` (also inherited via `name-form`) returns the number of
   rendered names after et-al truncation, including a retained last name but not
   et-al terms or ellipses. Empty lists remain empty and allow substitutes or
@@ -460,7 +470,8 @@ The interpreter supports:
 - Personal-name display normalizes straight apostrophes adjacent to letters to
   typographic apostrophes, including given names and explicit particles. Literal
   institutions retain their supplied text; markup tag attributes are not edited.
-  This display change leaves ordinary sort keys and source data unchanged.
+  Display transformation and punctuation normalization in comparison keys are
+  independent; the source data stays unchanged.
   Inferred particles use the same initialization, demotion, part-formatting and
   affix rules as supplied particles in HTML, DocBook and native PDF.
 - Name-list abbreviation supports contextual/always/never/after-inverted-name
@@ -822,7 +833,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 515 passes, 70 mismatches, 252 unsupported, 8 unadapted, and 0 unexpected
+baseline is 516 passes, 69 mismatches, 252 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1221,6 +1232,21 @@ form-specific and empty overrides, casing and period stripping, interviewer
 role labels and their empty noun form, unknown-term errors, both substitution
 paths, source immutability and HTML/DocBook/native PDF output. The built-in
 vocabulary remains a subset of the full locale data. No fixture or comparator
+changes are involved.
+
+Name comparison keys now omit Unicode punctuation and compare recognized
+markup's decoded text. `sort_NameVariable` matches exactly, reaching 516 passes,
+69 mismatches, 252 unsupported and 8 unadapted, with no unexpected errors.
+All 515 previous passes and every other compared output are unchanged except
+`sort_LeadingApostropheOnNameParticle`: leading-apostrophe names now move into
+the correct alphabetical region, while one `d’`/`de’` particle-ordering difference
+remains tracked. Local tests cover direct and macro keys in both directions,
+editorial brackets, apostrophes and other interior punctuation, whitespace,
+secondary-key and stable ties, particle joining/demotion, given names and
+suffixes, initialization, recognized rich markup, corporate articles,
+single-pass entity decoding, source/display preservation and all three
+publication backends. Existing apostrophe-display assertions now distinguish
+source preservation from normalized comparison keys. No fixture or comparator
 changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.

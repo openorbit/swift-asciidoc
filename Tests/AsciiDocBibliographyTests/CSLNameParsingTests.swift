@@ -50,10 +50,12 @@ struct CSLNameParsingTests {
         let literal: [String:CSLValue] = ["literal":.string("O'Vale Society"),"parse-names":.bool(true)]
         #expect(try output(literal).citations[0].plainText() == "[O'Vale Society]")
     }
-    @Test func displayApostrophesDoNotRewriteSourceOrOrdinarySortKeys() throws {
+    @Test func displayApostrophesPreserveSourceWhileComparisonIgnoresPunctuation() throws {
         let person: [String:CSLValue] = ["family":.string("O'Vale"),"given":.string("Shun'ichi")]
         #expect(try output(person,options:"").citations[0].plainText() == "[Shun’ichi O’Vale]")
-        #expect(CSLNameParts.sortKey(person,demotion:"never") == ["O'Vale","","Shun'ichi",""])
+        #expect(CSLNameParts.sortKey(person,demotion:"never") == ["OVale","","Shunichi",""])
+        #expect(person["family"] == .string("O'Vale"))
+        #expect(person["given"] == .string("Shun'ichi"))
         #expect(try output(["family":.string("Vale"),"given":.string("Ada"),"dropping-particle":.string("d'")],options:"").citations[0].plainText() == "[Ada d’Vale]")
         let markup = #"<span class='nocase'>O'Vale</span>"#
         let value = try output(["family":.string(markup),"given":.string("Ada")],options:"",parts:#"<name-part name="family" text-case="uppercase"/>"#)

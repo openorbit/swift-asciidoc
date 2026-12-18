@@ -4402,7 +4402,7 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "76d80ad9614c5df5",
+      "actualFingerprint" : "05bf16f00478fee5",
       "id" : "sort_LeadingApostropheOnNameParticle",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4432,10 +4432,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "69bab9c0ca7b51f6",
+      "actualFingerprint" : "5997b64ddb621bdc",
       "id" : "sort_NameVariable",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "1619c017f9cbd5ee",

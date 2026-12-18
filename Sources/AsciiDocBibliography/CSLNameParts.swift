@@ -62,19 +62,26 @@ enum CSLNameParts {
     static func sortKey(_ source: [String:CSLValue], demotion: String, short: Bool = false, initializeWith: String? = nil, initialize: Bool = true, hyphenate: Bool = true) -> [String] {
         let name = parsed(source)
         if let literal = name["literal"]?.string {
-            var value = literal
+            var value = CSLInputMarkup.plain(literal)
             for article in ["the ","an ","a "] where value.lowercased().hasPrefix(article) { value = String(value.dropFirst(article.count)); break }
-            return [value,"","",""]
+            return [comparisonText(value),"","",""]
         }
-        let particle = name["non-dropping-particle"]?.string ?? ""
-        let family = name["family"]?.string ?? ""
-        let dropping = short ? "" : name["dropping-particle"]?.string ?? ""
-        var given = name["given"]?.string ?? ""
+        let particle = CSLInputMarkup.plain(name["non-dropping-particle"]?.string ?? "")
+        let family = CSLInputMarkup.plain(name["family"]?.string ?? "")
+        let dropping = short ? "" : CSLInputMarkup.plain(name["dropping-particle"]?.string ?? "")
+        var given = CSLInputMarkup.plain(name["given"]?.string ?? "")
         if !short, let initializeWith {
-            given = CSLNameInitialization.format(CSLInputMarkup.plain(given),with:initializeWith,initialize:initialize,hyphenate:hyphenate)
+            given = CSLNameInitialization.format(given,with:initializeWith,initialize:initialize,hyphenate:hyphenate)
         }
         return [demotion == "never" ? joined([particle,family]) : family,
                 joined([dropping,demotion == "never" ? "" : particle]),
-                short ? "" : given,short ? "" : name["suffix"]?.string ?? ""]
+                short ? "" : given,short ? "" : CSLInputMarkup.plain(name["suffix"]?.string ?? "")].map(comparisonText)
+    }
+    /// Ignore Unicode punctuation after joining already-decoded name parts, so
+    /// apostrophe/hyphen joins stay tight and entities are decoded only once.
+    private static func comparisonText(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter {
+            !CharacterSet.punctuationCharacters.contains($0)
+        }))
     }
 }
