@@ -113,6 +113,9 @@ private struct CSLFormatter {
     var explicitYearSuffix = false
     var yearSuffixConsumed = false
     var probingAmbiguity = false
+    var probingSubsequentCitation = false
+    var probingNoteReferences = false
+    var ambiguityHasMainTextCitations = false
     var disambiguationLevels: [String:Int] = [:]
     var disambiguationConditionsSeen: [String:Int] = [:]
     var disambiguationConditionCursor = 0
@@ -161,6 +164,7 @@ private struct CSLFormatter {
             }
             return normalized
         }
+        ambiguityHasMainTextCitations = citations.contains { $0.recordsHistory && $0.noteIndex == 0 }
         let lookup = catalog
         explicitYearSuffix = style.explicitlyRendersYearSuffix(in:style.citation) || style.explicitlyRendersYearSuffix(in:style.bibliography)
         var order: [String] = [], seen = Set<String>()
@@ -212,7 +216,8 @@ private struct CSLFormatter {
         }
         return .init(citations:rendered,bibliography:entries)
     }
-    // Probe first-position cites without occurrence affixes/locators/history.
+    // Probe first and generic subsequent forms without occurrence affixes,
+    // locators or history changes. Note probes retain real first-note references.
     // Name lists use their most restrictive first/subsequent et-al settings;
     // a shorter later list can require suffixes on the first cite as well.
     // All probes remain suffix-free, including uncited bibliography entries.
@@ -229,30 +234,70 @@ private struct CSLFormatter {
             // whole selection because added text can collide with another cite.
             while true {
                 var changed = false
-                for group in groups.values where group.count > 1 {
-                    for id in group where disambiguationLevels[id,default:0] < disambiguationConditionsSeen[id,default:0] {
-                        disambiguationLevels[id,default:0] += 1
-                        changed = true
+                var advancing = Set<String>()
+                for group in groups {
+                    for (id,conditions) in group where disambiguationLevels[id,default:0] < conditions {
+                        advancing.insert(id)
                     }
+                }
+                for id in advancing {
+                    disambiguationLevels[id,default:0] += 1
+                    changed = true
                 }
                 guard changed else { break }
                 groups = try ambiguityGroups(order)
             }
         }
-        if suffixes {
-            for group in groups.values where group.count > 1 {
-                for (index,id) in group.enumerated() { yearSuffixNumbers[id] = index }
+        if suffixes { assignYearSuffixes(order,groups:groups) }
+    }
+    mutating func ambiguityGroups(_ order: [String]) throws -> [[String:Int]] {
+        let previousSubsequent = probingSubsequentCitation, previousNotes = probingNoteReferences
+        defer { probingSubsequentCitation = previousSubsequent; probingNoteReferences = previousNotes }
+        var modes = [(subsequent:false,notes:false)]
+        if style.citationUsesPosition() {
+            modes.append((subsequent:true,notes:style.citationClass == .note))
+            // Main-text citations in note styles have no note back-reference.
+            if style.citationClass == .note && ambiguityHasMainTextCitations {
+                modes.append((subsequent:true,notes:false))
             }
         }
-    }
-    mutating func ambiguityGroups(_ order: [String]) throws -> [String:[String]] {
-        disambiguationConditionsSeen = [:]
-        var groups: [String:[String]] = [:]
-        for id in order {
-            let key = try renderCitation([.init(id:id)],linked:false).plainText()
-            if !key.isEmpty { groups[key,default:[]].append(id) }
+        var result: [[String:Int]] = []
+        for mode in modes {
+            probingSubsequentCitation = mode.subsequent; probingNoteReferences = mode.notes
+            disambiguationConditionsSeen = [:]
+            var groups: [String:[String:Int]] = [:]
+            for id in order {
+                let key = try renderCitation([.init(id:id)],linked:false).plainText()
+                if !key.isEmpty { groups[key,default:[:]][id] = disambiguationConditionsSeen[id,default:0] }
+            }
+            result += groups.values.filter { $0.count > 1 }
         }
-        return groups
+        return result
+    }
+    mutating func assignYearSuffixes(_ order: [String], groups: [[String:Int]]) {
+        guard !groups.isEmpty else { return }
+        // Overlapping groups across positions must share one suffix sequence:
+        // a/b may collide in the first form while b/c collide subsequently.
+        var parents = Dictionary(uniqueKeysWithValues:order.map { ($0,$0) })
+        func root(_ id: String) -> String {
+            var current = id, path: [String] = []
+            while let next = parents[current], next != current { path.append(current); current = next }
+            for member in path { parents[member] = current }
+            return current
+        }
+        for group in groups {
+            guard let first = group.keys.first else { continue }
+            let representative = root(first)
+            for id in group.keys {
+                let member = root(id)
+                parents[member] = representative
+            }
+        }
+        var components: [String:[String]] = [:]
+        for id in order { components[root(id),default:[]].append(id) }
+        for component in components.values where component.count > 1 {
+            for (index,id) in component.enumerated() { yearSuffixNumbers[id] = index }
+        }
     }
     func yearSuffix(_ id: String) -> String { yearSuffixNumbers[id].map(CSLYearSuffix.label) ?? "" }
     mutating func appendImplicitYearSuffix(to value: inout CSLFragment, item: CSLCitationItem) {
@@ -346,7 +391,7 @@ private struct CSLFormatter {
         var noteDistances = lastCitedNote
         let distance = Int(style.citation["near-note-distance"] ?? "5")!
         let positions = items.enumerated().map { index, item -> Set<String> in
-            guard recordHistory else { return probingAmbiguity ? ["first"] : [] }
+            guard recordHistory else { return probingAmbiguity ? (probingSubsequentCitation ? ["subsequent"] : ["first"]) : [] }
             var result: Set<String> = [seen.insert(item.id).inserted ? "first" : "subsequent"]
             if noteIndex > 0 {
                 if let last = noteDistances[item.id], noteIndex >= last, noteIndex - last <= distance {
@@ -378,6 +423,7 @@ private struct CSLFormatter {
         // The entire ordered batch is available, including forward named note
         // definitions. A number is visible only from a strictly later note.
         let firstNotes = items.map { item -> Int? in
+            if probingAmbiguity { return probingNoteReferences ? firstCitedNote[item.id] : nil }
             guard recordHistory, style.citationClass == .note, noteIndex > 0,
                   let first = firstCitedNote[item.id], first < noteIndex else { return nil }
             return first

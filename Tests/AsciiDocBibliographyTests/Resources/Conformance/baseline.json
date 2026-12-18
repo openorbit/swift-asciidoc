@@ -1404,10 +1404,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "d2daf550f9c157db",
+      "actualFingerprint" : "1c02b4a6ffc46446",
       "id" : "disambiguate_BasedOnSubsequentFormWithBackref2",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_ByCiteBaseNameCountOnFailureIfYearSuffixAvailable",

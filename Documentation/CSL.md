@@ -230,8 +230,8 @@ The interpreter supports:
   in the same progression, bounded by the formatter evaluation limit. Each
   item's expansion is retained in bibliography output and generated entry
   citation text. New expanded text is compared against the whole selection.
-  The comparison uses the same suffix-free first-position probes as year-suffix
-  assignment below, including selected uncited records and restrictive et-al
+  The comparison uses the same suffix-free first/subsequent-form probes as
+  year-suffix assignment below, including selected uncited records and restrictive et-al
   settings. It excludes occurrence affixes/locators and does not consume history.
   Conditions combine with other tests through `match="all/any/none"`; `true` is
   the only allowed disambiguate value. Sort macros evaluate this condition false,
@@ -241,7 +241,7 @@ The interpreter supports:
   If extra text cannot fully distinguish records, year suffixes can resolve the
   remaining groups. Name/given-name expansion remains unsupported.
 - `disambiguate-add-year-suffix="true"` assigns `a` through `z`, then `aa`,
-  `ab` and so on to records with identical nonempty first-position citation text after
+  `ab` and so on to records with identical nonempty first- or subsequent-form text after
   conditional disambiguation.
   Names are compared using the more restrictive first/subsequent et-al settings,
   so later abbreviation can require suffixes on first cites.
@@ -261,10 +261,20 @@ The interpreter supports:
   conditions alone do not disable automatic placement. Direct and macro citation
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
   over any input `year-suffix` field. Name/given-name disambiguation,
-  ambiguity from alternate position branches,
+  ambiguity confined to ibid/near-note-specific branches,
   generated `citation-label` values and year-based
   collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
+- Styles with reachable position tests additionally compare generic subsequent
+  forms, even if the corresponding full first forms are distinct. Note-style
+  probes use each item's real first-reference note number; different back-references
+  can distinguish shortened cites without extra text. If a note style also has
+  main-text citations, a separate subsequent probe omits note back-references.
+  Ibid and near-note states are not synthesized: their abbreviated output relies
+  on actual citation adjacency or note distance. Probes do not advance history.
+  An item advances at most one conditional step per round, and only while a
+  colliding form still has an untried condition. Overlapping first/subsequent
+  ambiguity groups receive one shared year-suffix sequence in bibliography order.
 - Access dates rendered by `date variable="accessed"` are omitted from
   ambiguity probes, so different access dates do not avoid otherwise required
   year suffixes. Descriptive groups around an omitted date undergo ordinary
@@ -895,7 +905,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 525 passes, 67 mismatches, 245 unsupported, 8 unadapted, and 0 unexpected
+baseline is 526 passes, 66 mismatches, 245 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1381,9 +1391,9 @@ unexpected errors. All 522 previous passes and every other previously compared
 output remain unchanged. `disambiguate_BasedOnSubsequentFormWithBackref2` advances
 from style rejection to a comparison mismatch: first-position citations are
 already distinct, while its later shortened position branch needs additional
-text. Probing ambiguity arising only in alternate position branches remains
-outside this increment; the style is now interpreted, and the mismatch stays
-visible in the baseline.
+text. At that stage, probing ambiguity arising only in alternate position branches
+remained outside the increment; the interpreted style exposed that mismatch
+in the baseline.
 
 Local Swift Testing regressions cover minimal per-item expansion, progressive
 and nested conditions, repeated/deep macro calls, bibliography/helper reflection,
@@ -1393,6 +1403,19 @@ history, match semantics, stable sort macros, new collisions with previously
 distinct cites, source preservation, invalid flags in unused branches and
 HTML/DocBook/native PDF output. An earlier style-loading test now verifies that
 a unique cite remains unexpanded. No fixture or comparator changes are involved.
+
+First/subsequent-form probing resolves
+`disambiguate_BasedOnSubsequentFormWithBackref2`, reaching 526 passes,
+66 mismatches, 245 unsupported and 8 unadapted cases, with no unexpected errors.
+All 525 previous passes and every other compared output remain unchanged.
+The shortened note reference now gains its distinguishing title when two works
+share a first note; distinct first-note numbers avoid unnecessary expansion.
+Local Swift Testing regressions cover shortened forms, real note references,
+session note moves, mixed main-text/note streams, overlapping suffix groups,
+once-per-round conditional advancement, exhausted versus unambiguous forms,
+excluded ibid probes, included uncited entries, unconsumed history, source
+preservation and HTML/DocBook/native PDF output. No fixture or comparator
+changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

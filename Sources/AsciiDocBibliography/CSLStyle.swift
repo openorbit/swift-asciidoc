@@ -98,10 +98,12 @@ public struct CSLStyle: Sendable {
         return uses(citation)
     }
     /// Only reachable citation output conditions can expand ambiguous cites.
-    func citationUsesDisambiguation() -> Bool {
+    func citationUsesDisambiguation() -> Bool { citationTests("disambiguate") }
+    func citationUsesPosition() -> Bool { citationTests("position") }
+    private func citationTests(_ attribute: String) -> Bool {
         var visited = Set<String>()
         func uses(_ node: CSLNode) -> Bool {
-            if node["disambiguate"] == "true" { return true }
+            if node[attribute] != nil { return true }
             if let name = node["macro"], visited.insert(name).inserted,
                let macro = macros[name], uses(macro) { return true }
             return node.children.contains(where:uses)
