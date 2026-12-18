@@ -518,6 +518,18 @@ The interpreter supports:
   they share bibliography selection/numbering. Intervening citations in the other
   stream do not interrupt adjacency or abbreviate an item on its first appearance
   in this stream. Interactive edits use the citation session API above.
+- `is-uncertain-date` tests the selected source date objects’ `circa` flags in
+  `if` and `else-if`, including lists combined with other conditions through
+  `match="all/any/none"`. It accepts date variables `accessed`, `available-date`,
+  `event-date`, `issued`, `original-date` and `submitted`. Boolean `true`, numeric
+  `1`, and strings `"true"` (case-insensitive) or `"1"` mark an approximate date.
+  Missing dates/flags, false/zero flags and unrecognized values test false.
+  This is a source-metadata test: it does not infer uncertainty from literal/raw
+  date prose or add a circa marker automatically. Styles control marker text,
+  formatting and placement. The built-in English `circa` term is `circa` in long
+  form and `c.` in short form, with normal form fallback and locale overrides.
+  Date output, source metadata and sort values remain
+  unchanged unless the style explicitly selects a different branch.
 - Position conditions support `first`, `subsequent`, `ibid`, and
   `ibid-with-locator`, including multiple values with `match="all/any/none"`.
   Within a cluster, ibid requires the immediately preceding cite to reference
@@ -1332,6 +1344,16 @@ full names under initialization and inversion options, short form, literal-name
 priority, styled name parts and role substitutes, direct/macro mixed-name sorting,
 source preservation, invalid names and HTML/DocBook/native PDF output.
 No fixture or comparator changes are involved.
+
+Approximate-date conditions resolve `condition_EmptyIsUncertainDateFalse` and
+`date_Uncertain`, reaching 522 passes, 66 mismatches, 249 unsupported and
+8 unadapted cases, with no unexpected errors. All 520 previous passes and
+every other compared output remain unchanged. Local Swift Testing regressions
+cover supported circa flags, missing/empty/false dates, literal date prose,
+multiple date variables, combined conditions and else-if branches, whitespace
+in condition lists, invalid variables in unused branches, unchanged date output
+and source metadata, English circa forms and locale overrides, and
+HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

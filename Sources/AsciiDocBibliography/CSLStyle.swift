@@ -88,7 +88,7 @@ public struct CSLStyle: Sendable {
     func citationUsesVariable(_ variable: String) -> Bool {
         var visited = Set<String>()
         func uses(_ node: CSLNode) -> Bool {
-            for attribute in ["variable","is-numeric"] {
+            for attribute in ["variable","is-numeric","is-uncertain-date"] {
                 if node[attribute]?.split(whereSeparator: \.isWhitespace).contains(Substring(variable)) == true { return true }
             }
             if let name = node["macro"], visited.insert(name).inserted,
@@ -143,7 +143,7 @@ public struct CSLStyle: Sendable {
             "substitute": [], "et-al": ["term"], "label": ["variable","form","plural"],
             "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
-            "if": ["type","variable","is-numeric","locator","position","match"], "else-if": ["type","variable","is-numeric","locator","position","match"], "else": [],
+            "if": ["type","variable","is-numeric","is-uncertain-date","locator","position","match"], "else-if": ["type","variable","is-numeric","is-uncertain-date","locator","position","match"], "else": [],
             "sort": [], "key": ["variable","macro","sort","names-min","names-use-first","names-use-last"],
             "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1","punctuation-in-quote"], "single": [], "multiple": []]
         guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
@@ -157,6 +157,13 @@ public struct CSLStyle: Sendable {
         }
         if node.name == "name", Set(node.children.compactMap { $0["name"] }).count != node.children.count {
             throw CSLError("Duplicate or unnamed CSL name-part.")
+        }
+        if let uncertain = node["is-uncertain-date"] {
+            let variables = uncertain.split(whereSeparator: \.isWhitespace)
+            let dates: Set<String> = ["accessed","available-date","event-date","issued","original-date","submitted"]
+            guard !variables.isEmpty, variables.allSatisfy({ dates.contains(String($0)) }) else {
+                throw CSLError("CSL is-uncertain-date requires date variables.")
+            }
         }
         if let position = node["position"] {
             let values = position.split(whereSeparator: \.isWhitespace)
@@ -298,6 +305,7 @@ public struct CSLStyle: Sendable {
         for (name,singular,plural) in [("chapter","c.","cc."),("paragraph","¶","¶¶"),("section","§","§§")] {
             terms[name+":symbol"] = singular; terms[name+":symbol:plural"] = plural
         }
+        terms["circa:long"] = "circa"; terms["circa:short"] = "c."
         terms["accessed:long"] = "accessed"
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["and others:long"] = "and others"

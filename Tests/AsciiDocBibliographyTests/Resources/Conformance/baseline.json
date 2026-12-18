@@ -632,9 +632,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "33193a7563b60b57",
       "id" : "condition_EmptyIsUncertainDateFalse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "feac5a0c949539b2",
@@ -1247,9 +1248,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "6d303a43cc18fd60",
       "id" : "date_Uncertain",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "date_VariousInvalidDates",

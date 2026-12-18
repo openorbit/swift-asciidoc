@@ -867,7 +867,7 @@ private struct CSLFormatter {
     func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
         var tests: [Bool] = []
         for (attribute,raw) in node.attributes {
-            let values = raw.split(separator:" ").map(String.init)
+            let values = raw.split(whereSeparator: \.isWhitespace).map(String.init)
             if attribute == "position" { tests += values.map { !sortingNames && citationPositions.contains($0) } }
             if attribute == "type" { tests += values.map { catalog[item.id]!.type == $0 } }
             if attribute == "variable" {
@@ -883,6 +883,9 @@ private struct CSLFormatter {
                 }
             }
             if attribute == "is-numeric" { tests += values.map { CSLNumber(value($0,item:item,short:false)) != nil } }
+            if attribute == "is-uncertain-date" {
+                tests += values.map { CSLDateUncertainty.isUncertain(catalog[item.id]?[$0]) }
+            }
             if attribute == "locator" { tests += values.map { item.locator != nil && item.label == $0 } }
         }
         switch node["match"] ?? "all" { case "any": return tests.contains(true); case "none": return !tests.contains(true); default: return !tests.isEmpty && tests.allSatisfy { $0 } }
