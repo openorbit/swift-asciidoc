@@ -1325,6 +1325,8 @@ private struct CSLFormatter {
         if node["strip-periods"] == "true", let index = value.initialTerm {
             value.initialTerm = index - value.plain.prefix(index).filter { $0 == "." }.count
         }
+        let language = item.flatMap { catalog[$0.id]?["language"]?.string }
+        let caseLocale = Locale(identifier:language.flatMap { $0.isEmpty ? nil : $0 } ?? style.locale)
         let wordForm = node["text-case"].flatMap(CSLWordCase.Form.init(rawValue:))
         if wordForm == nil && (node["text-case"] != nil || node["strip-periods"] == "true") {
             var capitalized = false, sourceOffset = 0, outputOffset = 0
@@ -1343,10 +1345,10 @@ private struct CSLFormatter {
                             if node["strip-periods"] == "true" { part = part.replacingOccurrences(of:".",with:"") }
                             if !protected {
                                 switch node["text-case"] {
-                                case "uppercase": part = part.uppercased()
-                                case "lowercase": part = part.lowercased()
+                                case "uppercase": part = part.uppercased(with:caseLocale)
+                                case "lowercase": part = part.lowercased(with:caseLocale)
                                 case "capitalize-first" where !capitalized && !part.isEmpty:
-                                    part = String(part.prefix(1)).uppercased()+part.dropFirst()
+                                    part = String(part.prefix(1)).uppercased(with:caseLocale)+part.dropFirst()
                                 default: break
                                 }
                             }
@@ -1374,9 +1376,8 @@ private struct CSLFormatter {
             value.protectedCase = protection
         }
         if let wordForm {
-            let language = item.flatMap { catalog[$0.id]?["language"]?.string }
             let enabled = wordForm != .title || CSLWordCase.isEnglish(language:language,defaultLocale:style.root["default-locale"])
-            value.nodes = CSLWordCase.apply(value.nodes,protectedCase:&value.protectedCase,form:enabled ? wordForm : nil,stripPeriods:node["strip-periods"] == "true")
+            value.nodes = CSLWordCase.apply(value.nodes,protectedCase:&value.protectedCase,form:enabled ? wordForm : nil,stripPeriods:node["strip-periods"] == "true",locale:caseLocale)
         }
         if node["font-style"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(italic:.off),span:nil)] }
         if node["font-weight"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(bold:.off),span:nil)] }

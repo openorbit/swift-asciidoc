@@ -4633,10 +4633,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "884a7023a16f5709",
+      "actualFingerprint" : "6eb3c1255e48bf42",
       "id" : "textcase_LocaleUnicode",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5811f42b55e4d665",

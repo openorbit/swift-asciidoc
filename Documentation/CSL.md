@@ -745,7 +745,11 @@ The interpreter supports:
   follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html#sentence-case-conversion):
   uppercase input becomes sentence case; lower/mixed input only capitalizes its
   first word if lowercase, preserving subsequent words. Both forms apply in any
-  language. Case-protected text is excluded from sentence-case classification.
+  language. Explicit case transformations use the item’s nonempty `language`
+  identifier, falling back to the selected processor locale when absent or empty.
+  This includes Turkish dotted/dotless I in upper/lower and word capitalization.
+  Unrecognized identifiers use Foundation’s tolerant locale handling.
+  Case-protected text is excluded from sentence-case classification.
   Period stripping precedes word casing, including across formatting boundaries.
   Title case capitalizes lowercase words, preserves mixed-case words and acronyms
   in mixed-case titles, and normalizes all-uppercase titles. CSL stop words and
@@ -1288,6 +1292,16 @@ internal spacing, absent/empty/type/label conditions, ibid transitions in both
 style classes, numeric-collapse eligibility, session edits, other catalog
 fields and citation-affix whitespace, and HTML/DocBook/native PDF output.
 No fixture or comparator changes are involved.
+
+Language-aware case conversion resolves `textcase_LocaleUnicode`, reaching
+518 passes, 67 mismatches, 252 unsupported and 8 unadapted cases, with no
+unexpected errors. All 517 previous passes and every other compared output
+remain unchanged. Local Swift Testing regressions cover item language versus
+selected locale, missing/empty/invalid identifiers, all five applicable case
+forms, nested case protection after expansion, styled combining marks,
+scientific/code spans, catalog immutability and HTML/DocBook/native PDF output.
+The English title-case eligibility policy is unchanged. No fixture or comparator
+changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

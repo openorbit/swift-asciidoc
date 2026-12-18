@@ -10,11 +10,11 @@ enum CSLWordCase {
     static func isEnglish(language: String?, defaultLocale: String?) -> Bool {
         (language ?? defaultLocale ?? "en").lowercased().hasPrefix("en")
     }
-    static func apply(_ nodes: [AdocInline], form: Form? = .title, stripPeriods: Bool = false) -> [AdocInline] {
+    static func apply(_ nodes: [AdocInline], form: Form? = .title, stripPeriods: Bool = false, locale: Locale? = nil) -> [AdocInline] {
         var protection = Set<Int>()
-        return apply(nodes,protectedCase:&protection,form:form,stripPeriods:stripPeriods)
+        return apply(nodes,protectedCase:&protection,form:form,stripPeriods:stripPeriods,locale:locale)
     }
-    static func apply(_ nodes: [AdocInline], protectedCase: inout Set<Int>, form: Form? = .title, stripPeriods: Bool = false) -> [AdocInline] {
+    static func apply(_ nodes: [AdocInline], protectedCase: inout Set<Int>, form: Form? = .title, stripPeriods: Bool = false, locale: Locale? = nil) -> [AdocInline] {
         var result = nodes
         if stripPeriods {
             let chars = Array(result.plainText())
@@ -42,9 +42,11 @@ enum CSLWordCase {
             defer { offset += count }
             return !protectedCase.contains(index) && !scalarProtection[offset..<(offset+count)].contains(true)
         }
-        return rewrite(result,edits:plan(chars,editable:editable,form:form),protectedCase:&protectedCase)
+        return rewrite(result,edits:plan(chars,editable:editable,form:form,locale:locale),protectedCase:&protectedCase)
     }
-    private static func plan(_ chars: [Character], editable: [Bool], form: Form) -> [Int:String] {
+    private static func plan(_ chars: [Character], editable: [Bool], form: Form, locale: Locale?) -> [Int:String] {
+        func upper(_ text: String) -> String { locale.map { text.uppercased(with:$0) } ?? text.uppercased() }
+        func lower(_ text: String) -> String { locale.map { text.lowercased(with:$0) } ?? text.lowercased() }
         var words: [Range<Int>] = [], cursor = 0
         func alphanumeric(_ c: Character) -> Bool { c.isLetter || c.isNumber }
         while cursor < chars.count {
@@ -58,7 +60,7 @@ enum CSLWordCase {
                 else { break }
             }
             // These period-bearing abbreviations are entries in the CSL list.
-            if cursor < chars.count, chars[cursor] == ".", ["v","vs"].contains(String(chars[start..<cursor]).lowercased()) { cursor += 1 }
+            if cursor < chars.count, chars[cursor] == ".", ["v","vs"].contains(lower(String(chars[start..<cursor]))) { cursor += 1 }
             words.append(start..<cursor)
         }
         guard !words.isEmpty else { return [:] }
@@ -66,33 +68,33 @@ enum CSLWordCase {
             var edits: [Int:String] = [:]
             for range in words where range.allSatisfy({ editable[$0] }) {
                 let word = String(chars[range])
-                if word == word.lowercased() { edits[range.lowerBound] = String(chars[range.lowerBound]).uppercased() }
+                if word == lower(word) { edits[range.lowerBound] = upper(String(chars[range.lowerBound])) }
             }
             return edits
         }
         if form == .sentence {
-            let hasLower = chars.indices.contains { editable[$0] && String(chars[$0]) != String(chars[$0]).uppercased() }
+            let hasLower = chars.indices.contains { editable[$0] && String(chars[$0]) != upper(String(chars[$0])) }
             var edits: [Int:String] = [:]
             if !hasLower {
-                for i in chars.indices where editable[i] { edits[i] = String(chars[i]).lowercased() }
+                for i in chars.indices where editable[i] { edits[i] = lower(String(chars[i])) }
             }
             if let first = words.first, editable[first.lowerBound] {
                 let word = String(chars[first])
-                if !hasLower || word == word.lowercased() { edits[first.lowerBound] = String(chars[first.lowerBound]).uppercased() }
+                if !hasLower || word == lower(word) { edits[first.lowerBound] = upper(String(chars[first.lowerBound])) }
             }
             return edits
         }
-        let lower = words.map { String(chars[$0]).lowercased().replacingOccurrences(of:"’",with:"'") }
+        let lowercaseWords = words.map { lower(String(chars[$0])).replacingOccurrences(of:"’",with:"'") }
         var stops = Set<Int>(), compoundStops = Set<Int>()
         for i in words.indices {
-            var phrase = lower[i]
+            var phrase = lowercaseWords[i]
             for j in i..<min(words.count,i+3) {
                 if j > i {
                     let gap = chars[words[j-1].upperBound..<words[j].lowerBound]
                     if gap.allSatisfy(\.isWhitespace) { phrase += " " }
                     else if gap.count == 1, gap.first == "-" { phrase += "-" }
                     else { break }
-                    phrase += lower[j]
+                    phrase += lowercaseWords[j]
                 }
                 if CSLTitleCaseStopWords.entries.contains(phrase) {
                     stops.formUnion(i...j)
@@ -100,7 +102,7 @@ enum CSLWordCase {
                 }
             }
         }
-        let hasLower = chars.contains { String($0) != String($0).uppercased() }
+        let hasLower = chars.contains { String($0) != upper(String($0)) }
         var edits: [Int:String] = [:]
         for (i,range) in words.enumerated() {
             guard range.allSatisfy({ editable[$0] }) else { continue }
@@ -110,10 +112,10 @@ enum CSLWordCase {
             let startsCompound = after.contains("-") && !before.contains("-") && !compoundStops.contains(i)
             let initial = i == 0 || i == words.count-1 || before.contains(where:{ ":!?".contains($0) }) || before.contains(".") || startsCompound
             if stops.contains(i) && !initial {
-                for n in range { edits[n] = String(chars[n]).lowercased() }
-            } else if !hasLower || word == word.lowercased() {
-                if !hasLower { for n in range { edits[n] = String(chars[n]).lowercased() } }
-                edits[range.lowerBound] = String(chars[range.lowerBound]).uppercased()
+                for n in range { edits[n] = lower(String(chars[n])) }
+            } else if !hasLower || word == lower(word) {
+                if !hasLower { for n in range { edits[n] = lower(String(chars[n])) } }
+                edits[range.lowerBound] = upper(String(chars[range.lowerBound]))
             }
         }
         return edits
