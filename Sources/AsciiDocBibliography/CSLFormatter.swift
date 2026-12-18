@@ -170,6 +170,7 @@ private struct CSLFormatter {
             var normalized = citation
             normalized.items = citation.items.map { item in
                 var normalized = item
+                if item.label == "sub verbo" { normalized.label = "sub-verbo" }
                 if let raw = item.locator {
                     let locator = raw.trimmingCharacters(in:.whitespacesAndNewlines)
                     normalized.locator = locator.isEmpty ? nil : locator
@@ -924,6 +925,7 @@ private struct CSLFormatter {
             text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
         }
         result = try richLiteral(text)
+        if selected == "locator", quoteDepth == 0 { result = try quotedInput(result,depth:0) }
         if let selected, !sortingNames {
             let plain = result.plain
             var edits: [CSLPageRanges.Edit] = []

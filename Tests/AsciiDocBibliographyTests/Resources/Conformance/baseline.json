@@ -280,9 +280,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "f6d20b0ab8a75cfe",
       "id" : "bugreports_LabelsOutOfPlace",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "bugreports_LegislationCrash",
@@ -300,9 +301,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "98c247da4364dfdc",
       "id" : "bugreports_MovePunctuationInsideQuotesForLocator",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "bugreports_NoCaseEscape",
@@ -407,9 +409,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "afc73cfd654c5779",
       "id" : "bugreports_ThesisUniversityAppearsTwice",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7e56381ae5eab930",
@@ -1894,9 +1897,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "ad15d2c9c371f4bb",
       "id" : "fullstyles_ChicagoNoteWithBibliographyWithPublisher",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "group_ComplexNesting",

@@ -450,6 +450,23 @@ The interpreter supports:
   stops further fallback. These rules apply through
   conditional branches and nested macros in all three backends. The minimal
   English vocabulary includes `in`, with normal locale overrides.
+- The legacy citation-item locator label `sub verbo` is normalized to the
+  canonical `sub-verbo` identifier in the derived occurrence view. Term lookup,
+  locale overrides, locator conditions and ibid comparisons therefore agree for
+  both spellings. Caller-owned citation metadata retains its original spelling;
+  arbitrary locator labels are not otherwise rewritten.
+  Balanced locator quotes use the selected locale's quote terms and ordinary
+  quote-punctuation placement. Unmatched quotes, measurements and internal
+  apostrophes stay literal; caller-owned locator text is not rewritten.
+- The built-in English vocabulary includes presentation/document-type terms
+  from the [English CSL locale](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml):
+  `presented at` renders `presented at the`; `letter` uses long `letter` and short
+  `let.`; `interview` uses long `interview` and short `int.`. Other forms follow
+  normal form fallback, and style/locale overrides remain form-specific and may
+  be empty. Case conversion, period stripping and enclosing group suppression
+  use the existing shared rules. A presentation term does not keep a group
+  visible when its associated event variable is missing. This adds built-in
+  English terms, with no external locale file or runtime processor requirement.
 - One or more name variables per `names` element, literal/corporate names, particles,
   suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
   Populated role lists render in the requested order; empty lists leave no
@@ -964,7 +981,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 541 passes, 65 mismatches, 231 unsupported, 8 unadapted, and 0 unexpected
+baseline is 545 passes, 65 mismatches, 227 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1533,6 +1550,23 @@ case protection, single entity decoding and unknown/encoded markup, apostrophes,
 role substitutes, et-al output, repeated-author markers, unchanged direct/macro
 sorts, literal priority, source preservation and HTML/DocBook/native PDF output.
 No fixture or comparator changes are involved.
+
+English presentation/document terms and legacy quoted-locator compatibility
+resolve `bugreports_LabelsOutOfPlace`,
+`bugreports_MovePunctuationInsideQuotesForLocator`,
+`bugreports_ThesisUniversityAppearsTwice` and
+`fullstyles_ChicagoNoteWithBibliographyWithPublisher`, reaching 545 passes,
+65 mismatches, 227 unsupported and 8 unadapted cases, with no unexpected errors.
+All 541 previous passes and every other compared output remain unchanged.
+The complete styles now render edited books, theses and publisher data, while
+quoted headword locators use the canonical sub-verbo term and locale-aware
+terminal punctuation.
+
+Local Swift Testing regressions cover term forms/fallback, group suppression
+with missing event data, locale overrides and explicitly empty terms, casing and
+period stripping, type conditions, source preservation, legacy/canonical locator
+conditions and ibid history, balanced versus unmatched/measurement quotes, and
+HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

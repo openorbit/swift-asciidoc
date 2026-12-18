@@ -320,6 +320,9 @@ public struct CSLStyle: Sendable {
         }
         terms["circa:long"] = "circa"; terms["circa:short"] = "c."
         terms["accessed:long"] = "accessed"
+        terms["presented at:long"] = "presented at the"
+        terms["letter:long"] = "letter"; terms["letter:short"] = "let."
+        terms["interview:long"] = "interview"; terms["interview:short"] = "int."
         terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
         terms["and others:long"] = "and others"
         terms["ibid:long"] = "ibid."
