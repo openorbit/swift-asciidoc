@@ -300,6 +300,9 @@ private struct CSLFormatter {
         }
     }
     func yearSuffix(_ id: String) -> String { yearSuffixNumbers[id].map(CSLYearSuffix.label) ?? "" }
+    func citationLabelSortKey(_ id: String) -> [String] {
+        [CSLInputMarkup.plain(CSLCitationLabel.base(catalog[id]!)),yearSuffixNumbers[id].map { String($0+1) } ?? ""]
+    }
     mutating func appendImplicitYearSuffix(to value: inout CSLFragment, item: CSLCitationItem) {
         guard !sortingNames, !explicitYearSuffix, !yearSuffixConsumed,
               !value.plain.isEmpty, let index = yearSuffixNumbers[item.id] else { return }
@@ -321,6 +324,8 @@ private struct CSLFormatter {
                 if let variable = key["variable"] {
                     if variable == "year-suffix" {
                         values.append([yearSuffixNumbers[item.id].map { String($0+1) } ?? ""])
+                    } else if variable == "citation-label" {
+                        values.append(citationLabelSortKey(item.id))
                     } else if variable == "first-reference-note-number" {
                         values.append([value(variable,item:item,short:false)])
                     } else if let names = catalog[item.id]?[variable]?.array {
@@ -548,6 +553,7 @@ private struct CSLFormatter {
         if variable == "citation-number" { return citationNumberOverride ?? numbers[item.id].map(String.init) ?? "" }
         if variable == "locator" { return item.locator ?? "" }
         let record = catalog[item.id]!
+        if variable == "citation-label" { return CSLCitationLabel.base(record) + yearSuffix(item.id) }
         if variable == "page-first", let page = record["page"]?.scalar,
            !CSLInputMarkup.plain(page).trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
             return CSLInputMarkup.literalSource(CSLPageFields.first(page,conjunction:termValue("and",form:"long",plural:false)))
@@ -851,6 +857,7 @@ private struct CSLFormatter {
             if sortingNames, selected == "year-suffix" {
                 result.sortKey = [yearSuffixNumbers[item.id].map { String($0+1) } ?? ""]
             }
+            if sortingNames, selected == "citation-label" { result.sortKey = citationLabelSortKey(item.id) }
             if selected == "citation-number" {
                 result.citationNumberCalls = 1
                 result.numericCitationCalls = node.name == "text" || (node["form"] ?? "numeric") == "numeric" ? 1 : 0

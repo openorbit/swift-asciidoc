@@ -262,8 +262,7 @@ The interpreter supports:
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
   over any input `year-suffix` field. Name/given-name disambiguation,
   ambiguity confined to ibid/near-note-specific branches,
-  generated `citation-label` values and year-based
-  collapsing remain outside this increment. HTML, DocBook and native PDF use
+  year-based collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
 - Styles with reachable position tests additionally compare generic subsequent
   forms, even if the corresponding full first forms are distinct. Note-style
@@ -275,6 +274,32 @@ The interpreter supports:
   An item advances at most one conditional step per round, and only while a
   colliding form still has an untried condition. Overlapping first/subsequent
   ambiguity groups receive one shared year-suffix sequence in bibliography order.
+- `citation-label` uses a nonempty supplied string/numeric value when present;
+  otherwise it derives a name/year label using the established citeproc default
+  [pattern](https://discourse.citationstyles.org/t/citation-label-formatting/1585)
+  `Aaaa00:AaAa00:AaAA00:AAAA00`: four letters from one name, two from each of
+  two names, two/one/one for three names, and one from each of the first four
+  names for longer lists. It selects the first nonempty author/editor/translator
+  list. Labels use family or literal names, falling back to a sole given name.
+  Raw lowercase leading family words and leading English articles are omitted
+  from the label's derived view without enabling particle parsing for display.
+  When no name yields a prefix, the title is used after removing exact English
+  CSL stop-word tokens. Recognized markup/entities are decoded once; punctuation
+  and spaces are omitted from generated name/title prefixes. Unicode letters and
+  digits are retained, and width counts use Swift characters, including mononyms
+  and scripts outside the Latin alphabet. The first prefix letter is uppercased
+  and the remainder lowercased. The final two digits of the first issued year
+  follow it; missing/zero years use `00`, and a one-digit year stays one digit.
+  Range end years and literal/raw date prose do not replace the first year.
+  Explicit labels keep their original text/markup instead of these transformations.
+  Labels are independent of item IDs and citation keys; source fields stay intact.
+  Duplicate rendered labels participate in ordinary disambiguation. Each label
+  includes its computed year suffix, including supplied labels and repeated calls;
+  an explicit `year-suffix` text call renders that suffix separately. Date-year
+  suffix placement remains governed by the date rules above. Direct and macro
+  label sort keys keep assigned suffix order beyond `z`. Generated values also
+  participate in variable conditions and all three output backends. Other label
+  formats can be supplied explicitly; this does not add a custom pattern attribute.
 - Access dates rendered by `date variable="accessed"` are omitted from
   ambiguity probes, so different access dates do not avoid otherwise required
   year suffixes. Descriptive groups around an omitted date undergo ordinary
@@ -826,7 +851,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-name/given-name disambiguation, generated citation labels,
+name/given-name disambiguation,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
@@ -905,7 +930,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 526 passes, 66 mismatches, 245 unsupported, 8 unadapted, and 0 unexpected
+baseline is 529 passes, 63 mismatches, 245 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1415,6 +1440,19 @@ session note moves, mixed main-text/note streams, overlapping suffix groups,
 once-per-round conditional advancement, exhausted versus unambiguous forms,
 excluded ibid probes, included uncited entries, unconsumed history, source
 preservation and HTML/DocBook/native PDF output. No fixture or comparator
+changes are involved.
+
+Default citation-label generation and supplied-label suffixes resolve
+`disambiguate_CitationLabelDefault`, `disambiguate_CitationLabelInData` and
+`disambiguate_Trigraph`, reaching 529 passes, 63 mismatches, 245 unsupported and
+8 unadapted cases, with no unexpected errors. All 526 previous passes and every
+other compared output remain unchanged. Local Swift Testing regressions cover
+the one/two/three/four-plus-name patterns, explicit/numeric/empty/rich labels,
+author/editor/translator and title fallbacks, raw and structured particles,
+corporate articles, mononyms and Unicode, missing/short/negative/range years,
+independent repeated-label suffixes and explicit year-suffix calls, direct/macro
+sort order beyond `z`, computed variable conditions, included uncited entries,
+source preservation and HTML/DocBook/native PDF output. No fixture or comparator
 changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
