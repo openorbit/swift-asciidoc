@@ -223,8 +223,26 @@ The interpreter supports:
   bibliography entries; editing citation sessions recomputes ranges normally.
   This is shared by HTML, DocBook and native PDF. Year/year-suffix collapsing
   and author-based cite grouping remain unsupported.
+- `if`/`else-if disambiguate="true"` conditionally expands otherwise identical
+  citations. Conditions activate progressively in encounter order: a title may
+  distinguish some items, while only a still-ambiguous subset needs an edition
+  from a later condition. Nested conditions and repeated macro calls participate
+  in the same progression, bounded by the formatter evaluation limit. Each
+  item's expansion is retained in bibliography output and generated entry
+  citation text. New expanded text is compared against the whole selection.
+  The comparison uses the same suffix-free first-position probes as year-suffix
+  assignment below, including selected uncited records and restrictive et-al
+  settings. It excludes occurrence affixes/locators and does not consume history.
+  Conditions combine with other tests through `match="all/any/none"`; `true` is
+  the only allowed disambiguate value. Sort macros evaluate this condition false,
+  retaining the pre-disambiguation bibliography order. Unused and sort-only
+  macros do not trigger expansion. Each formatting transaction/session edit
+  recomputes state from the selected records without changing their source fields.
+  If extra text cannot fully distinguish records, year suffixes can resolve the
+  remaining groups. Name/given-name expansion remains unsupported.
 - `disambiguate-add-year-suffix="true"` assigns `a` through `z`, then `aa`,
-  `ab` and so on to records with identical nonempty first-position citation text.
+  `ab` and so on to records with identical nonempty first-position citation text after
+  conditional disambiguation.
   Names are compared using the more restrictive first/subsequent et-al settings,
   so later abbreviation can require suffixes on first cites.
   Each group starts at `a`, following bibliography sort order (selection
@@ -242,8 +260,8 @@ The interpreter supports:
   place the suffix wherever wanted. Unused macros, sort-only macros and variable
   conditions alone do not disable automatic placement. Direct and macro citation
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
-  over any input `year-suffix` field. Name/given-name disambiguation, the
-  `disambiguate` condition, ambiguity from alternate position branches,
+  over any input `year-suffix` field. Name/given-name disambiguation,
+  ambiguity from alternate position branches,
   generated `citation-label` values and year-based
   collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
@@ -798,7 +816,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-name/given-name disambiguation and disambiguation conditions, generated citation labels,
+name/given-name disambiguation, generated citation labels,
 author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
@@ -877,7 +895,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 517 passes, 68 mismatches, 252 unsupported, 8 unadapted, and 0 unexpected
+baseline is 525 passes, 67 mismatches, 245 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1354,6 +1372,27 @@ multiple date variables, combined conditions and else-if branches, whitespace
 in condition lists, invalid variables in unused branches, unchanged date output
 and source metadata, English circa forms and locale overrides, and
 HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
+
+Progressive conditional disambiguation resolves
+`disambiguate_DisambiguateTrueReflectedInBibliography`,
+`disambiguate_IncrementalExtraText` and `position_NearNoteWithPlugin`, reaching
+525 passes, 67 mismatches, 245 unsupported and 8 unadapted cases, with no
+unexpected errors. All 522 previous passes and every other previously compared
+output remain unchanged. `disambiguate_BasedOnSubsequentFormWithBackref2` advances
+from style rejection to a comparison mismatch: first-position citations are
+already distinct, while its later shortened position branch needs additional
+text. Probing ambiguity arising only in alternate position branches remains
+outside this increment; the style is now interpreted, and the mismatch stays
+visible in the baseline.
+
+Local Swift Testing regressions cover minimal per-item expansion, progressive
+and nested conditions, repeated/deep macro calls, bibliography/helper reflection,
+remaining year-suffix groups, included uncited records, repeated IDs, independent
+transactions and session edits, occurrence affixes/locators and unconsumed
+history, match semantics, stable sort macros, new collisions with previously
+distinct cites, source preservation, invalid flags in unused branches and
+HTML/DocBook/native PDF output. An earlier style-loading test now verifies that
+a unique cite remains unexpanded. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

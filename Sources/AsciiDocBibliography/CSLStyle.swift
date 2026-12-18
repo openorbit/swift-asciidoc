@@ -97,6 +97,17 @@ public struct CSLStyle: Sendable {
         }
         return uses(citation)
     }
+    /// Only reachable citation output conditions can expand ambiguous cites.
+    func citationUsesDisambiguation() -> Bool {
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            if node["disambiguate"] == "true" { return true }
+            if let name = node["macro"], visited.insert(name).inserted,
+               let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return citation.child("layout").map(uses) ?? false
+    }
     /// Only output text calls count: conditions, sort-only macros and unused macros
     /// must not disable automatic date-year suffix placement.
     func explicitlyRendersYearSuffix(in container: CSLNode?) -> Bool {
@@ -143,7 +154,7 @@ public struct CSLStyle: Sendable {
             "substitute": [], "et-al": ["term"], "label": ["variable","form","plural"],
             "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
             "number": ["variable","form"], "choose": [],
-            "if": ["type","variable","is-numeric","is-uncertain-date","locator","position","match"], "else-if": ["type","variable","is-numeric","is-uncertain-date","locator","position","match"], "else": [],
+            "if": ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"], "else-if": ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"], "else": [],
             "sort": [], "key": ["variable","macro","sort","names-min","names-use-first","names-use-last"],
             "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1","punctuation-in-quote"], "single": [], "multiple": []]
         guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
@@ -186,7 +197,7 @@ public struct CSLStyle: Sendable {
         }
         let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
-            "disambiguate-add-year-suffix":["true","false"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
+            "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]

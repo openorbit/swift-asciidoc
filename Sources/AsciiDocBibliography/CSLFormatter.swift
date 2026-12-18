@@ -113,6 +113,9 @@ private struct CSLFormatter {
     var explicitYearSuffix = false
     var yearSuffixConsumed = false
     var probingAmbiguity = false
+    var disambiguationLevels: [String:Int] = [:]
+    var disambiguationConditionsSeen: [String:Int] = [:]
+    var disambiguationConditionCursor = 0
     var renderingBibliography = false
     var bibliographyNameDepth = 0
     var sawBibliographyNames = false
@@ -180,13 +183,14 @@ private struct CSLFormatter {
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
-        try assignYearSuffixes(order)
+        try disambiguate(order)
         var rendered: [[AdocInline]] = []
         for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex)) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
         for id in order {
+            disambiguationConditionCursor = 0
             yearSuffixConsumed = false
             renderingBibliography = bibliography["subsequent-author-substitute"] != nil
             sawBibliographyNames = false; plannedBibliographyNames = false
@@ -212,18 +216,43 @@ private struct CSLFormatter {
     // Name lists use their most restrictive first/subsequent et-al settings;
     // a shorter later list can require suffixes on the first cite as well.
     // All probes remain suffix-free, including uncited bibliography entries.
-    mutating func assignYearSuffixes(_ order: [String]) throws {
-        guard style.citation["disambiguate-add-year-suffix"] == "true", order.count > 1 else { return }
+    mutating func disambiguate(_ order: [String]) throws {
+        let conditional = style.citationUsesDisambiguation()
+        let suffixes = style.citation["disambiguate-add-year-suffix"] == "true"
+        guard (conditional || suffixes), order.count > 1 else { return }
         probingAmbiguity = true
         defer { probingAmbiguity = false }
+        var groups = try ambiguityGroups(order)
+        if conditional {
+            // Activate one more encountered condition for each still-ambiguous
+            // item. Resolved items retain their minimal expansion. Re-probe the
+            // whole selection because added text can collide with another cite.
+            while true {
+                var changed = false
+                for group in groups.values where group.count > 1 {
+                    for id in group where disambiguationLevels[id,default:0] < disambiguationConditionsSeen[id,default:0] {
+                        disambiguationLevels[id,default:0] += 1
+                        changed = true
+                    }
+                }
+                guard changed else { break }
+                groups = try ambiguityGroups(order)
+            }
+        }
+        if suffixes {
+            for group in groups.values where group.count > 1 {
+                for (index,id) in group.enumerated() { yearSuffixNumbers[id] = index }
+            }
+        }
+    }
+    mutating func ambiguityGroups(_ order: [String]) throws -> [String:[String]] {
+        disambiguationConditionsSeen = [:]
         var groups: [String:[String]] = [:]
         for id in order {
             let key = try renderCitation([.init(id:id)],linked:false).plainText()
             if !key.isEmpty { groups[key,default:[]].append(id) }
         }
-        for group in groups.values where group.count > 1 {
-            for (index,id) in group.enumerated() { yearSuffixNumbers[id] = index }
-        }
+        return groups
     }
     func yearSuffix(_ id: String) -> String { yearSuffixNumbers[id].map(CSLYearSuffix.label) ?? "" }
     mutating func appendImplicitYearSuffix(to value: inout CSLFragment, item: CSLCitationItem) {
@@ -295,6 +324,7 @@ private struct CSLFormatter {
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false, noteIndex: Int = 0) throws -> [AdocInline] {
         let previous = subsequentCitation
+        let previousConditionCursor = disambiguationConditionCursor
         let previousYearSuffixConsumed = yearSuffixConsumed
         let previousSuppression = suppressedVariables, previousDepth = substitutionDepth
         let previousPositions = citationPositions
@@ -303,6 +333,7 @@ private struct CSLFormatter {
         citationPositions = []
         firstReferenceNoteNumber = nil
         defer {
+            disambiguationConditionCursor = previousConditionCursor
             subsequentCitation = previous; citationPositions = previousPositions; firstReferenceNoteNumber = previousNoteNumber
             yearSuffixConsumed = previousYearSuffixConsumed
             suppressedVariables = previousSuppression; substitutionDepth = previousDepth
@@ -355,6 +386,7 @@ private struct CSLFormatter {
         let layout = style.citation.child("layout")!
         var fragments: [CSLFragment] = [], signatures: [[AdocInline]?] = []
         for index in order {
+            disambiguationConditionCursor = 0
             yearSuffixConsumed = false
             suppressedVariables = []; substitutionDepth = 0
             let item = items[index]
@@ -362,6 +394,7 @@ private struct CSLFormatter {
             citationPositions = positions[index]
             subsequentCitation = citationPositions.contains("subsequent")
             var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
+            if probingAmbiguity { disambiguationConditionsSeen[item.id] = disambiguationConditionCursor }
             if order.count >= 3, style.citation["collapse"] == "citation-number", value.renderedVariables == ["citation-number"],
                value.citationNumberCalls == 1, value.numericCitationCalls == 1,
                !value.plain.isEmpty, value.label.isEmpty,
@@ -864,8 +897,15 @@ private struct CSLFormatter {
         }
         return result
     }
-    func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
+    mutating func matches(_ node: CSLNode, item: CSLCitationItem) -> Bool {
         var tests: [Bool] = []
+        if node["disambiguate"] != nil {
+            if sortingNames { tests.append(false) }
+            else {
+                disambiguationConditionCursor += 1
+                tests.append(disambiguationConditionCursor <= disambiguationLevels[item.id,default:0])
+            }
+        }
         for (attribute,raw) in node.attributes {
             let values = raw.split(whereSeparator: \.isWhitespace).map(String.init)
             if attribute == "position" { tests += values.map { !sortingNames && citationPositions.contains($0) } }

@@ -1404,9 +1404,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "d2daf550f9c157db",
       "id" : "disambiguate_BasedOnSubsequentFormWithBackref2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "disambiguate_ByCiteBaseNameCountOnFailureIfYearSuffixAvailable",
@@ -1496,9 +1497,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "7f9c03025ae057d3",
       "id" : "disambiguate_DisambiguateTrueReflectedInBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_DisambiguateWithThree",
@@ -1542,9 +1544,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "77f1f59c3f51c8a0",
       "id" : "disambiguate_IncrementalExtraText",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_InitializeWithButNoDisambiguation",
@@ -4084,9 +4087,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "816e360d6486f0f9",
       "id" : "position_NearNoteWithPlugin",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d8c3c7c31bf4e037",

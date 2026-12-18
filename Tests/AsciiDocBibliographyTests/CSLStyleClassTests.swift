@@ -87,9 +87,12 @@ struct CSLStyleClassTests {
     func duplicateOrMalformedLayoutsStillFail(_ extra: String) {
         #expect(throws:CSLError.self) { try style(bibliography:extra) }
     }
-    @Test func incrementalDisambiguationRemainsExplicitlyUnsupported() {
+    @Test func conditionalDisambiguationDoesNotExpandAUniqueCitation() throws {
         let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"note\"><citation><layout><choose><if disambiguate=\"true\"><text term=\"ibid\"/></if><else><text variable=\"title\"/></else></choose></layout></citation></style>"
-        #expect(throws:CSLError.self) { try CSLStyle(xml:xml) }
+        let style = try CSLStyle(xml:xml)
+        let item = try CSLYearSuffixTests().item("a",title:"Unique")
+        let result = try style.format(items:[item],citations:[.init(items:[.init(id:"a")])])
+        #expect(result.citations[0].plainText() == "Unique")
     }
 
     @Test func configuredNoteOnlyStyleWorksAcrossBackendsIncludingCaptionsAndCells() throws {
