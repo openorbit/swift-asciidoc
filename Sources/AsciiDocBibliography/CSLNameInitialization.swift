@@ -3,6 +3,15 @@
 import Foundation
 
 enum CSLNameInitialization {
+    // A capital run followed by lowercase text encodes a multi-letter initial
+    // (TSerendorjiin -> Ts.). Fully capitalized words still use one letter.
+    private static func initial(_ word: String) -> String {
+        let capitals = word.prefix(while: \.isUppercase)
+        guard capitals.count > 1, word.dropFirst(capitals.count).first?.isLowercase == true else {
+            return String(word.prefix(1))
+        }
+        return String(capitals.prefix(1)) + capitals.dropFirst().lowercased()
+    }
     static func format(_ given: String, with terminator: String, initialize: Bool, hyphenate: Bool) -> String {
         struct Token { let text: String; let initial: Bool; let hyphen: Bool }
         var tokens: [Token] = []
@@ -21,7 +30,7 @@ enum CSLNameInitialization {
                 if initials {
                     for (n,piece) in pieces.enumerated() { tokens.append(.init(text:String(piece),initial:true,hyphen:index > 0 && n == 0)) }
                 } else {
-                    tokens.append(.init(text:initialize ? String(part.prefix(1)) : String(part),initial:initialize,hyphen:index > 0))
+                    tokens.append(.init(text:initialize ? initial(String(part)) : String(part),initial:initialize,hyphen:index > 0))
                 }
             }
         }

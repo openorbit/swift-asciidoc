@@ -452,6 +452,11 @@ The interpreter supports:
   while punctuating existing separate or period-delimited initials, including
   explicitly period-marked multi-letter groups such as `Ph.M.E.`. This does
   not add language-specific name parsing or infer initials from every spelling.
+  A leading run of capital letters followed by lowercase text encodes a
+  multi-letter initial: `TSerendorjiin` becomes `Ts.`, and `PHilip` becomes
+  `Ph.`. Fully capitalized words still initialize to one letter; explicitly
+  period-marked initials and `initialize="false"` retain their existing rules.
+  This shared transformation also applies to initialized macro sort keys.
 - Lowercase-leading words embedded in a given-name value remain full text
   during initialization, with a space separating them from neighboring initials.
   This covers particle text such as `de` or `van der`, including its supplied
@@ -1302,6 +1307,15 @@ forms, nested case protection after expansion, styled combining marks,
 scientific/code spans, catalog immutability and HTML/DocBook/native PDF output.
 The English title-case eligibility policy is unchanged. No fixture or comparator
 changes are involved.
+
+Multi-letter given-name initialization resolves `name_LongAbbreviation`, reaching
+519 passes, 66 mismatches, 252 unsupported and 8 unadapted cases, with no
+unexpected errors. All 518 previous passes and every other compared output
+remain unchanged. Local Swift Testing regressions cover capital runs versus
+all-capital words, Unicode initials, existing period-marked abbreviations,
+terminators, compounds and hyphen options, `initialize="false"`, initialized
+macro sort keys, source preservation, name-part styling and role substitutes,
+and HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
