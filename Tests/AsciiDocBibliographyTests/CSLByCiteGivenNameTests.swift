@@ -86,8 +86,8 @@ struct CSLByCiteGivenNameTests {
         #expect(HtmlInlineRenderer().render(result.citations[0],context:.init()) == "<strong>John</strong> Gray; Jane Gray")
         #expect(result.bibliography.map(\.id) == ["b","a"])
     }
-    @Test(arguments:["all-names","all-names-with-initials","primary-name","primary-name-with-initials","bogus"])
-    func otherGivenNameRulesRemainExplicitlyUnsupported(_ mode: String) {
+    @Test(arguments:["bogus"])
+    func unknownGivenNameRulesRemainExplicitlyUnsupported(_ mode: String) {
         #expect(throws:CSLError.self) { try style(mode:mode) }
     }
     @Test func disabledExpansionRetainsOrdinaryAbbreviation() throws {

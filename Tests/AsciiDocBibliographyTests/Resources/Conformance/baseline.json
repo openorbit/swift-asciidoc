@@ -121,9 +121,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "23e20e74aef2cf1a",
       "id" : "bugreports_ByBy",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "39e053ee1219e502",
@@ -1352,19 +1353,22 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "12f84501814ac885",
       "id" : "disambiguate_AllNamesBaseNameCountOnFailureIfYearSuffixAvailable",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "bb59fad9a0155327",
       "id" : "disambiguate_AllNamesGenerally",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "175f2b6fb5c770d1",
       "id" : "disambiguate_AllNamesSimpleSequence",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_AllNamesWithInitialsBibliography",
@@ -1372,9 +1376,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "8a7d7392a38245b2",
       "id" : "disambiguate_AllNamesWithInitialsGenerally",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c540f058d4f41041",
@@ -1395,14 +1400,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a33e05168c21cfae",
       "id" : "disambiguate_AndreaEg2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "05f03b91c32887f1",
       "id" : "disambiguate_AndreaEg3",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "a33e05168c21cfae",
@@ -1516,9 +1523,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "35824be711b644d9",
       "id" : "disambiguate_DifferentSpacingInInitials",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_DisambiguateTrueAndYearSuffixOne",
@@ -1602,14 +1610,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "e7ada619ba9d25c8",
       "id" : "disambiguate_PrimaryNameGenerally",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "9affb6f96d7d121e",
       "id" : "disambiguate_PrimaryNameWithInitialsLimitedToPrimary",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_PrimaryNameWithNonDroppingParticle",
@@ -1617,9 +1627,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "bda63c8dbe8d888c",
       "id" : "disambiguate_PrimaryNameWithParticle",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "disambiguate_SetsOfNames",
@@ -1638,9 +1649,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9f1cf6a68b09a4a2",
       "id" : "disambiguate_ToInitialOnly",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "58d977fbdc22ae27",
@@ -1671,9 +1683,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "c5ae32e78fcc1186",
       "id" : "disambiguate_YearSuffixFiftyTwoEntries",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c5ae32e78fcc1186",

@@ -135,6 +135,7 @@ private struct CSLFormatter {
     var yearSuffixConsumed = false
     var probingAmbiguity = false
     var probingBibliographyNames = false
+    var probingGlobalGivenNames = false
     var includeExpandedBibliographyProbes = false
     // Per original person slot: 1 requires initials, 2 requires full given names.
     var expandedGivenForms: [String:[CSLGivenSlot:Int]] = [:]
@@ -255,7 +256,7 @@ private struct CSLFormatter {
         let suffixes = style.citation["disambiguate-add-year-suffix"] == "true"
         let addNames = style.citation["disambiguate-add-names"] == "true"
         let addGiven = style.citation["disambiguate-add-givenname"] == "true"
-        guard (conditional || suffixes || addNames || addGiven), order.count > 1 else { return }
+        guard (conditional || suffixes || addNames || addGiven), !order.isEmpty else { return }
         probingAmbiguity = true
         defer { probingAmbiguity = false }
         var groups = try ambiguityGroups(order)
@@ -291,19 +292,22 @@ private struct CSLFormatter {
         }
         if suffixes { assignYearSuffixes(order,groups:groups) }
     }
-    mutating func ambiguityGroups(_ order: [String]) throws -> [CSLAmbiguityGroup] {
-        let previousSubsequent = probingSubsequentCitation, previousNotes = probingNoteReferences
-        defer { probingSubsequentCitation = previousSubsequent; probingNoteReferences = previousNotes }
+    func citationProbeModes(includingSubsequentNames: Bool = false) -> [(subsequent: Bool, notes: Bool)] {
         var modes = [(subsequent:false,notes:false)]
-        if style.citationUsesPosition() {
+        if style.citationUsesPosition() || (includingSubsequentNames && style.citationUsesSubsequentNames()) {
             modes.append((subsequent:true,notes:style.citationClass == .note))
             // Main-text citations in note styles have no note back-reference.
             if style.citationClass == .note && ambiguityHasMainTextCitations {
                 modes.append((subsequent:true,notes:false))
             }
         }
+        return modes
+    }
+    mutating func ambiguityGroups(_ order: [String]) throws -> [CSLAmbiguityGroup] {
+        let previousSubsequent = probingSubsequentCitation, previousNotes = probingNoteReferences
+        defer { probingSubsequentCitation = previousSubsequent; probingNoteReferences = previousNotes }
         var result: [CSLAmbiguityGroup] = []
-        for mode in modes {
+        for mode in citationProbeModes() {
             probingSubsequentCitation = mode.subsequent; probingNoteReferences = mode.notes
             disambiguationConditionsSeen = [:]
             nameExpansionCandidates = [:]; givenNameCandidates = [:]
@@ -361,6 +365,14 @@ private struct CSLFormatter {
     }
 
     mutating func expandGivenNames(_ order: [String], groups initial: [CSLAmbiguityGroup]) throws -> [CSLAmbiguityGroup] {
+        var initial = initial
+        if (style.citation["givenname-disambiguation-rule"] ?? "by-cite") != "by-cite" {
+            try expandGlobalGivenNames(order)
+            initial = try ambiguityGroups(order)
+            // Bibliography entry collisions can require extra detail beyond
+            // the globally distinguishing forms used in citations.
+            if !includeExpandedBibliographyProbes { return initial }
+        }
         var groups = initial, committed = expandedGivenForms
         while true {
             var advancing: [String:CSLGivenName] = [:]
@@ -383,6 +395,64 @@ private struct CSLFormatter {
         }
         expandedGivenForms = committed
         return try ambiguityGroups(order)
+    }
+    /// Global rules compare individual names even when the complete cites differ.
+    /// Keep encounter order stable across trials so repeated roles/macros and
+    /// first/subsequent forms remain separate occurrences of the same source slot.
+    mutating func globalGivenNames(_ order: [String]) throws -> [(id: String, name: CSLGivenName)] {
+        let previousSubsequent = probingSubsequentCitation, previousNotes = probingNoteReferences
+        let previousGlobal = probingGlobalGivenNames
+        probingGlobalGivenNames = true
+        defer { probingSubsequentCitation = previousSubsequent; probingNoteReferences = previousNotes; probingGlobalGivenNames = previousGlobal }
+        let primary = style.citation["givenname-disambiguation-rule"]?.hasPrefix("primary-name") == true
+        var result: [(id: String, name: CSLGivenName)] = []
+        for mode in citationProbeModes(includingSubsequentNames:true) {
+            probingSubsequentCitation = mode.subsequent; probingNoteReferences = mode.notes
+            for id in order {
+                givenNameCandidates = [:]
+                _ = try renderCitation([.init(id:id)],linked:false)
+                let names = givenNameCandidates[id] ?? []
+                result += (primary ? Array(names.prefix(1)) : names).map { (id:id,name:$0) }
+            }
+        }
+        return result
+    }
+    mutating func expandGlobalGivenNames(_ order: [String]) throws {
+        var probes = try globalGivenNames(order), committed = expandedGivenForms
+        while true {
+            let groups = Dictionary(grouping:probes.indices,by:{ probes[$0].name.signature })
+            let ambiguous = groups.values.filter { Set($0.map { probes[$0].name.full }).count > 1 }
+            var advancing = false
+            for group in ambiguous {
+                for index in group {
+                    let probe = probes[index]
+                    if let next = probe.name.next {
+                        let current = expandedGivenForms[probe.id]?[probe.name.slot] ?? 0
+                        expandedGivenForms[probe.id,default:[:]][probe.name.slot] = max(current,next)
+                        advancing = true
+                    }
+                }
+            }
+            guard advancing else { break }
+            let after = try globalGivenNames(order)
+            // Expansion changes name detail, never the number of rendered people.
+            // Retain trials that separate at least one distinct source identity;
+            // entirely unsuccessful trials return to the original abbreviation.
+            for group in ambiguous {
+                let identities = Set(group.map { probes[$0].name.full })
+                let afterGroups = Dictionary(grouping:group,by:{ after[$0].name.signature })
+                for members in afterGroups.values where Set(members.map { after[$0].name.full }) != identities {
+                    for index in members {
+                        let probe = after[index]
+                        if let level = expandedGivenForms[probe.id]?[probe.name.slot] {
+                            committed[probe.id,default:[:]][probe.name.slot] = level
+                        }
+                    }
+                }
+            }
+            probes = after
+        }
+        expandedGivenForms = committed
     }
     mutating func expandNames(_ order: [String], groups initial: [CSLAmbiguityGroup]) throws -> [CSLAmbiguityGroup] {
         var groups = initial, committed = expandedNameCounts
@@ -1281,7 +1351,7 @@ private struct CSLFormatter {
         let first = abbreviatedNames(values,options:options,subsequent:false,itemID:itemID,role:role)
         guard !sortingNames && !probingBibliographyNames else { return first }
         let later = abbreviatedNames(values,options:options,subsequent:true,itemID:itemID,role:role)
-        if probingAmbiguity { return later.values.count < first.values.count ? later : first }
+        if probingAmbiguity && !probingGlobalGivenNames { return later.values.count < first.values.count ? later : first }
         return subsequentCitation ? later : first
     }
     func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], subsequent: Bool, itemID: String, role: String) -> (values: [[String:CSLValue]], abbreviated: Bool) {
@@ -1386,6 +1456,8 @@ private struct CSLFormatter {
             (options["name-as-sort-order"] == "all" || (index == 0 && options["name-as-sort-order"] == "first"))
     }
     mutating func recordGivenName(_ value: [String:CSLValue], name: CSLNode, options: [String:String], slot: CSLGivenSlot, index: Int, item: CSLCitationItem, current: CSLFragment) throws {
+        if style.citation["givenname-disambiguation-rule"]?.hasPrefix("primary-name") == true,
+           !(givenNameCandidates[item.id] ?? []).isEmpty { return }
         let scope = CSLNode(name:"name",attributes:name.attributes.filter { !["prefix","suffix"].contains($0.key) })
         func signature(_ fragment: CSLFragment) throws -> String {
             try decorated(fragment,node:scope,item:item).plain.lowercased()
@@ -1402,7 +1474,8 @@ private struct CSLFormatter {
         let baseline = options["form"] == "short" ? 0 : canInitialize ? 1 : 2
         let level = max(baseline,expandedGivenForms[item.id]?[slot] ?? 0)
         var next: Int?
-        if level < 2 {
+        let initialsOnly = style.citation["givenname-disambiguation-rule"]?.hasSuffix("-with-initials") == true
+        if level < 2 && (!initialsOnly || (level == 0 && canInitialize)) {
             let candidate = level == 0 && canInitialize ? 1 : 2
             let nextOptions = givenOptions(options,minimum:candidate)
             let nextValue = candidate == 2 ? full : try formattedNameParts(value,name:name,options:nextOptions,inverted:invertedName(value,options:nextOptions,index:index),item:item)
