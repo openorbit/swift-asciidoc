@@ -1270,14 +1270,13 @@ private struct CSLFormatter {
         func plainName(_ text: String) -> CSLFragment { .init(nodes:[.text(text,span:nil)],variable:true,present:!text.isEmpty) }
         for (index,source) in values.enumerated() {
             let value = CSLNameParts.display(source)
-            if !name.children.isEmpty {
+            if !name.children.isEmpty || value["literal"]?.string != nil || (value["given"]?.string ?? "").isEmpty {
                 let invert = opts["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
                 var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)
                 formatted.variable = true; formatted.present = !formatted.empty
                 rendered.append(formatted)
                 inverted.append(invert); continue
             }
-            if let literal = value["literal"]?.string { rendered.append(plainName(literal)); inverted.append(false); continue }
             guard value["family"]?.string != nil || value["given"]?.string != nil else { throw CSLError("CSL name in \(item.id) needs family, given or literal.") }
             let family = value["family"]?.string ?? ""
             var given = value["given"]?.string ?? ""
