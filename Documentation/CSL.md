@@ -457,6 +457,13 @@ The interpreter supports:
   `Ph.`. Fully capitalized words still initialize to one letter; explicitly
   period-marked initials and `initialize="false"` retain their existing rules.
   This shared transformation also applies to initialized macro sort keys.
+- Personal names may contain only a `given` value, with an absent or empty
+  `family`. Long-form output preserves the full identifying name despite
+  `initialize-with` or name inversion options. Given-name part formatting and
+  role substitution still apply. Short form does not invent a family name.
+  Direct and long-form macro sort keys compare the complete given name as the
+  primary name component; they do not initialize it. The source fields remain
+  unchanged. Names with neither a family, given nor literal field still fail.
 - Lowercase-leading words embedded in a given-name value remain full text
   during initialization, with a space separating them from neighboring initials.
   This covers particle text such as `de` or `van der`, including its supplied
@@ -1316,6 +1323,15 @@ all-capital words, Unicode initials, existing period-marked abbreviations,
 terminators, compounds and hyphen options, `initialize="false"`, initialized
 macro sort keys, source preservation, name-part styling and role substitutes,
 and HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
+
+Given-only personal names resolve `name_OnlyGivenname`, reaching 520 passes,
+66 mismatches, 251 unsupported and 8 unadapted cases, with no unexpected errors.
+All 519 previous passes and every other compared output remain unchanged.
+Local Swift Testing regressions cover missing/empty families, preservation of
+full names under initialization and inversion options, short form, literal-name
+priority, styled name parts and role substitutes, direct/macro mixed-name sorting,
+source preservation, invalid names and HTML/DocBook/native PDF output.
+No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

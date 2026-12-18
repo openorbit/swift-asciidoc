@@ -1056,23 +1056,24 @@ private struct CSLFormatter {
         for (index,source) in values.enumerated() {
             let value = CSLNameParts.display(source)
             if !name.children.isEmpty {
-                let invert = opts["form"] != "short" && value["literal"]?.string == nil && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
+                let invert = opts["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
                 var formatted = try formattedNameParts(value,name:name,options:opts,inverted:invert,item:item)
                 formatted.variable = true; formatted.present = !formatted.empty
                 rendered.append(formatted)
                 inverted.append(invert); continue
             }
             if let literal = value["literal"]?.string { rendered.append(plainName(literal)); inverted.append(false); continue }
-            guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
+            guard value["family"]?.string != nil || value["given"]?.string != nil else { throw CSLError("CSL name in \(item.id) needs family, given or literal.") }
+            let family = value["family"]?.string ?? ""
             var given = value["given"]?.string ?? ""
-            if let initialize = opts["initialize-with"] {
+            if !family.isEmpty, let initialize = opts["initialize-with"] {
                 given = CSLNameInitialization.format(given,with:initialize,initialize:opts["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
             }
             let particle = value["non-dropping-particle"]?.string ?? ""
             let surname = CSLNameParts.joined([particle,family])
             if opts["form"] == "short" { rendered.append(plainName(surname)); inverted.append(false); continue }
             let dropping = value["dropping-particle"]?.string ?? ""
-            let invert = opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first")
+            let invert = !family.isEmpty && (opts["name-as-sort-order"] == "all" || (index == 0 && opts["name-as-sort-order"] == "first"))
             let demote = invert && particleDemotion == "display-and-sort"
             let first = CSLNameParts.joined([given,dropping,demote ? particle : ""])
             var text = invert ? (demote ? family : surname) + (first.isEmpty ? "" : (opts["sort-separator"] ?? ", ")+first) : CSLNameParts.joined([given,dropping,particle,family])
@@ -1152,9 +1153,10 @@ private struct CSLFormatter {
             return try decorated(value,node:.init(name:"name-part",attributes:attributes(rule,affixes:false)),item:item)
         }
         if let literal = value["literal"]?.string { return try part(literal,familyRule) }
-        guard let family = value["family"]?.string else { throw CSLError("CSL name in \(item.id) needs family or literal.") }
+        guard value["family"]?.string != nil || value["given"]?.string != nil else { throw CSLError("CSL name in \(item.id) needs family, given or literal.") }
+        let family = value["family"]?.string ?? ""
         var given = value["given"]?.string ?? ""
-        if let terminator = options["initialize-with"] {
+        if !family.isEmpty, let terminator = options["initialize-with"] {
             given = CSLNameInitialization.format(given,with:terminator,initialize:options["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
         }
         let particle = value["non-dropping-particle"]?.string ?? ""

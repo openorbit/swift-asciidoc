@@ -70,6 +70,10 @@ enum CSLNameParts {
         let family = CSLInputMarkup.plain(name["family"]?.string ?? "")
         let dropping = short ? "" : CSLInputMarkup.plain(name["dropping-particle"]?.string ?? "")
         var given = CSLInputMarkup.plain(name["given"]?.string ?? "")
+        if family.isEmpty {
+            // A sole given name is the identifying name, never an initial.
+            return [comparisonText(joined([particle,short ? "" : given],tightParticles:false)),"","",""]
+        }
         if !short, let initializeWith {
             given = CSLNameInitialization.format(given,with:initializeWith,initialize:initialize,hyphenate:hyphenate)
         }

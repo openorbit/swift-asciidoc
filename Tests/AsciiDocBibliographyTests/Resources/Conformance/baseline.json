@@ -2914,9 +2914,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "2bdf776a9c6128af",
       "id" : "name_OnlyGivenname",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "981d397981d21839",
