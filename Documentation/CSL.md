@@ -333,6 +333,14 @@ The interpreter supports:
   delimiters and symbols remain literal even when they contain digits, markup
   characters or hyphens. Numeric conditions, sorting, contextual plurality and
   source records keep their original interpretation and values.
+- Citation-item locator strings use a derived view with leading/trailing
+  whitespace removed, including tabs, line breaks and nonbreaking edge spaces.
+  An empty result counts as no locator for display, variable/type conditions,
+  labels, ibid history and numeric-collapse eligibility. Internal spacing stays
+  intact, and locator formatting still follows its normal range/number rules.
+  Caller-owned citations, catalog fields such as `page`, and citation-item
+  prefixes/suffixes retain their supplied data. Sessions recompute history using
+  the same normalized view after edits.
 - `page-first` is derived from the visible `page` value, including recognized
   ranges/lists of Arabic or canonical Roman page numbers and attached letter
   affixes. Commas, ampersands, English `and` and a supplied locale's conjunction
@@ -841,7 +849,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 516 passes, 69 mismatches, 252 unsupported, 8 unadapted, and 0 unexpected
+baseline is 517 passes, 68 mismatches, 252 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1269,6 +1277,17 @@ output fingerprints. In particular, the remaining leading-apostrophe fixture
 embeds particles in raw family strings without opting into parsing; this
 increment preserves that input policy rather than enabling inference globally.
 No fixture, comparator or baseline changes are involved.
+
+Locator edge-whitespace normalization resolves `locator_WithLeadingSpace`,
+reaching 517 passes, 68 mismatches, 252 unsupported and 8 unadapted cases, with
+no unexpected errors. All 516 previous passes and every other compared output
+are unchanged. Normalization uses a derived citation-item view before history
+classification and rendering; caller-owned metadata remains intact. Local
+regressions cover numeric, Roman and literal locators, nonbreaking edge spaces,
+internal spacing, absent/empty/type/label conditions, ibid transitions in both
+style classes, numeric-collapse eligibility, session edits, other catalog
+fields and citation-affix whitespace, and HTML/DocBook/native PDF output.
+No fixture or comparator changes are involved.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

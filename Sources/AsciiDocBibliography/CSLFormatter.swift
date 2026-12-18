@@ -144,6 +144,20 @@ private struct CSLFormatter {
     }
     mutating func format(_ citations: [CSLCitation], includeUncited: Bool, includeBibliography: Bool, linkCitations: Bool) throws -> CSLResult {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
+        // Use a derived occurrence view so locator output, conditions and
+        // history agree without rewriting caller-owned citation metadata.
+        let citations = citations.map { citation in
+            var normalized = citation
+            normalized.items = citation.items.map { item in
+                var normalized = item
+                if let raw = item.locator {
+                    let locator = raw.trimmingCharacters(in:.whitespacesAndNewlines)
+                    normalized.locator = locator.isEmpty ? nil : locator
+                }
+                return normalized
+            }
+            return normalized
+        }
         let lookup = catalog
         explicitYearSuffix = style.explicitlyRendersYearSuffix(in:style.citation) || style.explicitlyRendersYearSuffix(in:style.bibliography)
         var order: [String] = [], seen = Set<String>()

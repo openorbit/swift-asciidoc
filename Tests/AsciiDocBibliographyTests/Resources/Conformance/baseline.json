@@ -2272,10 +2272,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "bea7233e953a98a3",
+      "actualFingerprint" : "a2ca5df82d87f141",
       "id" : "locator_WithLeadingSpace",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d555ef9af046de46",
