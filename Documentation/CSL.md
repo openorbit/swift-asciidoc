@@ -910,6 +910,15 @@ The interpreter supports:
   name substitutes. They do not populate missing source fields automatically.
   Normal form fallback, casing, period stripping, local overrides and explicit
   empty terms apply, including sorting through macros and all three backends.
+- `capitalize-first` uses the same word-based semantic casing engine as the
+  other word forms. It changes only the initial character of a lowercase first
+  word, preserving mixed-case words such as `iPad`/`eBay` and uppercase words.
+  Leading whitespace, punctuation and quotation marks do not consume the first
+  word. Word recognition crosses font/link boundaries; a protected first word
+  does not move capitalization to a later word. Locale-sensitive initials,
+  Unicode expansion and combining-mark styles use the shared rewriting rules.
+  Period stripping runs first; ordinary element affixes retain their own scope,
+  while layout affixes participate in the layout's casing.
 - Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
   `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
   semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
@@ -1771,6 +1780,22 @@ absence of automatic source values, descriptive-group suppression, locale
 and explicit empty overrides, casing/period stripping, macro sorting, unchanged
 source records and HTML/DocBook/native PDF output. The full suite passes
 1,145 tests.
+
+Word-based `capitalize-first` preserves mixed/uppercase first words and finds
+lowercase first words after leading punctuation or whitespace, including across
+semantic font/link boundaries. It now shares tokenization, protection, Unicode
+rewriting and locale-sensitive initials with the other word-casing forms; the
+old first-text-character branch is removed. The pinned corpus baseline is
+unchanged at 609 passes, 63 mismatches, 165 unsupported and 8 unadapted cases,
+with no unexpected errors or changed compared outputs. No fixture, adapter,
+comparator or baseline changes are needed.
+
+Swift Testing regressions cover mixed/uppercase words, punctuation/quotes and
+leading whitespace, numeric first words, compounds, first words split across
+fonts/links, protected first words, Unicode expansion and separately styled
+combining marks, Turkish/French casing, period stripping, element/layout affix
+scope, source preservation and HTML/DocBook/native PDF output. The full suite
+passes 1,151 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

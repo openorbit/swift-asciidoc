@@ -1731,7 +1731,7 @@ private struct CSLFormatter {
         let caseLocale = Locale(identifier:language.flatMap { $0.isEmpty ? nil : $0 } ?? style.locale)
         let wordForm = node["text-case"].flatMap(CSLWordCase.Form.init(rawValue:))
         if wordForm == nil && (node["text-case"] != nil || node["strip-periods"] == "true") {
-            var capitalized = false, sourceOffset = 0, outputOffset = 0
+            var sourceOffset = 0, outputOffset = 0
             var protection = Set<Int>()
             func transform(_ nodes: [AdocInline]) -> [AdocInline] {
                 nodes.map { inline in
@@ -1749,12 +1749,9 @@ private struct CSLFormatter {
                                 switch node["text-case"] {
                                 case "uppercase": part = part.uppercased(with:caseLocale)
                                 case "lowercase": part = part.lowercased(with:caseLocale)
-                                case "capitalize-first" where !capitalized && !part.isEmpty:
-                                    part = String(part.prefix(1)).uppercased(with:caseLocale)+part.dropFirst()
                                 default: break
                                 }
                             }
-                            if !part.isEmpty { capitalized = true }
                             if protected { protection.formUnion(outputOffset..<(outputOffset+part.count)) }
                             result += part; outputOffset += part.count; start = end
                         }

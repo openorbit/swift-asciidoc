@@ -6,7 +6,7 @@ import AsciiDocCore
 /// Word-based CSL casing across semantic leaves, with scalar edits so combining
 /// marks retain their own styling and case expansion preserves protection masks.
 enum CSLWordCase {
-    enum Form: String { case title, capitalizeAll = "capitalize-all", sentence }
+    enum Form: String { case title, capitalizeFirst = "capitalize-first", capitalizeAll = "capitalize-all", sentence }
     static func isEnglish(language: String?, defaultLocale: String?) -> Bool {
         (language ?? defaultLocale ?? "en").lowercased().hasPrefix("en")
     }
@@ -64,6 +64,11 @@ enum CSLWordCase {
             words.append(start..<cursor)
         }
         guard !words.isEmpty else { return [:] }
+        if form == .capitalizeFirst {
+            let first = words[0], word = String(chars[words[0]])
+            guard first.allSatisfy({ editable[$0] }), word == lower(word) else { return [:] }
+            return [first.lowerBound:upper(String(chars[first.lowerBound]))]
+        }
         if form == .capitalizeAll {
             var edits: [Int:String] = [:]
             for range in words where range.allSatisfy({ editable[$0] }) {
