@@ -162,6 +162,17 @@ The interpreter supports:
   order. Empty components within a populated name/date key retain their normal
   comparison. Zero and explicit macro fallback text are populated values. This
   applies equally to citation and bibliography ordering across all backends.
+- Direct and macro prose keys compare decoded text with Unicode punctuation
+  removed, including input quotes, apostrophes, commas, brackets and dashes.
+  Whitespace, letters, digits and non-punctuation symbols retain the existing
+  locale-aware, case-insensitive/numeric comparison. Style-generated quotation
+  marks are excluded during sort evaluation, including quoted literal fallbacks
+  and nested macros. Short-title aliases and rich prose use the same derived
+  comparison view; imported values and rendered quotes/fonts remain unchanged.
+  Equivalent keys use secondary keys or stable input order. Punctuation-only
+  prose keys are empty and sort last in both directions. Compound macros retain
+  structured date/name components and numeric key handling; identifier fields
+  and number macros retain their own comparison punctuation rules.
 - Macro sort keys accept `names-min`, `names-use-first` and `names-use-last`.
   These override the corresponding et-al settings even on local name rules,
   throughout nested macros and name substitutes. Overrides apply only to that
@@ -900,8 +911,9 @@ The interpreter supports:
   apostrophe keeps its own semantic font, source span and case protection;
   `nocase` still protects casing, and locale quote terms remain independent.
   Short-form aliases and selected fallback variables follow the same rule.
-  Source fields and sort keys keep their existing values; display disambiguation
-  compares the resulting text, including straight/curly equivalents.
+  Source fields remain unchanged; display disambiguation compares the resulting
+  text, including straight/curly equivalents. Sorting uses the separate derived
+  comparison keys described above.
   URL/identifier fields, locators, name records, literal date text, style literals
   and citation-item affixes keep their separate existing policies. Leading
   elisions, numeric apostrophes, trailing possessives, existing curly marks and
@@ -917,8 +929,8 @@ The interpreter supports:
   spans, and multi-character locale terms retain each source delimiter's style
   and protected-case offsets. Pairs never cross separate source fields or style
   affixes. Short-title aliases, selected fallback prose variables and display
-  disambiguation use normalized pairs; source records and sort keys keep their
-  existing values. Unmatched marks, leading elisions, measurement marks, opaque
+  disambiguation use normalized pairs; source records remain unchanged and
+  sorting uses the separate comparison keys described above. Unmatched marks, leading elisions, measurement marks, opaque
   input markup and the separate identifier/name/locator/affix policies retain
   their existing handling. All three publication backends share these inlines.
 - A term at the start of a note-style citation cluster receives an initial
@@ -1166,7 +1178,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 673 passes, 63 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
+baseline is 674 passes, 62 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -2027,7 +2039,21 @@ display-based disambiguation, source preservation, citations, bibliography
 entries, deep macros and all three publication backends. Five existing assertions
 now expect normalized prose pairs while retaining their original source input
 and other font/punctuation checks. The full suite passes 1,218 tests. Quote sort
-normalization and unmatched-mark rescue remain separate work.
+normalization is added below; unmatched-mark rescue remains separate work.
+
+Prose comparison keys resolve `sort_Quotes`, reaching 674 passes, 62 mismatches,
+101 unsupported and 8 unadapted cases, with no unexpected errors. All 673 previous
+passes and every other compared result remain unchanged. No fixture, adapter
+or comparator changes are involved.
+
+Swift Testing regressions cover direct/macro citation and bibliography ordering,
+ascending/descending sorts, raw punctuation and generated quotes, secondary keys
+and stable ties, punctuation-only/rich-empty keys, quoted literal fallbacks,
+short-title aliases, mixed prose/date/number macro components, identifier and
+negative-number controls, source preservation, deep macros and all three
+publication backends. Formatting is evaluated separately from comparison;
+structured sort metadata retains its component boundaries. The full suite passes
+1,226 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

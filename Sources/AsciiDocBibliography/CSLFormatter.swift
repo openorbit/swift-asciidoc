@@ -580,7 +580,10 @@ private struct CSLFormatter {
                     } else if let dates = catalog[item.id]?[variable]?.object?["date-parts"]?.array {
                         let endpoints = dates.compactMap { $0.array?.compactMap { $0.scalar.flatMap(Int.init) } }
                         values.append(CSLDateSort.key(endpoints))
-                    } else { values.append([CSLInputMarkup.plain(value(variable,item:item,short:false))]) }
+                    } else {
+                        let text = CSLInputMarkup.plain(value(variable,item:item,short:false))
+                        values.append([CSLTextTypography.proseVariables.contains(variable) ? CSLTextTypography.comparisonText(text) : text])
+                    }
                 } else if let macro = key["macro"], let node = style.macros[macro] {
                     values.append(try macroSortKey(node,item:item,options:options,key:key))
                 } else { throw CSLError("A CSL sort key needs variable or macro.") }
@@ -1274,6 +1277,9 @@ private struct CSLFormatter {
                 splice(edit.range,with:edit.replacement,in:&result)
             }
         }
+        if sortingNames, node.name == "text", let selected, CSLTextTypography.proseVariables.contains(selected) {
+            result.sortKey = [CSLTextTypography.comparisonText(result.plain)]
+        }
         result.yearSuffixCall = variables.contains("year-suffix") && !suppressedVariables.contains("year-suffix")
         result.variable = true; result.present = result.yearSuffixCall || !result.plain.isEmpty
         if let selected, result.present {
@@ -1329,7 +1335,7 @@ private struct CSLFormatter {
     mutating func render(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let previousSuppression = suppressedVariables
         let depth = quoteDepth
-        if node["quotes"] == "true" { quoteDepth += 1 }
+        if !sortingNames, node["quotes"] == "true" { quoteDepth += 1 }
         defer { quoteDepth = depth }
         steps += 1
         guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
@@ -1984,7 +1990,7 @@ private struct CSLFormatter {
         if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
         if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
-        if node["quotes"] == "true" {
+        if !sortingNames, node["quotes"] == "true" {
             value = try wrapQuote(value,depth:depth ?? quoteDepth)
         }
         if node.name != "layout" { affixes(&value) }

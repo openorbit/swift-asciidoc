@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mattias Holm
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
 import AsciiDocCore
 
 /// Display typography for prose fields. Identifiers, locators, name records,
@@ -12,6 +13,14 @@ enum CSLTextTypography {
         "original-publisher-place", "original-title", "part-title", "publisher", "publisher-place",
         "references", "reviewed-title", "source", "status", "title", "title-short", "volume-title", "volume-title-short"
     ]
+
+    /// Comparison-only prose text. Keep whitespace, symbols and numeric order;
+    /// remove decoded Unicode punctuation without changing the source/display.
+    static func comparisonText(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter {
+            !CharacterSet.punctuationCharacters.contains($0)
+        }))
+    }
 
     /// Recognize word boundaries over the visible field, then replace in one
     /// scalar pass. A replacement keeps the apostrophe's own font and span;

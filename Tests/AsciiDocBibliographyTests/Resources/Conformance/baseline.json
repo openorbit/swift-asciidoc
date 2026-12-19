@@ -4604,10 +4604,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "192d19c8574e9db9",
+      "actualFingerprint" : "cb08f617c4f9dc27",
       "id" : "sort_Quotes",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f0c1442e774d9c86",
