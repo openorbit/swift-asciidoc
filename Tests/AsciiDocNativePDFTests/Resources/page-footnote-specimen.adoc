@@ -1,0 +1,30 @@
+= Page notes
+:page.masters: {default:{size:"A5",margins:{top:"48pt",bottom:"42pt",left:"30pt",right:"30pt"}}}
+:imagesdir: Images
+:counters: {notes:{start:0,format:"Note {n}"}}
+:counter-map: {footnote:"notes"}
+
+toc::[]
+
+== Across the page
+
+The first column introduces a named notefootnote:shared[A page note is measured across the full width between the page margins. It is not constrained by either body column. References from both columns share this one body on their page, and the number links back to the first reference that began the sequence. This note contains *bold*, _italic_, and `monospace` text together with https://example.com[a source link]. Its source lines remain in order when the note continues to another page. The shared area is reserved beneath every body column before the final PDF is emitted. A reference introduced late in the second column can therefore reduce the room available in the first column and require body text to move. The page pass repeats until reference placement and the shared note reservation agree. A displaced reference cannot oscillate between pages, and a reservation that no longer has a reference is released. Artificial blank pages are removed rather than being returned as document content. Long notes can continue after body text finishes, using note-only pages with the full available height. The continuation heading retains the original number and back-link. URI links and local cross-references keep their final positions. Column divider rules stop above this shared area so that they do not pass through note text. Source coverage, page boundaries, text geometry, and PDF annotations are independently verified. This final passage deliberately extends the note beyond a short first fragment to exercise continuation and named reuse across the complete reading flow.]. Its area spans both body columns. The contents page numbers will reflect the final page layout.
+
+columnbreak::[]
+
+== The later column
+
+A reference herefootnote:shared[] joins that same page's note body. A second notefootnote:[A distinct note shares the page-wide sink. Its first fragment stays on the page containing this reference, regardless of which body column contains it.] adds to the reservation beneath both columns.
+
+Body text continues in source order. The first column cannot overlap a note that is introduced in the second column. Reflow checks heading keeps and paragraph fragments as well as plain line capacity. The note area occupies the full page measure, while the body retains its configured column width and gap.
+
+[options=header]
+|===
+| Object
+| A table referencefootnote:[The table row and its reference stay together above the shared note area. Repeated headers keep their existing row policy.].
+|===
+
+.Caption with a page notefootnote:[The figure caption keeps its reference and fits with the image above the page-wide sink.]
+image::badge.png[Transparent badge,width=70]
+
+The final paragraph ends the body. Any remaining note fragments continue on following pages, without leaving unresolved references or drawing a column rule through their text.

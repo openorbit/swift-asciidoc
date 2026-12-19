@@ -19,36 +19,48 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
         return out
     }
 
-    private func render(node: AdocInline, context: InlineContext, into out: inout String) {
+    private func render(node: AdocInline, context: InlineContext, into out: inout String, style: AdocInlineStyle.State = .init()) {
         switch node {
         case .text(let s, _):
             out += htmlEscape(s)
 
+        case .styled(let xs, let change, _):
+            let next = change.resolved(over:style)
+            var wrappers: [(String,String)] = []
+            if change.italic != nil && (next.italic || style.italic) { wrappers.append(next.italic ? ("<em>","</em>") : ("<span style=\"font-style:normal;\">","</span>")) }
+            if change.bold != nil && (next.bold || style.bold) { wrappers.append(next.bold ? ("<strong>","</strong>") : ("<span style=\"font-weight:normal;\">","</span>")) }
+            if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { wrappers.append(("<span style=\"font-variant:\(next.smallCaps ? "small-caps" : "normal");\">","</span>")) }
+            for wrapper in wrappers { out += wrapper.0 }
+            xs.forEach { render(node:$0,context:context,into:&out,style:next) }
+            for wrapper in wrappers.reversed() { out += wrapper.1 }
+
         case .strong(let xs, _):
+            var next = style; next.bold = true
             out += "<strong>"
-            xs.forEach { render(node: $0, context: context, into: &out) }
+            xs.forEach { render(node: $0, context: context, into: &out, style:next) }
             out += "</strong>"
 
         case .emphasis(let xs, _):
+            var next = style; next.italic = true
             out += "<em>"
-            xs.forEach { render(node: $0, context: context, into: &out) }
+            xs.forEach { render(node: $0, context: context, into: &out, style:next) }
             out += "</em>"
 
         case .mono(let xs, _):
             out += "<code>"
-            xs.forEach { render(node: $0, context: context, into: &out) }
+            xs.forEach { render(node: $0, context: context, into: &out, style:style) }
             out += "</code>"
 
         case .mark(let xs, _):
             out += "<mark>"
-            xs.forEach { render(node: $0, context: context, into: &out) }
+            xs.forEach { render(node: $0, context: context, into: &out, style:style) }
             out += "</mark>"
 
         case .link(let target, let text, _):
             out += "<a href=\""
             out += htmlEscapeAttr(target)
             out += "\">"
-            text.forEach { render(node: $0, context: context, into: &out) }
+            text.forEach { render(node: $0, context: context, into: &out, style:style) }
             out += "</a>"
 
         case .xref(let target, let text, _):
@@ -64,17 +76,17 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
             out += "<a href=\""
             out += htmlEscapeAttr(href)
             out += "\" class=\"xref\">"
-            text.forEach { render(node: $0, context: context, into: &out) }
+            text.forEach { render(node: $0, context: context, into: &out, style:style) }
             out += "</a>"
 
         case .superscript(let xs, _):
             out += "<sup>"
-            xs.forEach { render(node: $0, context: context, into: &out) }
+            xs.forEach { render(node: $0, context: context, into: &out, style:style) }
             out += "</sup>"
 
         case .subscript(let xs, _):
             out += "<sub>"
-            xs.forEach { render(node: $0, context: context, into: &out) }
+            xs.forEach { render(node: $0, context: context, into: &out, style:style) }
             out += "</sub>"
 
         case .math(let kind, let body, let display, _):
@@ -148,7 +160,7 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
                     out.append("<sup class=\"footnote\">[<a id=\"_footnoteref_\(i)\" class=\"footnote\" href=\"#_footnotedef_\(i)\" title=\"View footnote.\">\(i)</a>]</sup>")
                 } else {
                     // Fallback if no ID (should rely on resolver)
-                    content.forEach { render(node: $0, context: context, into: &out) }
+                    content.forEach { render(node: $0, context: context, into: &out, style:style) }
                 }
 
             case .indexTerm(let terms, let visible, _):

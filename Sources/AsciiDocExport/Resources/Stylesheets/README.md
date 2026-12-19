@@ -3,8 +3,9 @@
 These upstream files are copied verbatim. Relative imports, localization data,
 and HTML support assets are retained so conversion never needs a separately
 installed DocBook stylesheet distribution. `SHA256SUMS` records every bundled
-upstream file. This README, `THIRD-PARTY-NOTICES.txt`, and `xsltng-html.xsl` are package-owned files;
-the latter sets the browser resource path through a normal XSLT customization layer.
+upstream file. This README, `THIRD-PARTY-NOTICES.txt`, and the `xsltng-html.xsl` /
+`docbook-fo.xsl` wrappers are package-owned files under Apache-2.0. The HTML
+wrapper sets the browser resource path through a normal XSLT customization layer.
 
 * `docbook-xsl-ns-1.79.2`: DocBook XSL 1.79.2, namespace-aware distribution,
   from https://github.com/docbook/xslt10-stylesheets/releases/tag/release/1.79.2
@@ -31,3 +32,7 @@ To update, replace the relevant directories from a pinned upstream release,
 retain its license and notices, regenerate `SHA256SUMS`, update the versioned
 paths in `ExternalRenderer`, and run both real conversion pipelines. The HTML
 renderer copies the browser resources beside its output under a versioned name.
+
+The package-owned wrappers also map the emitted inline emphasis roles for small
+capitals and individual font resets to explicit CSS/XSL-FO properties. Upstream
+files and their checksums remain unchanged.

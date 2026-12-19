@@ -1,0 +1,4 @@
+module CHarfBuzzTestSupport [system] {
+    header "shim.h"
+    export *
+}

@@ -1,0 +1,66 @@
+= Tables in the flow
+:page.masters: {"default":{"size":"A4","margins":{"top":"22mm","right":"18mm","bottom":"20mm","left":"18mm"},"duplex":false}}
+
+A table shares the surrounding column flow. Cells wrap at their measured widths; complete rows travel to the next region together. The shaded header repeats when the table continues.
+
+.A small production ledger
+[cols="1,3,>1",options="header"]
+|===
+| Step | Evidence | Count
+| 01 | *Measure* the styled text before choosing its line breaks. | 12
+| 02 | Preserve _source order_ and the original Unicode strings. | 7
+| 03 | Use `glyph IDs` with positioned advances and offsets. | 104
+| 04 | Fit a figure without changing its aspect ratio. | 2
+| 05 | A deliberately longer entry wraps across several lines while the numeric cell remains aligned to the right edge. | 32
+| 06 | Keep every row intact, including cells with different line counts. | 5
+| 07 | Repeat the column labels in the next region. | 18
+| 08 | Carry the table forward in the same semantic flow. | 6
+| 09 | Do not mistake an empty cell for a missing column. |
+| 10 | Separate tables can use different column proportions. | 3
+| 11 | Retain a decomposed accent: á and the word affinity. | 41
+| 12 | Keep the caption with the header and first data row. | 9
+| 13 | Make the independent geometry checks observe the painted text. | 27
+| 14 | Reserve room for the header before moving a data row. | 14
+| 15 | The same algorithm crosses a page boundary. | 8
+| 16 | Finish this ledger before returning to ordinary prose. | 1
+| 17 | Check that complete header groups begin every continued fragment. | 11
+| 18 | Measure the narrowest cell before painting its first glyph. | 22
+| 19 | Verify numeric values remain at a stable right edge. | 33
+| 20 | A table can occupy several regions without owning a page. | 44
+| 21 | Keep the source row identity separate from repeated labels. | 55
+| 22 | Move a row forward when its complete height cannot fit. | 66
+| 23 | Account for the shaded header before accepting another row. | 77
+| 24 | Preserve each cell while carrying its position into another page. | 88
+| 25 | Leave table borders inside the surrounding text region. | 99
+| 26 | Complete the ledger, then resume the document flow. | 100
+|===
+
+== Another region
+
+After the ledger, normal prose uses the full column again. The next table belongs to a list item and inherits its narrower region.
+
+* A table can be attached to an item.
++
+.Item-local measurements
+[cols="^1,>1",options="header"]
+|===
+| Label | Value
+| Alpha | 12
+| Beta | 234
+| Gamma | 5
+|===
++
+This continuation returns to the item's text edge outside the cell padding.
+* The next sibling receives its own marker.
+
+== Cell alignment
+
+Horizontal alignment can vary by column or by cell. Vertical alignment places short content beside a taller neighbour.
+
+[cols="1,2"]
+|===
+.^| Middle | A longer description that sets the row height and wraps across several measured lines.
+.>| Bottom | A second long description keeps the final label near the bottom of its cell, within the same row.
+|===
+
+The table is over. Body text returns to the surrounding region and remains selectable. No external conversion process is involved.

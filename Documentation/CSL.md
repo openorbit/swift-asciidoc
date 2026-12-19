@@ -1,0 +1,1886 @@
+# CSL bibliography data and styles
+
+`AsciiDocBibliography` imports CSL-JSON and interprets an initial subset of CSL
+1.0 formatting rules in portable Swift. It runs in process using Foundation and
+FoundationXML, with no executable, JavaScript runtime, browser, or network access.
+It is independent of the output backend. HTML, DocBook, and native PDF consume
+identical formatted semantic inlines and bibliography entries, including their
+labels and links. The CLI applies processing before backend selection; the
+library renderers also recognize the configuration below.
+
+## Document configuration
+
+```asciidoc
+= A publication
+:csl-files: ["standards.json", "references.json"]
+:csl-style: numeric.csl
+
+See cite:[standard,article(12–14)].
+
+bibliography::[]
+```
+
+`csl-files` accepts one literal local file path, or an XAD JSON5 array of paths.
+Structured values use the same XAD attribute parser and typed attribute tree as
+other XAD attributes; CSL does not parse a separate list syntax. For example,
+`:csl-files: ['standards.json', /* background */ 'references.json',]` supports
+JSON5 single quotes, comments, and trailing commas. Enable XAD when parsing arrays
+(`--xad` for HTML/DocBook, `XADOptions(enabled: true)` in the library; the native
+PDF CLI enables XAD automatically). Empty arrays and non-string elements fail
+explicitly. A semicolon is part of a filename, not a list separator.
+
+Multiple sources merge in declaration order. Duplicate IDs fail with both
+source names, including duplicates within a single file. Files and styles resolve
+relative to the document file; stdin uses the current directory. `csl-style`
+selects a local independent `.csl` style. There is no implicit style download.
+A bibliography layout and `bibliography::[]` directive are optional. Without a
+directive, citations create no links to absent bibliography entries. A directive
+requires a style with a bibliography layout.
+Errors occur before the CLI replaces an existing output.
+
+Each external data file remains a standard CSL-JSON item array, rather than JSON5.
+Items require `id` (string or number)
+and `type`. Fields retain their JSON structure, including name particles,
+corporate/literal authors, date parts/ranges, categories, numeric values, booleans,
+and custom metadata. Values do not pass through `NSNumber` or CoreFoundation.
+Formatting consumes the supported fields without converting metadata into
+AsciiDoc source, so a title containing `*` or `&` stays literal text. Missing
+bibliographic fields remain missing; records are not dropped for lacking a title.
+
+`cite:[key]`, `cite:[one,two]`, and `cite:[key(pages)]` use the macro syntax of
+[asciidoctor-bibtex](https://github.com/asciidoctor-contrib/asciidoctor-bibtex).
+Parentheses introduce a page locator; commas inside that locator stay together.
+`bibitem:[key]` inserts a complete formatted entry inline. The current CSL pipeline
+requires a bibliography location for that context. Narrative `citenp` citations
+fail explicitly for now. BibTeX/BibLaTeX parsing and the remaining `bibtex-*`
+configuration/behavior compatibility are subsequent work; this increment adds no
+BibTeX dependency and does not claim complete asciidoctor-bibtex compatibility.
+Ordinary `<<xref>>` nodes keep their existing meaning.
+
+For `class="note"` styles, each `cite` cluster creates an ordinary document note.
+A citation already inside `footnote:[...]` stays inline within that note, including
+through emphasis/strong wrappers; it does not create a nested note. HTML produces
+footnote references and definitions, DocBook embeds footnotes, and native PDF
+uses the configured footnote/endnote placement. Note numbering belongs to the
+shared document note model. Ordered-batch history supports subsequent et-al
+thresholds and all five position conditions, including `near-note`.
+Automatic note punctuation adjustment remains unsupported.
+
+## Citation updates
+
+Library clients can keep a `CSLCitationSession` per bibliography context. Supply
+stable citation IDs and the complete order after an edit; note indices include
+ordinary notes and come from the document, rather than a citation-only counter.
+
+```swift
+var session = try CSLCitationSession(style: style, items: items)
+_ = try session.update(id: "first", citation: .init(items: [.init(id: "book")], noteIndex: 1))
+let update = try session.update(
+    id: "second", citation: .init(items: [.init(id: "book")], noteIndex: 3),
+    before: [.init(id: "first", noteIndex: 1)])
+```
+
+`before` and `after` exclude the edited citation and describe the entire new
+active order. Omitted IDs leave the document. `reorder(_:)` can move, renumber,
+restore or remove registered citations, including clearing the document. Content
+for inactive IDs stays registered for undo/reinsertion. Reusing an ID in `update`
+replaces its content.
+
+Each successful edit returns the complete `order` and `result`, plus `changes`
+with citation IDs, new indices and semantic inlines. Changes include the edited
+citation even when its output is unchanged, as well as newly visible and
+differently rendered citations. Pure position changes are carried by the complete
+`order`; moving an unchanged citation no longer resends its content. Comparisons
+use semantic inlines, so formatting and link changes are significant even when
+plain text is identical.
+
+For note styles that reference `first-reference-note-number` in the citation,
+renumbering an item's first note also notifies the other note citations containing
+that item. This preserves first-note dependency invalidation even when a first
+citation's displayed text is unchanged. Dependency detection follows reachable
+macros, sort keys and conditions; unused macros and bibliography-only variables
+do not cause citation notifications.
+
+Clients should cache content by citation ID, apply `changes`/`removedIDs`, and use
+`order` to position it. `result` always contains the complete fresh snapshot.
+`bibliographyChanged` independently signals a bibliography refresh.
+
+Outputs use the same semantic nodes as
+batch formatting and all three rendering backends. Unknown or duplicate citation
+IDs, invalid note numbers and formatting failures leave both registry and output
+unchanged. Session copies have independent state.
+
+The session recomputes the complete active order through the existing Swift
+formatter on each transaction. This supports insertion, replacement, deletion,
+undo and note renumbering without adding another processor or runtime. It does
+not yet optimize for large interactive documents. Unsupported CSL formatting
+rules still fail explicitly.
+
+## Categories and independent citation rules
+
+Records may contain `"categories": ["applicable"]` or
+`"categories": ["reference"]`. Separate bibliography contexts have separate
+styles, numbering, and destinations:
+
+```asciidoc
+:csl-files: ["applicable.json", "reference.json"]
+:csl-style: applicable.csl
+
+See cite:[standard] and cite:[background].
+
+== Applicable documents
+bibliography::[category=applicable,style=applicable.csl]
+
+== Reference documents
+bibliography::[category=reference,style=reference.csl]
+```
+
+The styles can produce `[AD.1]` and `[RD.1]` independently, with separately
+formatted entry labels such as `AD.1` and `RD.1`. Prefixes come from actual CSL
+rules such as `<text variable="citation-number" prefix="AD."/>`.
+A reference must match exactly one context, or use an explicit category target,
+e.g. `cite:applicable[standard]`. A cluster cannot implicitly combine categories
+with different styles. Each category has one bibliography location; duplicate
+locations, missing keys, and ambiguous references fail explicitly.
+
+Bibliographies contain cited entries by default. `include=all` also includes the
+uncited records in that category. Sorting is controlled by the `.csl` style;
+numbering follows the resulting bibliography order. Source IDs remain intact in
+the catalog; output destination IDs use an XML-safe encoding of category and ID,
+so numeric IDs, punctuation, and the same item in different contexts remain safe.
+
+## Initial formatting subset
+
+The interpreter supports:
+
+- Independent `version="1.0"`, `class="in-text"` and `class="note"` styles, a required
+  citation layout and optional bibliography layout, named macros, and variable/macro
+  sort keys with ascending/descending order.
+- Missing/empty whole sort keys follow populated keys in both ascending and
+  descending sorts, for direct variables and macros. When both keys are empty,
+  comparison continues to the next key; complete ties retain citation/input
+  order. Empty components within a populated name/date key retain their normal
+  comparison. Zero and explicit macro fallback text are populated values. This
+  applies equally to citation and bibliography ordering across all backends.
+- Macro sort keys accept `names-min`, `names-use-first` and `names-use-last`.
+  These override the corresponding et-al settings even on local name rules,
+  throughout nested macros and name substitutes. Overrides apply only to that
+  key, not another key or displayed citations/bibliography entries. Direct
+  name-variable keys retain their complete long-form lists. Labels and et-al
+  terms do not enter structured name sort keys.
+- Name-based macro sort keys honor `initialize-with`, `initialize` and the
+  style's `initialize-with-hyphen` rule, after name parsing and before comparison.
+  Initialized given names can tie, allowing later names or secondary keys to
+  decide order. These settings inherit through the normal style/citation/
+  bibliography/names/name scopes and apply to name substitutes as well.
+  `initialize="false"` retains full given words while normalizing existing
+  initials; absent `initialize-with` retains the full given value. Short-form
+  keys omit given names. Direct name-variable keys continue to compare complete
+  long-form names regardless of display initialization. Input records remain
+  unchanged, including rich markup stripped from given names for initialization
+  in the derived macro key.
+- Direct and macro name sort keys compare recognized rich markup's text and
+  omit Unicode punctuation from family, given, particle and suffix components.
+  Editorial brackets and leading apostrophes therefore do not sort before the
+  name's letters. Structured particle components retain comparison word
+  boundaries before punctuation removal; display retains tight apostrophe/hyphen
+  joins. The existing demotion rules select primary/secondary components. Corporate-name
+  article handling uses the decoded comparison view. Entities are decoded once;
+  spaces, letters, digits and non-punctuation symbols retain their existing
+  comparison behavior. Equal keys use secondary keys or stable input order.
+  This normalization affects comparison only; imported and displayed names
+  retain their text and punctuation.
+- Non-demoted structured particles and family names compare as separate words;
+  combined secondary particles retain their own word boundary too. A display
+  such as `d’Wade` or `al-One` therefore sorts using the particle/family boundary,
+  without inserting a space into the displayed name. Both direct and macro
+  keys follow this rule, including ascending/descending and short-form keys.
+  Raw-family particle extraction remains opt-in through `parse-names`; explicit
+  particle fields, including empty strings, keep their existing priority.
+- `name form="count"` (also inherited via `name-form`) returns the number of
+  rendered names after et-al truncation, including a retained last name but not
+  et-al terms or ellipses. Empty lists remain empty and allow substitutes or
+  enclosing-group suppression. Literal organizations each count as one name.
+  Normal formatting and affix scopes apply to displayed counts; role labels
+  are omitted. Counts used in macro sort keys compare numerically, with missing
+  counts last in either direction. Subsequent-citation abbreviation affects
+  displayed counts without changing bibliography or helper-citation counts.
+  Counts sum all selected role lists after abbreviation and editor/translator
+  collapsing.
+- `citation collapse="citation-number"` collapses increasing runs of at least
+  three numeric cites, using an en dash. Two cites, descending order, gaps and
+  duplicates remain separate boundaries; sorting remains controlled by `sort`.
+  A cite must render exactly one ordinary numeric `citation-number` and no other
+  variable value, with no margin field, locator or per-item prefix/suffix.
+  Rendered structure must match across the run, including conditional literals
+  and semantic formatting. Numeric forms such as Roman/ordinal and repeated
+  number calls stay separate. Literal digits in affixes are never rewritten.
+  Endpoint element/group affixes, styles and individual links are retained;
+  the range dash stays outside endpoint links. Layout styling and affixes apply
+  to the resulting cluster. `after-collapse-delimiter` overrides the separator
+  only after a real collapsed range and preserves explicit whitespace or an
+  empty value. Hidden middle cites still register numbering, history and complete
+  bibliography entries; editing citation sessions recomputes ranges normally.
+  This is shared by HTML, DocBook and native PDF. Year-suffix collapsing
+  remains unsupported.
+- `cite-group-delimiter` activates grouping in in-text citations. Cites whose
+  first nonempty `names` element has identical rendered text form stable groups
+  at the first member's position after citation sorting and disambiguation.
+  The comparison includes name substitutes and the names element's own
+  text casing and affixes; later name elements do not change the key. Cites with no
+  rendered names remain independent. Et-al and given-name disambiguation output
+  are compared as displayed. Grouping alone retains complete names and years.
+  The attribute supplies the within-group delimiter, including an explicit empty
+  value or preserved whitespace; the layout delimiter separates groups.
+  Existing `collapse="citation-number"` also activates grouping, with a default
+  within-group delimiter of `, ` when none is supplied. Numeric range collapsing
+  and its after-collapse delimiter continue to apply. Note styles group adjacent
+  matching names while retaining their citation order. Links, occurrence affixes and locators travel with each cite;
+  occurrence positions/history are classified before presentation reordering,
+  and bibliography order stays independent. Session edits recompute groups.
+  HTML, DocBook and native PDF use the same grouped inlines.
+- `collapse="year"` suppresses the first rendered names element on later
+  members of each cite group. The formatter re-renders those members
+  with semantic name suppression, retaining unrelated matching text, later name
+  elements, date formatting, locators, fonts and citation links. Enclosing groups
+  suppress their own now-empty descriptive text and affixes, while successful
+  name/field substitutes remain consumed. Empty remainders add no orphan affixes
+  or invented dates; bibliography entries and their helper citations retain names.
+  A date hidden inside a suppressed name substitute does not consume suffix
+  placement for the first year that remains visible.
+  `cite-group-delimiter` separates members (default `, `); an explicit
+  `after-collapse-delimiter` applies after collapsed groups and visible locator
+  boundaries. Other group boundaries retain the layout delimiter. First/subsequent
+  positions and history stay based on source occurrences, and session edits
+  recompute presentation. Note styles collapse adjacent matching names without
+  reordering, using the layout delimiter within groups unless an explicit
+  `cite-group-delimiter` overrides it.
+  Generated year suffixes remain attached to every printed year (`2000a, 2000b`);
+  year-suffix collapsing/ranges remain explicitly unsupported.
+- `disambiguate-add-names="true"` reveals names hidden by et-al abbreviation
+  before conditional disambiguation or year-suffix assignment. Still-ambiguous
+  entries add one leading name at a time; successful subsets retain only the
+  useful additions, and unsuccessful trials revert to their prior abbreviation.
+  Roles are attempted in rendered selection order, with independent minimum
+  visible counts for each item/role. This also handles name substitutes, repeated
+  role lists and the merged editor/translator role. `et-al-use-last` preserves its
+  last-name/ellipsis rules as the leading list grows, without duplicating names.
+  First/subsequent probes, included uncited entries and current note back-references
+  use the same comparison policy as the other disambiguation methods below.
+  After name additions distinguish citations, bibliography probes can add further
+  names if its own shorter formatting would otherwise hide the distinguishing
+  detail. Bibliography-only collisions do not initiate this method. Repeat-author
+  markers are excluded from these probes. Sort macros retain their original
+  abbreviation rules. Final name lists, name-part formatting and name counts
+  use the computed visible sequence; role-label plurality still follows the
+  original list. Each session edit recomputes these
+  derived counts without changing imported name arrays. The default/`false`
+  setting retains ordinary abbreviation. Given-name expansion follows the
+  by-cite rules below.
+- `if`/`else-if disambiguate="true"` conditionally expands otherwise identical
+  citations. Conditions activate progressively in encounter order: a title may
+  distinguish some items, while only a still-ambiguous subset needs an edition
+  from a later condition. Nested conditions and repeated macro calls participate
+  in the same progression, bounded by the formatter evaluation limit. Each
+  item's expansion is retained in bibliography output and generated entry
+  citation text. New expanded text is compared against the whole selection.
+  The comparison uses the same suffix-free first/subsequent-form probes as
+  year-suffix assignment below, including selected uncited records and restrictive et-al
+  settings. It excludes occurrence affixes/locators and does not consume history.
+  Conditions combine with other tests through `match="all/any/none"`; `true` is
+  the only allowed disambiguate value. Sort macros evaluate this condition false,
+  retaining the pre-disambiguation bibliography order. Unused and sort-only
+  macros do not trigger expansion. Each formatting transaction/session edit
+  recomputes state from the selected records without changing their source fields.
+  If extra text cannot fully distinguish records, year suffixes can resolve the
+  remaining groups.
+- `disambiguate-add-givenname="true"` supports the default and explicit
+  `givenname-disambiguation-rule="by-cite"`. Only ambiguous personal names in
+  colliding citations expand: surname-only names acquire initials when the style
+  supplies `initialize-with`, then full given names if initials still collide.
+  Without initialization, expansion goes directly to full names. Expansion stops
+  at the first distinguishing person; identical full names retain their ordinary
+  abbreviation. Given names are tried before additional coauthors, conditional
+  disambiguation text, and year suffixes, including newly revealed coauthors.
+  Bibliographies retain the required minimum detail without abbreviating names
+  already printed in full. Retained last et-al names use their original person
+  index. Rich name formatting survives expansion; sort macros keep their original
+  rules. Selection/session edits recompute forms without changing source records.
+  The other four rules compare individual names across the selection, even
+  when complete citations already differ, following the
+  [CSL given-name rules](https://docs.citationstyles.org/en/stable/specification.html#disambiguation).
+  `all-names` progressively expands every rendered ambiguous person, including
+  distinct people within one cite. `primary-name` limits that comparison and
+  expansion to the first rendered name of each cite, including names reached
+  through substitutions. Corporate first names do not promote later people to
+  primary status. `all-names-with-initials` and `primary-name-with-initials`
+  stop at initials; they do nothing without `initialize-with` or with
+  `initialize="false"`. Entirely unsuccessful trials retain ordinary abbreviation;
+  successful partial splits retain their distinguishing initials. Hidden et-al
+  names do not initiate expansion, but participate when additional-name
+  disambiguation reveals them. First/subsequent forms, selected uncited records,
+  bibliography minimums and session edits use the same derived state.
+- `disambiguate-add-year-suffix="true"` assigns `a` through `z`, then `aa`,
+  `ab` and so on to records with identical nonempty first- or subsequent-form text after
+  conditional disambiguation.
+  Names are compared using the more restrictive first/subsequent et-al settings,
+  so later abbreviation can require suffixes on first cites.
+  Each group starts at `a`, following bibliography sort order (selection
+  order without a bibliography sort). Included uncited records participate too;
+  per-occurrence locators, prefixes, suffixes and citation history do not affect
+  the comparison. Bibliography-only similarities do not create an ambiguity.
+  Suffixes are computed for each formatting transaction without changing input
+  records; citation-session insertions/removals can update earlier citations.
+  By default a suffix follows the first year actually rendered through `date`
+  in each cite or bibliography entry, before that date part's formatting/affixes.
+  Later dates and range endpoints do not repeat it, and missing years or literal
+  dates do not acquire an invented year. An explicit `text variable="year-suffix"`
+  reachable from either output layout, including nested macros and conditional
+  branches, disables automatic placement in both scopes: styles must explicitly
+  place the suffix wherever wanted. Unused macros, sort-only macros and variable
+  conditions alone do not disable automatic placement. Direct and macro citation
+  sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
+  over any input `year-suffix` field.
+  Ambiguity confined to ibid/near-note-specific branches and
+  year-suffix collapsing remain outside this increment. HTML, DocBook and native PDF use
+  the same generated inlines.
+- Styles with reachable position tests additionally compare generic subsequent
+  forms, even if the corresponding full first forms are distinct. Note-style
+  probes use each item's real first-reference note number; different back-references
+  can distinguish shortened cites without extra text. If a note style also has
+  main-text citations, a separate subsequent probe omits note back-references.
+  Ibid and near-note states are not synthesized: their abbreviated output relies
+  on actual citation adjacency or note distance. Probes do not advance history.
+  An item advances at most one conditional step per round, and only while a
+  colliding form still has an untried condition. Overlapping first/subsequent
+  ambiguity groups receive one shared year-suffix sequence in bibliography order.
+- `citation-label` uses a nonempty supplied string/numeric value when present;
+  otherwise it derives a name/year label using the established citeproc default
+  [pattern](https://discourse.citationstyles.org/t/citation-label-formatting/1585)
+  `Aaaa00:AaAa00:AaAA00:AAAA00`: four letters from one name, two from each of
+  two names, two/one/one for three names, and one from each of the first four
+  names for longer lists. It selects the first nonempty author/editor/translator
+  list. Labels use family or literal names, falling back to a sole given name.
+  Raw lowercase leading family words and leading English articles are omitted
+  from the label's derived view without enabling particle parsing for display.
+  When no name yields a prefix, the title is used after removing exact English
+  CSL stop-word tokens. Recognized markup/entities are decoded once; punctuation
+  and spaces are omitted from generated name/title prefixes. Unicode letters and
+  digits are retained, and width counts use Swift characters, including mononyms
+  and scripts outside the Latin alphabet. The first prefix letter is uppercased
+  and the remainder lowercased. The final two digits of the first issued year
+  follow it; missing/zero years use `00`, and a one-digit year stays one digit.
+  Range end years and literal/raw date prose do not replace the first year.
+  Explicit labels keep their original text/markup instead of these transformations.
+  Labels are independent of item IDs and citation keys; source fields stay intact.
+  Duplicate rendered labels participate in ordinary disambiguation. Each label
+  includes its computed year suffix, including supplied labels and repeated calls;
+  an explicit `year-suffix` text call renders that suffix separately. Date-year
+  suffix placement remains governed by the date rules above. Direct and macro
+  label sort keys keep assigned suffix order beyond `z`. Generated values also
+  participate in variable conditions and all three output backends. Other label
+  formats can be supplied explicitly; this does not add a custom pattern attribute.
+- Access dates rendered by `date variable="accessed"` are omitted from
+  ambiguity probes, so different access dates do not avoid otherwise required
+  year suffixes. Descriptive groups around an omitted date undergo ordinary
+  empty-variable suppression during the probe. Source-presence conditions
+  still use the real data, and other rendered dates, months/days and text can
+  still distinguish citations. Actual citations and bibliography/helper entries
+  retain their complete access dates, including literal dates. Direct/macro
+  date sort keys continue to use real date metadata under the existing sorting
+  rules. Normal first-year or explicit suffix placement still applies.
+  Included uncited records participate, and citation edits recompute suffixes
+  without changing imported data.
+- A `year-suffix` variable call activates enclosing groups even when no suffix
+  has been assigned. This keeps descriptive text such as `n.d.` visible while
+  suffixes are still being determined, or when an entry needs no suffix.
+  Activation survives invisible nested groups/macros; those empty containers
+  and the empty suffix call still emit no affixes or formatting. Ordinary empty
+  variables retain normal group suppression. This control state neither
+  invents a suffix value nor makes `variable="year-suffix"` conditions true;
+  conditions continue to test the computed assignment. Empty suffix macros
+  retain missing sort keys and allow ordinary name-substitute fallbacks.
+- Adjacent ASCII spaces from style prefixes, suffixes and delimiters lose one
+  duplicate per boundary. The edge provenance survives macros, nested groups,
+  semantic formatting and citation links, so nested affixes and a delimiter
+  beside an affix do not create accidental doubled spacing. Trimming retains
+  inline containers and remaps case-protected positions. Internal spaces and
+  repeated spaces within one affix are retained; field/literal text,
+  citation-item prefixes/suffixes, nonbreaking spaces and line breaks keep their
+  supplied whitespace. This is a boundary rule rather than a global whitespace
+  normalization pass.
+- Layout affixes participate in the layout's formatting, casing, quotes and
+  period stripping, as required by the [CSL affix rule](https://docs.citationstyles.org/en/stable/specification.html#affixes).
+  Other elements' own affixes remain outside those transformations.
+- Number variables support `numeric`, `ordinal`, `long-ordinal` and `roman` forms.
+  Ordinals share locale suffix rules with dates and use the gender of the variable's
+  long noun term (or the locator label). Long ordinals use individually inherited
+  locale terms for 1–10 and ordinal suffixes for larger values. The day-1-only
+  option affects dates, not number variables. Roman output covers 1–3999; zero,
+  larger values and integers outside the platform's integer range retain their
+  input text. Text-case and semantic formatting apply to the generated result.
+- Number formatting and `is-numeric` share a grammar for integers with attached
+  letter affixes, comma/ampersand lists and hyphen/en-dash ranges. Lists normalize
+  spacing, and non-page ranges use en dashes. Affixed tokens such as `D2` or
+  `2nd` remain literal while bare integers transform individually. Leading zeros
+  are preserved in numeric form. Nonnumeric content such as `2nd edition` stays
+  literal. Number macros used for sorting return numeric keys regardless of their
+  display form. This processing is shared by HTML, DocBook and native PDF.
+- Numeric-list ampersands use the locale's `and` term in `symbol` form, with
+  one space on each side. This applies to `number` output and recognized page
+  and locator lists in text output, including Roman pages and rich input. Name
+  lists using `and="symbol"` use the same term; English defaults to `&`.
+  Written conjunctions remain as supplied and do not broaden `is-numeric`.
+  Arbitrary prose, titles and mixed literal locators retain their ampersands.
+  Symbol replacements keep the source symbol's formatting and case protection;
+  locale text is inserted literally and never reinterpreted as markup or ranges.
+  Source metadata and sort keys are unchanged.
+- Text terms support `long`, `short`, `symbol`, `verb` and `verb-short`, including
+  the standard fallback chains (`symbol` → `short` → `long`, `verb-short` →
+  `verb` → `long`). Text variables continue to accept only `long` and `short`.
+- Short titles are supplied metadata. `title-short` and `container-title-short`
+  take precedence over their CSL-JSON aliases `shortTitle` and
+  `journalAbbreviation`. Missing, null or empty-string canonical values allow
+  the alias to supply the value. `form="short"` uses the resolved short field
+  and falls back to the full variable when no short value is available.
+  Explicit short-variable lookups and conditions only use supplied short data;
+  a full title alone does not make `title-short` present. The same resolution
+  applies to direct/macro sorts, rich input and node formatting such as
+  `strip-periods`. Imported field names and values remain intact through
+  rendering and JSON round trips. HTML, DocBook and native PDF share the result.
+- Page ranges support `expanded`, `minimal`, `minimal-two`, `chicago` (an alias
+  for Chicago 15), `chicago-15` and `chicago-16`. Abbreviated endpoints expand
+  before applying the selected rule. Compatible letter prefixes, leading zeros,
+  Roman ranges and arbitrarily long decimal identifiers are preserved; literal
+  identifiers and escaped hyphens are not abbreviated. The locale's
+  `page-range-delimiter` is inserted once as literal text (English defaults to an
+  en dash). Without the option, page fields retain their range punctuation;
+  locators normalize ranges even without abbreviation. Abbreviation applies only
+  to page fields and page locators, not other locator types or `page-first`.
+  Both text rendering and the numeric form of `number` retain rich formatting and
+  case protection. Ordinal, long-ordinal and Roman number forms apply after
+  endpoint expansion/abbreviation: minimal `321-328` can render as `321st–8th`
+  or `cccxxi–viii`. Other locator types receive number forms without page
+  abbreviation. Ordinal suffixes inherit the last retained digit's formatting;
+  word/Roman replacements inherit the first retained digit's formatting. Locale
+  delimiters and symbols remain literal even when they contain digits, markup
+  characters or hyphens. Numeric conditions, sorting, contextual plurality and
+  source records keep their original interpretation and values.
+- Citation-item locator strings use a derived view with leading/trailing
+  whitespace removed, including tabs, line breaks and nonbreaking edge spaces.
+  An empty result counts as no locator for display, variable/type conditions,
+  labels, ibid history and numeric-collapse eligibility. Internal spacing stays
+  intact, and locator formatting still follows its normal range/number rules.
+  Caller-owned citations, catalog fields such as `page`, and citation-item
+  prefixes/suffixes retain their supplied data. Sessions recompute history using
+  the same normalized view after edits.
+- `page-first` is derived from the visible `page` value, including recognized
+  ranges/lists of Arabic or canonical Roman page numbers and attached letter
+  affixes. Commas, ampersands, English `and` and a supplied locale's conjunction
+  are understood, including comma-plus-conjunction lists. Leading zeros are kept.
+  A supplied page range takes precedence over explicit `page-first`/short values;
+  without a nonempty page value, an explicit first-page value remains usable.
+  Unsupported literal patterns such as `3-B` or hyphenated words remain intact.
+  Derived output is plain text, with the original page field's markup and source
+  metadata unchanged. Encoded literal text is not reinterpreted or decoded twice.
+  The value is shared by text/number rendering, variable/numeric conditions and
+  direct/macro sort keys in citations and bibliographies across all backends.
+- Contextual numeric labels distinguish identifiers from totals: `volume 2` is
+  singular, while a supplied `number-of-volumes=2` selects `volumes`. Page and
+  volume totals are input metadata and are never inferred from page ranges.
+  Numeric totals greater than one select plural forms, including large integer
+  strings. Recognized lists/ranges select plurals for pages and locators; literal
+  hyphens alone do not. A leading locator range/list retains its plurality before
+  a trailing embedded label. English terms include first-page, page-count,
+  volume and volume-count labels, with locale overrides and short-form fallback.
+  `always`/`never` (and existing boolean aliases) override contextual plurality.
+  Missing/whitespace-only values suppress labels, and an empty localized term
+  emits neither its own affixes nor a group delimiter. Label types are not inferred
+  from arbitrary embedded locator text.
+- Text, numeric values, affixes, delimiters, groups with empty-variable suppression,
+  and `choose`/`if`/`else-if`/`else` tests for type, variable, numeric value, and locator.
+- Groups and macros suppress their descriptive text when all called variables
+  are empty. A nonempty nested group or macro counts as a populated variable
+  for enclosing group suppression, including literal-only output and margin
+  labels. An empty literal-only group does not introduce a variable call;
+  an empty group that called a variable retains that fact for outer suppression.
+  Empty terms do not manufacture output through group/macro affixes, and
+  suppressed output discards its sort/quote metadata. Empty rendered children
+  contribute no delimiters, including an explicit empty substitute term that
+  stops further fallback. These rules apply through
+  conditional branches and nested macros in all three backends. The minimal
+  English vocabulary includes `in`, with normal locale overrides.
+- The legacy citation-item locator label `sub verbo` is normalized to the
+  canonical `sub-verbo` identifier in the derived occurrence view. Term lookup,
+  locale overrides, locator conditions and ibid comparisons therefore agree for
+  both spellings. Caller-owned citation metadata retains its original spelling;
+  arbitrary locator labels are not otherwise rewritten.
+  Balanced locator quotes use the selected locale's quote terms and ordinary
+  quote-punctuation placement. Unmatched quotes, measurements and internal
+  apostrophes stay literal; caller-owned locator text is not rewritten.
+- The built-in English vocabulary includes presentation/document-type terms
+  from the [English CSL locale](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml):
+  `presented at` renders `presented at the`; `letter` uses long `letter` and short
+  `let.`; `interview` uses long `interview` and short `int.`. Other forms follow
+  normal form fallback, and style/locale overrides remain form-specific and may
+  be empty. Case conversion, period stripping and enclosing group suppression
+  use the existing shared rules. A presentation term does not keep a group
+  visible when its associated event variable is missing. This adds built-in
+  English terms, with no external locale file or runtime processor requirement.
+- One or more name variables per `names` element, literal/corporate names, particles,
+  suffixes, initials, name order, conjunctions, et-al thresholds, and substitutes.
+  Populated role lists render in the requested order; empty lists leave no
+  delimiters. Each role restarts first-name inversion, applies et-al independently,
+  and uses its own label and original-count plurality. Substitution occurs only
+  when all selected lists are empty. Shorthand substitutes inherit the name,
+  label, et-al and list-delimiter rules, while explicit child rules take priority.
+  A `names` element's own formatting/affixes enclose the joined result once;
+  its `name` formatting/affixes apply to each list.
+- Corporate names in a name object's `literal` field, and family-only names
+  with absent/empty given names, use the shared recognized input-markup renderer
+  whether or not a `name-part` rule is present. Italic,
+  bold, scripts, small caps, font resets and protected-case spans retain their
+  structure through name/list formatting, role substitution, et-al abbreviation
+  and bibliography output. Outer styles still apply font reversal and case
+  protection. Entity decoding happens once; encoded tags and unsupported markup
+  remain literal. Corporate literal wording/apostrophes remain intact; family-only
+  names retain their existing particle, suffix and apostrophe display rules.
+  Source fields stay intact.
+  Direct and macro sorts continue to compare plain decoded corporate text, and
+  repeated-author identity uses canonical source parts as described below. A supplied
+  corporate literal takes priority over personal given/family fields and is not
+  initialized or inverted. HTML, DocBook and native PDF share the resulting inlines.
+- Personal names use one semantic rendering path with or without `name-part`
+  rules. Recognized rich markup in family/given names, particles and suffixes
+  retains its font/case structure. Given-name initialization and normalization
+  operate on visible text rather than markup syntax: a bold `John` becomes a bold
+  `J.`, including its generated period. Compound hyphens and gaps keep their
+  source styling; multi-letter initials preserve the styles of their individual
+  letters. Separately styled combining marks retain their own styling, while
+  generated punctuation inherits the base glyph's font. Case-protected positions
+  are remapped after truncation. Existing particle, `initialize="false"`, hyphen
+  and exact `initialize-with` separator rules still apply. Generated terminators
+  are literal text; source entities are decoded only once. Direct and macro
+  sort keys continue to use plain name components and the same initialization
+  plan, independently of display fonts. Source fields remain unchanged, and the
+  shared inlines reach HTML, DocBook and native PDF. This is formatted-name
+  initialization; ambiguous citations can additionally expand given names as described above.
+- An exact `editor translator` selection (in either order) collapses identical
+  complete lists before abbreviation and uses the `editortranslator` label.
+  Equality compares structured input, so distinct full lists with identical
+  abbreviated display remain separate. Other role combinations are independent.
+  The [CSL names rule](https://docs.citationstyles.org/en/stable/specification.html#names)
+  also applies without a label or with an explicitly empty combined term: names
+  still render once, and an empty term suppresses only the label and its affixes.
+  The built-in English vocabulary includes long, short, verb and verb-short
+  combined-role terms; style/locale overrides and label plurality still apply.
+- Bibliography `subsequent-author-substitute` supports its default and explicit
+  `subsequent-author-substitute-rule="complete-all"` behavior. The first nonempty
+  `names` element in an entry is compared with its counterpart in the immediately
+  preceding entry, after bibliography sorting. A complete match replaces its
+  entire inner output, including name-level affixes, role labels, conjunctions
+  and et-al text. The `names` element's own affixes and styling still apply to
+  the literal replacement marker. An empty marker hides the list while retaining
+  those outer affixes. Later name elements remain unchanged.
+  Comparison uses the canonical structured parts of names retained by abbreviation,
+  including given names even under short surname-only display, and any retained
+  last name. Omitted et-al names do not affect a match. Parsing flags, empty parts
+  and unused personal fields of literal organizations do not change identity.
+  A family-only name with no other personal name parts shares the identity of
+  a literal name containing exactly the same field text, including recognized
+  rich markup. This accommodates common institution encodings without altering
+  imported data. Given names, explicit particles, suffixes and given-only names
+  retain their structured identities; textual field fallbacks remain separate.
+  This normalization applies to all four repeated-name rules and role fallbacks.
+  Shorthand name fallbacks and repeated rendered field fallbacks also participate;
+  successful field consumption persists when the marker is empty. Entries without
+  a rendered name/fallback break the run. Citations, helper citations, sort keys
+  and input records retain their original names. Session edits recompute markers.
+  Output is shared by all three backends.
+- The other [subsequent-author substitution rules](https://docs.citationstyles.org/en/stable/specification.html#reference-grouping)
+  replace individual names. `complete-each` requires the same complete match as
+  `complete-all`, then replaces every rendered name. `partial-each` replaces a
+  matching prefix, stopping at the first differing name. `partial-first` replaces
+  only the first matching name. Later matching names after a mismatch remain
+  intact. Comparisons follow name order across role lists within that first
+  `names` element. Each entry retains its original identity for the following comparison,
+  independently of printed markers.
+  These three rules keep conjunctions, et-al terms, role labels, list affixes and
+  surrounding styling; name-part styling is removed only from replaced names.
+  Empty markers retain that list punctuation and still count as successful
+  fallbacks. Exact repeated field fallbacks are treated as single values;
+  scalar `form="count"` output is unchanged by these individual-name rules.
+  Nested name fallbacks, the first eligible element, case protection, independent
+  citations/helpers/sorts and edit recomputation follow the same rules above.
+  Unknown rule values fail when loading, including unused bibliography rules.
+- `name-part` rules independently format `given` and `family` components.
+  Given rules style given names and dropping particles; family rules style
+  family names and non-dropping particles, including particles moved by demotion.
+  Natural-order given affixes enclose the given name; family affixes enclose
+  preceding particles and the suffix. In inverted order, given affixes enclose
+  its demoted particles and the suffix stays outside both part affixes. Suffixes
+  retain their text and are outside part-specific font/case formatting.
+  Short names use the family rule; literal organizations use family formatting
+  without personal-name affixes. Missing parts produce no affixes. Initialization
+  precedes part formatting, and shorthand substitutes inherit the parent rules.
+  Conjunctions, delimiters, role labels and et-al terms stay outside part-specific
+  decorations. Direct/macro name sorts retain their structured keys, independent
+  of displayed affixes and case. Rules are validated for unique given/family
+  names and supported attributes in unused branches too. Output remains shared
+  across HTML, DocBook and native PDF.
+- Supported name options inherit from `style` through `citation`/`bibliography`
+  to local `names`/`name` rules. `name-form` and `name-delimiter` map to local
+  name form/delimiter; `names-delimiter` separately joins role lists, with a local
+  `delimiter` on `names` taking priority. Initialization uses the exact separator
+  specified by `initialize-with`, including an empty string. `initialize-with-hyphen` controls
+  hyphens between initials; `initialize="false"` retains full given-name tokens
+  while punctuating existing separate or period-delimited initials, including
+  explicitly period-marked multi-letter groups such as `Ph.M.E.`. This does
+  not add language-specific name parsing or infer initials from every spelling.
+  A leading run of capital letters followed by lowercase text encodes a
+  multi-letter initial: `TSerendorjiin` becomes `Ts.`, and `PHilip` becomes
+  `Ph.`. Fully capitalized words still initialize to one letter; explicitly
+  period-marked initials and `initialize="false"` retain their existing rules.
+  This shared transformation also applies to initialized macro sort keys.
+- Personal names may contain only a `given` value, with an absent or empty
+  `family`. Long-form output preserves the full identifying name despite
+  `initialize-with` or name inversion options. Given-name part formatting and
+  role substitution still apply. Short form does not invent a family name.
+  Direct and long-form macro sort keys compare the complete given name as the
+  primary name component; they do not initialize it. The source fields remain
+  unchanged. Names with neither a family, given nor literal field still fail.
+- Lowercase-leading words embedded in a given-name value remain full text
+  during initialization, with a space separating them from neighboring initials.
+  This covers particle text such as `de` or `van der`, including its supplied
+  punctuation and lowercase-leading compounds such as `al-Rahman`. Within an
+  uppercase-leading compound given name, lowercase continuations are omitted
+  when initializing (`Jean-luc` becomes `J.`); capitalized components retain the
+  normal initial/hyphen rules. `initialize="false"` keeps the full compound.
+  Lowercase-only given names remain full without an invented leading space.
+  The shared rule applies to name-part formatting, role substitutes and macro
+  sort keys; direct name-variable keys retain their full-name behavior. It uses
+  a derived formatting view, leaving the imported name fields intact.
+- Structured Western name particles honor `demote-non-dropping-particle` on
+  `style`: `never`, `sort-only`, and `display-and-sort` (the default). Display
+  and sorting are independent; variable and macro name sort keys retain separate
+  family, particle, given, and suffix components. Short names retain non-dropping
+  particles and omit dropping particles. Apostrophe/hyphen-ended particles join
+  without an extra space. Literal corporate names remain intact for display;
+  English leading articles are omitted from their sort keys. By default,
+  particles embedded in `family` stay part of that field.
+- Optional personal-name input rescue is enabled per name with `parse-names`:
+  boolean `true`, numeric `1`, or string `"true"`/`"1"`. It derives lowercase
+  family prefixes before an uppercase family component and trailing lowercase
+  given-name words as particle fields, including apostrophe/hyphen boundaries.
+  Explicit particle strings, including empty strings, take precedence. Matching
+  outer double quotes protect a family from splitting and are removed only in
+  this opt-in view. All-lowercase families, markup-bearing fields, comma-delimited
+  given names and literal institutions are not heuristically split. Suffixes
+  remain supplied metadata. This is a limited
+  [input-rescue extension](https://github.com/Juris-M/citeproc-js/blob/master/attic/citeproc-doc.rst#input-data-rescue),
+  separate from CSL's structured-name rules. Both direct and macro sorts use
+  the same derived view; the original records and flags remain intact.
+- Personal-name display normalizes straight apostrophes adjacent to letters to
+  typographic apostrophes, including given names and explicit particles. Literal
+  institutions retain their supplied text; markup tag attributes are not edited.
+  Display transformation and punctuation normalization in comparison keys are
+  independent; the source data stays unchanged.
+  Inferred particles use the same initialization, demotion, part-formatting and
+  affix rules as supplied particles in HTML, DocBook and native PDF.
+- Name-list abbreviation supports contextual/always/never/after-inverted-name
+  delimiter rules and `et-al-use-last`, which retains the last author after an
+  ellipsis when at least two names would be omitted from the leading list.
+  Abbreviation options inherit through the same name-option hierarchy. Et-al
+  terms can use independent inline formatting and select `et-al` or `and others`;
+  labels continue to use the original name count. Sorting macros use the selected
+  abbreviated name sequence. `et-al-subsequent-min` and
+  `et-al-subsequent-use-first` independently override the normal thresholds on
+  repeated citations. History follows input occurrence order before citation
+  sorting, is independent per context/format call, and does not affect bibliography
+  entries, generated entry citation text, or sort keys. `bibitem` registers an
+  entry without counting as a citation. Main-text citations (`noteIndex == 0`)
+  and citations in notes have independent first/subsequent and ibid histories;
+  they share bibliography selection/numbering. Intervening citations in the other
+  stream do not interrupt adjacency or abbreviate an item on its first appearance
+  in this stream. Interactive edits use the citation session API above.
+- `is-uncertain-date` tests the selected source date objects’ `circa` flags in
+  `if` and `else-if`, including lists combined with other conditions through
+  `match="all/any/none"`. It accepts date variables `accessed`, `available-date`,
+  `event-date`, `issued`, `original-date` and `submitted`. Boolean `true`, numeric
+  `1`, and strings `"true"` (case-insensitive) or `"1"` mark an approximate date.
+  Missing dates/flags, false/zero flags and unrecognized values test false.
+  This is a source-metadata test: it does not infer uncertainty from literal/raw
+  date prose or add a circa marker automatically. Styles control marker text,
+  formatting and placement. The built-in English `circa` term is `circa` in long
+  form and `c.` in short form, with normal form fallback and locale overrides.
+  Date output, source metadata and sort values remain
+  unchanged unless the style explicitly selects a different branch.
+- Position conditions support `first`, `subsequent`, `ibid`, and
+  `ibid-with-locator`, including multiple values with `match="all/any/none"`.
+  Within a cluster, ibid requires the immediately preceding cite to reference
+  the same item. Between clusters in one note, it can follow the last cite of a
+  multi-item cluster. Across notes, the note numbers must be consecutive and the
+  entire preceding note must contain exactly one cite, counted across all its
+  clusters (even repeated references to the same item). Ordinary intervening
+  notes break ibid adjacency while leaving near-note behavior intact. Direct API
+  batches count the supplied clusters; the document processor also counts cites
+  in other bibliography categories sharing the same note. Main-text clusters
+  retain the single-cite requirement within their independent stream.
+  Adding/changing a locator
+  (including its label) selects `ibid-with-locator`; removing a locator selects
+  only `subsequent`. `ibid-with-locator` also satisfies `ibid` and `subsequent`.
+  Position conditions are false in bibliography entries, helper text, and sort
+  keys. Registrations do not interrupt citation adjacency.
+- `near-note` checks the distance from an earlier note citing the same item.
+  `near-note-distance` on `citation` defaults to 5; nonnegative integer overrides
+  include the boundary distance. Ordinary notes and notes in other categories
+  count toward distance. Multiple citations within one note share its index;
+  named references reuse their resolved number. A citation outside notes never
+  satisfies or refreshes note-distance history. Direct API callers supply the
+  document note number as `CSLCitation.noteIndex` (default 0, meaning outside notes).
+  The document processor assigns it automatically for generated citation notes,
+  existing notes, captions and table cells. Each context retains its own item
+  history while using the shared document note numbers.
+- `first-reference-note-number` is computed per item/context from the complete
+  citation batch in a note style. A cite in a strictly later note can render it
+  with `text` or numeric `number`, test it with `variable`/`is-numeric`, and use
+  it in direct or macro citation sort keys. The first note and all citations in
+  that same note have no back-reference number. It is also empty outside notes,
+  in in-text styles, bibliography entries and generated entry citation text.
+  Ordinary notes still count, and forward named definitions use their resolved
+  document number. `bibitem` registrations do not establish a first note; input
+  metadata cannot override this processor-generated value. This supplies a plain
+  note number; style text such as “see note” controls its presentation.
+- Name labels inherit the enclosing variable, respect their position before/after
+  `name`, and support contextual/always/never plurality. Contextual plurality uses
+  the original name count before et-al truncation; one corporate name is singular.
+  Shorthand name substitutes inherit the name and label rules while selecting
+  the substitute's own role term. Explicit substitute rules take precedence.
+  Label forms support long/short/symbol/verb/verb-short with CSL form fallback;
+  missing name-label terms produce no label or affixes. The small built-in English
+  vocabulary includes editor and translator labels; local term overrides can supply
+  other roles. This does not add a bundled third-party locale file.
+- Variables rendered through a [name substitute](https://docs.citationstyles.org/en/stable/specification.html#substitute)
+  are suppressed for the rest of that output occurrence, including later uses
+  inside the selected substitute's
+  macros. Earlier output stays intact; ordinary repeats outside substitution are
+  unchanged. Suppressed values contribute neither repeated text nor orphaned
+  labels, affixes or group descriptions. Conditions still inspect source data.
+  Names (including both collapsed editor/translator roles), counts, text, numbers
+  and dates participate; label-only output does not consume its source value.
+  Invisible/discarded output does not consume fields, and failed substitute
+  candidates restore their suppression state. An explicit empty term still stops
+  fallback without consuming a variable. Suppression resets for each citation
+  occurrence, bibliography entry, generated helper citation and macro sort key.
+  Flush-margin bibliography fields are evaluated in source order before the body.
+  Input records remain unchanged in every backend.
+- Localized text/numeric date templates from inline or external locale XML,
+  with built-in minimal English formats. `date-parts` selects year, year-month,
+  or year-month-day; child date-part overrides retain locale order and affixes.
+  Generic, language, and dialect overrides apply in increasing specificity.
+- Explicit year/month/day date-part rules, partial dates, literal dates, and
+  compact date ranges. Shared year/month fields appear once, and the largest
+  differing rendered part selects its `range-delimiter` (en dash by default).
+  Part formatting and locale display order are preserved; unequal-precision
+  endpoints retain their full available fields. Day/month validation rejects unusable values.
+- Structured two-ended ranges recognize `[0]` (numeric or string zero) as an
+  unknown endpoint: `[[1987], [0]]` renders `1987–`, and `[[0], [1987]]` renders
+  `–1987`. The visible endpoint retains its locale format and styling. The
+  largest visible date part supplies the range delimiter; boundary part affixes
+  are trimmed while date-level affixes remain. Entirely unknown ranges, or
+  selections with no visible concrete part, produce no naked range delimiter.
+  Standalone year zero remains unchanged, and empty endpoint arrays are rejected.
+  Open starts sort before finite starts; with equal starts, open ends sort after
+  finite ends. Entirely unknown ranges have empty keys and sort last in either
+  direction. These rules apply to direct and macro citation/bibliography keys.
+  Source metadata is preserved; general EDTF string parsing remains separate.
+- Date calls with no renderable selected parts still count as variable calls,
+  so enclosing groups suppress their descriptive text and affixes. This includes
+  missing months/days, empty literal dates and empty localized month/season
+  terms, through nested macros and locale templates. Other populated variables
+  and visible date margin labels still keep a group present. Source-presence
+  conditions remain independent of display precision. Date macros with no
+  renderable selected part produce empty sort keys; direct date-variable keys
+  continue to use all supplied date parts.
+- Legacy empty `date-parts: []`, empty date objects and empty literal/raw
+  representations emit no date text, affixes or descriptive groups. This is
+  import tolerance: the current [CSL-JSON schema](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)
+  requires at least one endpoint. Malformed endpoints such as
+  `[[]]` and `[[2000], []]` remain rejected. Nonempty raw dates remain explicitly
+  unsupported rather than being silently dropped. Literal dates keep precedence.
+  Empty representations test false in date-variable presence conditions; a
+  populated date still tests true even when its selected month/day is absent.
+  Auxiliary source metadata such as `circa` retains its existing presence and
+  uncertainty semantics but supplies no invented printable date. Empty direct
+  and macro sort keys sort last in either direction, and empty date substitutes
+  allow a later fallback. Imported fields are preserved across all backends.
+- Seasonal dates accept a numeric/string `season` field from 1–4 when a
+  structured date lacks a month, plus month codes 13–16 and 21–24. All three
+  representations use the same `season-01` through `season-04` locale terms.
+  English defaults to Spring/Summer/Autumn/Winter. Short month form uses a short
+  season term with long-form fallback; numeric month forms use the long season
+  term rather than an invented calendar month. Actual month data takes precedence
+  over the fallback season field. Equivalent encodings collapse identically in
+  ranges, including supplied range delimiters and locale date order. Locale
+  text remains literal inside the month part's formatting. Invalid fallback
+  seasons and unsupported month codes fail explicitly; raw/EDTF strings are not
+  parsed by this feature.
+- Year output appends the locale's `ad` term for years 1–999 and `bc` for
+  negative years, using their absolute magnitude. English defaults to `AD`/`BC`;
+  locale terms control any spacing and are inserted literally inside the date
+  part's formatting. Short years retain their two-digit form and era term.
+  The full signed integer range is safe, including the minimum integer year.
+- Date sort keys use chronological year/month/day values rather than localized
+  month names, short years or era text. Negative years sort inversely by magnitude;
+  missing month/day parts sort as zero. Equal starts compare range ends, with a
+  single date before a range. Direct variable keys use all supplied parts;
+  date macros use only their rendered parts, including localized `date-parts`
+  selections. Season components are ignored for chronological sorting, so they
+  do not impose a hemisphere-specific order. The same rules apply to citation
+  and bibliography sorts in either direction, and source records are unchanged.
+  Literal date text is not parsed; general EDTF handling remains follow-up work.
+- Ordinal days use locale suffix rules, month gender, whole-number/last-two-digit/
+  last-digit matching, and the legacy CSL suffix scheme. Locale ordinal overrides
+  replace the suffix set atomically. `limit-day-ordinals-to-day-1` restricts ordinals
+  to day 1, with other days rendered numerically. Inline and external locale XML
+  share the same rules; generic/language/dialect precedence applies to options too.
+- `punctuation-in-quote` places adjoining commas/periods inside or outside
+  CSL-generated closing quotes. English defaults to inside; explicit locale
+  overrides can select outside. Placement works through macros, parent affixes,
+  delimiters, and semantic styles/links. Generated nested quotes alternate outer
+  and inner locale terms at each depth, including through macros. Closing quote
+  chains retain punctuation inside the innermost generated quote. Adjoining
+  punctuation is deduplicated and common terminal/colon/semicolon collisions are
+  resolved across fragments. Within a CSL-generated quote context, matched straight,
+  curly, and guillemet pairs in a field's visible text are normalized to the
+  locale's quote levels. Pairs can cross supported rich-text spans, including
+  italic/bold reversals, small caps and scripts. Each source delimiter retains
+  its own font state, and spans split during normalization are rejoined without
+  changing their nesting. Separately styled combining marks retain their text
+  during quote replacement and punctuation edits. Case protection follows the source characters through
+  replacements, including multi-character locale quote terms. Parent macros
+  contribute quote depth, and punctuation placement applies to the whole rich pair.
+  Word-internal apostrophes, unmatched marks, measurement marks without an opener,
+  and catalog fields outside that context remain literal. Pairing stays within
+  each source field; separate fields and style literal values are independent.
+  This is not a general typography or language-aware apostrophe engine.
+  Catalog records retain their original text.
+- A term at the start of a note-style citation cluster receives an initial
+  capital, including through macros, groups, quotes and formatting. Later cites
+  in the cluster retain their original case unless their own citation-item
+  prefix permits a new capital. The conservative prefix heuristic requires at
+  least two whitespace-separated tokens and a final `.`, `!`, `?`, `:`, or `;`,
+  ignoring trailing whitespace and closing quotation marks. Thus `See ` and
+  `cf. ` keep `ibid.` lowercase, while `This was said. ` allows `Ibid.`. Unicode
+  whitespace is recognized. This capitalization heuristic uses the visible
+  affix text; it does not add punctuation rewriting, an abbreviation dictionary, or general
+  natural-language sentence detection. Explicit `text-case` rules
+  still take precedence. Variable values and literal style text keep their own
+  case. The minimal English vocabulary includes `ibid` (`ibid.`); local term
+  overrides continue to apply.
+- A citation-item prefix beginning directly with `.`, `,`, or `;` replaces the
+  automatic delimiter before that cite. Prefix punctuation stays literal and
+  outside any quoted title in the preceding cite; it is not folded into style
+  affix punctuation. Existing punctuation in the preceding output is preserved.
+  Other leading characters (including whitespace) retain the normal delimiter.
+  This applies to linked and unlinked output, preserves first-cite punctuation,
+  and leaves internal style group delimiters unchanged.
+- Balanced straight quote pairs in citation-item prefixes and suffixes use the locale's
+  outer/inner quote terms at successive nesting levels. Existing curly and
+  guillemet pairs keep their supplied delimiters and establish the level of
+  nested straight pairs. Internal commas
+  and periods stay in their supplied positions, independently of the style's
+  punctuation-in-quote option. Apostrophes, unmatched marks and measurement marks
+  without an opener remain literal. Pairing is confined to each individual
+  affix; pairs do not cross from the prefix through the cite into the suffix.
+  Unquoted catalog fields and literal style affixes keep their existing treatment.
+  Citation-item data stays unchanged. Prefixes and suffixes recognize the same
+  bounded input-markup dialect as catalog fields: italic, bold, small caps,
+  superscript/subscript, nocase and nodecor spans become semantic inlines.
+  Unknown/unbalanced tags remain literal, and entities are decoded only once.
+  Quote pairing operates on visible affix text across font boundaries, keeping
+  each source delimiter's formatting. Prefix delimiter/capitalization rules use
+  that visible text; an empty markup-only prefix supplies no prose. Layout case
+  rules honor affix protection masks, and explicit suffix punctuation fonts
+  survive movement inside a style-generated closing quote. Literal style affixes
+  keep their existing treatment. A suffix's leading comma/period still follows the existing
+  punctuation boundary rule for a preceding style-quoted cite, while punctuation
+  within the suffix remains in its supplied position. Both affix quote passes
+  apply to note and in-text styles.
+- Locale terms, singular/plural labels, quotation marks, and inline term overrides.
+  English terms are built in. Other locales require an explicitly supplied local
+  XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
+- The built-in English label vocabulary covers book, chapter, column, figure,
+  folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
+  alongside page and volume. Numeric metadata labels include chapter-number,
+  collection-number, edition, number and version. Long/short forms carry their
+  singular/plural spellings; chapter, paragraph and section also have symbol
+  forms (`c.`/`cc.`, `¶`/`¶¶`, `§`/`§§`). Symbol requests without a specific symbol
+  retain the usual short/long fallback. Contextual ranges/lists and explicit
+  plural options select forms through the existing label rules. The `accessed`
+  term supports access-date output and normal text casing. Inline/external
+  locale definitions, including explicit empty terms, override these defaults.
+  Term names/forms follow the [CSL term vocabulary](https://docs.citationstyles.org/en/stable/specification.html#appendix-ii-terms)
+  with conventional [English locale spellings](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml).
+  This remains a subset of the full locale vocabulary.
+- Built-in English `no date` has distinct long (`no date`) and short (`n.d.`)
+  forms. The interviewer noun form is intentionally empty; its verb form is
+  `interview by`, also used by the normal `verb-short` fallback. Locale overrides
+  remain form-specific: replacing a long form leaves an inherited short or verb
+  form available. A known empty `text` term emits no affixes or formatting and
+  retains its existing explicit-term substitution behavior. Unknown terms still
+  report a missing-term error.
+- English `container-author`, `original-author`, and `reviewed-author` verb
+  labels use `by`; recipient verbs use `to`. Their omitted `verb-short` forms
+  follow normal verb fallback. Composer verbs distinguish `composed by` and
+  `comp. by`. Ordinary author labels remain blank, as do the noun forms of these
+  roles; short/symbol noun fallback therefore adds no invented label or affixes.
+  Name-label placement, formatting, plurality, substitutes and local term
+  overrides continue to use the shared locale/label rules. The same terms are
+  available to explicit `text term` calls and all publication backends.
+- English `anonymous` has long `anonymous` and short `anon.` forms;
+  `no-place` and `no-publisher` have long `no place`/`no publisher` and short
+  `n.p.` forms. Styles select these explicitly through term calls, conditions or
+  name substitutes. They do not populate missing source fields automatically.
+  Normal form fallback, casing, period stripping, local overrides and explicit
+  empty terms apply, including sorting through macros and all three backends.
+- `capitalize-first` uses the same word-based semantic casing engine as the
+  other word forms. It changes only the initial character of a lowercase first
+  word, preserving mixed-case words such as `iPad`/`eBay` and uppercase words.
+  Leading whitespace, punctuation and quotation marks do not consume the first
+  word. Word recognition crosses font/link boundaries; a protected first word
+  does not move capitalization to a later word. Locale-sensitive initials,
+  Unicode expansion and combining-mark styles use the shared rewriting rules.
+  Period stripping runs first; ordinary element affixes retain their own scope,
+  while layout affixes participate in the layout's casing.
+- Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
+  `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
+  semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
+  `nocase` spans (including nested formatting) resist case rules on the field,
+  macros and enclosing elements. Input superscript/subscript spans are implicitly
+  case-protected too. Protection survives quotes, affixes, punctuation edits,
+  period stripping and Unicode case expansion; period stripping still applies.
+  Recognized markup is excluded from direct and macro sort keys.
+  Entity decoding handles `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp` and valid
+  decimal/hex Unicode references allowed in XML once, after tag recognition:
+  encoded tags stay literal. Unknown entities/tags/attributes and malformed recognized markup stay
+  literal. Nesting is bounded to 64 levels; deeper input remains literal.
+  Source metadata is unchanged. Style literal values and citation prefixes/suffixes
+  retain their existing literal handling; name components use the shared semantic
+  name renderer described above.
+  `<sc>` and `<span style="font-variant:small-caps;">` input spans produce
+  small caps and are implicitly case-protected. Input italic, bold and small-caps
+  decorations reverse independently against their inherited font state, even
+  when the surrounding decoration is applied by a macro or parent element.
+  Nested toggles restore the previous state. `<span class="nodecor">` resets
+  these three font properties in its own scope, without protecting text case.
+  Styles support `font-variant="small-caps"`/`"normal"` and individual
+  `font-style="normal"`/`font-weight="normal"` resets; other font properties
+  continue to inherit. Redundant resets emit no extra HTML/DocBook wrappers.
+  Typed `AdocInline.styled` spans carry font changes to all backends and to ASG
+  export (the `styled` span variant with its `style` fields is a package extension).
+  HTML uses CSS; DocBook uses emphasis roles `italic`, `normal`, `normal-weight`,
+  `smallcaps` and `normal-variant`. The package-owned DocBook HTML/FO wrappers
+  map those roles to CSS/XSL-FO without changing vendored upstream stylesheets;
+  other DocBook consumers need equivalent role handling. LaTeX emits scoped font
+  commands. Native PDF supports combined bold italic, font resets and synthesized
+  small caps: lowercase source letters paint as uppercase glyphs at 80% size,
+  with measurements/links using the same geometry. Logical text keeps its original
+  case through PDF ActualText. This synthesis does not select OpenType small-cap
+  alternates. Custom PDF font sets need a matching `boldItalic` face when used.
+  General HTML/CSS and additional font properties remain unsupported. Native PDF
+  also supports script sizing/positioning and linked scripts; nested text scripts
+  and proportional/monospace font combinations remain unsupported.
+- Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
+  lowercase, capitalize-first, capitalize-all, legacy sentence case and English
+  title-case text transformations. `capitalize-all` capitalizes each lowercase
+  word while preserving mixed-case words and acronyms. Deprecated `sentence`
+  follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html#sentence-case-conversion):
+  uppercase input becomes sentence case; lower/mixed input only capitalizes its
+  first word if lowercase, preserving subsequent words. Both forms apply in any
+  language. Explicit case transformations use the item’s nonempty `language`
+  identifier, falling back to the selected processor locale when absent or empty.
+  This includes Turkish dotted/dotless I in upper/lower and word capitalization.
+  Unrecognized identifiers use Foundation’s tolerant locale handling.
+  Case-protected text is excluded from sentence-case classification.
+  Period stripping precedes word casing, including across formatting boundaries.
+  Title case capitalizes lowercase words, preserves mixed-case words and acronyms
+  in mixed-case titles, and normalizes all-uppercase titles. CSL stop words and
+  phrases are lowercased except at title boundaries or after sentence punctuation;
+  hyphenated word parts are handled individually. Unicode letters and nonbreaking
+  spaces are supported. Words can cross semantic text leaves without losing
+  italics or link destinations; superscript/subscript and code spans retain their
+  case. Separately styled combining marks retain their formatting, and Unicode
+  case expansion preserves the positions of protected spans. Each element's own
+  affixes are added after its case conversion, except for layout affixes as
+  described above.
+  Item `language` metadata selects whether title case applies. Without it, the
+  style's `default-locale` determines the English/non-English assumption; a
+  processor locale override does not change that assumption. Explicit English
+  items can be title-cased under non-English styles, while non-English items
+  retain their original title case. These rules apply to citations and
+  bibliography entries in all three backends.
+- Separate left-margin/right-inline fields, `second-field-align="flush"`, hanging
+  indents, line spacing, and entry spacing. Entry identity, citation text, and visible
+  label are separate; author-date bibliographies acquire no invented bracket label.
+
+This is incremental CSL support, **not a conformant general CSL processor**.
+Unsupported style elements/attributes are rejected when loading the style, including
+unused branches. Dependent styles,
+year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
+date interpretation, additional input markup, further font
+variants/resets, and advanced name/date/number behavior remain
+outside this subset. Input markup outside the recognized CSL subset stays literal.
+Malformed style rules fail rather than falling back to an arbitrary style.
+The style/locale XML reader rejects DTDs and custom entity declarations and bounds
+tree depth and size; macro cycles
+and excessive evaluation fail explicitly.
+
+HTML uses semantic links and a bibliography layout with labels and hanging indents.
+DocBook uses `link`, `bibliolist`, and `bibliomixed`, preserving the formatted text,
+emphasis, labels, and XML anchors. Entry anchors live inside `bibliomixed`,
+so a receiving DocBook stylesheet does not invent an additional label from an
+entry ID; final page typography belongs to its receiving
+stylesheet. Native PDF uses the same content and measured bibliography geometry,
+including per-list line/entry spacing, combined emphasis, font resets, synthesized
+small caps and superscript/subscript text. Proportional/monospace combinations and
+nested text scripts remain unsupported, and margin labels currently require plain
+text. These constraints produce explicit errors.
+
+## Library API
+
+```swift
+import AsciiDocBibliography
+
+let catalog = try CSLCatalog(sources: [
+    CSLSource(name: "library.json", data: jsonData)
+])
+let style = try CSLStyle(xml: styleXML)
+let processor = BibliographyProcessor(catalog: catalog, contexts: [
+    CSLBibliographyContext(style: style)
+])
+let processed = try processor.process(parsedDocument)
+// Pass processed to DocumentRenderer or NativePDFRenderer.
+```
+
+`CSLStyle.format(items:citations:includeUncited:includeBibliography:linkCitations:destination:)`
+also exposes direct formatting without a document. `includeBibliography: false`
+skips bibliography rendering and returns no entries or bibliography links;
+`linkCitations: false` disables the optional links independently. A citation-only
+style always returns an empty bibliography. Direct formatting returns note text
+for note styles; the document processor owns note placement. Processing remains
+in the existing `AsciiDocBibliography` target.
+
+`BibliographyProcessor.prepare(_:sourceURL:)`
+loads document-configured files. Processing is repeatable: an already processed
+document has no citation/bibliography macros to resolve again.
+
+## Verification and provenance
+
+`Tests/AsciiDocBibliographyTests/Resources` contains project-authored data, styles,
+and document specimens. Numeric AD/RD and author-date expectations in `expected.json`
+were independently checked against citeproc-js 2.5.0. No reference processor or
+third-party locale/style files are bundled or used at runtime. The implementation
+follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html)
+and [CSL-JSON schema](https://github.com/citation-style-language/schema).
+The project-authored input parser follows the documented
+[CSL-JSON HTML-like formatting dialect](https://github.com/Juris-M/citeproc-js-docs/blob/master/csl-json/markup.rst#html-like-formatting-tags)
+for the supported subset; it bundles no parser code or documentation from that source.
+
+The title-case stop-word data is bundled as a Swift constant in
+[CSLTitleCaseStopWords.swift](../Sources/AsciiDocBibliography/CSLTitleCaseStopWords.swift),
+converted without entry changes from the schema's
+[stop-words.json](https://github.com/citation-style-language/schema/blob/e3ce254a72c4470a5ed3b9d23b428017d25674e9/schemas/styles/stop-words.json)
+at revision `e3ce254a72c4470a5ed3b9d23b428017d25674e9`. Source SHA-256:
+`e00a7ab53a61368740003b5a7169d1887c2ed12a6800574bf4f6b789e5bde1e5`.
+It is © 2007–2018 Citation Style Language and contributors, distributed under
+[the upstream MIT license](https://github.com/citation-style-language/schema/blob/e3ce254a72c4470a5ed3b9d23b428017d25674e9/LICENSE.txt),
+whose full notice is retained in the source file. This data requires no runtime
+file lookup, network access or external processor.
+
+A [pinned upstream conformance harness](../scripts/csl-conformance/README.md) now
+records every one of the upstream suite's 845 machine fixtures. Run
+`python3 scripts/csl-conformance/run.py` to fetch the pinned test-only checkout,
+verify its SHA-256 inventory, and compare the current results with the observed
+baseline. Reports distinguish passes, output mismatches, explicit processor
+rejections, fixture protocols not yet adapted, and unexpected errors. A matching
+baseline is a regression check, not a claim of full CSL compliance. The current
+baseline is 646 passes, 66 mismatches, 125 unsupported, 8 unadapted, and 0 unexpected
+errors. Accepting both style classes and citation-only styles exposes formatting
+cases previously blocked at loading. Contextual name labels add another 21 exact
+matches; localized date templates add 28 more and compact ranges add four.
+Ordinal-day handling adds one further match, quote punctuation adds 20, and
+nested/boundary handling resolves four punctuation-collision fixtures. Matched
+input quote handling resolves three further fixtures, and structured particle
+handling adds 13 more matches. Initialization and inherited name options add 65, and et-al formatting adds 19. Ordered-batch subsequent-citation thresholds add nine; citation position conditions add four. Note-distance support adds one. Transaction replay adds ten matches and exposes
+one main-text-versus-note history mismatch; 31 newly adapted cases reach explicit
+CSL feature limits. Independent main-text/note histories and leading note-term
+capitalization then fix the mixed-history case and an existing term mismatch,
+and add two formerly blocked matches, reaching 332. All 328 prior passes remain
+unchanged. Six additional cases now expose prefix capitalization, citation-update
+marker, first-note back-reference and cross-note ibid differences; they stay
+recorded as mismatches. Cross-note ibid eligibility then fixes one further case,
+reaching 333 passes and 99 mismatches, with all prior passes and other compared
+output fingerprints unchanged. Prefix-aware term capitalization resolves two
+more cases, reaching 335 passes and 97 mismatches. All 333 prior passes remain
+unchanged. Citation-prefix delimiter replacement resolves one more fixture,
+reaching 336 passes and 96 mismatches, with all prior passes unchanged. The
+full-stop-prefix fixture then matches with localized straight-prefix quotes;
+the comma-after-quote fixture also matches, reaching 338 passes and 94 mismatches.
+All 336 previous passes remain unchanged. The complete-cite-in-prefix fixture
+still differs because rich HTML input is escaped, though its straight quotes now
+use the locale's typography. Refined transaction notifications then resolve
+the ibid-on-insert fixture, reaching 339 passes and 93 mismatches. Position-only
+moves use the complete order without resending content, while reachable first-note
+dependencies still notify affected citations. All previous passes and other
+compared output fingerprints remain unchanged.
+Number formatting then adds four formerly blocked passes (ordinal, long-ordinal,
+Roman and uppercase Roman output) and resolves two existing mismatches (numeric
+conditions with letter affixes and styled number ranges), reaching 345 passes,
+91 mismatches and 401 unsupported cases. All 339 prior passes and other compared
+output fingerprints are unchanged. English title case then makes 29 more cases
+runnable: 17 pass and 12 expose remaining differences, reaching 362 passes,
+103 mismatches and 372 unsupported cases. All 345 previous passes and other
+compared output fingerprints are unchanged. The new mismatches include rich
+input/`nocase` markup, literal quote/apostrophe normalization, number-label
+plurality, and upstream case conventions for short all-caps identifiers, numeric
+suffixes, Greek symbols and stop words. They remain recorded rather than relaxed
+in the comparator. Rich input markup and case protection then resolve seven
+existing mismatches, reaching 369 passes and 96 mismatches, with unsupported and
+unadapted counts unchanged. All 362 previous passes remain unchanged. Five other
+mismatches now include parsed rich formatting but still expose decoration
+reversal, small caps or nested rich-quote behavior; their new outputs remain
+tracked. Decoration reversal, small caps and font resets then resolve four
+existing mismatches and add three formerly blocked passes, reaching 376 passes,
+93 mismatches and 368 unsupported cases. All 369 previous passes remain unchanged.
+One additional newly runnable fixture exposes a missing page-number value, and
+one existing case now has correct font reversal but still lacks a computed page
+field; both stay recorded as mismatches. Capitalize-all and sentence conversion
+were still unsupported at that point. Whole-field quote matching across rich
+spans then resolves
+the nested inner-quote reversal fixture, reaching 377 passes and 92 mismatches.
+All 376 previous passes and every other compared output fingerprint remain
+unchanged. Local tests cover delimiter font state, rich-span boundaries,
+case protection, multi-character locale terms, punctuation and macro nesting,
+with linked output in all three backends. Unquoted-field typography remains
+outside this change. Computed first-page values and contextual numeric labels
+then resolve eight existing mismatches, reaching 385 passes and 84 mismatches.
+All 377 prior passes remain unchanged. Two other mismatch outputs now have
+corrected plurality but still expose page-range punctuation and embedded locator
+label handling; both remain tracked. Totals remain supplied metadata, and source
+records are not mutated.
+Page-range expansion, abbreviation and locator delimiter normalization then
+add 13 formerly blocked passes and resolve two existing mismatches, reaching
+400 passes, 83 mismatches and 354 unsupported cases. All 385 prior passes and
+other compared outputs remain unchanged. One newly runnable fixture exposes
+localized ampersand replacement rather than a range error and remains recorded
+as a mismatch. Tests cover every range mode, literal/escaped hyphens, affixes,
+large identifiers, locale delimiters, rich endpoint styles, source preservation,
+sorting and citation/bibliography output in HTML, DocBook and native PDF.
+Localized numeric-list symbols then resolve the newly exposed ampersand
+fixture, reaching 401 passes and 82 mismatches. All 400 prior passes and every
+other compared output remain unchanged. Local coverage includes numeric forms,
+Roman pages, written conjunctions, literal prose, rich symbol styling/case
+protection, escaped hyphens, opaque range/symbol terms, name conjunctions,
+standard term-form fallback and all three output backends. An existing unknown-term
+fixture now reaches formatting rather than style validation and still fails
+explicitly for its missing interviewer term.
+Page-range formatting can then compose with ordinal, long-ordinal and Roman
+number forms, removing the earlier style-loading restriction. The pinned suite
+has no cases for this combination: all 845 observations remain unchanged at
+401 passes and 82 mismatches. Local tests cover every range mode, page/other
+locators, affixed and literal input, leading zeros and large values, locale
+terms/gender, retained digit styles and case protection, sorting, source
+immutability and citations/bibliographies in all three backends.
+Localized AD/BC year output and chronological direct/macro date keys then
+resolve eight existing mismatches, reaching 409 passes and 74 mismatches.
+All 401 prior passes and every other compared output remain unchanged. The gains
+cover era labels, negative years, macro precision/conditions and range-end
+sorting. Local tests also cover the signed integer limits, short years, literal
+locale terms and date-part formatting, partial dates, descending sorts, source
+immutability and citation/bibliography output in all three backends.
+Direction-independent missing-key placement then resolves five existing
+mismatches, reaching 414 passes and 69 mismatches. All 409 prior passes and every
+other compared output remain unchanged. The gains cover missing dates in
+citations/bibliographies and an absent status field. Local tests cover direct
+and macro keys for dates, names, numeric and text fields, both directions,
+secondary keys, stable ties, empty rich/structured values, populated composite
+keys, zero, explicit fallbacks, substitution, affixes and shared backend output.
+Structured season support then adds three formerly blocked season-range passes
+and resolves two existing season-output mismatches, reaching 419 passes,
+67 mismatches and 351 unsupported cases. All 414 prior passes and every other
+compared output remain unchanged. Local coverage includes all three season
+representations, four month forms, locale term overrides/fallback, equivalent
+range encodings, sorting in both directions, precedence, literal formatting,
+invalid inputs, source preservation and all three output backends.
+Empty partial-date output then resolves the descriptive-group suppression
+fixture, reaching 420 passes and 66 mismatches. All 419 prior passes and every
+other compared output remain unchanged. Local tests cover empty literal dates,
+empty month/season terms, nested macros and locale templates, source-presence
+conditions, other populated variables, margin labels, missing macro sort keys
+in both directions, source immutability and all three output backends.
+
+Structured open date ranges then resolve the zero-endpoint fixture, reaching
+421 passes and 65 mismatches. All 420 prior passes and every other compared
+output remain unchanged. Local coverage includes open starts/ends, numeric and
+localized templates, selected date parts, scoped affixes, literal delimiters and
+styling, seasons/eras, standalone zero, empty output, source preservation and
+all three backends. Direct/macro sorting treats open bounds as unbounded while
+keeping entirely unknown ranges last in both directions. General EDTF string
+parsing and empty endpoint arrays are not enabled.
+
+Short-title alias resolution then fixes the journal abbreviation and
+strip-periods fixtures, reaching 423 passes and 63 mismatches. All 421 prior
+passes and every other compared output remain unchanged. Canonical short fields
+precede aliases, empty short forms allow fallback, and explicit short-field
+conditions remain distinct from full-title fallback. Local tests cover both
+aliases, missing/null/empty values, short-only records, conditions, rich markup
+and case protection, direct/macro sorts, JSON source preservation and all three
+output backends. Short titles remain supplied metadata.
+
+Nested-group/macro suppression and empty-child joining then resolve the
+short-title-condition and empty substitute-term fixtures, and add the formerly
+blocked macro-term fixture with the built-in English `in` term. The baseline
+reaches 426 passes, 61 mismatches and 350 unsupported cases. All 423 prior passes
+and every other compared output remain unchanged. Local tests distinguish
+literal groups from direct literal siblings, preserve empty-variable calls,
+keep explicit empty-term substitution, avoid dangling delimiters/affixes, and
+cover conditions, rich formatting/case protection, margin labels, sort keys
+and all three output backends.
+
+Given/family name-part formatting makes 20 formerly blocked fixtures runnable:
+16 pass and four expose remaining raw-particle inference, apostrophe normalization
+and associated rich-span boundaries. The baseline reaches 442 passes,
+65 mismatches and 330 unsupported cases. All 426 prior passes and every other
+compared output remain unchanged. Two other name-part styles still stop at
+unsupported disambiguation options. Local tests cover natural/inverted affix
+scope, particle demotion, suffix isolation, initials, short and corporate names,
+nullable literal fields, shorthand substitutes, role labels, conjunctions/et-al,
+structured macro sorts, invalid rules, source preservation and all three backends.
+The comparator remains strict and records the four newly exposed differences.
+
+Personal-name apostrophe display resolves three existing mismatches, reaching
+445 passes and 62 mismatches. All 442 prior passes remain unchanged. Five other
+mismatch outputs now use typographic name apostrophes but still expose default
+particle-inference, rich-span or title-text typography differences; they remain
+tracked. Particle input rescue is opt-in and does not change the pinned fixture
+inputs to enable parsing. Local tests cover flag forms, explicit-field priority,
+quoted families, apostrophe/hyphen boundaries, part-affix scope, literal names,
+source/sort-key preservation, direct/macro sorting and all three backends.
+
+Word-based `capitalize-all` and legacy `sentence` casing make three more fixtures
+runnable: one passes and two remain tracked mismatches. The baseline reaches
+446 passes, 64 mismatches and 327 unsupported cases. All 445 prior passes and
+every other compared output remain unchanged. `textcase_SentenceCapitalization`
+expects lowercasing of mixed-case words; the implementation instead follows the
+[CSL sentence-case rule](https://docs.citationstyles.org/en/stable/specification.html#sentence-case-conversion)
+and preserves their case. `flipflop_ItalicsWithOkAndTextcase` expects a lowercase
+`v.` inside a font-reset span; font resets do not imply case protection here.
+Local tests cover both forms, language independence, own-affix scope, words
+crossing formatting/link boundaries, separately styled combining marks, Unicode
+case expansion with protected spans, period stripping, scientific/code spans,
+citations, bibliographies and all three output backends. Neither fixture inputs
+nor the comparator are relaxed to hide these differences.
+
+Name counts and macro-sort abbreviation overrides add three formerly blocked
+passes: `name_AuthorCount`, `sort_NumberOfAuthorsAsKey` and `sort_NamesUseLast`.
+The baseline reaches 449 passes, 64 mismatches and 324 unsupported cases. All
+446 prior passes and every other compared output remain unchanged. Other
+count-bearing styles still stop at unsupported citation collapse/disambiguation.
+Local tests cover et-al and retained-last counts, literal organizations, empty
+lists and substitutes, inherited count forms, displayed formatting/affixes,
+numeric ascending/descending sorting, missing keys, nested macros, override
+priority and isolation between keys and display, subsequent citation history,
+invalid options in unused bibliography rules and all three output backends.
+Multiple name variables and editor/translator collapsing were still follow-up
+work at that point.
+
+Multiple name-variable rendering makes 17 formerly blocked fixtures runnable:
+14 pass, reaching 463 passes, 67 mismatches and 307 unsupported cases. All
+449 prior passes and every other previously compared output remain unchanged.
+The newly exposed `name_EditorTranslatorSameEmptyTerm` mismatch records the
+specification's collapse rule: identical editor/translator lists render once
+and an empty combined term suppresses only the label. The fixture expects two
+separate role lists instead. `name_EditorTranslatorSameWithTerm` expects `tran.`
+where the built-in short combined term uses `trans.`. `number_PreserveDelimiter`
+exposes an existing page-hyphen/range-dash difference. All three remain tracked
+without comparator or fixture changes. Further multi-role fixtures still require
+citation collapse or disambiguation. Local tests cover role order,
+list/name delimiter inheritance and overrides, missing lists and substitutes,
+per-role plurality/abbreviation/inversion, exact structured-list collapse,
+empty/overridden combined terms, aggregate counts and sorts, rich case protection,
+source preservation, invalid variable lists and all three output backends.
+
+Substituted-variable suppression resolves three existing mismatches:
+`magic_SuppressDuplicateVariableRendering`,
+`name_QuashOrdinaryVariableRenderedViaSubstitute` and
+`substitute_SuppressOrdinaryVariable`. The baseline reaches 466 passes and
+64 mismatches, with 307 unsupported and 8 unadapted cases. All 463 prior passes
+and every other compared output remain unchanged. Local tests distinguish
+ordinary repetition from substitution, preserve earlier output and source-data
+conditions, suppress nested macro/name/count/date/number duplicates and orphaned
+groups/labels, retain original source-variable identity for combined/custom roles,
+restore invisible output state, and isolate citation occurrences, bibliography
+entries, helper citations and sort keys. Flush-margin fields now evaluate before
+the body in source order. Rich formatting and source records are preserved across
+HTML, DocBook and native PDF. No fixture or comparator changes are involved.
+
+Numeric citation collapsing makes 21 formerly blocked fixtures runnable: 14 pass
+and seven expose remaining whitespace, punctuation/page-range, casing,
+abbreviation or transaction-notification differences. The layout-affix scope fix
+also resolves `collapse_CitationNumberRangesWithAffixesNoCollapse`, reaching
+481 passes, 70 mismatches and 286 unsupported cases. All 466 prior passes remain
+unchanged. Five other cases advance from style rejection to explicit input or
+missing-term checks (`accessed`, `issue` and `collection-number` terms, or empty
+item types). `flipflop_BoldfaceNodeLevelMarkup` now applies the layout's bold font
+to the full output but still escapes literal-node markup; its changed output
+remains tracked. The new mismatch IDs are `bugreports_DuplicateSpaces`,
+`bugreports_IeeePunctuation`, `bugreports_UndefinedNotString`,
+`display_SecondFieldAlignMigratePunctuation`, `sort_RangeUnaffected`,
+`variables_ContainerTitleShort` and `variables_ContainerTitleShort2`.
+Every other compared output is unchanged. Local tests cover run thresholds,
+ordering/duplicates, explicit sorting, range separators, nested macros/groups,
+endpoint affixes and styling, layout scope, locators/item affixes, nonnumeric or
+repeated number calls, margin-only values, conditional structure, history,
+linked endpoints, citation edits and all three output backends. Fixtures and the
+comparator are unchanged; year collapsing is added below, while year-suffix modes remain unsupported.
+
+The default and explicit `complete-all` repeated-author substitution makes five more
+fixtures runnable: three pass, reaching 484 passes, 72 mismatches and 281
+unsupported cases. All 481 prior passes and every other compared output remain
+unchanged. The new passes are `bugreports_NoEventInNestedMacroWithOldProcessor`,
+`magic_SubsequentAuthorSubstitute` and
+`magic_SubsequentAuthorSubstituteOfTitleField`. `display_SecondFieldAlignClone`
+still exposes apostrophe typography in ordinary titles, and
+`name_SubsequentAuthorSubstituteMultipleNames` expects `tran.` rather than the
+built-in `trans.` label; both remain tracked. Two other styles advance to missing
+`accessed` locale-term checks. Per-name/partial repeat rules were still unsupported
+at that point.
+Local tests cover sorted adjacency, runs and breaks, the first `names` element,
+affix and styling scopes, literal/empty markers, name/field fallbacks,
+short and abbreviated names, normalized source parts, margin fields, independent
+citations/helpers/sorts, session edits and all three backends. Leaf formatting and
+repeat matching are separated from recursive dispatch to reduce stack use;
+a regression with twelve nested macros and the full pinned corpus verify this path.
+No fixture or comparator changes are involved.
+
+The `complete-each`, `partial-each` and `partial-first` bibliography rules add the
+formerly blocked `name_SubstitutePartialEach` pass, reaching 485 passes,
+72 mismatches and 280 unsupported cases. All 484 prior passes and every other
+compared output remain unchanged. The shared-macro fixture still requires
+external German locale XML before its further style rules can be evaluated. Local tests compare all four rules, complete
+matches and matching prefixes across role lists, first-mismatch stopping,
+abbreviated/short/retained-last names, formatting and role labels, literal/empty
+markers, nested name/field fallbacks, source identity, scalar counts, the first
+eligible names element, case protection, independent citations/helpers/sorts,
+edit recomputation and all three backends. Empty matched name fallbacks remain
+successful even when their enclosing group becomes invisible. Twelve nested
+macros exercise every new rule; matching work stays outside recursive dispatch.
+Unknown rules still fail at load; fixture data and the comparator are unchanged.
+
+Year-suffix disambiguation adds seven exact matches, reaching 492 passes,
+78 mismatches, 267 unsupported and 8 unadapted cases, with no unexpected errors.
+All 485 prior passes and every previously compared output are unchanged.
+The new matches cover citation-update cleanup, mixed creator fallbacks,
+subsequent-name abbreviation, explicit suffixes and bibliography order, and
+first-year-only automatic placement. Six newly runnable mismatches expose
+three generated/supplied citation-label cases and three author-macro sorting
+cases; the latter produce the appropriate independent suffix groups but retain
+an ordering difference from the reference processor. Three no-date fixtures
+advance from style rejection to the missing built-in `accessed` locale term.
+These gaps remain visible in the baseline rather than changing fixture data
+or the comparator. Local Swift Testing cases cover assignment order, independent
+groups, uncited entries, repeated IDs, shorter first/subsequent name forms,
+missing/literal/range dates, explicit placement and macro reachability, numeric
+suffix sorting beyond `z`, source immutability, transaction edits, twelve nested
+macros and HTML/DocBook/native PDF output. Name expansion, alternate-position
+ambiguity and citation-label generation remain separate follow-up work.
+
+Initialized macro name sort keys resolve the three
+`disambiguate_YearSuffixTwoPairs*Bibliography` ordering mismatches, reaching
+495 passes, 75 mismatches, 267 unsupported and 8 unadapted cases, with no
+unexpected errors. All 492 previous passes and every other compared output are
+unchanged. The full-given-name citation variant still receives no unnecessary
+suffixes; the two initialized variants retain independent suffix groups in the
+correct bibliography order. Local tests cover empty/spaced/unspaced initial
+terminators, full-name direct keys, `initialize="false"`, short form, inherited
+citation/bibliography scopes, existing initials, hyphen handling, substitutes,
+rich given-name input, source immutability, secondary-key ties, missing keys in
+both directions and output order in HTML, DocBook and native PDF. No fixture
+or comparator changes are involved.
+
+Expanded built-in English locator/number labels and `accessed` unblock fourteen
+fixtures: six now match exactly and eight reach output comparison. The baseline
+is 501 passes, 83 mismatches, 253 unsupported and 8 unadapted, with no unexpected
+errors. All 495 previous passes and every previously compared output are
+unchanged. New matches cover layout delimiters, IEEE bibliography styling,
+ibid with different locator types, chapter ranges, folio selection and
+opus/sub-verbo handling. Newly exposed mismatches track duplicate whitespace,
+no-date group/suffix handling, mixed contributor layout, page-range handling
+and numeric-form interpretation. The missing `interviewer` verb term remains
+outside this locator/number vocabulary increment. Local Swift Testing cases
+cover singular identifiers versus ranges/lists, irregular plurals, numeric
+metadata labels, symbol selection and fallback, explicit plurality, locale
+and empty-term overrides, missing values, unknown-term errors, and access-date/
+section-symbol output through HTML, DocBook and native PDF. No fixture or
+comparator changes are involved.
+
+Style-space boundary handling resolves all three `bugreports_DuplicateSpaces*`
+fixtures, reaching 504 passes, 80 mismatches, 253 unsupported and 8 unadapted,
+with no unexpected errors. All 501 previous passes are unchanged. Eight further
+mismatches lose excess style spacing while retaining their separate page-range,
+apostrophe, no-date/suffix, literal-group and short-container-title gaps; their
+updated output fingerprints remain tracked. The other compared outputs are
+unchanged. Local tests exercise affix/delimiter and nested-affix collisions,
+punctuation separators, deliberate repeated spaces, field/literal whitespace,
+nonbreaking spaces and line breaks, macro formatting, protected casing,
+citation-item affixes, links and all three publication backends. Space provenance
+and boundary edits remain outside recursive renderer dispatch. No fixture or
+comparator changes are involved.
+
+Empty computed year-suffix calls now activate enclosing groups without
+inventing visible suffixes or affixes. `date_YearSuffixImplicitWithNoDateOneOnly`
+now matches exactly, reaching 505 passes, 79 mismatches, 253 unsupported and
+8 unadapted cases, with no unexpected errors. All 504 previous passes and
+all other compared outputs are unchanged except for two related no-date
+fixtures: both now retain `n.d.`, but still need ambiguity handling that does
+not let different access dates distinguish otherwise identical no-date cites.
+Their remaining mismatch fingerprints are tracked explicitly. Local tests
+cover enabled/disabled suffix assignment, invisible nested containers, ordinary
+missing-variable suppression, computed-value conditions and forged input,
+empty macro sort keys, name-substitute fallbacks, sorted suffix assignment,
+citation-edit recomputation, source immutability, case protection and all three
+publication backends. No fixture or comparator changes are involved.
+
+Omitting access-date output only during ambiguity probes resolves
+`date_YearSuffixImplicitWithNoDate` and `date_YearSuffixWithNoDate`, reaching
+507 passes, 77 mismatches, 253 unsupported and 8 unadapted cases, with no
+unexpected errors. All 505 prior passes and every other compared output are
+unchanged. Together with the preceding group-activation fix, all three no-date/
+access-date fixtures now match exactly. Local tests cover dated and undated
+cites, direct/macro access-date sorting, other rendered date variables and
+month/day differences, source-presence conditions and distinguishing text,
+implicit suffix placement, literal access dates, disabled assignment, uncited
+records, citation-edit recomputation, source immutability and all three
+publication backends. Source data, conditions, sort keys and final date output
+remain available throughout normal processing. No fixture or comparator changes
+are involved.
+
+Citation-item suffixes now share the balanced-quote localizer already used by
+prefixes. This resolves `affix_MovingPunctuation`, `affix_SpaceWithQuotes` and
+`label_EditorTranslator2`, reaching 510 passes, 74 mismatches, 253 unsupported
+and 8 unadapted cases, with no unexpected errors. All 507 previous passes and
+every other compared output are unchanged. The leading suffix punctuation
+continues to respect a preceding style-quoted cite, while punctuation inside
+the suffix remains literal. Local tests cover nested straight and supplied
+curly/guillemet pairs, custom locale terms, both style classes, separate affix
+scopes, unmatched quotes, measurement marks and apostrophes, quote-boundary
+punctuation, source immutability, links, formatting, literal markup and output
+through HTML, DocBook and native PDF. Style affixes and unquoted catalog fields
+retain their existing handling; broader literal typography remains separate.
+No fixture or comparator changes are involved.
+
+Preserving lowercase given-name particle text resolves
+`name_CeltsAndToffsCrowdedInitials` and `name_CeltsAndToffsSpacedInitials`;
+capitalized-compound handling also resolves `name_LowercaseSurnameSuffix`.
+The baseline reaches 513 passes, 71 mismatches, 253 unsupported and 8 unadapted
+cases, with no unexpected errors. All 510 previous passes and every other
+compared output are unchanged. Local tests cover spaced/unspaced/empty initial
+terminators, lowercase words and punctuation, multiple particles, compound
+names, Unicode case, existing initials, `initialize="false"`, hyphen options,
+name-part formatting, role substitution, distinguishing particles in macro
+sort keys, source immutability and all three publication backends. Particle
+fields are not inferred by this formatting step; optional name parsing retains
+its separate behavior. No fixture or comparator changes are involved.
+
+Correct English no-date forms and the interviewer verb term resolve
+`date_NoDate` and the formerly rejected `locale_UnknownTerm`, reaching
+515 passes, 70 mismatches, 252 unsupported and 8 unadapted cases, with no
+unexpected errors. All 513 previous passes and every other compared output are
+unchanged. Empty `text` terms now emit no affixes; direct term substitutes keep
+their explicit-choice behavior, while invisible macro substitutes can still
+fall through. Local tests cover long/short/symbol/verb fallback paths,
+form-specific and empty overrides, casing and period stripping, interviewer
+role labels and their empty noun form, unknown-term errors, both substitution
+paths, source immutability and HTML/DocBook/native PDF output. The built-in
+vocabulary remains a subset of the full locale data. No fixture or comparator
+changes are involved.
+
+Name comparison keys now omit Unicode punctuation and compare recognized
+markup's decoded text. `sort_NameVariable` matches exactly, reaching 516 passes,
+69 mismatches, 252 unsupported and 8 unadapted, with no unexpected errors.
+All 515 previous passes and every other compared output are unchanged except
+`sort_LeadingApostropheOnNameParticle`: leading-apostrophe names now move into
+the correct alphabetical region, while one `d’`/`de’` particle-ordering difference
+remains tracked. Local tests cover direct and macro keys in both directions,
+editorial brackets, apostrophes and other interior punctuation, whitespace,
+secondary-key and stable ties, particle joining/demotion, given names and
+suffixes, initialization, recognized rich markup, corporate articles,
+single-pass entity decoding, source/display preservation and all three
+publication backends. Existing apostrophe-display assertions now distinguish
+source preservation from normalized comparison keys. No fixture or comparator
+changes are involved.
+
+Structured particle sorting now keeps a comparison word boundary between a
+non-demoted particle and its family name, and between combined secondary
+particles. Display still joins apostrophe/hyphen particles tightly. Authored
+regressions cover both key types, all demotion modes, ascending/descending
+order, combined secondary particles, short form, opt-in raw-name parsing,
+explicit empty-field priority, source preservation and all three backends.
+The pinned corpus baseline is unchanged at 516 passes, 69 mismatches,
+252 unsupported and 8 unadapted cases, with no unexpected errors or changed
+output fingerprints. In particular, the remaining leading-apostrophe fixture
+embeds particles in raw family strings without opting into parsing; this
+increment preserves that input policy rather than enabling inference globally.
+No fixture, comparator or baseline changes are involved.
+
+Locator edge-whitespace normalization resolves `locator_WithLeadingSpace`,
+reaching 517 passes, 68 mismatches, 252 unsupported and 8 unadapted cases, with
+no unexpected errors. All 516 previous passes and every other compared output
+are unchanged. Normalization uses a derived citation-item view before history
+classification and rendering; caller-owned metadata remains intact. Local
+regressions cover numeric, Roman and literal locators, nonbreaking edge spaces,
+internal spacing, absent/empty/type/label conditions, ibid transitions in both
+style classes, numeric-collapse eligibility, session edits, other catalog
+fields and citation-affix whitespace, and HTML/DocBook/native PDF output.
+No fixture or comparator changes are involved.
+
+Language-aware case conversion resolves `textcase_LocaleUnicode`, reaching
+518 passes, 67 mismatches, 252 unsupported and 8 unadapted cases, with no
+unexpected errors. All 517 previous passes and every other compared output
+remain unchanged. Local Swift Testing regressions cover item language versus
+selected locale, missing/empty/invalid identifiers, all five applicable case
+forms, nested case protection after expansion, styled combining marks,
+scientific/code spans, catalog immutability and HTML/DocBook/native PDF output.
+The English title-case eligibility policy is unchanged. No fixture or comparator
+changes are involved.
+
+Multi-letter given-name initialization resolves `name_LongAbbreviation`, reaching
+519 passes, 66 mismatches, 252 unsupported and 8 unadapted cases, with no
+unexpected errors. All 518 previous passes and every other compared output
+remain unchanged. Local Swift Testing regressions cover capital runs versus
+all-capital words, Unicode initials, existing period-marked abbreviations,
+terminators, compounds and hyphen options, `initialize="false"`, initialized
+macro sort keys, source preservation, name-part styling and role substitutes,
+and HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
+
+Given-only personal names resolve `name_OnlyGivenname`, reaching 520 passes,
+66 mismatches, 251 unsupported and 8 unadapted cases, with no unexpected errors.
+All 519 previous passes and every other compared output remain unchanged.
+Local Swift Testing regressions cover missing/empty families, preservation of
+full names under initialization and inversion options, short form, literal-name
+priority, styled name parts and role substitutes, direct/macro mixed-name sorting,
+source preservation, invalid names and HTML/DocBook/native PDF output.
+No fixture or comparator changes are involved.
+
+Approximate-date conditions resolve `condition_EmptyIsUncertainDateFalse` and
+`date_Uncertain`, reaching 522 passes, 66 mismatches, 249 unsupported and
+8 unadapted cases, with no unexpected errors. All 520 previous passes and
+every other compared output remain unchanged. Local Swift Testing regressions
+cover supported circa flags, missing/empty/false dates, literal date prose,
+multiple date variables, combined conditions and else-if branches, whitespace
+in condition lists, invalid variables in unused branches, unchanged date output
+and source metadata, English circa forms and locale overrides, and
+HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
+
+Progressive conditional disambiguation resolves
+`disambiguate_DisambiguateTrueReflectedInBibliography`,
+`disambiguate_IncrementalExtraText` and `position_NearNoteWithPlugin`, reaching
+525 passes, 67 mismatches, 245 unsupported and 8 unadapted cases, with no
+unexpected errors. All 522 previous passes and every other previously compared
+output remain unchanged. `disambiguate_BasedOnSubsequentFormWithBackref2` advances
+from style rejection to a comparison mismatch: first-position citations are
+already distinct, while its later shortened position branch needs additional
+text. At that stage, probing ambiguity arising only in alternate position branches
+remained outside the increment; the interpreted style exposed that mismatch
+in the baseline.
+
+Local Swift Testing regressions cover minimal per-item expansion, progressive
+and nested conditions, repeated/deep macro calls, bibliography/helper reflection,
+remaining year-suffix groups, included uncited records, repeated IDs, independent
+transactions and session edits, occurrence affixes/locators and unconsumed
+history, match semantics, stable sort macros, new collisions with previously
+distinct cites, source preservation, invalid flags in unused branches and
+HTML/DocBook/native PDF output. An earlier style-loading test now verifies that
+a unique cite remains unexpanded. No fixture or comparator changes are involved.
+
+First/subsequent-form probing resolves
+`disambiguate_BasedOnSubsequentFormWithBackref2`, reaching 526 passes,
+66 mismatches, 245 unsupported and 8 unadapted cases, with no unexpected errors.
+All 525 previous passes and every other compared output remain unchanged.
+The shortened note reference now gains its distinguishing title when two works
+share a first note; distinct first-note numbers avoid unnecessary expansion.
+Local Swift Testing regressions cover shortened forms, real note references,
+session note moves, mixed main-text/note streams, overlapping suffix groups,
+once-per-round conditional advancement, exhausted versus unambiguous forms,
+excluded ibid probes, included uncited entries, unconsumed history, source
+preservation and HTML/DocBook/native PDF output. No fixture or comparator
+changes are involved.
+
+Default citation-label generation and supplied-label suffixes resolve
+`disambiguate_CitationLabelDefault`, `disambiguate_CitationLabelInData` and
+`disambiguate_Trigraph`, reaching 529 passes, 63 mismatches, 245 unsupported and
+8 unadapted cases, with no unexpected errors. All 526 previous passes and every
+other compared output remain unchanged. Local Swift Testing regressions cover
+the one/two/three/four-plus-name patterns, explicit/numeric/empty/rich labels,
+author/editor/translator and title fallbacks, raw and structured particles,
+corporate articles, mononyms and Unicode, missing/short/negative/range years,
+independent repeated-label suffixes and explicit year-suffix calls, direct/macro
+sort order beyond `z`, computed variable conditions, included uncited entries,
+source preservation and HTML/DocBook/native PDF output. No fixture or comparator
+changes are involved.
+
+Additional-name disambiguation resolves ten newly interpreted fixtures:
+`disambiguate_AddNamesFailure`, `disambiguate_AddNamesSuccess`,
+`disambiguate_AndreaEg1a`, `disambiguate_DisambiguateWithThree2`,
+`disambiguate_ThreeNoAuthorNoTitleEntries`, `disambiguate_YearSuffixAtTwoLevels`,
+`name_AfterInvertedName`, `number_SpacesMakeIsNumericFalse`,
+`punctuation_SuppressPrefixPeriodForDelimiterSemicolon` and
+`quotes_PunctuationNasty`. The baseline reaches 539 passes, 67 mismatches,
+231 unsupported and 8 unadapted cases, with no unexpected errors. All 529 previous
+passes and every other previously compared output remain unchanged.
+
+Four additional styles now reach comparison: `affix_WithCommas` exposes a
+citation-affix comma/semicolon collision; `magic_SubsequentAuthorSubstituteNotFooled`
+expects the historical short translator term `tran.` rather than the current
+built-in `trans.`; the two `testers_*AutoGeneratedZoteroPluginTest` fixtures need
+rich markup in family-only corporate names. These remain explicit mismatches.
+Four further styles advance to missing `presented at` locale terms, and
+`flipflop_Apostrophes` reaches invalid input with an empty item type. None are
+silently dropped or adjusted by the comparator.
+
+Local Swift Testing regressions cover minimal and deeper additions, unsuccessful
+trial rollback and retained successful subsets, ordering before conditional text
+and suffixes, last-name ellipses, independent roles and fallback names, extra
+bibliography detail, unchanged sorts, disabled/invalid flags, subsequent forms,
+included uncited entries, unconsumed history, session edits, deep macros,
+source preservation and HTML/DocBook/native PDF output. Ambiguity bookkeeping
+caches shared group memberships instead of allocating an item-to-item peer
+table. The unsupported-option regression now checks remaining year-suffix modes
+and invalid collapse values. No fixture or comparator changes are involved.
+
+Shared rich formatting for corporate literal and family-only names resolves
+`testers_FirstAutoGeneratedZoteroPluginTest` and
+`testers_SecondAutoGeneratedZoteroPluginTest`, reaching 541 passes, 65 mismatches,
+231 unsupported and 8 unadapted cases, with no unexpected errors. All 539 previous
+passes and every other compared output remain unchanged. The two fixtures store
+corporate names in family fields with empty given names and legacy institution
+metadata; using the shared formatter handles their scripts without requiring
+that metadata to be reclassified or rewritten.
+
+Local Swift Testing regressions cover literal/family-only representations,
+plain versus name-part formatting, nested font reversal, scripts/small caps and
+case protection, single entity decoding and unknown/encoded markup, apostrophes,
+role substitutes, et-al output, repeated-author markers, unchanged direct/macro
+sorts, literal priority, source preservation and HTML/DocBook/native PDF output.
+No fixture or comparator changes are involved.
+
+English presentation/document terms and legacy quoted-locator compatibility
+resolve `bugreports_LabelsOutOfPlace`,
+`bugreports_MovePunctuationInsideQuotesForLocator`,
+`bugreports_ThesisUniversityAppearsTwice` and
+`fullstyles_ChicagoNoteWithBibliographyWithPublisher`, reaching 545 passes,
+65 mismatches, 227 unsupported and 8 unadapted cases, with no unexpected errors.
+All 541 previous passes and every other compared output remain unchanged.
+The complete styles now render edited books, theses and publisher data, while
+quoted headword locators use the canonical sub-verbo term and locale-aware
+terminal punctuation.
+
+Local Swift Testing regressions cover term forms/fallback, group suppression
+with missing event data, locale overrides and explicitly empty terms, casing and
+period stripping, type conditions, source preservation, legacy/canonical locator
+conditions and ibid history, balanced versus unmatched/measurement quotes, and
+HTML/DocBook/native PDF output. No fixture or comparator changes are involved.
+
+Semantic personal-name initialization resolves `name_InTextMarkupInitialize`
+and `name_InTextMarkupNormalizeInitials`, reaching 547 passes, 63 mismatches,
+227 unsupported and 8 unadapted cases, with no unexpected errors. All 545 previous
+passes and every other compared output remain unchanged. The duplicate plain-name
+rendering branch is removed; one formatter now handles personal and corporate
+names with or without name-part rules. Plain sort-key initialization and rich
+initialization share the same token/spacing plan.
+
+Local Swift Testing regressions cover styled full names and existing initials,
+punctuation and gap fonts, compounds and lowercase particles, initialize=false,
+multi-letter initials across font boundaries, separately styled combining marks,
+case-protection remapping, name-part fonts/affixes, empty/period/nonbreaking-space
+separators, literal generated terminators and one-time entity decoding, rich
+family/particle/suffix fields, unchanged sorting and source metadata, and
+HTML/DocBook/native PDF output. Existing initialization/sorting regressions also
+pass. No fixture or comparator changes are involved.
+
+Default/by-cite given-name disambiguation adds 41 corpus passes, reaching
+588 passes, 69 mismatches, 180 unsupported and 8 unadapted cases, with no
+unexpected errors. All 547 previous passes and their compared outputs remain
+unchanged. The 48 changed observations comprise those passes, six newly exposed
+mismatches and one style reaching an existing missing short-form `anonymous`
+term error. The new mismatches concern historical citation-update markers
+(`bugreports_OldMhraDisambiguationFailure`, `disambiguate_DisambiguationHang`),
+raw page-range hyphens (`simplespace_case1`), family-field versus literal corporate
+repeat-author identity (`sort_ChicagoYearSuffix1/2`), and a role label lost during
+repeat-author substitution (`sort_SeparateAuthorsAndOthers`). These remain
+recorded limitations; fixtures, adapter and comparator are unchanged.
+
+Swift Testing regressions cover initials/full-name escalation, failed trials,
+multiple coauthors and retained last names, interaction with additional-name,
+conditional and year-suffix methods, bibliography detail, selection/session edits,
+rich fonts, unchanged sorting/source records, deep macros, unknown
+rules and HTML/DocBook/native PDF output. The full suite passes 1,101 tests.
+
+Global given-name disambiguation (`all-names`, `all-names-with-initials`,
+`primary-name`, and `primary-name-with-initials`) adds 12 corpus passes, reaching
+600 passes, 70 mismatches, 167 unsupported and 8 unadapted cases, with no
+unexpected errors. All 588 previous passes and every previously compared output
+remain unchanged. The one newly exposed mismatch, `bugreports_ByBy`, concerns a
+missing contributor “by” label in bibliography output; it is recorded separately
+from name expansion. No fixtures, adapter or comparator are changed.
+
+Swift Testing regressions cover already-distinct years, expansion of every
+ambiguous person versus only the first, initials-only failures and partial splits,
+repeated identities in eligible positions, a single cite containing distinct
+people with the same surname, hidden and newly revealed coauthors, substitutions
+and corporate first names, selection/session edits and included uncited records,
+deep macros, first/subsequent et-al sequences in both directions, repeated roles
+with different initialization settings, disabled flags, source immutability and
+rich name output in HTML, DocBook and native PDF. The full suite passes 1,115 tests.
+
+English author-related and recipient verb terms resolve `bugreports_ByBy`,
+reaching 601 passes, 69 mismatches, 167 unsupported and 8 unadapted cases, with
+no unexpected errors. All 600 previous passes and every other compared output
+remain unchanged. The fix adds locale data and uses the existing form fallback;
+there are no formatter, fixture, adapter or comparator changes. The missing
+reviewed-author “by” label noted above is now resolved.
+
+Swift Testing regressions cover explicit text and inherited name labels, empty
+noun forms, original/container/reviewed authors, recipient and composer verbs,
+local overrides including explicit empty forms, plurality, substitutes, label
+fonts and affixes, source immutability and review output through HTML, DocBook
+and native PDF. The full suite passes 1,121 tests.
+
+Empty structured-date handling resolves `date_LiteralFailGracefullyIfNoValue`,
+reaching 602 passes, 69 mismatches, 166 unsupported and 8 unadapted cases, with
+no unexpected errors. All 601 previous passes and every other compared output
+remain unchanged. `date_String` still reports unsupported raw date input.
+No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover empty outer arrays and objects, empty raw/literal
+representations, auxiliary circa metadata, date-variable presence across all six
+standard date fields, literal precedence, descriptive-group/affix suppression,
+substitute fallback, direct and macro sorting in both directions, malformed field
+and endpoint types, source preservation and HTML/DocBook/native PDF output. The
+full suite passes 1,127 tests.
+
+Semantic citation-item affix markup resolves `affix_PrefixWithDecorations`,
+`affix_WordProcessorAffixNoSpace`, `flipflop_CompleteCiteInPrefix`,
+`flipflop_LeadingMarkupWithApostrophe`, and `flipflop_LongComplexPrefix`, reaching
+607 passes, 64 mismatches, 166 unsupported and 8 unadapted cases, with no
+unexpected errors. All 602 previous passes and every other compared output
+remain unchanged. No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover prefix/suffix fonts, small caps and super/subscript,
+quote pairs across font boundaries and separate affix scopes, explicit punctuation
+fonts inside/outside quoted citations, duplicate boundary punctuation, nocase
+masks and nodecor/toggle fonts under layout casing, bounded/malformed/unknown
+markup, one-time entity decoding, visible prefix delimiter and note-capitalization
+rules, empty markup-only prefixes, citation links, source preservation and
+HTML/DocBook/native PDF output. The full suite passes 1,134 tests.
+
+Canonical family-only/literal repeat-name identity resolves
+`sort_ChicagoYearSuffix1` and `sort_ChicagoYearSuffix2`, reaching 609 passes,
+62 mismatches, 166 unsupported and 8 unadapted cases, with no unexpected errors.
+All 607 previous passes and every other compared output remain unchanged.
+The change affects matching only; source names, sorting and citation text retain
+their existing behavior. No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover alternating institution encodings across all
+four rules, empty/default fields, individual and partial-list replacements,
+personal-name parts and field-fallback isolation, rich names and marker affixes,
+empty markers, fallback roles, session reordering, source preservation and
+HTML/DocBook/native PDF output. The full suite passes 1,140 tests.
+
+English missing-metadata terms allow `bugreports_ChicagoAuthorDateLooping` to
+reach output comparison instead of failing for a missing `anonymous` term.
+The baseline is 609 passes, 63 mismatches, 165 unsupported and 8 unadapted cases,
+with no unexpected errors. All 609 previous passes and every other compared
+output remain unchanged. The new comparison mismatch is citation order: the
+fixture expects `(Anon.; Anon.; Manstein 1982)`, while this style has no citation
+sort and its input places Manstein first. A development-only check with
+citeproc-js 2.5.0 also returns `(Manstein 1982; Anon.; Anon.)`. Citation input
+order is retained; no fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover long/short forms and ordinary fallback, style-
+selected anonymous/place/publisher substitutes, populated metadata precedence,
+absence of automatic source values, descriptive-group suppression, locale
+and explicit empty overrides, casing/period stripping, macro sorting, unchanged
+source records and HTML/DocBook/native PDF output. The full suite passes
+1,145 tests.
+
+Word-based `capitalize-first` preserves mixed/uppercase first words and finds
+lowercase first words after leading punctuation or whitespace, including across
+semantic font/link boundaries. It now shares tokenization, protection, Unicode
+rewriting and locale-sensitive initials with the other word-casing forms; the
+old first-text-character branch is removed. The pinned corpus baseline is
+unchanged at 609 passes, 63 mismatches, 165 unsupported and 8 unadapted cases,
+with no unexpected errors or changed compared outputs. No fixture, adapter,
+comparator or baseline changes are needed.
+
+Swift Testing regressions cover mixed/uppercase words, punctuation/quotes and
+leading whitespace, numeric first words, compounds, first words split across
+fonts/links, protected first words, Unicode expansion and separately styled
+combining marks, Turkish/French casing, period stripping, element/layout affix
+scope, source preservation and HTML/DocBook/native PDF output. The full suite
+passes 1,151 tests.
+
+Citation grouping resolves `sort_CiteGroupDelimiter`, reaching 610 passes,
+63 mismatches, 164 unsupported and 8 unadapted cases, with no unexpected errors.
+All 609 previous passes and every other compared output remain unchanged.
+Groups use first rendered names/substitutes after sorting and disambiguation,
+retain full citation text, and keep source occurrence history independent from
+presentation order. No fixture, adapter or comparator changes are involved.
+Year/year-suffix collapsing remains a separate unsupported increment.
+
+Swift Testing regressions cover stable group positions and member order,
+sorting before grouping, explicit empty/whitespace delimiters, first-name-only
+comparison, name/field substitutes, disambiguated and et-al display, links,
+locators and rich occurrence affixes, note styles, numeric ranges, session edits,
+deep macros, original first/subsequent positions and subsequent history, source
+preservation and HTML/DocBook/native PDF output. The full suite passes
+1,163 tests.
+
+Year collapsing adds 36 corpus passes, reaching 646 passes, 66 mismatches,
+125 unsupported and 8 unadapted cases, with no unexpected errors. All 610 previous
+passes and every other previously compared output remain unchanged. The 46
+changed observations comprise 36 passes, three new comparison mismatches, six
+styles reaching a missing `retrieved` term, and one reaching an invalid empty
+input type. No fixture, adapter or comparator changes are involved.
+
+The newly exposed mismatches are `collapse_ChicagoAfterCollapse` (delimiter choice
+in an uncollapsed cluster), `magic_CitationLabelInBibliography` (automatic suffixes
+on bibliography years in a citation-label style), and `textcase_RepeatedTitleBug`
+(raw page hyphens when no page-range format is requested). These remain recorded
+limitations; the other compared output is unchanged. Note-style year groups use
+adjacency and their note delimiter, preserving order; in-text groups retain the
+stable sorting/grouping behavior introduced above. Year-suffix collapsing/ranges
+remain explicitly rejected.
+
+Swift Testing regressions cover targeted first-name suppression, own affixes and
+surrounding descriptive groups, unrelated matching title text and later names,
+name/field/date fallback consumption, empty dates, explicit/default delimiters,
+locator boundaries, rich affixes, links, given-name disambiguation, generated year
+suffixes and first-visible-year placement, first/subsequent history and session
+edits, adjacent note groups, deep macros, source/bibliography preservation and
+HTML/DocBook/native PDF output. Re-rendering uses isolated formatter copies while
+charging the existing shared execution budget. The full suite passes 1,176 tests.
+
+Upstream fixtures are not bundled as package/runtime resources.
+
+Run `swift test --filter AsciiDocBibliographyTests` with the native PDF build
+libraries installed. `scripts/native-pdf/run.sh` additionally exports the CSL
+specimens to `output/pdf/native-pdf/`: category, author-date, citation-only note, and
+contributor-label PDF, HTML, and DocBook files plus layout metrics. The normal CLI accepts the same input:
+
+```sh
+swift run asciidoc-swift html --xad Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.html
+swift run asciidoc-swift docbook --xad Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.xml
+swift run asciidoc-swift pdf --engine native Tests/AsciiDocBibliographyTests/Resources/csl-specimen.adoc -o csl.pdf
+```

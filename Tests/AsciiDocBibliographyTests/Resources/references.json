@@ -1,0 +1,4 @@
+[
+  {"id":"paper","type":"article-journal","title":"A study of reliable publication pipelines","author":[{"given":"Claire","family":"Jones"}],"container-title":"Journal of Document Systems","issued":{"date-parts":[[2023]]},"volume":12,"page":"21–35","categories":["reference"]},
+  {"id":"book","type":"book","title":"Structured documents in practice","author":[{"given":"Daniel","family":"Müller"}],"issued":{"date-parts":[[2022]]},"publisher":"Example Press","categories":["reference"]}
+]

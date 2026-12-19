@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Mattias Holm; SPDX-License-Identifier: Apache-2.0 -->
+<!-- Package customization; upstream stylesheets remain unchanged. -->
+<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+                xmlns:d="http://docbook.org/ns/docbook"
+                xmlns:fo="http://www.w3.org/1999/XSL/Format" version="1.0">
+  <xsl:import href="docbook-xsl-ns-1.79.2/fo/docbook.xsl"/>
+  <xsl:template match="d:emphasis[@role='italic' or @role='normal' or @role='normal-weight' or @role='smallcaps' or @role='normal-variant']">
+    <fo:inline>
+      <xsl:choose>
+        <xsl:when test="@role='italic'"><xsl:attribute name="font-style">italic</xsl:attribute></xsl:when>
+        <xsl:when test="@role='normal'"><xsl:attribute name="font-style">normal</xsl:attribute></xsl:when>
+        <xsl:when test="@role='normal-weight'"><xsl:attribute name="font-weight">normal</xsl:attribute></xsl:when>
+        <xsl:when test="@role='smallcaps'"><xsl:attribute name="font-variant">small-caps</xsl:attribute></xsl:when>
+        <xsl:when test="@role='normal-variant'"><xsl:attribute name="font-variant">normal</xsl:attribute></xsl:when>
+      </xsl:choose>
+      <xsl:apply-templates/>
+    </fo:inline>
+  </xsl:template>
+</xsl:stylesheet>

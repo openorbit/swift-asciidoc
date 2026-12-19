@@ -21,11 +21,13 @@
   <bridgehead>{{ block.titleHTML }}</bridgehead>
 
 {% elif block.kind == "listing" %}
+  {% if block.titleHTML %}<example><title>{{ block.titleHTML }}</title>{% endif %}
   {% if block.calloutMarkup %}
     <programlisting{% if block.language %} language="{{ block.language }}"{% endif %}>{{ block.calloutMarkup }}</programlisting>
   {% else %}
     <programlisting{% if block.language %} language="{{ block.language }}"{% endif %}><![CDATA[{{ block.textPlain }}]]></programlisting>
   {% endif %}
+  {% if block.titleHTML %}</example>{% endif %}
 
 {% elif block.kind == "literal" %}
   <literallayout>{{ block.textPlain }}</literallayout>
@@ -33,6 +35,13 @@
 {% elif block.kind == "math" %}
   {{ block.mathML }}
 
+{% elif block.kind == "list" and block.isCSLBibliography %}
+  <bibliolist role="csl-bibliography" {% if block.id %}xml:id="{{ block.id }}"{% endif %}>
+    {% if block.titleHTML %}<title>{{ block.titleHTML }}</title>{% endif %}
+    {% for item in block.items %}
+      <bibliomixed><anchor xml:id="{{ item.id }}"/>{% if item.bibliographyLabel %}<phrase role="csl-label">{{ item.bibliographyLabel }}</phrase> {% endif %}{{ item.principalHTML }}</bibliomixed>
+    {% endfor %}
+  </bibliolist>
 {% elif block.kind == "list" %}
   {% if block.listType == "callout" %}
     <calloutlist>
@@ -159,7 +168,7 @@
   <literallayout>{{ block.textPlain }}</literallayout>
 
 {% elif block.kind == "table" %}
-  <informaltable>
+  {% if block.titleHTML %}<table><title>{{ block.titleHTML }}</title>{% else %}<informaltable>{% endif %}
     <tgroup cols="{{ block.columnCount }}">
       {% if block.headerRowCount > 0 %}
         <thead>
@@ -182,7 +191,7 @@
         {% endfor %}
       </tbody>
     </tgroup>
-  </informaltable>
+  {% if block.titleHTML %}</table>{% else %}</informaltable>{% endif %}
 
 {% elif block.kind == "paragraph" and block.meta.attributes["latex-environment"] %}
   <formalpara>

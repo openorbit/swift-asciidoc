@@ -1,0 +1,395 @@
+// Copyright (c) 2026 Mattias Holm
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
+
+struct CSLNode: Sendable {
+    let name: String
+    let attributes: [String: String]
+    var children: [CSLNode] = []
+    var text = ""
+    subscript(_ key: String) -> String? { attributes[key] }
+    func child(_ name: String) -> CSLNode? { children.first { $0.name == name } }
+}
+
+/// An in-process CSL 1.0 style interpreter. Unsupported rules are rejected on
+/// loading, including rules on branches that happen not to be rendered.
+public struct CSLStyle: Sendable {
+    public enum CitationClass: String, Sendable { case inText = "in-text", note }
+    let root: CSLNode
+    let macros: [String: CSLNode]
+    let citation: CSLNode
+    let bibliography: CSLNode?
+    let terms: [String: String]
+    let dateFormats: [String: CSLNode]
+    let localeRules: CSLLocaleRules
+    public let locale: String
+    public let citationClass: CitationClass
+    public var hasBibliography: Bool { bibliography != nil }
+    public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
+    public var lineSpacing: Double { Double(bibliography?["line-spacing"] ?? "1")! }
+    public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
+
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
+        root = try CSLXML.parse(xml)
+        guard root.name == "style", root["version"] == "1.0",
+              let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),
+              root.children.filter({ $0.name == "citation" }).count == 1,
+              let citation = root.child("citation"), citation.children.filter({ $0.name == "layout" }).count == 1,
+              root.children.filter({ $0.name == "bibliography" }).count <= 1 else {
+            throw CSLError("CSL requires an independent version=1.0 style with class=in-text or note and one citation layout.")
+        }
+        let bibliography = root.child("bibliography")
+        if let bibliography, bibliography.children.filter({ $0.name == "layout" }).count != 1 {
+            throw CSLError("A CSL bibliography element requires exactly one layout.")
+        }
+        self.citation = citation; self.bibliography = bibliography
+        self.citationClass = citationClass
+        let locale = locale ?? root["default-locale"] ?? "en-US"
+        self.locale = locale
+        var macros: [String: CSLNode] = [:]
+        for macro in root.children where macro.name == "macro" {
+            guard let name = macro["name"], macros[name] == nil else { throw CSLError("Duplicate or unnamed CSL macro.") }
+            macros[name] = macro
+        }
+        self.macros = macros
+        var terms = Self.englishTerms
+        var dateFormats = Self.englishDates
+        var localeRules = CSLLocaleRules()
+        var externalLocale: CSLNode?
+        if let localeXML {
+            let node = try CSLXML.parse(localeXML)
+            externalLocale = node
+            guard node.name == "locale", node["xml:lang"] == locale else { throw CSLError("CSL locale XML must match \(locale).") }
+            try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
+        } else if locale != "en-US" && locale != "en" {
+            throw CSLError("Supply locale XML for CSL locale \(locale). Only en-US terms are built in.")
+        }
+        // Apply generic overrides before language and exact-dialect overrides,
+        // independently of their order in the style file.
+        for language in [nil, locale.split(separator:"-").first.map(String.init), Optional(locale)] {
+            for node in root.children where node.name == "locale" && node["xml:lang"] == language {
+                try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
+            }
+        }
+        self.terms = terms
+        self.dateFormats = dateFormats
+        self.localeRules = localeRules
+        try validate(root)
+        for date in dateFormats.values { try validate(date,parent:"locale") }
+        for date in externalLocale?.children.filter({ $0.name == "date" }) ?? [] { try validate(date,parent:"locale") }
+        var checked = Set<String>()
+        try checkMacros(root, stack: [], checked: &checked)
+    }
+    /// Includes conditions, sort keys and reachable macros, rather than unused
+    /// macros or bibliography-only dependencies.
+    func citationUsesVariable(_ variable: String) -> Bool {
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            for attribute in ["variable","is-numeric","is-uncertain-date"] {
+                if node[attribute]?.split(whereSeparator: \.isWhitespace).contains(Substring(variable)) == true { return true }
+            }
+            if let name = node["macro"], visited.insert(name).inserted,
+               let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return uses(citation)
+    }
+    /// Only reachable citation output conditions can expand ambiguous cites.
+    func citationUsesDisambiguation() -> Bool { citationTests("disambiguate") }
+    func citationUsesPosition() -> Bool { citationTests("position") }
+    func citationUsesSubsequentNames() -> Bool {
+        ["et-al-subsequent-min","et-al-subsequent-use-first"].contains {
+            root[$0] != nil || citation[$0] != nil || citationTests($0)
+        }
+    }
+    private func citationTests(_ attribute: String) -> Bool {
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            if node[attribute] != nil { return true }
+            if let name = node["macro"], visited.insert(name).inserted,
+               let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return citation.child("layout").map(uses) ?? false
+    }
+    /// Only output text calls count: conditions, sort-only macros and unused macros
+    /// must not disable automatic date-year suffix placement.
+    func explicitlyRendersYearSuffix(in container: CSLNode?) -> Bool {
+        guard let layout = container?.child("layout") else { return false }
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            if node.name == "text", node["variable"]?.split(whereSeparator: \.isWhitespace).contains("year-suffix") == true { return true }
+            if let name = node["macro"], visited.insert(name).inserted, let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return uses(layout)
+    }
+    private func checkMacros(_ node: CSLNode, stack: [String], checked: inout Set<String>) throws {
+        if let name = node["macro"] {
+            guard let macro = macros[name] else { throw CSLError("Unknown CSL macro \(name).") }
+            guard !stack.contains(name), stack.count < 32 else { throw CSLError("Recursive CSL macro \(name).") }
+            if !checked.contains(name) {
+                try checkMacros(macro, stack: stack + [name], checked: &checked)
+                checked.insert(name)
+            }
+        }
+        for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
+    }
+    static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","delimiter-precedes-et-al","et-al-use-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
+
+    static let inheritedNameOptions = nameOptions.subtracting(["form","delimiter"]).union(["name-form","name-delimiter","names-delimiter"])
+
+    private func validate(_ node: CSLNode, parent: String? = nil) throws {
+        if node.name == "info" {
+            if node.children.contains(where: { $0.name == "link" && $0["rel"] == "independent-parent" }) {
+                throw CSLError("Dependent CSL styles require their independent parent style.")
+            }
+            return
+        }
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-variant","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
+        let nameOptions = Self.nameOptions
+        let specific: [String: Set<String>] = [
+            "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen","page-range-format"]).union(Self.inheritedNameOptions), "macro": ["name"],
+            "citation": Self.inheritedNameOptions.union(["near-note-distance","collapse","cite-group-delimiter","after-collapse-delimiter","disambiguate-add-year-suffix","disambiguate-add-names","disambiguate-add-givenname","givenname-disambiguation-rule"]),
+            "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first","subsequent-author-substitute","subsequent-author-substitute-rule"]).union(Self.inheritedNameOptions),
+            "layout": ["delimiter"], "group": ["delimiter"],
+            "text": ["variable","macro","term","value","form","plural"],
+            "names": Set(["variable"]).union(nameOptions), "name": nameOptions, "name-part": ["name"],
+            "substitute": [], "et-al": ["term"], "label": ["variable","form","plural"],
+            "date": ["variable","delimiter","form","date-parts"], "date-part": ["name","form","range-delimiter"],
+            "number": ["variable","form"], "choose": [],
+            "if": ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"], "else-if": ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"], "else": [],
+            "sort": [], "key": ["variable","macro","sort","names-min","names-use-first","names-use-last"],
+            "locale": ["xmlns","version","xml:lang"], "terms": [], "term": ["name","form","gender","gender-form","match"], "style-options": ["limit-day-ordinals-to-day-1","punctuation-in-quote"], "single": [], "multiple": []]
+        guard let keys = specific[node.name], Set(node.attributes.keys).isSubset(of: keys.union(formatting)) else {
+            throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
+        }
+        if node.name == "name-part" {
+            let allowed: Set<String> = ["name","prefix","suffix","font-style","font-variant","font-weight","vertical-align","text-case"]
+            guard ["given","family"].contains(node["name"] ?? ""), Set(node.attributes.keys).isSubset(of:allowed) else {
+                throw CSLError("CSL name-part requires given/family and supported formatting or affixes.")
+            }
+        }
+        if node.name == "name", Set(node.children.compactMap { $0["name"] }).count != node.children.count {
+            throw CSLError("Duplicate or unnamed CSL name-part.")
+        }
+        if let uncertain = node["is-uncertain-date"] {
+            let variables = uncertain.split(whereSeparator: \.isWhitespace)
+            let dates: Set<String> = ["accessed","available-date","event-date","issued","original-date","submitted"]
+            guard !variables.isEmpty, variables.allSatisfy({ dates.contains(String($0)) }) else {
+                throw CSLError("CSL is-uncertain-date requires date variables.")
+            }
+        }
+        if let position = node["position"] {
+            let values = position.split(whereSeparator: \.isWhitespace)
+            guard !values.isEmpty, values.allSatisfy({ ["first","subsequent","ibid","ibid-with-locator","near-note"].contains(String($0)) }) else {
+                throw CSLError("Unsupported CSL position=\(position).")
+            }
+        }
+        if let raw = node["near-note-distance"] {
+            guard let distance = Int(raw), distance >= 0 else { throw CSLError("Invalid CSL near-note-distance.") }
+        }
+        let renderers: Set<String> = ["text","number","names","date","group","choose","label"]
+        let children: [String:Set<String>] = [
+            "style":["info","macro","citation","bibliography","locale"], "citation":["sort","layout"],
+            "bibliography":["sort","layout"], "layout":renderers, "macro":renderers, "group":renderers,
+            "if":renderers,"else-if":renderers,"else":renderers,"substitute":renderers,
+            "choose":["if","else-if","else"],"names":["name","label","substitute","et-al"],"name":["name-part"],
+            "date":["date-part"],"sort":["key"],"locale":["terms","date","style-options"],"terms":["term"],"term":["single","multiple"]]
+        guard node.children.allSatisfy({ (children[node.name] ?? []).contains($0.name) }) else {
+            throw CSLError("Unsupported child element in CSL \(node.name).")
+        }
+        let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
+            "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
+            "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
+            "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
+            "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
+            "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
+        for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
+        for key in ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"] {
+            if let raw = node[key] {
+                guard let value = Int(raw), value >= (key == "entry-spacing" ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
+            }
+        }
+        if node.name == "locale" { var check = CSLLocaleRules(); try check.apply(node) }
+        if node.name == "text", ["variable","macro","term","value"].filter({ node[$0] != nil }).count != 1 { throw CSLError("CSL text needs exactly one source.") }
+        if (["names","number"].contains(node.name) || (node.name == "date" && parent != "locale") || (node.name == "label" && parent != "names")), node["variable"] == nil { throw CSLError("CSL \(node.name) requires variable.") }
+        if node.name == "label" {
+            let forms: Set<String> = parent == "names" ? ["long","short","symbol","verb","verb-short"] : ["long","short","symbol"]
+            guard forms.contains(node["form"] ?? "long"), parent != "names" || node["variable"] == nil else {
+                throw CSLError("A CSL name label inherits its variable and accepts long/short/symbol/verb/verb-short forms; other labels require an explicit variable and long/short/symbol form.")
+            }
+        }
+        if node.name == "names" {
+            for name in ["name","label","substitute","et-al"] where node.children.filter({ $0.name == name }).count > 1 {
+                throw CSLError("Duplicate CSL \(name) in names.")
+            }
+            if let substitute = node.children.firstIndex(where: { $0.name == "substitute" }), substitute != node.children.count - 1 {
+                throw CSLError("CSL substitute must be the last child of names.")
+            }
+        }
+        if node.name == "names" {
+            let variables = node["variable"]!.split(whereSeparator: \.isWhitespace)
+            guard !variables.isEmpty, Set(variables).count == variables.count else { throw CSLError("CSL names requires a nonempty list of distinct variables.") }
+        }
+        if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-variant","font-weight","vertical-align"]) {
+            throw CSLError("Unsupported formatting on CSL et-al.")
+        }
+        if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }
+        if node.name == "style", let format = node["page-range-format"], CSLPageRanges.Format(rawValue:format) == nil { throw CSLError("Invalid CSL page-range-format.") }
+        if node.name == "number", let form = node["form"], !["numeric","ordinal","long-ordinal","roman"].contains(form) { throw CSLError("Invalid CSL number form.") }
+        if node.name == "date" {
+            if let form = node["form"], !["text","numeric"].contains(form) { throw CSLError("Invalid CSL date form.") }
+            if let parts = node["date-parts"], node["form"] == nil || !["year","year-month","year-month-day"].contains(parts) { throw CSLError("Invalid CSL date-parts selection.") }
+            if parent == "locale" {
+                guard node["form"] != nil, node["variable"] == nil, node["prefix"] == nil, node["suffix"] == nil, node["date-parts"] == nil, !node.children.isEmpty else { throw CSLError("A locale date requires a form and parts, without variable or affixes.") }
+            } else if node["form"] != nil, node["delimiter"] != nil || node.children.contains(where: { $0["prefix"] != nil || $0["suffix"] != nil }) {
+                throw CSLError("Localized date calls cannot override delimiters or part affixes.")
+            }
+            let names = node.children.compactMap { $0["name"] }
+            guard Set(names).count == names.count else { throw CSLError("Duplicate CSL date part.") }
+        }
+        if node.name == "date-part" {
+            let forms: [String: Set<String>] = ["year":["long","short"],"month":["long","short","numeric","numeric-leading-zeros"],"day":["numeric","numeric-leading-zeros","ordinal"]]
+            guard let name = node["name"], let values = forms[name], values.contains(node["form"] ?? (name == "day" ? "numeric" : "long")) else { throw CSLError("Unsupported CSL date-part.") }
+        }
+        if node.name == "name", let form = node["form"], !["short","long","count"].contains(form) { throw CSLError("Unsupported CSL name form.") }
+        if node.name == "names", let form = node["form"], !["short","long","count"].contains(form) { throw CSLError("Unsupported CSL names form.") }
+        if node.name == "text", let form = node["form"] {
+            let forms = node["term"] == nil ? ["short","long"] : ["short","long","symbol","verb","verb-short"]
+            if !forms.contains(form) { throw CSLError("Unsupported CSL text form.") }
+        }
+        for child in node.children { try validate(child,parent:node.name) }
+    }
+    private static func readLocale(_ node: CSLNode, terms: inout [String:String], dates: inout [String:CSLNode], localeRules: inout CSLLocaleRules) throws {
+        guard node.children.allSatisfy({ ["terms","date","info","style-options"].contains($0.name) }) else { throw CSLError("CSL locales support terms, date templates, and grammar options only.") }
+        try localeRules.apply(node)
+        var forms = Set<String>()
+        for date in node.children where date.name == "date" {
+            guard let form = date["form"], forms.insert(form).inserted else { throw CSLError("Duplicate or missing locale date form.") }
+            dates[form] = date
+        }
+        for term in node.child("terms")?.children ?? [] {
+            guard term.name == "term", let name = term["name"], Set(term.attributes.keys).isSubset(of:["name","form","gender","gender-form","match"]) else { throw CSLError("Unsupported CSL locale term.") }
+            let key = name + ":" + (term["form"] ?? "long")
+            terms[key] = term.child("single")?.text ?? term.text
+            terms[key+":plural"] = term.child("multiple")?.text ?? term.text
+        }
+    }
+    // Project-authored minimal English formats; no locale file is bundled.
+    static let englishDates: [String:CSLNode] = [
+        "text": .init(name:"date",attributes:["form":"text","delimiter":" "],children:[
+            .init(name:"date-part",attributes:["name":"month"]),
+            .init(name:"date-part",attributes:["name":"day","suffix":","]),
+            .init(name:"date-part",attributes:["name":"year"]) ]),
+        "numeric": .init(name:"date",attributes:["form":"numeric","delimiter":"/"],children:[
+            .init(name:"date-part",attributes:["name":"month","form":"numeric-leading-zeros"]),
+            .init(name:"date-part",attributes:["name":"day","form":"numeric-leading-zeros"]),
+            .init(name:"date-part",attributes:["name":"year"]) ])
+    ]
+    static let englishTerms: [String:String] = {
+        var terms = ["and:long":"and","and:symbol":"&","et-al:long":"et al.","page:long":"page","page:long:plural":"pages", "page:short":"p.","page:short:plural":"pp.","editor:long":"editor","editor:long:plural":"editors","editor:short":"ed.","editor:short:plural":"eds.","no date:long":"no date","no date:short":"n.d.","open-quote:long":"“","close-quote:long":"”"]
+        for (variable,singular,plural,short,shortPlural) in [
+            ("volume","volume","volumes","vol.","vols."),
+            ("number-of-volumes","volume","volumes","vol.","vols."),
+            ("number-of-pages","page","pages","p.","pp."),
+            ("page-first","page","pages","p.","pp."),
+            ("book","book","books","bk.","bks."),
+            ("chapter","chapter","chapters","chap.","chaps."),
+            ("chapter-number","chapter","chapters","chap.","chaps."),
+            ("column","column","columns","col.","cols."),
+            ("figure","figure","figures","fig.","figs."),
+            ("folio","folio","folios","fol.","fols."),
+            ("issue","issue","issues","no.","nos."),
+            ("line","line","lines","l.","ll."),
+            ("note","note","notes","n.","nn."),
+            ("opus","opus","opera","op.","opp."),
+            ("paragraph","paragraph","paragraphs","para.","paras."),
+            ("part","part","parts","pt.","pts."),
+            ("section","section","sections","sec.","secs."),
+            ("sub-verbo","sub verbo","sub verbis","s.v.","s.vv."),
+            ("verse","verse","verses","v.","vv."),
+            ("collection-number","number","numbers","no.","nos."),
+            ("edition","edition","editions","ed.","eds."),
+            ("number","number","numbers","no.","nos."),
+            ("version","version","versions","v.","v.")
+        ] {
+            terms[variable+":long"] = singular; terms[variable+":long:plural"] = plural
+            terms[variable+":short"] = short; terms[variable+":short:plural"] = shortPlural
+        }
+        for (name,singular,plural) in [("chapter","c.","cc."),("paragraph","¶","¶¶"),("section","§","§§")] {
+            terms[name+":symbol"] = singular; terms[name+":symbol:plural"] = plural
+        }
+        terms["circa:long"] = "circa"; terms["circa:short"] = "c."
+        terms["accessed:long"] = "accessed"
+        for (name,long,short) in [("anonymous","anonymous","anon."),("no-place","no place","n.p."),("no-publisher","no publisher","n.p.")] {
+            terms[name+":long"] = long; terms[name+":short"] = short
+        }
+        terms["presented at:long"] = "presented at the"
+        terms["letter:long"] = "letter"; terms["letter:short"] = "let."
+        terms["interview:long"] = "interview"; terms["interview:short"] = "int."
+        terms["open-inner-quote:long"] = "‘"; terms["close-inner-quote:long"] = "’"
+        terms["and others:long"] = "and others"
+        terms["ibid:long"] = "ibid."
+        terms["in:long"] = "in"
+        terms["page-range-delimiter:long"] = "–"
+        terms["ad:long"] = "AD"; terms["bc:long"] = "BC"
+        for (index,name) in ["Spring","Summer","Autumn","Winter"].enumerated() {
+            terms[String(format:"season-%02d:long",index+1)] = name
+        }
+        terms["editor:verb"] = "edited by"; terms["editor:verb-short"] = "ed. by"
+        terms["translator:long"] = "translator"; terms["translator:long:plural"] = "translators"
+        terms["editortranslator:long"] = "editor & translator"; terms["editortranslator:long:plural"] = "editors & translators"
+        terms["editortranslator:short"] = "ed. & trans."; terms["editortranslator:short:plural"] = "eds. & trans."
+        terms["editortranslator:verb"] = "edited & translated by"; terms["editortranslator:verb-short"] = "ed. & trans. by"
+        // Author-like roles have no noun label in English. Their verb forms
+        // remain distinct; omitted short forms use normal locale fallback.
+        for role in ["author","composer","container-author","original-author","recipient","reviewed-author"] {
+            terms[role+":long"] = ""
+        }
+        for role in ["container-author","original-author","reviewed-author"] { terms[role+":verb"] = "by" }
+        terms["recipient:verb"] = "to"
+        terms["composer:verb"] = "composed by"; terms["composer:verb-short"] = "comp. by"
+        terms["interviewer:long"] = ""
+        terms["interviewer:verb"] = "interview by"
+        terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
+        for (i, month) in ["January","February","March","April","May","June","July","August","September","October","November","December"].enumerated() {
+            let key = String(format:"month-%02d",i+1)
+            terms[key+":long"] = month; terms[key+":short"] = String(month.prefix(3))+"."
+        }
+        return terms
+    }()
+}
+
+private final class CSLXML: NSObject, XMLParserDelegate {
+    var stack: [CSLNode] = []
+    var root: CSLNode?
+    var failure: String?
+    var count = 0
+    static func parse(_ xml: String) throws -> CSLNode {
+        guard xml.utf8.count <= 2_000_000, !xml.contains("<!DOCTYPE"), !xml.contains("<!ENTITY") else { throw CSLError("CSL XML is too large or contains a document type/entity declaration.") }
+        let delegate = CSLXML(), parser = XMLParser(data:Data(xml.utf8))
+        parser.shouldResolveExternalEntities = false; parser.shouldProcessNamespaces = true; parser.delegate = delegate
+        guard parser.parse(), delegate.failure == nil, let root = delegate.root else { throw CSLError(delegate.failure ?? parser.parserError?.localizedDescription ?? "Invalid CSL XML.") }
+        return root
+    }
+    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String:String]) {
+        count += 1
+        if stack.count >= 64 || count > 20_000 { failure = "CSL XML nesting or node limit exceeded."; parser.abortParsing(); return }
+        if namespaceURI != "http://purl.org/net/xbiblio/csl", !stack.contains(where: { $0.name == "info" }) {
+            failure = "CSL XML requires the CSL namespace."; parser.abortParsing(); return
+        }
+        stack.append(.init(name:name,attributes:attributes))
+    }
+    func parser(_ parser: XMLParser, foundCharacters string: String) { if !stack.isEmpty { stack[stack.count-1].text += string } }
+    func parser(_ parser: XMLParser, foundCDATA data: Data) {
+        if let text = String(data:data,encoding:.utf8), !stack.isEmpty { stack[stack.count-1].text += text }
+    }
+    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+        guard let node = stack.popLast() else { return }
+        if stack.isEmpty { root = node } else { stack[stack.count-1].children.append(node) }
+    }
+}

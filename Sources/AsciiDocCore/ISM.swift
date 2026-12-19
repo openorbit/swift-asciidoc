@@ -57,8 +57,34 @@ public struct AdocRange: Sendable, Equatable {
     }
 }
 
+/// Font changes on a semantic span. Toggle is used for in-field emphasis that
+/// reverses the surrounding decoration, independently for each font property.
+public struct AdocInlineStyle: Sendable, Equatable, Codable {
+    public enum Value: String, Sendable, Codable { case on, off, toggle
+        public func resolve(_ inherited: Bool) -> Bool { self == .toggle ? !inherited : self == .on }
+    }
+    public var italic: Value?
+    public var bold: Value?
+    public var smallCaps: Value?
+    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil) {
+        self.italic = italic; self.bold = bold; self.smallCaps = smallCaps
+    }
+    public struct State: Sendable, Equatable {
+        public var italic = false, bold = false, smallCaps = false
+        public init() {}
+    }
+    public func resolved(over inherited: State) -> State {
+        var state = inherited
+        if let italic { state.italic = italic.resolve(state.italic) }
+        if let bold { state.bold = bold.resolve(state.bold) }
+        if let smallCaps { state.smallCaps = smallCaps.resolve(state.smallCaps) }
+        return state
+    }
+}
+
 public enum AdocInline: Sendable, Equatable {
     case text(String, span: AdocRange?)           // plain text leaf
+    case styled([AdocInline], style: AdocInlineStyle, span: AdocRange?)
     case strong([AdocInline], span: AdocRange?)   // ** ** or __ __
     case emphasis([AdocInline], span: AdocRange?) // * * or _ _
     case mono([AdocInline], span: AdocRange?)     // `code` (constrained/unconstrained left for later)
@@ -84,7 +110,8 @@ public extension Array where Element == AdocInline {
             case .text(let s, _):
                 out.append(s)
 
-            case .strong(let xs, _),
+            case .styled(let xs, _, _),
+                 .strong(let xs, _),
                  .emphasis(let xs, _),
                  .mono(let xs, _),
                  .mark(let xs, _),
@@ -281,9 +308,25 @@ public enum AdocListKind: Sendable, Equatable {
     case callout
 }
 
+/// A processed bibliography separates its destination, visible label, and
+/// citation text. Authored triple-bracket lists keep their original defaults.
+public struct AdocBibliographyPresentation: Sendable, Equatable {
+    public var label: [AdocInline]
+    public var citation: [AdocInline]
+    public var hangingIndent: Bool
+    public var lineSpacing: Double
+    public var entrySpacing: Double
+    public init(label: [AdocInline], citation: [AdocInline], hangingIndent: Bool = false,
+                lineSpacing: Double = 1, entrySpacing: Double = 1) {
+        self.label = label; self.citation = citation; self.hangingIndent = hangingIndent
+        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing
+    }
+}
+
 public struct AdocListItem: Sendable, Equatable {
     public var marker: String // "*", "-", "1.", etc.
     public var principal: AdocText // the item’s first line / principal text
+    public var bibliography: AdocBibliographyPresentation? = nil
     public var blocks: [AdocBlock] = [] // follow-on blocks via continuations
     public var id: String?
     public var title: AdocText?
@@ -1096,6 +1139,8 @@ public enum AdocTableVerticalAlignment: String, Sendable, Equatable {
 
 public struct AdocTableCell: Sendable, Equatable {
     public var text: String
+    /// Optional semantic content produced by shared processing, such as CSL.
+    public var inlines: [AdocInline]? = nil
     public var columnSpan: Int
     public var rowSpan: Int
     public var horizontalAlignment: AdocTableColumnAlignment?
@@ -1429,10 +1474,13 @@ public extension AdocTable {
 
         for ch in line {
             if escaped {
+                // PSV only escapes its separator and the backslash itself.
+                // Preserve TeX commands and other inline escapes for consumers.
+                let prefix = ch == sep || ch == "\\" ? "" : "\\"
                 if collectingContent {
-                    contentBuffer.append(ch)
+                    contentBuffer += prefix; contentBuffer.append(ch)
                 } else {
-                    specBuffer.append(ch)
+                    specBuffer += prefix; specBuffer.append(ch)
                 }
                 escaped = false
                 continue
@@ -1457,6 +1505,11 @@ public extension AdocTable {
             } else {
                 specBuffer.append(ch)
             }
+        }
+
+        if escaped {
+            if collectingContent { contentBuffer.append("\\") }
+            else { specBuffer.append("\\") }
         }
 
         if collectingContent {

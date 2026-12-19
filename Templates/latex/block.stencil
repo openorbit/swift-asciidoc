@@ -42,6 +42,12 @@
 {{ block.textPlain }}
 \end{verbatim}
 
+{% elif block.kind == "list" and block.isCSLBibliography %}
+\begin{description}
+{% for item in block.items %}
+\item[{{ item.bibliographyLabel }}] \label{ {{ item.id }} } {{ item.principalHTML }}
+{% endfor %}
+\end{description}
 {% elif block.kind == "list" %}
 {% if block.listType == "unordered" %}
 \begin{itemize}

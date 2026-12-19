@@ -52,12 +52,25 @@ package func parseInlines(_ text: String, baseSpan: AdocRange?) -> [AdocInline] 
         
         let targetString: String? = (targetEnd == afterColon) ? nil : String(text[afterColon..<targetEnd])
 
-        // Find matching ']' (simple version: no nesting)
+        // Parsed inline content and equations may contain nested bracket pairs.
+        // Their inner closing bracket must not terminate the enclosing macro.
+        let nestedBrackets = name == "footnote" || ["http", "https", "mailto"].contains(name) || AdocMathKind(macroName: name) != nil
         var j = text.index(after: targetEnd)
-        while j < text.endIndex, text[j] != "]" {
+        var depth = 1
+        while j < text.endIndex {
+            if nestedBrackets, text[j] == "\\" {
+                j = text.index(after: j)
+                if j < text.endIndex { j = text.index(after: j) }
+                continue
+            }
+            if nestedBrackets, text[j] == "[" { depth += 1 }
+            if text[j] == "]" {
+                depth -= 1
+                if depth == 0 { break }
+            }
             j = text.index(after: j)
         }
-        guard j < text.endIndex, text[j] == "]" else { return nil }
+        guard j < text.endIndex, depth == 0 else { return nil }
 
         let bodyRange = text.index(after: targetEnd)..<j
         let body = String(text[bodyRange])
@@ -222,10 +235,18 @@ package func parseInlines(_ text: String, baseSpan: AdocRange?) -> [AdocInline] 
 
         i = text.index(after: i) // after '['
         let labelStart = i
-        while i < end, text[i] != "]" {
+        var depth = 1
+        while i < end {
+            if text[i] == "\\" {
+                i = text.index(after: i)
+                if i < end { i = text.index(after: i) }
+                continue
+            }
+            if text[i] == "[" { depth += 1 }
+            if text[i] == "]" { depth -= 1; if depth == 0 { break } }
             i = text.index(after: i)
         }
-        guard i < end, text[i] == "]" else { return nil }
+        guard i < end, depth == 0 else { return nil }
 
         let label = String(text[labelStart..<i])
         let next = text.index(after: i) // position after ']'

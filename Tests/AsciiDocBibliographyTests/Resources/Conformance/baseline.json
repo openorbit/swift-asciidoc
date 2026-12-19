@@ -1,0 +1,4943 @@
+{
+  "cases" : [
+    {
+      "actualFingerprint" : "b0c5e47a225c89d4",
+      "id" : "affix_CommaAfterQuote",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e3432f90eda87140",
+      "id" : "affix_InterveningEmpty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "12478719baffa88e",
+      "id" : "affix_MovingPunctuation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e2489af59b1f71bd",
+      "id" : "affix_PrefixFullCitationTextOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d015ffeb6f712182",
+      "id" : "affix_PrefixWithDecorations",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "cae1da3ee12850ef",
+      "id" : "affix_SpaceWithQuotes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6404e46115e1fb59",
+      "id" : "affix_TextNodeWithMacro",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6c6b8203bdde61fc",
+      "id" : "affix_WithCommas",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "a561c3014bc83ae7",
+      "id" : "affix_WordProcessorAffixNoSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0b75919922bcee3",
+      "id" : "bugreports_Abnt",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_AccidentalAllCaps",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_AllCapsLeakage",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "e3faab5422a3b0b8",
+      "id" : "bugreports_ApostropheOnParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_ArabicLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "cbee9874cf3c9c66",
+      "id" : "bugreports_AsaSpacing",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ce18ed0c791bda22",
+      "id" : "bugreports_AsmJournals",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "33b92bb7328b3ed6",
+      "id" : "bugreports_AuthorPosition",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "dd6b661d1f3efe6a",
+      "id" : "bugreports_AuthorYear",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c64a4d07e7ac3eb6",
+      "id" : "bugreports_AutomaticallyDeleteItemsFails",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "58434eddfee38788",
+      "id" : "bugreports_BadCitationUpdate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_BadDelimiterBeforeCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "5a0ad60a79341551",
+      "id" : "bugreports_ByBy",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "39e053ee1219e502",
+      "id" : "bugreports_CapsAfterOneWordPrefix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "98f9a48c9bd06ed3",
+      "id" : "bugreports_ChicagoAuthorDateLooping",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "d21d9d4c2e83b2f0",
+      "id" : "bugreports_ChineseCharactersFamilyOnlyPluralLabel",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "38d3110180cf580c",
+      "id" : "bugreports_CitationSortsWithEtAl",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d6a78f7d2a8dccb8",
+      "id" : "bugreports_CollapseFailure",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a718e884e974d564",
+      "id" : "bugreports_ContainerTitleShort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8578e01793b965d3",
+      "id" : "bugreports_ContentPunctuationDuplicate1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "899ac78db7b0204f",
+      "id" : "bugreports_ContextualPluralWithMainItemFields",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "f0b94b26aa938682",
+      "id" : "bugreports_CreepingAddNames",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2fdabff71b19e9d4",
+      "id" : "bugreports_DelimiterOnLayout",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "145ba2fc9b1cb35a",
+      "id" : "bugreports_DelimitersOnLocator",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_DemoPageFullCiteCruftOnSubsequent",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "actualFingerprint" : "a46a02fdc9113e01",
+      "id" : "bugreports_DisambiguationAddNames",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "16357b94ae4e656b",
+      "id" : "bugreports_DisambiguationAddNamesBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_DoubleEncodedAngleBraces",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "46dfd9d9075099e9",
+      "id" : "bugreports_DroppingGroupDelimiterSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f02895ca9e27af24",
+      "id" : "bugreports_DuplicateSpaces",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0ad22d5dcebbb88",
+      "id" : "bugreports_DuplicateSpaces2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f2929c9c92f258a3",
+      "id" : "bugreports_DuplicateSpaces3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "461d6a54f0b4223f",
+      "id" : "bugreports_DuplicateTerminalPunctuationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "27a9fbd07d327ad6",
+      "id" : "bugreports_EmptyIfMatchNoneFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_EnvAndUrb",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "actualFingerprint" : "8af95c5d98e8c130",
+      "id" : "bugreports_EtAlSubsequent",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_FourAndFour",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "bugreports_FrenchApostrophe",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_GreekStyleProblems",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_GreekStyleTwoEditors",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "2d1f1699c9d8e49c",
+      "id" : "bugreports_IeeePunctuation",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "f6d20b0ab8a75cfe",
+      "id" : "bugreports_LabelsOutOfPlace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_LegislationCrash",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_MatchedAuthorAndDate",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_MissingItemInJoin",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "98c247da4364dfdc",
+      "id" : "bugreports_MovePunctuationInsideQuotesForLocator",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_NoCaseEscape",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "b6079df4b73d0c60",
+      "id" : "bugreports_NoEventInNestedMacroWithOldProcessor",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_NoTitle",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "af2d3f0a1efcaa5a",
+      "id" : "bugreports_NumberAffixEscape",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "7ff4a16bd28f094f",
+      "id" : "bugreports_NumberInMacroWithVerticalAlign",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1f9608e1dc3aa122",
+      "id" : "bugreports_OldMhraDisambiguationFailure",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "1e56535ad01f85d4",
+      "id" : "bugreports_OverwriteCitationItems",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_ProcessorHang1",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "b4d14f82c19642d5",
+      "id" : "bugreports_SectionAndLocator",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "227f46d3ee01b277",
+      "id" : "bugreports_SelfLink",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_SimpleBib",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "bugreports_SingleQuote",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "6bba12566deba45f",
+      "id" : "bugreports_SingleQuoteXml",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "27a9fbd07d327ad6",
+      "id" : "bugreports_SingletonIfMatchNoneFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_SmallCapsEscape",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "22fdc1e6c7a959f9",
+      "id" : "bugreports_SortSecondaryKey",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a8934afcdc5eda19",
+      "id" : "bugreports_SortSecondaryKeyBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "db7c0839039ba88a",
+      "id" : "bugreports_SortedIeeeItalicsFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_StyleError001",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "afc73cfd654c5779",
+      "id" : "bugreports_ThesisUniversityAppearsTwice",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7e56381ae5eab930",
+      "id" : "bugreports_TitleCase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "de8839c349889349",
+      "id" : "bugreports_UndefinedBeforeVal",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "cf4260c3a0732b64",
+      "id" : "bugreports_UndefinedInName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "39bf1b9ae83630be",
+      "id" : "bugreports_UndefinedInName2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "bugreports_UndefinedInName3",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "actualFingerprint" : "e5a5a3c539b5bb69",
+      "id" : "bugreports_UndefinedNotString",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "f0f8b4c29eca2e40",
+      "id" : "bugreports_UndefinedStr",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "890a2b072c05f1f2",
+      "id" : "bugreports_UnisaHarvardInitialization",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b11eed38fd0209c7",
+      "id" : "bugreports_YearSuffixInHarvard1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7ac8e06a4e413e2c",
+      "id" : "bugreports_YearSuffixLingers",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6f5f077f92e04e5e",
+      "id" : "bugreports_disambigHang",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ee27481fd46e74f2",
+      "id" : "bugreports_disambiguate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7b91735c7e8f162d",
+      "id" : "bugreports_effingBug",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "15ee0b245cb1e6f7",
+      "id" : "bugreports_ikeyOne",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a4abb17003b923ab",
+      "id" : "bugreports_parenthesis",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "26b5d0ba3c49d221",
+      "id" : "bugreports_parseName",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "099cad17f67ae4c1",
+      "id" : "bugreports_undefinedCrash",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8287061c260abf49",
+      "id" : "collapse_AuthorCollapse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0c0659c84021bd50",
+      "id" : "collapse_AuthorCollapseDifferentAuthorsOneWithEtAl",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ce7a1f010971f3a1",
+      "id" : "collapse_AuthorCollapseNoDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "482c8cc3f131b8c4",
+      "id" : "collapse_AuthorCollapseNoDateSorted",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9ec6998fa03a5962",
+      "id" : "collapse_ChicagoAfterCollapse",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "4e140cdbf9762477",
+      "id" : "collapse_CitationNumberRangesInsert",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e58411eb164b5dc4",
+      "id" : "collapse_CitationNumberRangesMixed",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ef78fafc1204e106",
+      "id" : "collapse_CitationNumberRangesMixed2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7c9f63fa3689fa3f",
+      "id" : "collapse_CitationNumberRangesMixed3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7466c6a34d4dffc4",
+      "id" : "collapse_CitationNumberRangesOneOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6866ee59f0d8ecd0",
+      "id" : "collapse_CitationNumberRangesWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6866ee59f0d8ecd0",
+      "id" : "collapse_CitationNumberRangesWithAffixesGrouped",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "collapse_CitationNumberRangesWithAffixesGroupedLocator",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "42e15610f71f70c1",
+      "id" : "collapse_CitationNumberRangesWithAffixesNoCollapse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9bb62dc9295d58d2",
+      "id" : "collapse_NumericDuplicate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4eb28b75c1783134",
+      "id" : "collapse_NumericDuplicate2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "collapse_TrailingDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixCollapseNoRange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixCollapseNoYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "collapse_YearSuffixImplicitCollapseNoYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "e47a1fd5fa4aac38",
+      "id" : "condition_EmptyDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a8d05b956f35249e",
+      "id" : "condition_EmptyIsNumericFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "33193a7563b60b57",
+      "id" : "condition_EmptyIsUncertainDateFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "feac5a0c949539b2",
+      "id" : "condition_EmptyShortTitleFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1ecbdae58348464d",
+      "id" : "condition_FirstNullAny",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2bb8000e90aaa478",
+      "id" : "condition_LocatorIsFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3227a4bcf826abd2",
+      "id" : "condition_MatchAll",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2c62726c24edca64",
+      "id" : "condition_NameAndTextVars",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "704e59fab561c2a5",
+      "id" : "condition_NumberIsNumeric",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "704e59fab561c2a5",
+      "id" : "condition_NumeralIsNumeric",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "704e59fab561c2a5",
+      "id" : "condition_NumeralWithTextIsNumeric",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "74d2aacbdca94c3b",
+      "id" : "condition_RefTypeBranching",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e80274ad3e868a59",
+      "id" : "condition_SingletonIfMatchNone",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "09dccb2f68f0a098",
+      "id" : "condition_TextIsNotNumeric",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d6e6a77b17571ff0",
+      "id" : "condition_VariableAll",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d6e6a77b17571ff0",
+      "id" : "condition_VariableAny",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d6e6a77b17571ff0",
+      "id" : "condition_VariableNone",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c4b083f4553acf78",
+      "id" : "date_Accessed",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "date_AccessedCrash",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "3b8a36e6b19cbcb5",
+      "id" : "date_DateAD",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ad272640049b3bf8",
+      "id" : "date_DateBC",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "cbf29ce484222325",
+      "id" : "date_DateNoDateNoTest",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "e807e2e7dcc38a0e",
+      "id" : "date_DateNoDateWithTest",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a9b2373eee99d180",
+      "id" : "date_DayOrdinalDayOneOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3756a5d442a39a04",
+      "id" : "date_DisappearingBug",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "183e2e0b358bfc77",
+      "id" : "date_EmptyStrings",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9d03b2e77c723b12",
+      "id" : "date_IgnoreNonexistentSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c4d5a16086952eec",
+      "id" : "date_InPress",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4ebc9c9711c8e19f",
+      "id" : "date_January",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "facdf3032154e02e",
+      "id" : "date_KeyVariable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "07cdbf011e8d8357",
+      "id" : "date_LiteralFailGracefullyIfNoValue",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-af-ZA",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ar-AR",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-bg-BG",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ca-AD",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-cs-CZ",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-da-DK",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-de-AT",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-de-CH",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-de-DE",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-el-GR",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-en-US",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-es-ES",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-et-EE",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-fr-FR",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-he-IL",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-hu-HU",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-is-IS",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-it-IT",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ja-JP",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-kh-KH",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ko-KR",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-mn-MN",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-nb-NO",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-nl-NL",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-pl-PL",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-pt-BR",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-pt-PT",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ro-RO",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-ru-RU",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sk-SK",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sl-SL",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sr-RS",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-sv-SE",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-th-TH",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-tr-TR",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-uk-UA",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-vi-VN",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-zh-CN",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_LocalizedDateFormats-zh-TW",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "a29488e46642af0b",
+      "id" : "date_LocalizedNumericDefault",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3034bdad88a73dee",
+      "id" : "date_LocalizedNumericDefaultMissingDay",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "34e9fdeb61170a84",
+      "id" : "date_LocalizedNumericDefaultWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "183e290b358bf3f8",
+      "id" : "date_LocalizedNumericYear",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3034bdad88a73dee",
+      "id" : "date_LocalizedNumericYearMonth",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7bb8d828ded03d54",
+      "id" : "date_LocalizedNumericYearRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "34e9fdeb61170a84",
+      "id" : "date_LocalizedNumericYearWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "09747cd1c4961049",
+      "id" : "date_LocalizedTextDefault",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b855cdfcb592f037",
+      "id" : "date_LocalizedTextDefaultMissingDay",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1a58d48932d6de6a",
+      "id" : "date_LocalizedTextDefaultWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5d2676798e8fbbb8",
+      "id" : "date_LocalizedTextInStyleLocaleWithTextCase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e6cec8e526f35b38",
+      "id" : "date_LocalizedTextMonthFormOverride",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "183e290b358bf3f8",
+      "id" : "date_LocalizedTextYear",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b855cdfcb592f037",
+      "id" : "date_LocalizedTextYearMonth",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "64ea400c668d327d",
+      "id" : "date_LocalizedTextYearWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7941fe28fb7fb624",
+      "id" : "date_LocalizedWithInStyleFormatting",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1a58d48932d6de6a",
+      "id" : "date_LongMonth",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "date_LopsidedDataYearSuffixCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "63f0bfacf2c00f6b",
+      "id" : "date_MaskNonexistentWithCondition",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "65a695e9d2bc3d6c",
+      "id" : "date_NegativeDateSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "65a695e9d2bc3d6c",
+      "id" : "date_NegativeDateSortViaMacro",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "250b48ac659df6a1",
+      "id" : "date_NegativeDateSortViaMacroOnYearMonthOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1756972f870324e9",
+      "id" : "date_NoDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6b6490cb367fdb84",
+      "id" : "date_NonexistentSortReverseBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e8a7f17782faeaf6",
+      "id" : "date_NonexistentSortReverseCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4471d487d3d73ce0",
+      "id" : "date_OtherAlone",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c97160507d219c00",
+      "id" : "date_OtherWithDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1c9f40f25e854544",
+      "id" : "date_RangeDelimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1443f43997902897",
+      "id" : "date_SeasonRange1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9676f8fdadfc4426",
+      "id" : "date_SeasonRange2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f4bf1a5d5ad63c8e",
+      "id" : "date_SeasonRange3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a3041100aae4deb0",
+      "id" : "date_SeasonSubstituteInGroup",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "28cf158e107b72b5",
+      "id" : "date_SortEmptyDatesBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "19ff44aff87f290f",
+      "id" : "date_SortEmptyDatesCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "date_String",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "09a7473b22d8d819",
+      "id" : "date_TextFormFulldateDayRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "18b5468d94eadccd",
+      "id" : "date_TextFormFulldateMonthRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5ca60162448bf36a",
+      "id" : "date_TextFormFulldateYearRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ef6994de2b89f1f1",
+      "id" : "date_TextFormMonthdateMonthRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "65b507b206a222da",
+      "id" : "date_TextFormMonthdateYearRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8b2bf3f98a3032b7",
+      "id" : "date_TextFormYeardateYearRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "076eb8ca4212fd52",
+      "id" : "date_TextFormYeardateYearRangeOpen",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6d303a43cc18fd60",
+      "id" : "date_Uncertain",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "date_VariousInvalidDates",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "date_YearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "812cf4a292418bfe",
+      "id" : "date_YearSuffixImplicitWithNoDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "828dbfee415e50e2",
+      "id" : "date_YearSuffixImplicitWithNoDateOneOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "812cf4a292418bfe",
+      "id" : "date_YearSuffixWithNoDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f9251b36fcc69a83",
+      "id" : "decorations_AndTermUnaffectedByNameDecorations",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "decorations_Baseline",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "171af8dcf13e78a0",
+      "id" : "decorations_NestedQuotes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "273791f71977862f",
+      "id" : "decorations_NestedQuotesInnerReverse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "52fb2014d6c2c37c",
+      "id" : "decorations_NoNormalWithoutDecoration",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7020f77aae5323c3",
+      "id" : "decorations_SimpleFlipFlop",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ae8f12fb67ff7472",
+      "id" : "decorations_SimpleQuotes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a000c1d139757fc0",
+      "id" : "disambiguate_AddNamesFailure",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a000c1d139757fc0",
+      "id" : "disambiguate_AddNamesFailureWithAddGivenname",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f03278e4a85b0b96",
+      "id" : "disambiguate_AddNamesSuccess",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "12f84501814ac885",
+      "id" : "disambiguate_AllNamesBaseNameCountOnFailureIfYearSuffixAvailable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bb59fad9a0155327",
+      "id" : "disambiguate_AllNamesGenerally",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "175f2b6fb5c770d1",
+      "id" : "disambiguate_AllNamesSimpleSequence",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_AllNamesWithInitialsBibliography",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "8a7d7392a38245b2",
+      "id" : "disambiguate_AllNamesWithInitialsGenerally",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c540f058d4f41041",
+      "id" : "disambiguate_AndreaEg1a",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a33e05168c21cfae",
+      "id" : "disambiguate_AndreaEg1b",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f6649ee7cee1b36e",
+      "id" : "disambiguate_AndreaEg1c",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a33e05168c21cfae",
+      "id" : "disambiguate_AndreaEg2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "05f03b91c32887f1",
+      "id" : "disambiguate_AndreaEg3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a33e05168c21cfae",
+      "id" : "disambiguate_AndreaEg4",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "05f03b91c32887f1",
+      "id" : "disambiguate_AndreaEg5",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d9b08782043c5c0c",
+      "id" : "disambiguate_BasedOnEtAlSubsequent",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1c02b4a6ffc46446",
+      "id" : "disambiguate_BasedOnSubsequentFormWithBackref2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "22d7d94d9de1b473",
+      "id" : "disambiguate_ByCiteBaseNameCountOnFailureIfYearSuffixAvailable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "28706056f8df97a7",
+      "id" : "disambiguate_ByCiteDisambiguateCondition",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "24bdb11626c667ab",
+      "id" : "disambiguate_ByCiteGivennameExpandCrossNestedNames",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "db7c819c15cdcdce",
+      "id" : "disambiguate_ByCiteGivennameNoShortFormInitializeWith",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "206e71667f7a8c39",
+      "id" : "disambiguate_ByCiteGivennameShortFormInitializeWith",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "082dbd680d64708e",
+      "id" : "disambiguate_ByCiteGivennameShortFormNoInitializeWith",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_ByCiteIncremental1",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "f8333472111da900",
+      "id" : "disambiguate_ByCiteIncremental2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fa893314f1eea432",
+      "id" : "disambiguate_ByCiteIsDefault",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "49b1c8927b2741fd",
+      "id" : "disambiguate_ByCiteMinimalGivennameExpandMinimalNames",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "22d7d94d9de1b473",
+      "id" : "disambiguate_ByCiteRetainNamesOnFailureIfYearSuffixNotAvailable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fc52086aa0477b8a",
+      "id" : "disambiguate_ByCiteTwoAuthorsSameCite",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2d1b4288a2b1291a",
+      "id" : "disambiguate_ByCiteTwoAuthorsSameFamilyName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9cf6c11f1612eb75",
+      "id" : "disambiguate_CitationLabelDefault",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6b8a434d1ebea90b",
+      "id" : "disambiguate_CitationLabelInData",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "35824be711b644d9",
+      "id" : "disambiguate_DifferentSpacingInInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_DisambiguateTrueAndYearSuffixOne",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "7f9c03025ae057d3",
+      "id" : "disambiguate_DisambiguateTrueReflectedInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "deacd3ce8596638d",
+      "id" : "disambiguate_DisambiguateWithThree",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "58e3b63ead4306ad",
+      "id" : "disambiguate_DisambiguateWithThree2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "01cd2deeb5a025de",
+      "id" : "disambiguate_DisambiguationHang",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "3502fb8ad4274d51",
+      "id" : "disambiguate_ExtraTextCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d8cdc506e74653da",
+      "id" : "disambiguate_FailWithYearSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e30a6638d9ea922d",
+      "id" : "disambiguate_FamilyNameOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c09b854699295430",
+      "id" : "disambiguate_HonorFullnameInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fe930dcb943e8aa0",
+      "id" : "disambiguate_ImplicitYearSuffixOnceOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "77f1f59c3f51c8a0",
+      "id" : "disambiguate_IncrementalExtraText",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_InitializeWithButNoDisambiguation",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "3d1bf013e177d5d4",
+      "id" : "disambiguate_LastOnlyFailWithByCite",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4d15fc32851af9c7",
+      "id" : "disambiguate_NoTextElementUsesYearSuffixVariable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e7ada619ba9d25c8",
+      "id" : "disambiguate_PrimaryNameGenerally",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9affb6f96d7d121e",
+      "id" : "disambiguate_PrimaryNameWithInitialsLimitedToPrimary",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "648cfb48b456e362",
+      "id" : "disambiguate_PrimaryNameWithNonDroppingParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bda63c8dbe8d888c",
+      "id" : "disambiguate_PrimaryNameWithParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_SetsOfNames",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "9f321951b005d07f",
+      "id" : "disambiguate_SkipAccessedYearSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3099ffe3d4389aa5",
+      "id" : "disambiguate_ThreeNoAuthorNoTitleEntries",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9f1cf6a68b09a4a2",
+      "id" : "disambiguate_ToInitialOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "58d977fbdc22ae27",
+      "id" : "disambiguate_Trigraph",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_WithOriginalYear",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "5cd29cd5cd2bb0d2",
+      "id" : "disambiguate_YearCollapseWithInstitution",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "20e6586b85c69dbc",
+      "id" : "disambiguate_YearSuffixAndSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6f86170f23997bf0",
+      "id" : "disambiguate_YearSuffixAtTwoLevels",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c5ae32e78fcc1186",
+      "id" : "disambiguate_YearSuffixFiftyTwoEntries",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c5ae32e78fcc1186",
+      "id" : "disambiguate_YearSuffixFiftyTwoEntriesByCite",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "51b4fb8042c5e708",
+      "id" : "disambiguate_YearSuffixMacroSameYearExplicit",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "51b4fb8042c5e708",
+      "id" : "disambiguate_YearSuffixMacroSameYearImplicit",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "80737b578be49ca2",
+      "id" : "disambiguate_YearSuffixMidInsert",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "disambiguate_YearSuffixMixedDates",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "a42ab57c52048b96",
+      "id" : "disambiguate_YearSuffixTwoPairsBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a42ab57c52048b96",
+      "id" : "disambiguate_YearSuffixTwoPairsFirstNameBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f72239963e4431ae",
+      "id" : "disambiguate_YearSuffixTwoPairsFullNamesBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7fa1d2c9a2ae3c94",
+      "id" : "disambiguate_YearSuffixWithEtAlSubsequent",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "827d00451ffcfbdc",
+      "id" : "disambiguate_YearSuffixWithMixedCreatorTypes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "display_AuthorAsHeading",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_DisplayBlock",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "display_LostSuffix",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "f5ec1b24585341fa",
+      "id" : "display_SecondFieldAlignClone",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "bd8d561a6c51d97e",
+      "id" : "display_SecondFieldAlignMigratePunctuation",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "01623b163a18cc9c",
+      "id" : "etal_CitationAndBibliographyDecorationsInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "81562e8427265014",
+      "id" : "etal_CitationAndBibliographyDecorationsInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "42f72f9d7992c084",
+      "id" : "etal_ShortFormOfName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "etal_UseZeroFirst",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_ApostropheInsideTag",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "flipflop_Apostrophes",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "24e9fbade7a5a26e",
+      "id" : "flipflop_BoldfaceNodeLevelMarkup",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "a22ae2657a507d3a",
+      "id" : "flipflop_CompleteCiteInPrefix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4af9bce2bcde1b0e",
+      "id" : "flipflop_ItalicsFlipped",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0d08939aca7aea2d",
+      "id" : "flipflop_ItalicsSimple",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2101f3f63b976e83",
+      "id" : "flipflop_ItalicsWithOk",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "367963a64f10af66",
+      "id" : "flipflop_ItalicsWithOkAndTextcase",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "c96d2d2e0acdb990",
+      "id" : "flipflop_LeadingMarkupWithApostrophe",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "74bff9da36b4761e",
+      "id" : "flipflop_LeadingSingleQuote",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "5d34b9c61a9fa544",
+      "id" : "flipflop_LongComplexPrefix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "flipflop_NumericField",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "5fa38f9a3f31830f",
+      "id" : "flipflop_OrphanQuote",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "714cb2228738fc6c",
+      "id" : "flipflop_QuotesInFieldNotOnNode",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "d044622a887701c4",
+      "id" : "flipflop_QuotesNodeLevelMarkup",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2945b88a056f2218",
+      "id" : "flipflop_SingleBeforeColon",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "flipflop_SingleQuotesOnItalics",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "06a64e347690ce99",
+      "id" : "flipflop_SmallCaps",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "flipflop_StartingApostrophe",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "0060c094d4de514b",
+      "id" : "form_TitleShort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0060c094d4de514b",
+      "id" : "form_TitleShortNoLong",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b5fae2c14238b978",
+      "id" : "form_TitleTestNoLongFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "fullstyles_ABdNT",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "3ce1da53406dac46",
+      "id" : "fullstyles_APA",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a963083584e322cc",
+      "id" : "fullstyles_ChicagoArticleTitleQuestion",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8a0c61fe564b9b5f",
+      "id" : "fullstyles_ChicagoAuthorDateSimple",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ad15d2c9c371f4bb",
+      "id" : "fullstyles_ChicagoNoteWithBibliographyWithPublisher",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "group_ComplexNesting",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "00ad5288fb0c1ccd",
+      "id" : "group_LegalWithAuthorDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "eafd7ee0e2b3d12b",
+      "id" : "group_ShortOutputOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4a72a14d79193ae4",
+      "id" : "group_SuppressTermInMacro",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d6535495f06af591",
+      "id" : "group_SuppressTermWhenNoOutputFromPartialDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "group_SuppressValueWithEmptySubgroup",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "2541dd7dd4f0cb32",
+      "id" : "group_SuppressWithEmptyNestedDateNode",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c48642dec1ef692e",
+      "id" : "integration_CitationSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a52981cdea911598",
+      "id" : "integration_CitationSortTwice",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1ee6bdbfa6602e96",
+      "id" : "integration_DeleteName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4922a38c7a309b45",
+      "id" : "integration_DisambiguateAddGivenname1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0f482a7b30380539",
+      "id" : "integration_DisambiguateAddGivenname2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a7f12b8dbe9fd158",
+      "id" : "integration_DuplicateItem",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a7f12b8dbe9fd158",
+      "id" : "integration_DuplicateItem2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e3dd85397a37f4e4",
+      "id" : "integration_FirstReferenceNoteNumberPositionChange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "496dd17896334ea5",
+      "id" : "integration_IbidOnInsert",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fbb5d85ff6b480f3",
+      "id" : "integration_IbidWithDifferentLocators",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f0a0692484a96c93",
+      "id" : "integration_SimpleFirstReferenceNoteNumber",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7acaa0cb947d4228",
+      "id" : "integration_SimpleIbid",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8e273f9db73c0338",
+      "id" : "integration_SubsequentWhenInterveningFootnote",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c175ee462da67b0c",
+      "id" : "integration_YearSuffixOnOffOn",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e4bcbea1a1e3836f",
+      "id" : "label_CollapsedPageNumberPluralDetection",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "69cda9ad170f37a5",
+      "id" : "label_CompactNamesAfterFullNames",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f2324de93a9d4024",
+      "id" : "label_EditorTranslator1",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "d842c8befd4906ee",
+      "id" : "label_EditorTranslator2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6a0181abb6b3becf",
+      "id" : "label_EmptyLabelVanish",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "76dece59fc464e35",
+      "id" : "label_EmptyLabelVanishPage",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7412916da18ba9d0",
+      "id" : "label_ImplicitForm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "097e7537e9b43760",
+      "id" : "label_MissingReturnsEmpty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "label_NameLabelThroughSubstitute",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "label_NoFirstCharCapWithInTextClass",
+      "stage" : "input",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "label_NonexistentNameVariableLabel",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9cf56cb6ba9f37b0",
+      "id" : "label_PluralNumberOfVolumes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "921cf6d367e503f6",
+      "id" : "label_PluralPagesWithAlphaPrefix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a451ab0bb2770fae",
+      "id" : "label_PluralWithAmpersand",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e87684b344738706",
+      "id" : "label_PluralWithAnd",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d486a386c2a87530",
+      "id" : "label_PluralWithCommaAnd",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "label_PluralWithCommaLocalizedAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "6f56adef05d016d4",
+      "id" : "label_PluralWithLocalizedAmpersand",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "label_PluralWithLocalizedAnd",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "689dea9dcebe13b1",
+      "id" : "locale_EmptyDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "689dea9dcebe13b1",
+      "id" : "locale_EmptyPlusOverrideDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5abdd7b9abec9232",
+      "id" : "locale_EmptyPlusOverrideStyleOpt",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f8a9e1710355bfdf",
+      "id" : "locale_EmptyPlusOverrideTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5abdd7b9abec9232",
+      "id" : "locale_EmptyStyleOpt",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f8a9e1710355bfdf",
+      "id" : "locale_EmptyTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "locale_ForceEmptyAndOthersTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "locale_ForceEmptyEtAlTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "locale_NonExistentLocaleDef",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "15aaa8d9484acb70",
+      "id" : "locale_OverloadWithEmptyString",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4579b318182affe3",
+      "id" : "locale_PageRangeDelimiterTermDefined",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "locale_PageRangeDelimiterTermFrenchUndef",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "4579b318182affe3",
+      "id" : "locale_PageRangeDelimiterTermUndefined",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "689dea9dcebe13b1",
+      "id" : "locale_SpecificDate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5abdd7b9abec9232",
+      "id" : "locale_SpecificStyleOpt",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f8a9e1710355bfdf",
+      "id" : "locale_SpecificTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4a72a14d79193ae4",
+      "id" : "locale_TitleCaseEmptyLangEmptyLocale",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "locale_TitleCaseEmptyLangNonEnglishLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "18622385490aab58",
+      "id" : "locale_TitleCaseGarbageLangEmptyLocale",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6d6d0516fcce8e24",
+      "id" : "locale_TitleCaseGarbageLangEnglishLocale",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "locale_TitleCaseGarbageLangNonEnglishLocale",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "6d6d0516fcce8e24",
+      "id" : "locale_TitleCaseNonEnglishLangUpperEmptyLocale",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9b10e52c177cf9ac",
+      "id" : "locale_UnknownTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fbe04a88569dde49",
+      "id" : "locator_SimpleLocators",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0ccadcc21c47760b",
+      "id" : "locator_SingularEmbeddedLabelAfterPlural",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5d943542325a5e22",
+      "id" : "locator_TermSelection",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "81099c8507b4296c",
+      "id" : "locator_TrickyEntryForPlurals",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "a2ca5df82d87f141",
+      "id" : "locator_WithLeadingSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d555ef9af046de46",
+      "id" : "locator_WorkaroundTestForSubVerbo",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bb5cdb65f77b2da8",
+      "id" : "magic_AllowRepeatDateRenderings",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "cd7fea586f9135c7",
+      "id" : "magic_CapitalizeFirstOccurringNameParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f999b7199ff422e6",
+      "id" : "magic_CapitalizeFirstOccurringTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a68678249ce9694b",
+      "id" : "magic_CitationLabelInBibliography",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "767f8e3b807db595",
+      "id" : "magic_CitationLabelInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c47a034259db3a4f",
+      "id" : "magic_EntrySpacingDouble",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4ea1e5d5706f1951",
+      "id" : "magic_HangingIndent",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "magic_ImplicitYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "magic_ImplicitYearSuffixExplicitDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "c47a034259db3a4f",
+      "id" : "magic_LineSpacingDouble",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c47a034259db3a4f",
+      "id" : "magic_LineSpacingTripleStretch",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea89c1d699327ce1",
+      "id" : "magic_NameParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "68c34859253fcb75",
+      "id" : "magic_NameSuffixNoComma",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "5dc1d0c8aa32f6a5",
+      "id" : "magic_NameSuffixWithComma",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "4579b218182afe30",
+      "id" : "magic_NumberRangeEnglish",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "magic_NumberRangeFrench",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "1552174ad3a771d0",
+      "id" : "magic_PunctuationInQuoteDefaultEnglishDelimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1552174ad3a771d0",
+      "id" : "magic_PunctuationInQuoteDefaultEnglishSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1552174ad3a771d0",
+      "id" : "magic_PunctuationInQuoteDelimiterTrue",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "590632b2f5500cb6",
+      "id" : "magic_PunctuationInQuoteFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6383960af7c2c8d9",
+      "id" : "magic_PunctuationInQuoteFalseSuppressExtra",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "30c952e0cbfaa9e3",
+      "id" : "magic_PunctuationInQuoteNested",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1552174ad3a771d0",
+      "id" : "magic_PunctuationInQuoteSuffixTrue",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "335465ff9dcdb485",
+      "id" : "magic_PunctuationInQuoteTrueSuppressExtra",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "431368e36ee92d5d",
+      "id" : "magic_QuotesAndBraces1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "431368e36ee92d5d",
+      "id" : "magic_QuotesAndBraces2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "14ec662c21801e36",
+      "id" : "magic_SecondFieldAlign",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7344178f6ccda82b",
+      "id" : "magic_StripPeriodsExcludeAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b022af82de7e6bfd",
+      "id" : "magic_StripPeriodsFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f40624d13465e61d",
+      "id" : "magic_StripPeriodsTrue",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4dea95cb3ab7c3da",
+      "id" : "magic_StripPeriodsTrueShortForm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8c03018c6257d43b",
+      "id" : "magic_SubsequentAuthorSubstitute",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fdc4d08b1967fb1c",
+      "id" : "magic_SubsequentAuthorSubstituteNotFooled",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "9e58c987a3ddaaf6",
+      "id" : "magic_SubsequentAuthorSubstituteOfTitleField",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "79c2c81c98f64c57",
+      "id" : "magic_SuperscriptChars",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "8f4cf3474df791c5",
+      "id" : "magic_SuppressDuplicateVariableRendering",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f3f84bbb4697d656",
+      "id" : "magic_SuppressLayoutDelimiterIfPrefixComma",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b0e81d0f5cb6672d",
+      "id" : "magic_TermCapitalizationWithPrefix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4579b218182afe30",
+      "id" : "magic_TextRangeEnglish",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "magic_TextRangeFrench",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "d9f00d25ac2949b6",
+      "id" : "name_AfterInvertedName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5252beb4a8363d73",
+      "id" : "name_AllCapsInitialsUntouched",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "aff2402cb3ed8495",
+      "id" : "name_AndTextDelimiterPrecedesLastAlways",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8b0b36c63a8ce346",
+      "id" : "name_ApostropheInGivenName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "964d6cfbaa4a5856",
+      "id" : "name_ArabicShortForms",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "98fc9c549c4dbeaa",
+      "id" : "name_ArticularNameAsSortOrder",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "aa8e7ee7d424a102",
+      "id" : "name_ArticularPlain",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0b75919922bcee3",
+      "id" : "name_ArticularShortForm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0b75919922bcee3",
+      "id" : "name_ArticularShortFormCommaSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "78cd1469b9a49aca",
+      "id" : "name_ArticularWithComma",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "862a7a71c6b7a38d",
+      "id" : "name_ArticularWithCommaNameAsSortOrder",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9898408f380fd980",
+      "id" : "name_AsianGlyphs",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "2b69a6349671e39d",
+      "id" : "name_AuthorCount",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "af63a84c86019430",
+      "id" : "name_AuthorCountWithMultipleVariables",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "af63a94c860195e3",
+      "id" : "name_AuthorCountWithSameVarContentAndCombinedTermFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "af63af4c8601a015",
+      "id" : "name_AuthorCountWithSameVarContentAndCombinedTermSucceed",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "af63a84c86019430",
+      "id" : "name_AuthorEditorCount",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "name_BibliographyNameFormNeverShrinks",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "82be148ee61e5ce3",
+      "id" : "name_CelticClanName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "280b304d25459eeb",
+      "id" : "name_CeltsAndToffsCrowdedInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "768a5697abc68e0d",
+      "id" : "name_CeltsAndToffsNoHyphens",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e80bb1518362552f",
+      "id" : "name_CeltsAndToffsSpacedInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "40395bb97a8c56c8",
+      "id" : "name_CeltsAndToffsWithHyphens",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse3",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "1fb4ecbfb211fcd3",
+      "id" : "name_CollapseRoleLabels",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a0c0020539dd0d4d",
+      "id" : "name_Delimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "name_DelimiterAfterInverted",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "de18a3c69be3c4a2",
+      "id" : "name_EditorTranslatorBoth",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "name_EditorTranslatorSameEmptyTerm",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "db102712b2c977c7",
+      "id" : "name_EditorTranslatorSameWithTerm",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "20b278c67ccedf11",
+      "id" : "name_EditorTranslatorWithTranslatorOnlyBib",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "name_EtAlKanji",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "3a90d790b7f07569",
+      "id" : "name_EtAlUseLast",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "name_EtAlWithCombined",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "af1468635046c267",
+      "id" : "name_FirstInitialFullForm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "33ad012e87feec05",
+      "id" : "name_FormattingOfParticles",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "903d03500ca80688",
+      "id" : "name_GreekSimple",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "297cd25a29e8ecda",
+      "id" : "name_HebrewAnd",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "4cc86ca7f8868651",
+      "id" : "name_HierarchicalDelimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bf70dbd4e560f69f",
+      "id" : "name_HyphenatedFirstName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5127b64985a069f2",
+      "id" : "name_HyphenatedNonDroppingParticle1",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "02f0bb4ae9e30f4c",
+      "id" : "name_HyphenatedNonDroppingParticle2",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "48b64c85bd4bb19d",
+      "id" : "name_InTextMarkupInitialize",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "48b64c85bd4bb19d",
+      "id" : "name_InTextMarkupNormalizeInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "304bdeeddbff3dd7",
+      "id" : "name_InheritAttributesEtAlStyle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0121cdff013e52f7",
+      "id" : "name_InitialsInitializeFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8503e058f9706f43",
+      "id" : "name_InitialsInitializeFalseEmpty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6d096e706afdc60b",
+      "id" : "name_InitialsInitializeFalsePeriod",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "94860e5a4cbb9e27",
+      "id" : "name_InitialsInitializeFalsePeriodSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7b14e9c79842fff5",
+      "id" : "name_InitialsInitializeTrue",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "78ca54964ac6f521",
+      "id" : "name_InitialsInitializeTrueEmpty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "31b6d2f1c3fff97f",
+      "id" : "name_InitialsInitializeTruePeriod",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ed27afb8d21e72af",
+      "id" : "name_InitialsInitializeTruePeriodSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a97b7c56f1c864be",
+      "id" : "name_Institution",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8f32f9957c3e5fbf",
+      "id" : "name_InstitutionDecoration",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a30e4ed5ffc350d0",
+      "id" : "name_LabelAfterPlural",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bd2be73613d5c0f5",
+      "id" : "name_LabelAfterPluralDecorations",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "58f1b9e4567330d9",
+      "id" : "name_LabelFormatBug",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0a8d47a948dcb0fb",
+      "id" : "name_LiteralWithComma",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8f5e47906a37a696",
+      "id" : "name_LongAbbreviation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b586587a8092f196",
+      "id" : "name_LowercaseSurnameSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "da53785972080381",
+      "id" : "name_MultipleLiteral",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "name_NoNameNode",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9b75601ddd42240c",
+      "id" : "name_NonDroppingParticleDefault",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4c21542e9047f8c8",
+      "id" : "name_OnlyFamilyname",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2bdf776a9c6128af",
+      "id" : "name_OnlyGivenname",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "981d397981d21839",
+      "id" : "name_OverridingHierarchicalDelimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f0f77ed9d3a42429",
+      "id" : "name_ParseNames",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "cb01a59fad27a8df",
+      "id" : "name_ParsedCommaDelimitedDroppingParticleSortOrderingWithoutAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f49ae52c9566eb36",
+      "id" : "name_ParsedDroppingParticleWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ffefd838319918f7",
+      "id" : "name_ParsedDroppingParticleWithApostrophe",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "81b9dd0d3b52f616",
+      "id" : "name_ParsedNonDroppingParticleWithAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c1f03bac8d972775",
+      "id" : "name_ParsedNonDroppingParticleWithApostrophe",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "f49ae52c9566eb36",
+      "id" : "name_ParsedUpperCaseNonDroppingParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2ead707ff61dca61",
+      "id" : "name_ParticleCaps1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "82d4e7dffc49a675",
+      "id" : "name_ParticleCaps2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a536dda0a3757fbc",
+      "id" : "name_ParticleCaps3",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "6a1db5f61587a2fe",
+      "id" : "name_ParticleFormatting",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "eb39c31acc01d61b",
+      "id" : "name_ParticleParse1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "fc7afe6f02620986",
+      "id" : "name_ParticlesDemoteNonDroppingNever",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "b63b94910b0885a0",
+      "id" : "name_PeriodAfterInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6c3839987bdf7ac8",
+      "id" : "name_QuashOrdinaryVariableRenderedViaSubstitute",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "name_RomanianTwo",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "d2c42018b9dcc77c",
+      "id" : "name_SemicolonWithAnd",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2de7535ccf18f1ed",
+      "id" : "name_SplitInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4bf6d58f61523ac5",
+      "id" : "name_SubsequentAuthorSubstituteMultipleNames",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "7416d0e8c374ab53",
+      "id" : "name_SubsequentAuthorSubstituteSingleField",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1272d16697f566dc",
+      "id" : "name_SubstituteInheritLabel",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "96ac05760aed9b34",
+      "id" : "name_SubstituteMacroInheritDecorations",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "name_SubstituteName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "183e2e0b358bfc77",
+      "id" : "name_SubstituteOnDateGroupSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "de85d842f4922c0b",
+      "id" : "name_SubstituteOnGroupSpanGroupSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "004d39191349f7a3",
+      "id" : "name_SubstituteOnMacroGroupSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "name_SubstituteOnNamesSingletonGroupSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6361129b9f99c1c1",
+      "id" : "name_SubstituteOnNamesSpanGroupSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6361129b9f99c1c1",
+      "id" : "name_SubstituteOnNamesSpanNamesSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "af63a84c86019430",
+      "id" : "name_SubstituteOnNumberGroupSpanFail",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "45f95ad1156967a5",
+      "id" : "name_SubstitutePartialEach",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ad1ac16ebb6a0a67",
+      "id" : "name_TwoRolesSameRenderingSeparateRoleLabels",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8fa78d8cdda22816",
+      "id" : "name_WesternArticularLowercase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5a36c2d8729b235b",
+      "id" : "name_WesternPrimaryFontStyle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "435d8c7875066ef5",
+      "id" : "name_WesternPrimaryFontStyleTwoAuthors",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4cc006f4fe847e8f",
+      "id" : "name_WesternSimple",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b143ce55c21af2f2",
+      "id" : "name_WesternTwoAuthors",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "aeafec247714ac72",
+      "id" : "name_WithNonBreakingSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c13148edc07d1179",
+      "id" : "name_namepartAffixes",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8966cfc25af87ec1",
+      "id" : "name_namepartAffixesNameAsSortOrder",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c17c74f75cd5b6d9",
+      "id" : "name_namepartAffixesNameAsSortOrderDemoteNonDroppingParticle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7666683138d87367",
+      "id" : "nameattr_AndOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b143ce55c21af2f2",
+      "id" : "nameattr_AndOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_AndOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1b795919402173d9",
+      "id" : "nameattr_AndOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7666683138d87367",
+      "id" : "nameattr_AndOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1b795919402173d9",
+      "id" : "nameattr_AndOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7666683138d87367",
+      "id" : "nameattr_AndOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7666683138d87367",
+      "id" : "nameattr_AndOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3d6e8da786d3deae",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e9062f43a4b51298",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "673b421e75b4b306",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2a775c58b30c5394",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3d6e8da786d3deae",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2a775c58b30c5394",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3d6e8da786d3deae",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2a775c58b30c5394",
+      "id" : "nameattr_DelimiterPrecedesEtAlOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e229e0f008f3548f",
+      "id" : "nameattr_DelimiterPrecedesLastOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1b795919402173d9",
+      "id" : "nameattr_DelimiterPrecedesLastOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7666683138d87367",
+      "id" : "nameattr_DelimiterPrecedesLastOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0da01d04bdc74715",
+      "id" : "nameattr_DelimiterPrecedesLastOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e229e0f008f3548f",
+      "id" : "nameattr_DelimiterPrecedesLastOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0da01d04bdc74715",
+      "id" : "nameattr_DelimiterPrecedesLastOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e229e0f008f3548f",
+      "id" : "nameattr_DelimiterPrecedesLastOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0da01d04bdc74715",
+      "id" : "nameattr_DelimiterPrecedesLastOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "673b421e75b4b306",
+      "id" : "nameattr_EtAlMinOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b143ce55c21af2f2",
+      "id" : "nameattr_EtAlMinOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_EtAlMinOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e9062f43a4b51298",
+      "id" : "nameattr_EtAlMinOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "673b421e75b4b306",
+      "id" : "nameattr_EtAlMinOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e9062f43a4b51298",
+      "id" : "nameattr_EtAlMinOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "673b421e75b4b306",
+      "id" : "nameattr_EtAlMinOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e9062f43a4b51298",
+      "id" : "nameattr_EtAlMinOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_EtAlSubsequentMinOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b143ce55c21af2f2",
+      "id" : "nameattr_EtAlSubsequentMinOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_EtAlSubsequentMinOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_EtAlSubsequentMinOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_EtAlSubsequentMinOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "df2765f9c1a09a3d",
+      "id" : "nameattr_EtAlSubsequentUseFirstOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "70f5706284157f53",
+      "id" : "nameattr_EtAlSubsequentUseFirstOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "df2765f9c1a09a3d",
+      "id" : "nameattr_EtAlSubsequentUseFirstOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "df2765f9c1a09a3d",
+      "id" : "nameattr_EtAlSubsequentUseFirstOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7b35627bcf2d0924",
+      "id" : "nameattr_EtAlUseFirstOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "70f5706284157f53",
+      "id" : "nameattr_EtAlUseFirstOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "673b421e75b4b306",
+      "id" : "nameattr_EtAlUseFirstOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "15bd301e71af3142",
+      "id" : "nameattr_EtAlUseFirstOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7b35627bcf2d0924",
+      "id" : "nameattr_EtAlUseFirstOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "15bd301e71af3142",
+      "id" : "nameattr_EtAlUseFirstOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7b35627bcf2d0924",
+      "id" : "nameattr_EtAlUseFirstOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "15bd301e71af3142",
+      "id" : "nameattr_EtAlUseFirstOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "943f657d8bb07424",
+      "id" : "nameattr_InitializeWithOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ed3073db2d8e8cd3",
+      "id" : "nameattr_InitializeWithOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e5e3bd5996693839",
+      "id" : "nameattr_InitializeWithOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "26e949880364b2c2",
+      "id" : "nameattr_InitializeWithOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "943f657d8bb07424",
+      "id" : "nameattr_InitializeWithOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "26e949880364b2c2",
+      "id" : "nameattr_InitializeWithOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "943f657d8bb07424",
+      "id" : "nameattr_InitializeWithOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "26e949880364b2c2",
+      "id" : "nameattr_InitializeWithOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0c1390627095c0af",
+      "id" : "nameattr_NameAsSortOrderOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4cc86ca7f8868651",
+      "id" : "nameattr_NameAsSortOrderOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f6fbdc85dde47173",
+      "id" : "nameattr_NameAsSortOrderOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0cd213f507634cd5",
+      "id" : "nameattr_NameAsSortOrderOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0c1390627095c0af",
+      "id" : "nameattr_NameAsSortOrderOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0cd213f507634cd5",
+      "id" : "nameattr_NameAsSortOrderOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0c1390627095c0af",
+      "id" : "nameattr_NameAsSortOrderOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0cd213f507634cd5",
+      "id" : "nameattr_NameAsSortOrderOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f6fbdc85dde47173",
+      "id" : "nameattr_NameDelimiterOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b143ce55c21af2f2",
+      "id" : "nameattr_NameDelimiterOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "85bd56d6a5530b58",
+      "id" : "nameattr_NameDelimiterOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4cc86ca7f8868651",
+      "id" : "nameattr_NameDelimiterOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f6fbdc85dde47173",
+      "id" : "nameattr_NameDelimiterOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4cc86ca7f8868651",
+      "id" : "nameattr_NameDelimiterOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f6fbdc85dde47173",
+      "id" : "nameattr_NameDelimiterOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "4cc86ca7f8868651",
+      "id" : "nameattr_NameDelimiterOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e4f303c33b371291",
+      "id" : "nameattr_NameFormOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ea3b67f8c330dcd8",
+      "id" : "nameattr_NameFormOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d91b2b243ac33de6",
+      "id" : "nameattr_NameFormOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0b75919922bcee3",
+      "id" : "nameattr_NameFormOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e4f303c33b371291",
+      "id" : "nameattr_NameFormOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0b75919922bcee3",
+      "id" : "nameattr_NameFormOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e4f303c33b371291",
+      "id" : "nameattr_NameFormOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e0b75919922bcee3",
+      "id" : "nameattr_NameFormOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "98dca8d4b32483d0",
+      "id" : "nameattr_NamesDelimiterOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2f9353ac42717d36",
+      "id" : "nameattr_NamesDelimiterOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "409372e8040de944",
+      "id" : "nameattr_NamesDelimiterOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1a6ad9eb646acbe2",
+      "id" : "nameattr_NamesDelimiterOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "98dca8d4b32483d0",
+      "id" : "nameattr_NamesDelimiterOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1a6ad9eb646acbe2",
+      "id" : "nameattr_NamesDelimiterOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "98dca8d4b32483d0",
+      "id" : "nameattr_NamesDelimiterOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1a6ad9eb646acbe2",
+      "id" : "nameattr_NamesDelimiterOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2e10eccd9204967c",
+      "id" : "nameattr_SortSeparatorOnBibliographyInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "733646b1688020ea",
+      "id" : "nameattr_SortSeparatorOnBibliographyInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2e10eccd9204967c",
+      "id" : "nameattr_SortSeparatorOnCitationInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "91f241af6a3611ea",
+      "id" : "nameattr_SortSeparatorOnCitationInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2e10eccd9204967c",
+      "id" : "nameattr_SortSeparatorOnNamesInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "91f241af6a3611ea",
+      "id" : "nameattr_SortSeparatorOnNamesInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2e10eccd9204967c",
+      "id" : "nameattr_SortSeparatorOnStyleInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "91f241af6a3611ea",
+      "id" : "nameattr_SortSeparatorOnStyleInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "794d2e4e59daf532",
+      "id" : "nameorder_Long",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "61cfd609bb1530a2",
+      "id" : "nameorder_LongNameAsSortDemoteDisplayAndSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9eb9be06501cb4c4",
+      "id" : "nameorder_LongNameAsSortDemoteNever",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "10b007693be2778e",
+      "id" : "nameorder_Short",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "10b007693be2778e",
+      "id" : "nameorder_ShortDemoteDisplayAndSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "10b007693be2778e",
+      "id" : "nameorder_ShortNameAsSortDemoteNever",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0060c094d4de514b",
+      "id" : "namespaces_NonNada3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "42faa9795b5a93ac",
+      "id" : "number_FailingDelimiters",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "49ddbc42a4f41561",
+      "id" : "number_IsNumericWithAlpha",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1d5ea4a84787c873",
+      "id" : "number_LeadingZeros",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "number_LimitOrdinalsToDayOne",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "0c5890dd4cc35435",
+      "id" : "number_MixedPageRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f07c8affd5804873",
+      "id" : "number_MixedText",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "number_NewOrdinalsEdition",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "number_NewOrdinalsWithGenderChange",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "c4a9d8248a21a76a",
+      "id" : "number_OrdinalSpacing",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "07ee7e07b4b19223",
+      "id" : "number_PageFirst",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f23c2df0e4bebb5d",
+      "id" : "number_PageRange",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "number_PlainHyphenOrEnDashAlwaysPlural",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "0677dd72041fb11e",
+      "id" : "number_PreserveDelimiter",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "number_SeparateOrdinalNamespaces",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "07ee7e07b4b19223",
+      "id" : "number_SimpleNumberArabic",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "146a84df925262f2",
+      "id" : "number_SimpleNumberOrdinalLong",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3233f7d889c47829",
+      "id" : "number_SimpleNumberOrdinalShort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "adda475463e6c9f3",
+      "id" : "number_SimpleNumberRoman",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "03a449ff7dba9b9f",
+      "id" : "number_SpacesMakeIsNumericFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "number_StrangeError",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "532a2480a8ae8ba7",
+      "id" : "page_Chicago",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "12263e1a504ff4e7",
+      "id" : "page_Chicago16",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e32571193ee475f8",
+      "id" : "page_ChicagoWeird",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "35a335c07024e69e",
+      "id" : "page_Expand",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "aa4929cae94da533",
+      "id" : "page_ExpandWeirdComposite",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "484b49e4d17ee5aa",
+      "id" : "page_Minimal",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f8b855c46f237fa5",
+      "id" : "page_NoOption",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "08030607b4c32245",
+      "id" : "page_NumberPageFirst",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "07f89207b4ba08a4",
+      "id" : "page_PluralDetectWithEndash",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "page_WithLocaleAndWeirdDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "f2f8fd9a78488360",
+      "id" : "plural_LabelForced",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "01deff72b79ddb59",
+      "id" : "plural_NameLabelAlways",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0e0e2c1e3226f3ca",
+      "id" : "plural_NameLabelContextualPlural",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "73eb36deb80930b0",
+      "id" : "plural_NameLabelContextualSingular",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0e0e2c1e3226f3ca",
+      "id" : "plural_NameLabelDefaultPlural",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "73eb36deb80930b0",
+      "id" : "plural_NameLabelDefaultSingular",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a591916e1eb7b47d",
+      "id" : "plural_NameLabelNever",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "09ee42ae49d816e6",
+      "id" : "position_FalseInBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6cf44bd762ab44c4",
+      "id" : "position_FirstTrueOnlyOnce",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b41c15d9d8b232d9",
+      "id" : "position_IbidInText",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "304b91162c813cbc",
+      "id" : "position_IbidSeparateCiteSameNote",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "position_IbidWithLocator",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "actualFingerprint" : "a800003f659eb8de",
+      "id" : "position_IbidWithMultipleSoloCitesInBackref",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "858281841119a7e5",
+      "id" : "position_IbidWithPrefixFullStop",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "2bae2470a7fa3a7b",
+      "id" : "position_IbidWithSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "position_IfIbidIsTrueThenSubsequentIsTrue",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_IfIbidWithLocatorIsTrueThenIbidIsTrue",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "id" : "position_NearNoteFalse",
+      "stage" : "fixture",
+      "status" : "unadapted"
+    },
+    {
+      "actualFingerprint" : "e3a1642b8e075d4e",
+      "id" : "position_NearNoteSameNote",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b6f8dbbca6a87596",
+      "id" : "position_NearNoteUnsupported",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "816e360d6486f0f9",
+      "id" : "position_NearNoteWithPlugin",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d8c3c7c31bf4e037",
+      "id" : "position_ResetNoteNumbers",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "dd77074b895a62e3",
+      "id" : "position_TrueInCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "18592480e6f2ab59",
+      "id" : "punctuation_DateStripPeriods",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "punctuation_DefaultYearSuffixDelimiter",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "5e2ad7a844ace31e",
+      "id" : "punctuation_DelimiterWithStripPeriodsAndSubstitute1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7460292d91260df2",
+      "id" : "punctuation_DelimiterWithStripPeriodsAndSubstitute2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7460292d91260df2",
+      "id" : "punctuation_DelimiterWithStripPeriodsAndSubstitute3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "27f539f629dacd94",
+      "id" : "punctuation_DoNotSuppressColonAfterPeriod",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ab533ff20e63d2b2",
+      "id" : "punctuation_FieldDuplicates",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e10cac32e6ff64d4",
+      "id" : "punctuation_FrenchOrthography",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "08a8c707f790694d",
+      "id" : "punctuation_FullMontyField",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "08a8c707f790694d",
+      "id" : "punctuation_FullMontyPlain",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6e9305c77b1cd035",
+      "id" : "punctuation_FullMontyQuotesIn",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ddfe8cd49e334b8d",
+      "id" : "punctuation_FullMontyQuotesOut",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8aac4f1801eb1387",
+      "id" : "punctuation_NoSuppressOfPeriodBeforeSemicolon",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "30ed20cf0bf21364",
+      "id" : "punctuation_OnMacro",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "538ea3a8865b448e",
+      "id" : "punctuation_SemicolonDelimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "78539e44d681918b",
+      "id" : "punctuation_SuppressPrefixPeriodForDelimiterSemicolon",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a2439c36d5c36ca4",
+      "id" : "quotes_Punctuation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "16bad00263dbafa4",
+      "id" : "quotes_PunctuationNasty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "320e8fa6d055fd1a",
+      "id" : "quotes_PunctuationWithInnerQuote",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "quotes_QuotesUnderQuotesFalse",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "6568b2ca241c2d5d",
+      "id" : "simplespace_case1",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "id" : "sort_AguStyle",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "id" : "sort_AguStyleReverseGroups",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "232b79a131b43dbc",
+      "id" : "sort_AuthorDateWithYearSuffix",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "90c56546a2742448",
+      "id" : "sort_BibliographyResortOnUpdate",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5aa1a778c11bab0f",
+      "id" : "sort_CaseInsensitiveBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1bf8d960d22e9cb5",
+      "id" : "sort_CaseInsensitiveCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e74e5f3b190b18a6",
+      "id" : "sort_ChangeInNameSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d20aad358d9d2f2f",
+      "id" : "sort_ChicagoYearSuffix1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d20aad358d9d2f2f",
+      "id" : "sort_ChicagoYearSuffix2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b291fe673ec44812",
+      "id" : "sort_Citation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8cff9ea9f386b6c9",
+      "id" : "sort_CitationNumberPrimaryAscendingViaMacroBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d328ee5d5cd9b8b5",
+      "id" : "sort_CitationNumberPrimaryAscendingViaMacroCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8cff9ea9f386b6c9",
+      "id" : "sort_CitationNumberPrimaryAscendingViaVariableBibliography",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "d328ee5d5cd9b8b5",
+      "id" : "sort_CitationNumberPrimaryAscendingViaVariableCitation",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0cbee54c27aee6d0",
+      "id" : "sort_CitationSecondaryKey",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "ac4c14048d3fd3d7",
+      "id" : "sort_CiteGroupDelimiter",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "b000c6c9660025af",
+      "id" : "sort_ConditionalMacroDates",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "0c69c50cdb9edbef",
+      "id" : "sort_DaleDalebout",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "362c38fca4c76259",
+      "id" : "sort_DateMacroSortWithSecondFieldAlign",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c682de8695bd8b43",
+      "id" : "sort_DateVariable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c682de8695bd8b43",
+      "id" : "sort_DateVariableMixedElementsAscendingA",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6b633caee22f76b7",
+      "id" : "sort_DateVariableMixedElementsAscendingB",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "6b633caee22f76b7",
+      "id" : "sort_DateVariableMixedElementsDescendingA",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c682de8695bd8b43",
+      "id" : "sort_DateVariableMixedElementsDescendingB",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c682de8695bd8b43",
+      "id" : "sort_DateVariableRange",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c682de8695bd8b43",
+      "id" : "sort_DateVariableRangeMixed",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9f61a7986d1777f6",
+      "id" : "sort_DropNameLabelInSort",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c82fd72b474c950f",
+      "id" : "sort_EtAlUseLast",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f37c8e9cf9edd906",
+      "id" : "sort_FamilyOnly",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "sort_GroupedByAuthorstring",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "1441ebf8c68ff479",
+      "id" : "sort_LatinUnicode",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "sort_LeadingA",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "05bf16f00478fee5",
+      "id" : "sort_LeadingApostropheOnNameParticle",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "3f580478ea6246ca",
+      "id" : "sort_LocalizedDateLimitedParts",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7b62d072fbc8c07a",
+      "id" : "sort_NameImplicitSortOrderAndForm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "626ee9b5918b2591",
+      "id" : "sort_NameParticleInNameSortFalse",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8d86dbfbf0e8584d",
+      "id" : "sort_NameParticleInNameSortTrue",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5997b64ddb621bdc",
+      "id" : "sort_NameVariable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1619c017f9cbd5ee",
+      "id" : "sort_NamesUseLast",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "beb1873e445568d8",
+      "id" : "sort_NumberOfAuthorsAsKey",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "081e0981039a4a32",
+      "id" : "sort_OmittedBibRefMixedNumericStyle",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "5bf6e9894ae97514",
+      "id" : "sort_OmittedBibRefNonNumericStyle",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "854760b2a531e64a",
+      "id" : "sort_Quotes",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "f0c1442e774d9c86",
+      "id" : "sort_RangeUnaffected",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "75cc44e0b42ba984",
+      "id" : "sort_SeparateAuthorsAndOthers",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "7d3fefae96fa5a78",
+      "id" : "sort_StatusFieldAscending",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7d3fefae96fa5a78",
+      "id" : "sort_StatusFieldDescending",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "351d29d3d39d485f",
+      "id" : "sort_StripMarkup",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "sort_SubstituteTitle",
+      "stage" : "format",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "6384a25bc6e4ab5c",
+      "id" : "sort_TestInheritance",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8bdb9f15010ac879",
+      "id" : "sort_VariousNameMacros1",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8d3c76535f3610e1",
+      "id" : "sort_VariousNameMacros2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "35af076cefb6a0dd",
+      "id" : "sort_VariousNameMacros3",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "07d1492b33817fb8",
+      "id" : "sort_WithAndInOneEntry",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "98a7e39b01366a66",
+      "id" : "sortseparator_SortSeparatorEmpty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1b0fe7c5e11b6785",
+      "id" : "substitute_RepeatedNamesOk",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "substitute_SharedMacro",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "af63dc4c8601ec8c",
+      "id" : "substitute_SubstituteOnlyOnceString",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "eb5f07f7705bedaa",
+      "id" : "substitute_SubstituteOnlyOnceTerm",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f0ca57f343250908",
+      "id" : "substitute_SubstituteOnlyOnceTermEmpty",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "99f110d27e30b289",
+      "id" : "substitute_SubstituteOnlyOnceVariable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bc1bf33036cf0bc0",
+      "id" : "substitute_SuppressOrdinaryVariable",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "83615479d1ea5cc0",
+      "id" : "testers_FirstAutoGeneratedZoteroPluginTest",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9ca8faafeb01e5c5",
+      "id" : "testers_SecondAutoGeneratedZoteroPluginTest",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "f40b613ddac481b5",
+      "id" : "textcase_AfterQuote",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9877a4d2729fd305",
+      "id" : "textcase_CapitalizeAll",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7d9379e7b08e3cc5",
+      "id" : "textcase_CapitalizeFirst",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "8a95c1449d0ff440",
+      "id" : "textcase_CapitalizeFirstWithDecor",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "db56a07eaabe7b35",
+      "id" : "textcase_CapitalsUntouched",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "8234d1b15cb3b2fb",
+      "id" : "textcase_ImplicitNocase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3207a00f2ae3d5a6",
+      "id" : "textcase_InQuotes",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "5eff25716474ba13",
+      "id" : "textcase_LastChar",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "6eb3c1255e48bf42",
+      "id" : "textcase_LocaleUnicode",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "5811f42b55e4d665",
+      "id" : "textcase_Lowercase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "7fd913f5465d1fb7",
+      "id" : "textcase_NoSpaceBeforeApostrophe",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "03b151616e9534a7",
+      "id" : "textcase_NonEnglishChars",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "a8342af5160720ba",
+      "id" : "textcase_RepeatedTitleBug",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "7d9379e7b08e3cc5",
+      "id" : "textcase_SentenceCapitalization",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "b9dac800b3f5a81a",
+      "id" : "textcase_SkipNameParticlesInTitleCase",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "90e9166cc61f87e7",
+      "id" : "textcase_StopWordBeforeHyphen",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "47819f35da71bce5",
+      "id" : "textcase_TitleCapitalization",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e3ba6ce58cf3f791",
+      "id" : "textcase_TitleCapitalization2",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "038535cb61bd9532",
+      "id" : "textcase_TitleCaseNonEnglish",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "id" : "textcase_TitleCaseNonEnglish2",
+      "stage" : "style",
+      "status" : "unsupported"
+    },
+    {
+      "actualFingerprint" : "140dfa6273da2948",
+      "id" : "textcase_TitleCaseWithCleverBrandName",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "674743e2259bc490",
+      "id" : "textcase_TitleCaseWithFinalNocase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "152ffe788a09db4b",
+      "id" : "textcase_TitleCaseWithHyphens",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1220c3baec5e6bf2",
+      "id" : "textcase_TitleCaseWithInitials",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "9bdfa45bec3333cb",
+      "id" : "textcase_TitleCaseWithNonBreakSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "3c51e3da26a7faf3",
+      "id" : "textcase_TitleCaseWithVolumeTitle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "36c2e4e2c61018f1",
+      "id" : "textcase_TitleWithCircumflex",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "e30b9ff4245f64b6",
+      "id" : "textcase_TitleWithEmDash",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "a0c683e21d2f1606",
+      "id" : "textcase_TitleWithEnDash",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "bae04b3c2ad16c6f",
+      "id" : "textcase_Uppercase",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "1edadf27ce8fad02",
+      "id" : "textcase_UppercaseNumber",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "beb9bcdd39a66674",
+      "id" : "unicode_NonBreakingSpace",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "aac287ac4972e758",
+      "id" : "variables_ContainerTitleShort",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "a938275b09019cda",
+      "id" : "variables_ContainerTitleShort2",
+      "stage" : "comparison",
+      "status" : "mismatch"
+    },
+    {
+      "actualFingerprint" : "bf26df3665ef9cc3",
+      "id" : "variables_TitleShortOnShortTitleNoTitle",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "269e7912b614102b",
+      "id" : "variables_TitleShortOnShortTitleNoTitleCondition",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "c5f545ec0ce3a340",
+      "id" : "variables_TitleShortOnShortTitleNoTitleGroup",
+      "stage" : "comparison",
+      "status" : "passed"
+    },
+    {
+      "actualFingerprint" : "977666880fdef193",
+      "id" : "virtual_PageFirst",
+      "stage" : "comparison",
+      "status" : "passed"
+    }
+  ],
+  "comparisonVersion" : 1,
+  "revision" : "6eefc5b07c6969ab8999e48542acbcc131cba864"
+}

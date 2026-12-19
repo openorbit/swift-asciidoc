@@ -32,6 +32,27 @@ struct FootnoteTests {
         #expect(s2 == ".")
     }
     
+    @Test func footnoteBodyKeepsNestedMacroBrackets() throws {
+        let inlines = parseInlines("Text footnote:[See https://example.com[site] and xref:target[].] after.", baseSpan: nil)
+        #expect(inlines.count == 3)
+        guard case .footnote(let content, _, _, _) = inlines[1] else {
+            Issue.record("Expected footnote"); return
+        }
+        #expect(content.contains { if case .inlineMacro("https", "//example.com", "site", _) = $0 { return true }; return false })
+        #expect(content.contains { if case .xref(let target, _, _) = $0 { return target.raw == "target" }; return false })
+        #expect(inlines.last == .text(" after.", span: nil))
+    }
+
+    @Test func footnoteBracketMatchingHandlesLiteralPairsAndEscapedClosers() {
+        let inlines = parseInlines(#"Text footnote:[A [literal] pair and an escaped \] closer.] after."#, baseSpan: nil)
+        #expect(inlines.count == 3)
+        guard case .footnote(let content, _, _, _) = inlines[1] else {
+            Issue.record("Expected footnote"); return
+        }
+        #expect(content.plainText().contains("closer."))
+        #expect(inlines.last == .text(" after.", span: nil))
+    }
+
     @Test func attachedFootnoteAndIDs() async throws {
         // "Wordfootnote:[text]" should parse
         let text = "Wordfootnote:myid[text]."

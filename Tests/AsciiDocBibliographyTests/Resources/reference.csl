@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text" default-locale="en-US">
+  <info><title>RD. document category</title><id>urn:asciidoc:regression:reference</id><updated>2026-12-14T00:00:00Z</updated></info>
+  <macro name="author"><names variable="author"><name and="text" initialize-with="."/><substitute><text variable="publisher"/></substitute></names></macro>
+  <citation><layout prefix="[" suffix="]" delimiter=", "><text variable="citation-number" prefix="RD."/><group prefix=", " delimiter=" "><label variable="locator" form="short"/><text variable="locator"/></group></layout></citation>
+  <bibliography entry-spacing="1">
+    <layout>
+      <text variable="citation-number" prefix="RD." display="left-margin"/>
+      <group display="right-inline" delimiter=". " suffix=".">
+        <text macro="author"/>
+        <text variable="title" font-style="italic"/>
+        <group delimiter=", "><text variable="container-title"/><text variable="volume"/><text variable="page"/></group>
+        <text variable="publisher"/>
+        <date variable="issued"><date-part name="year"/></date>
+      </group>
+    </layout>
+  </bibliography>
+</style>

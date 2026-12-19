@@ -5,6 +5,7 @@
 
 import Foundation
 import AsciiDocCore
+import AsciiDocBibliography
 import AsciiDocPagedRendering
 
 public struct RenderConfig {
@@ -79,8 +80,10 @@ public final class DocumentRenderer {
         }
     }
 
-    public func render(document: AdocDocument) throws -> String {
+    public func render(document input: AdocDocument) throws -> String {
         calloutSerial = 0
+        let path = input.span?.start.fileStack?.frames.last ?? input.header?.location?.start.file?.last
+        let document = try BibliographyProcessor.prepare(input, sourceURL: path.map { URL(fileURLWithPath:$0) })
         
         // Context setup
         var sourceURL: URL? = nil
@@ -614,6 +617,8 @@ public final class DocumentRenderer {
         return [
             "kind": "list",
             "listType": listTypeString(list.kind),
+            "isCSLBibliography": list.items.contains { $0.bibliography != nil },
+            "hasBibliographyLabels": list.items.contains { $0.bibliography?.label.isEmpty == false },
             "items": items,
             "titleHTML": title.html,
             "titlePlain": title.plain,
@@ -643,6 +648,12 @@ public final class DocumentRenderer {
                 "number": callout.ordinal,
                 "id": callout.id
             ]
+        }
+        if let bibliography = item.bibliography {
+            ctx["bibliographyLabel"] = renderInlines(bibliography.label, context:context)
+            ctx["bibliographyLineSpacing"] = bibliography.lineSpacing
+            ctx["bibliographyEntrySpacing"] = bibliography.entrySpacing
+            ctx["bibliographyHangingIndent"] = bibliography.hangingIndent
         }
         return ctx
     }
@@ -1078,7 +1089,7 @@ public final class DocumentRenderer {
         rows.map { row in
             var colOffset = 0
             return row.map { cell in
-                let inlines = parseInlines(cell.text, baseSpan: nil)
+                let inlines = cell.inlines ?? parseInlines(cell.text, baseSpan: nil)
                 let baseRendered = renderInlines(inlines, context: context)
                 let renderedContent: String
                 switch cell.style {

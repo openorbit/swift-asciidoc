@@ -1,0 +1,28 @@
+= A native page
+:page.masters: {"default":{"size":"A5","margins":{"top":"18mm","right":"14mm","bottom":"16mm","left":"14mm"},"duplex":false}}
+
+== A bounded region
+
+This page uses an XAD page master. Its paper is A5, and its margins use physical millimetres. The body is divided into two columns with an eighteen point gap. The line breaker measures the narrower region before the painter receives any text.
+
+The source keeps *strong emphasis*, _a quieter voice_, and `inline code`. Font changes survive a line boundary. The compositor records the column as well as the page, so the resulting geometry can be checked independently of its appearance.
+
+columnbreak::[]
+
+== An explicit move
+
+This heading begins in the second column because the source requests a column break. Text follows the same semantic order as the first column. No HTML boxes or browser measurements determine the positions on this page.
+
+The rule between the columns makes the gap visible. It is only a guide: the content stays inside its own measured region. A heading reserves space for the first lines of the following paragraph, and a paragraph avoids leaving a single line behind when it continues elsewhere.
+
+pagebreak::[]
+
+== A fresh page
+
+An explicit page break skips the rest of the preceding page, even when unused space remains in its final column. The next block begins in the first column of a new page. Repeated breaks at an empty region do not manufacture blank pages.
+
+The remaining prose continues naturally. When the first column fills, its unpainted lines move into the second column before the compositor creates another page. Each transition keeps the original text in order and carries its styles along. A measurement is useful only when the PDF writer paints the same advances and offsets.
+
+This separation also leaves room for richer page composition. XAD can eventually select named regions and page sequences, while ordinary documents retain a useful default flow. The current experiment establishes the smaller boundary first: a page master supplies dimensions, a region supplies width and height, and semantic blocks supply content. None of those responsibilities requires an external conversion engine.
+
+The final paragraph deliberately continues the flow. It checks that a body can move through columns without inserting a manual break at every boundary. The recorded positions, independent text extraction, and rendered pages all describe the same document. More elaborate layout can build on that agreement.

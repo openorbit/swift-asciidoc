@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="note" default-locale="en-US">
+  <info><title>Project-authored citation-only note regression</title><id>urn:asciidoc:regression:note-only</id><updated>2026-12-15T00:00:00Z</updated></info>
+  <citation><layout delimiter="; " suffix="."><names variable="author" suffix=", "><name initialize-with="."/></names><text variable="title" font-style="italic"/><date variable="issued" prefix=" (" suffix=")"><date-part name="year"/></date><group prefix=", " delimiter=" "><label variable="locator" form="short"/><text variable="locator"/></group></layout></citation>
+</style>

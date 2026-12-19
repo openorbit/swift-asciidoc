@@ -1,0 +1,58 @@
+= Finding your way
+:page.masters: {"default":{"size":"A4","margins":{"top":"18mm","right":"14mm","bottom":"18mm","left":"14mm"},"duplex":false}}
+
+This document contains actual PDF navigation. Visit https://example.com[the project site], send mailto:reader@example.com[an email], or jump forward to <<details>>.
+
+[[overview,The overview]]
+== Overview
+
+The link target stays with its styled text. This https://example.com/a%20b?q=one&lang=en[*long linked phrase* with _several styles_ that wraps naturally through the narrow column] is clickable on every rendered line.
+
+A local xref:details[reference with an explicit label] can point ahead to another page. Reference text can also come from an anchor's label: <<overview>>.
+
+=== A child section
+
+Bookmarks follow the semantic section hierarchy. The heading needs no explicit ID to receive a bookmark, although local cross-references currently require one.
+
+* A list can contain a https://example.com/items[linked item label].
+* Links keep their association when the item wraps onto another line.
+
+columnbreak::[]
+
+[[ledger,The linked ledger]]
+.A linked ledger
+[cols="1,2",options="header"]
+|===
+| Target | Link
+| External | https://example.com/table[Table reference]
+| Internal | xref:overview[Return to overview]
+|===
+
+The ledger is a block destination too: <<ledger>>. Its caption supplies the place to land; repeated table headers would receive their own annotations.
+
+[[sample,Source sample]]
+.A source sample
+----
+xref:details[This remains literal code]
+https://example.com/not-an-annotation
+----
+
+Verbatim text stays literal. Its displayed URL is not turned into an annotation by the renderer.
+
+pagebreak::[]
+
+[[details,Detailed explanation]]
+== Details: Ångström and café
+
+The forward reference lands here, at the section's final measured position. Return to <<overview,our starting point>> or inspect <<sample>>. An unlabeled local reference uses its explicit reference text, then its title, then its ID.
+
+=== One more level
+
+This section is a child bookmark on the second page. Another link uses a Unicode path: https://example.com/café[read the café notes]. Its URI is percent-encoded for the PDF action.
+
+==== A deeper heading
+
+Nested bookmarks remain nested, and every destination points to an existing page. Inline *emphasis* and `code` still use the same embedded font set.
+
+[[closing]]
+This paragraph has an explicit ID without a title. Its default reference label is simply the ID: <<closing>>.

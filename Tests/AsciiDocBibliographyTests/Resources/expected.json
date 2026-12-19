@@ -1,0 +1,53 @@
+{
+  "referenceProcessor": "citeproc-js 2.5.0",
+  "cases": {
+    "applicable": {
+      "citations": [
+        "[AD.1]",
+        "[AD.2]"
+      ],
+      "entryIDs": [
+        "standard",
+        "interface"
+      ],
+      "entries": [
+        "AD.1 Engineering Standards Group. System safety requirements. Example Standards Office. 2024.",
+        "AD.2 A. Smith and B. Lind. Interface control document. Project Office. 2025."
+      ]
+    },
+    "reference": {
+      "citations": [
+        "[RD.1]",
+        "[RD.2]"
+      ],
+      "entryIDs": [
+        "paper",
+        "book"
+      ],
+      "entries": [
+        "RD.1 C. Jones. A study of reliable publication pipelines. Journal of Document Systems, 12, 21–35. 2023.",
+        "RD.2 D. Müller. Structured documents in practice. Example Press. 2022."
+      ]
+    },
+    "author-date": {
+      "citations": [
+        "(Engineering Standards Group, 2024)",
+        "(Smith and Lind, 2025)",
+        "(Jones, 2023)",
+        "(Müller, 2022)"
+      ],
+      "entryIDs": [
+        "standard",
+        "paper",
+        "book",
+        "interface"
+      ],
+      "entries": [
+        "Engineering Standards Group. (2024). System safety requirements. Example Standards Office.",
+        "Jones, C. (2023). A study of reliable publication pipelines.",
+        "Müller, D. (2022). Structured documents in practice. Example Press.",
+        "Smith, A. and Lind, B. (2025). Interface control document. Project Office."
+      ]
+    }
+  }
+}

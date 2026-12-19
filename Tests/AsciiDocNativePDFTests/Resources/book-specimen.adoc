@@ -1,0 +1,74 @@
+= Book sequences
+:imagesdir: Images
+:page.masters: {default:{size:"A5",duplex:true,margins:{top:"54pt",bottom:"48pt",inner:"64pt",outer:"32pt"}}}
+:counters: {figures:{format:"Figure {n}"}}
+:counter-map: {figure:"figures"}
+
+Front matter uses Roman labels. The body restarts at page 1, with each chapter opening on a recto page.
+
+toc::[]
+
+listof::figure[]
+
+pagebreak::[]
+
+[[preface]]
+== Preface
+
+The body boundary is an explicit anchor. This preface is a top-level section, but it belongs to the front matter and retains its Roman label.
+
+.The rendering pipeline
+image::pipeline-a.png[Pipeline,width=180]
+
+The wider inner margin follows the binding edge on this verso page. _Contents and figure lists_ use the final printed labels, while their links retain physical PDF page destinations.
+
+The first chapter follows on the next recto page. No blank is needed between this page and the body.
+
+[[body]]
+== From front matter to body
+
+The numbering restarts here at *1*. The section title and its bookmark share the same final destination. A return to <<preface>> crosses back into the Roman sequence. footnote:[This note remains on its reference page. Alignment pages never receive note text or return links.]
+
+=== Stable contents and links
+
+* Contents entries use printed labels from the final sequences.
+* Bookmarks and cross-references use physical page positions.
+* Inserted blank pages count in the sequence and have no decorations.
+
+.The two sequences
+[cols="1,1",options="header"]
+|===
+| Front matter | Body
+| i, ii | 1, 2, 3, 4, 5
+|===
+
+The following verso page is intentionally blank, so the next chapter opens on recto.
+
+[[layout]]
+== Recto chapter openings
+
+This is body page *3*. Page 2 was counted and left blank. The chapter starts in the first column and uses the recto margins.
+
+.A second view
+image::pipeline-b.png[Pipeline,width=170]
+
+[source,swift]
+----
+let book = NativePDFBookLayout(
+    bodyStartID: "body",
+    chapterStarts: .recto
+)
+----
+
+Chapter breaks coalesce with authored page breaks. The next chapter follows another blank verso page.
+
+[[destinations]]
+== Final destinations
+
+This is body page *5*, the seventh physical page of the PDF. The front matter, body pages, and two blank alignment pages all contribute to the physical count.
+
+Go back to <<body>> or <<layout>>. These links and the contents entries target the final pages after alignment and numbering have settled. footnote:[The renderer resolves generated lists and page sequences together, before painting headers, footers, and annotations.]
+
+Blank pages stay empty even when running headers, footers, page numbers, or column rules are enabled. A blank is never appended after the final chapter.
+
+The same policy can start chapters on any fresh page, or let later chapters flow normally while keeping an explicit boundary between front matter and body.

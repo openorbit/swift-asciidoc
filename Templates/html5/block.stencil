@@ -52,6 +52,18 @@
     <pre><code>{{ block.textPlain }}</code></pre>
   </div>
 
+{% elif block.kind == "list" and block.isCSLBibliography %}
+  <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>
+    {% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}
+    <div {% if block.hasBibliographyLabels %}style="display:table;width:100%"{% endif %}>
+    {% for item in block.items %}
+      <div class="csl-entry" id="{{ item.id }}" style="{% if block.hasBibliographyLabels %}display:table-row;{% endif %}line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
+        {% if block.hasBibliographyLabels %}<div class="csl-label" style="display:table-cell;text-align:right;padding-right:.75em;padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.bibliographyLabel }}</div>{% endif %}
+        <div class="csl-entry-body" style="{% if block.hasBibliographyLabels %}display:table-cell;{% elif item.bibliographyHangingIndent %}margin-left:1.5em;text-indent:-1.5em;{% endif %}padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.principalHTML }}</div>
+      </div>
+    {% endfor %}
+    </div>
+  </div>
 {% elif block.kind == "list" %}
   <div class="block list-block {% if block.meta.roleClass %}{{ block.meta.roleClass }}{% endif %}" {% if block.id %}id="{{ block.id }}"{% endif %}>
     {% if block.titleHTML %}

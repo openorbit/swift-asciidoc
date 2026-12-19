@@ -70,18 +70,27 @@ asciidoc-swift html [--stdin] [--template <template>] [--attribute <attribute> .
 #### `pdf` subcommand
 
 ```bash
+asciidoc-swift pdf --engine native --output document.pdf document.adoc
 asciidoc-swift pdf --engine fop --output document.pdf document.adoc
 asciidoc-swift pdf --engine pdflatex --output document.pdf document.adoc
 ```
 
-The FOP engine requires `xsltproc` and Apache FOP. It uses bundled DocBook XSL
+The native engine renders the semantic document directly using embedded fonts;
+it requires HarfBuzz, libpng, and zlib at build/runtime. It enables XAD parsing
+and supports `--columns`, `--column-gap`, `--notes`, `--note-sink`, `--body-start`,
+and `--chapter-starts`. Native rendering accepts shared attributes/extensions,
+stdin, and output selection, and writes only the requested PDF atomically.
+Unsupported content fails before replacing an existing output.
+
+The FOP engine (the default) requires `xsltproc` and Apache FOP. It uses bundled DocBook XSL
 stylesheets to generate XSL-FO, then runs FOP to generate the PDF. The pdfLaTeX
 engine requires a LaTeX installation with the selected template's packages and
 runs the compiler twice. Use `--shell-escape` only when the document needs TeX
 to launch external programs.
 
-Common options are `--stdin`, `--template`, `--attribute`, `--extension`, `--xad`,
-`--xad-strict`, `--xad-template`, `--output`, and `--keep-intermediates`. File
+Shared options are `--stdin`, `--attribute`, `--extension`, `--xad`,
+`--xad-strict`, and `--output`. `--template`, `--xad-template`, and
+`--keep-intermediates` are for external engines. File
 input defaults to an adjacent `.pdf`; stdin requires an explicit output path.
 Conversion failures report the command diagnostics and retain intermediate files.
 

@@ -1,0 +1,70 @@
+= Matrices and aligned equations
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+:counters: {eq:{start:1,format:"Equation {n}"}}
+:counter-map: {equation:"eq"}
+:objects: {equation:{caption:{position:"bottom",align:"center"}}}
+
+== Matrices in text and displays
+
+A small inline matrix, $\left(\begin{smallmatrix}1&0\\0&1\end{smallmatrix}\right)$, stays with the surrounding prose. A regular inline matrix, $\begin{pmatrix}a&b\\c&d\end{pmatrix}$, reserves more vertical space without widening its parentheses. AsciiMath also supports row lists: asciimath:[[[1,2],[3,4]]].
+
+[[coefficients]]
+.Coefficient matrix
+[stem]
+++++
+A=\begin{bmatrix}a_{11}&a_{12}&\cdots\\a_{21}&\frac{1}{x}&\cdots\\\vdots&\vdots&\ddots\end{bmatrix}
+++++
+
+.A determinant and its expansion
+[stem]
+++++
+\begin{vmatrix}a&b\\c&d\end{vmatrix}=ad-bc
+++++
+
+.Nested block matrices
+[stem]
+++++
+B=\begin{pmatrix}\begin{bmatrix}1&0\\0&1\end{bmatrix}&\begin{smallmatrix}x\\y\end{smallmatrix}\\0&\sqrt{z}\end{pmatrix}
+++++
+
+The cells share measured column widths. Each row makes room for its tallest fraction, radical, or nested matrix. References such as <<coefficients>> keep the same caption and counter identity as ordinary equations.
+
+pagebreak::[]
+
+== Aligned derivations
+
+Alignment markers place related expressions on shared vertical edges. Continuation rows may leave the left side empty, and extra row spacing is measured explicitly.
+
+[[derivation]]
+.A shared relation column
+[stem]
+++++
+\begin{aligned}
+x^2-y^2&=(x-y)(x+y)\\[3pt]
+\frac{x^2-y^2}{x-y}&=x+y\\
+&=y+x
+\end{aligned}
+++++
+
+.Two independently aligned pairs
+[stem]
+++++
+\begin{alignedat}{2}
+x&=a+b & \quad u&=c+d\\
+y&=a-b & \quad v&=c-d
+\end{alignedat}
+++++
+
+== Grouped equations and cases
+
+.Gathered equalities
+[stem]
+++++
+\begin{gathered}x+y=1\\x^2+y^2=2\end{gathered}
+++++
+
+.A piecewise definition
+[stem]
+++++
+f(x)=\begin{cases}x^2&x\ge0\\-x&x<0\end{cases}
+++++
