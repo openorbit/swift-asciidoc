@@ -357,9 +357,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "53ece00cd9b62753",
       "id" : "bugreports_ProcessorHang1",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "b4d14f82c19642d5",
@@ -626,9 +627,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "5952a7889e4a7b49",
       "id" : "collapse_TrailingDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "collapse_YearSuffixCollapse",
@@ -636,9 +638,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "547fdbdc0438201b",
       "id" : "collapse_YearSuffixCollapseNoRange",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "collapse_YearSuffixCollapseNoYearSuffixDelimiter",
@@ -1133,9 +1136,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "2a41b3accf65649a",
       "id" : "date_LopsidedDataYearSuffixCollapse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "63f0bfacf2c00f6b",
@@ -1292,9 +1296,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "145dbbb489629e84",
       "id" : "date_YearSuffixDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "812cf4a292418bfe",
@@ -1740,9 +1745,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a7929f820e47c8ee",
       "id" : "disambiguate_YearSuffixMixedDates",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "a42ab57c52048b96",
@@ -2427,14 +2433,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "7873b06dbb570d91",
       "id" : "magic_ImplicitYearSuffixDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "5f2c71ffbf54fb6c",
       "id" : "magic_ImplicitYearSuffixExplicitDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c47a034259db3a4f",
@@ -2763,9 +2771,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "f1b2da845b8b1fa0",
       "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse2",
@@ -2773,9 +2782,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "fd07057cef04b7d7",
       "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse3",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "1fb4ecbfb211fcd3",
@@ -4215,9 +4225,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "56c8f6784d7b69b5",
       "id" : "punctuation_DefaultYearSuffixDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5e2ad7a844ace31e",
@@ -4333,14 +4344,16 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "eba0abf7759f4248",
       "id" : "sort_AguStyle",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "25dff7eb7e117f49",
       "id" : "sort_AguStyleReverseGroups",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "232b79a131b43dbc",
@@ -4505,9 +4518,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "39ab853645836ef5",
       "id" : "sort_GroupedByAuthorstring",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "1441ebf8c68ff479",
