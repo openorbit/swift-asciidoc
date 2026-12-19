@@ -153,7 +153,7 @@ public struct CSLStyle: Sendable {
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
             "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen","page-range-format"]).union(Self.inheritedNameOptions), "macro": ["name"],
-            "citation": Self.inheritedNameOptions.union(["near-note-distance","collapse","after-collapse-delimiter","disambiguate-add-year-suffix","disambiguate-add-names","disambiguate-add-givenname","givenname-disambiguation-rule"]),
+            "citation": Self.inheritedNameOptions.union(["near-note-distance","collapse","cite-group-delimiter","after-collapse-delimiter","disambiguate-add-year-suffix","disambiguate-add-names","disambiguate-add-givenname","givenname-disambiguation-rule"]),
             "bibliography": Set(["hanging-indent","second-field-align","line-spacing","entry-spacing","et-al-min","et-al-use-first","subsequent-author-substitute","subsequent-author-substitute-rule"]).union(Self.inheritedNameOptions),
             "layout": ["delimiter"], "group": ["delimiter"],
             "text": ["variable","macro","term","value","form","plural"],

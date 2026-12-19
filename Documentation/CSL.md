@@ -222,7 +222,23 @@ The interpreter supports:
   empty value. Hidden middle cites still register numbering, history and complete
   bibliography entries; editing citation sessions recomputes ranges normally.
   This is shared by HTML, DocBook and native PDF. Year/year-suffix collapsing
-  and author-based cite grouping remain unsupported.
+  remains unsupported.
+- `cite-group-delimiter` activates grouping in in-text citations. Cites whose
+  first nonempty `names` element has identical rendered text form stable groups
+  at the first member's position after citation sorting and disambiguation.
+  The comparison includes name substitutes and the names element's own
+  text casing and affixes; later name elements do not change the key. Cites with no
+  rendered names remain independent. Et-al and given-name disambiguation output
+  are compared as displayed. Grouped cites retain complete names and years.
+  The attribute supplies the within-group delimiter, including an explicit empty
+  value or preserved whitespace; the layout delimiter separates groups.
+  Existing `collapse="citation-number"` also activates grouping, with a default
+  within-group delimiter of `, ` when none is supplied. Numeric range collapsing
+  and its after-collapse delimiter continue to apply. Note styles retain their
+  citation order. Links, occurrence affixes and locators travel with each cite;
+  occurrence positions/history are classified before presentation reordering,
+  and bibliography order stays independent. Session edits recompute groups.
+  HTML, DocBook and native PDF use the same grouped inlines.
 - `disambiguate-add-names="true"` reveals names hidden by et-al abbreviation
   before conditional disambiguation or year-suffix assignment. Still-ambiguous
   entries add one leading name at a time; successful subsets retain only the
@@ -993,7 +1009,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-author-based citation grouping and year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
+year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
@@ -1071,7 +1087,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 609 passes, 63 mismatches, 165 unsupported, 8 unadapted, and 0 unexpected
+baseline is 610 passes, 63 mismatches, 164 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1796,6 +1812,22 @@ fonts/links, protected first words, Unicode expansion and separately styled
 combining marks, Turkish/French casing, period stripping, element/layout affix
 scope, source preservation and HTML/DocBook/native PDF output. The full suite
 passes 1,151 tests.
+
+Citation grouping resolves `sort_CiteGroupDelimiter`, reaching 610 passes,
+63 mismatches, 164 unsupported and 8 unadapted cases, with no unexpected errors.
+All 609 previous passes and every other compared output remain unchanged.
+Groups use first rendered names/substitutes after sorting and disambiguation,
+retain full citation text, and keep source occurrence history independent from
+presentation order. No fixture, adapter or comparator changes are involved.
+Year/year-suffix collapsing remains a separate unsupported increment.
+
+Swift Testing regressions cover stable group positions and member order,
+sorting before grouping, explicit empty/whitespace delimiters, first-name-only
+comparison, name/field substitutes, disambiguated and et-al display, links,
+locators and rich occurrence affixes, note styles, numeric ranges, session edits,
+deep macros, original first/subsequent positions and subsequent history, source
+preservation and HTML/DocBook/native PDF output. The full suite passes
+1,163 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

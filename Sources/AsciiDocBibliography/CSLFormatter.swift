@@ -94,6 +94,8 @@ private struct CSLFragment {
     // Provenance of visible values; role labels alone do not consume their data.
     var renderedVariables = Set<String>()
     var bibliographyNameIdentity: CSLBibliographyNameIdentity?
+    // Visible output of the first names element, independent of occurrence affixes.
+    var citationGroupName: String?
     var citationNumberCalls = 0
     var numericCitationCalls = 0
     var plain: String { nodes.plainText() }
@@ -701,7 +703,9 @@ private struct CSLFormatter {
             }
             fragments.append(value)
         }
-        var joined = collapseCitations(fragments,signatures:signatures,numbers:order.map { numbers[items[$0].id]! },delimiter:layout["delimiter"] ?? "")
+        let grouping = citationGroups(fragments)
+        var joined = collapseCitations(grouping.order.map { fragments[$0] },signatures:grouping.order.map { signatures[$0] },
+                                       numbers:grouping.order.map { numbers[items[order[$0]].id]! },delimiter:layout["delimiter"] ?? "",separators:grouping.separators)
         if style.citationClass == .note, layout["text-case"] == nil { capitalizeInitialTerm(&joined) }
         let result = try decorated(joined,node:layout).nodes
         if recordHistory {
@@ -723,12 +727,37 @@ private struct CSLFormatter {
         }
         return try children(layout.children,item:item,options:nameDefaults(style.citation)).nodes
     }
-    func collapseCitations(_ fragments: [CSLFragment], signatures: [[AdocInline]?], numbers: [Int], delimiter: String) -> CSLFragment {
+    var groupingCitations: Bool {
+        style.citationClass == .inText && (style.citation["cite-group-delimiter"] != nil || style.citation["collapse"] != nil)
+    }
+    /// A stable bucket per nonempty rendered name; unnamed cites stay independent.
+    /// Rendering/history classification has already completed in source order.
+    func citationGroups(_ fragments: [CSLFragment]) -> (order: [Int], separators: [Int:String]) {
+        guard groupingCitations else { return (Array(fragments.indices),[:]) }
+        var groups: [[Int]] = [], locations: [String:Int] = [:]
+        for index in fragments.indices {
+            if let name = fragments[index].citationGroupName, !name.isEmpty {
+                if let group = locations[name] { groups[group].append(index) }
+                else { locations[name] = groups.count; groups.append([index]) }
+            } else { groups.append([index]) }
+        }
+        var order: [Int] = [], separators: [Int:String] = [:]
+        let delimiter = style.citation["cite-group-delimiter"] ?? ", "
+        for group in groups {
+            for (offset,index) in group.enumerated() {
+                if offset > 0 { separators[order.count] = delimiter }
+                order.append(index)
+            }
+        }
+        return (order,separators)
+    }
+    func collapseCitations(_ fragments: [CSLFragment], signatures: [[AdocInline]?], numbers: [Int], delimiter: String, separators: [Int:String] = [:]) -> CSLFragment {
         var output: [CSLFragment] = [], delimiters: [Int:String] = [:]
         var cursor = 0, afterRange = false
-        func append(_ fragment: CSLFragment, collapsed: Bool) {
+        func append(_ fragment: CSLFragment, collapsed: Bool, at index: Int) {
+            if let separator = separators[index] { delimiters[output.count] = separator }
             if afterRange, !fragment.plain.isEmpty {
-                delimiters[output.count] = style.citation["after-collapse-delimiter"] ?? delimiter
+                delimiters[output.count] = style.citation["after-collapse-delimiter"] ?? separators[index] ?? delimiter
             }
             output.append(fragment)
             if !fragment.plain.isEmpty { afterRange = collapsed }
@@ -740,9 +769,9 @@ private struct CSLFormatter {
                       signatures[end] == signature { end += 1 }
             }
             if end-cursor >= 3 {
-                append(join([fragments[cursor],fragments[end-1]],delimiter:"–"),collapsed:true)
+                append(join([fragments[cursor],fragments[end-1]],delimiter:"–"),collapsed:true,at:cursor)
             } else {
-                for i in cursor..<end { append(fragments[i],collapsed:false) }
+                for i in cursor..<end { append(fragments[i],collapsed:false,at:i) }
             }
             cursor = end
         }
@@ -843,6 +872,7 @@ private struct CSLFormatter {
             sortParts += value.sortKey ?? (value.plain.isEmpty ? [] : [value.plain])
             hasSortParts = hasSortParts || value.sortKey != nil
             if result.bibliographyNameIdentity == nil { result.bibliographyNameIdentity = value.bibliographyNameIdentity }
+            if result.citationGroupName == nil { result.citationGroupName = value.citationGroupName }
             result.renderedVariables.formUnion(value.renderedVariables)
             result.citationNumberCalls += value.citationNumberCalls
             result.numericCitationCalls += value.numericCitationCalls
@@ -1205,6 +1235,10 @@ private struct CSLFormatter {
     mutating func finishRender(_ input: CSLFragment, node: CSLNode, depth: Int, item: CSLCitationItem, previousSuppression: Set<String>) throws -> CSLFragment {
         var result = input
         result = try decorated(result,node:node,depth:depth,item:item)
+        if node.name == "names", groupingCitations, !sortingNames {
+            let shown = result.label.plainText()+result.plain
+            result.citationGroupName = shown.isEmpty ? nil : shown
+        }
         if result.plain.isEmpty && result.label.plainText().isEmpty {
             // Invisible or discarded candidates must not consume source fields.
             suppressedVariables = previousSuppression.union(renderingBibliography ? bibliographyConsumedVariables : [])
