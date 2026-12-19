@@ -12,7 +12,7 @@ struct CSLTextTypographyTests {
     let helper = CSLEnglishLabelTests()
     @Test func proseUsesTypographicWordApostrophesAndKeepsOtherMarks() throws {
         let title = #"Let's read d'Artagnan's study: 'quoted', authors' notes, 'tis, '90s, 5'6", 3's and l’esprit."#
-        let expected = #"Let’s read d’Artagnan’s study: 'quoted', authors' notes, 'tis, '90s, 5'6", 3's and l’esprit."#
+        let expected = #"Let’s read d’Artagnan’s study: “quoted,” authors' notes, 'tis, '90s, 5'6", 3's and l’esprit."#
         #expect(try helper.output(#"<text variable="title"/>"#,fields:["title":.string(title)]) == expected)
         #expect(try helper.output(#"<text variable="publisher"/>"#,fields:["publisher":.string("O'Vale Press")]) == "O’Vale Press")
     }

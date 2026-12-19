@@ -1162,7 +1162,7 @@ private struct CSLFormatter {
         }
         return try renderParts(CSLInputQuotes.parse(text),depth:quoteDepth)
     }
-    func richLiteral(_ text: String, wordApostrophes: Bool = false) throws -> CSLFragment {
+    func richLiteral(_ text: String, proseTypography: Bool = false) throws -> CSLFragment {
         func renderParts(_ parts: [CSLInputMarkup.Part]) throws -> CSLFragment {
             try join(parts.map { part in
                 switch part {
@@ -1187,8 +1187,8 @@ private struct CSLFormatter {
             },delimiter:"")
         }
         var value = try renderParts(CSLInputMarkup.parse(text))
-        if wordApostrophes { value.nodes = CSLTextTypography.apostrophes(value.nodes) }
-        return quoteDepth > 0 ? try quotedInput(value,depth:quoteDepth) : value
+        if proseTypography { value.nodes = CSLTextTypography.apostrophes(value.nodes) }
+        return quoteDepth > 0 || proseTypography ? try quotedInput(value,depth:quoteDepth) : value
     }
     /// Match quote pairs over the visible field, not over individual rich-text
     /// leaves. Source delimiter styling and nocase positions survive slicing.
@@ -1241,7 +1241,7 @@ private struct CSLFormatter {
             let numberVariable = selected == "locator" && form == "numeric" ? "page" : selected
             text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
         }
-        result = try richLiteral(text,wordApostrophes: !sortingNames && node.name == "text" && selected.map(CSLTextTypography.proseVariables.contains) == true)
+        result = try richLiteral(text,proseTypography: !sortingNames && node.name == "text" && selected.map(CSLTextTypography.proseVariables.contains) == true)
         result.renderedYearSuffix = selected == "year-suffix" && !text.isEmpty
         if selected == "locator", quoteDepth == 0 { result = try quotedInput(result,depth:0) }
         if let selected, !sortingNames {

@@ -1924,10 +1924,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "f6cc151db18223f4",
+      "actualFingerprint" : "9f567f238c88afb1",
       "id" : "flipflop_SingleBeforeColon",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "flipflop_SingleQuotesOnItalics",
@@ -4604,7 +4604,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "854760b2a531e64a",
+      "actualFingerprint" : "192d19c8574e9db9",
       "id" : "sort_Quotes",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4771,10 +4771,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "3207a00f2ae3d5a6",
+      "actualFingerprint" : "37742a5900763a6c",
       "id" : "textcase_InQuotes",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5eff25716474ba13",

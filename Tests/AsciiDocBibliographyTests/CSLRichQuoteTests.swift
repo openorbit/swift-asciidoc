@@ -55,9 +55,9 @@ struct CSLRichQuoteTests {
         #expect(rendered.contains("font-style:normal;"))
         #expect(rendered.contains("<strong>bold.</strong>"))
     }
-    @Test func unquotedFieldsAndOpaqueMarkupKeepTheirLiteralPolicy() throws {
-        #expect(try format("A '<i>study</i>'",rule:"<text variable=\"title\"/>").plainText() == "A 'study'.")
-        #expect(try html(format("A '<i>study</i>'",rule:"<text variable=\"title\"/>")).contains("&#39;<em>study</em>&#39;"))
+    @Test func proseQuotesNormalizeAndOpaqueMarkupRemainsLiteral() throws {
+        #expect(try format("A '<i>study</i>'",rule:"<text variable=\"title\"/>").plainText() == "A “study.”")
+        #expect(try html(format("A '<i>study</i>'",rule:"<text variable=\"title\"/>")).contains("“<em>study.</em>”"))
         #expect(try html(format("A '<unknown>study</unknown>'")).contains("&lt;unknown&gt;study&lt;/unknown&gt;"))
     }
     @Test func nestedRichQuotesReachEveryBackendAndKeepCitationLinks() throws {

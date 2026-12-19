@@ -57,11 +57,11 @@ struct CSLPrefixQuoteTests {
         #expect(target.raw == "a")
         #expect(children.contains { if case .emphasis(let nodes,_) = $0 { return nodes.plainText() == "Ibid." }; return false })
     }
-    @Test func unquotedCatalogFieldsRetainTheirOwnLiteralQuotes() throws {
+    @Test func prefixAndCatalogQuotesNormalizeIndependently() throws {
         let s = try CSLStyle(xml:"<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"title\"/></layout></citation></style>")
         let item = try CSLItem(fields:["id":.string("a"),"type":.string("book"),"title":.string("A 'literal' title")])
         let result = try s.format(items:[item],citations:[.init(items:[.init(id:"a",prefix:"Say 'prefix', then ")])])
-        #expect(result.citations[0].plainText() == "Say “prefix”, then A 'literal' title")
+        #expect(result.citations[0].plainText() == "Say “prefix”, then A “literal” title")
         #expect(item["title"] == .string("A 'literal' title"))
     }
     @Test func prefixQuotesAndLiteralMarkupReachAllBackends() throws {

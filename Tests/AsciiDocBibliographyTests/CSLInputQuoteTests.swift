@@ -19,8 +19,8 @@ struct CSLInputQuoteTests {
     func matchedPairsAndLiteralExceptions(_ example: (String,String)) throws {
         #expect(try format(example.0).plainText() == example.1)
     }
-    @Test func outsideContextsAreUnchangedAndUnmatchedOuterMarksDoNotHideMatchedPairs() throws {
-        #expect(try format("A 'quote'",quoted:false).plainText() == "A 'quote'.")
+    @Test func prosePairsNormalizeWithoutOuterQuotesAndUnmatchedMarksStayLiteral() throws {
+        #expect(try format("A 'quote'",quoted:false).plainText() == "A “quote.”")
         #expect(try format("'tis a 'study'").plainText() == "“'tis a ‘study.’”")
     }
     @Test func nestedPairsAndLocaleTerms() throws {

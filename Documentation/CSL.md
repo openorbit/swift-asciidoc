@@ -875,7 +875,8 @@ The interpreter supports:
   and inner locale terms at each depth, including through macros. Closing quote
   chains retain punctuation inside the innermost generated quote. Adjoining
   punctuation is deduplicated and common terminal/colon/semicolon collisions are
-  resolved across fragments. Within a CSL-generated quote context, matched straight,
+  resolved across fragments. In prose fields and within a CSL-generated quote
+  context, matched straight,
   curly, and guillemet pairs in a field's visible text are normalized to the
   locale's quote levels. Pairs can cross supported rich-text spans, including
   italic/bold reversals, small caps and scripts. Each source delimiter retains
@@ -885,8 +886,8 @@ The interpreter supports:
   replacements, including multi-character locale quote terms. Parent macros
   contribute quote depth, and punctuation placement applies to the whole rich pair.
   Word-internal apostrophes are not quote delimiters. Unmatched marks,
-  measurement marks without an opener and balanced pairs outside that context
-  retain their existing literal handling. Pairing stays within each source field;
+  measurement marks without an opener and non-prose fields retain their existing
+  literal handling. Pairing stays within each source field;
   separate fields and style literal values are independent. Catalog records
   retain their original text.
 - Prose `text variable` output converts a straight apostrophe between Unicode
@@ -907,6 +908,19 @@ The interpreter supports:
   unpaired quotes are not guessed by this word-internal rule. It is not a general
   smart-punctuation or language-aware apostrophe engine. HTML, DocBook and native
   PDF share the resulting inlines.
+- Prose fields also normalize balanced straight, curly and guillemet quote pairs
+  without a style-generated outer pair. Nesting begins at the locale's outer
+  level and alternates through nested input pairs and quoted parent macros.
+  `quotes="false"` omits an added outer pair while existing input pairs still
+  normalize. Punctuation placement follows the existing locale rules, including
+  terminal affixes and punctuation after an internal pair. Quotes can cross font
+  spans, and multi-character locale terms retain each source delimiter's style
+  and protected-case offsets. Pairs never cross separate source fields or style
+  affixes. Short-title aliases, selected fallback prose variables and display
+  disambiguation use normalized pairs; source records and sort keys keep their
+  existing values. Unmatched marks, leading elisions, measurement marks, opaque
+  input markup and the separate identifier/name/locator/affix policies retain
+  their existing handling. All three publication backends share these inlines.
 - A term at the start of a note-style citation cluster receives an initial
   capital, including through macros, groups, quotes and formatting. Later cites
   in the cluster retain their original case unless their own citation-item
@@ -1152,7 +1166,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 671 passes, 65 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
+baseline is 673 passes, 63 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1523,8 +1537,8 @@ the suffix remains literal. Local tests cover nested straight and supplied
 curly/guillemet pairs, custom locale terms, both style classes, separate affix
 scopes, unmatched quotes, measurement marks and apostrophes, quote-boundary
 punctuation, source immutability, links, formatting, literal markup and output
-through HTML, DocBook and native PDF. Style affixes and unquoted catalog fields
-retain their existing handling; broader literal typography remains separate.
+through HTML, DocBook and native PDF. Style affixes retain their existing
+handling; broader prose-field typography is added below.
 No fixture or comparator changes are involved.
 
 Preserving lowercase given-name particle text resolves
@@ -1997,6 +2011,23 @@ quote/font/capitalization assertions now expect curly word-internal apostrophes
 while retaining their original source input and other punctuation checks.
 The full suite passes 1,212 tests. Leading elisions, numeric apostrophes and
 trailing possessives remain outside this bounded rule.
+
+Balanced prose quotes resolve `flipflop_SingleBeforeColon` and
+`textcase_InQuotes`, reaching 673 passes, 63 mismatches, 101 unsupported and
+8 unadapted cases, with no unexpected errors. All 671 previous passes remain
+unchanged. The existing `sort_Quotes` mismatch also gains correct quote glyphs
+while retaining its separate ordering difference; every other compared result
+is unchanged. No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover nesting with and without generated outer quotes,
+quoted macros, locale punctuation, multi-character locale terms, per-delimiter
+fonts, protected case, unmatched marks, measurement marks, separate fields,
+style/occurrence affixes, identifier boundaries, short-title aliases,
+display-based disambiguation, source preservation, citations, bibliography
+entries, deep macros and all three publication backends. Five existing assertions
+now expect normalized prose pairs while retaining their original source input
+and other font/punctuation checks. The full suite passes 1,218 tests. Quote sort
+normalization and unmatched-mark rescue remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
