@@ -810,9 +810,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "07cdbf011e8d8357",
       "id" : "date_LiteralFailGracefullyIfNoValue",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "date_LocalizedDateFormats-af-ZA",

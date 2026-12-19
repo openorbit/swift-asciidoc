@@ -1187,7 +1187,9 @@ private struct CSLFormatter {
                     if present { return true }
                     switch catalog[item.id]?[variable] {
                     case .array(let values): return !values.isEmpty
-                    case .object(let values): return !values.isEmpty
+                    case .object(let values):
+                        if CSLDateContent.variables.contains(variable) { return !CSLDateContent.onlyEmptyRepresentations(values) }
+                        return !values.isEmpty
                     default: return false
                     }
                 }
@@ -1540,6 +1542,7 @@ private struct CSLFormatter {
         if let literal = date["literal"]?.string {
             return literal.isEmpty ? .init(variable:true) : .init(nodes:[.text(literal,span:nil)],variable:true,present:true)
         }
+        if CSLDateContent.emptyForRendering(date) { return .init(variable:true) }
         var rules = node.children
         var delimiter = node["delimiter"] ?? ""
         var template: CSLNode?

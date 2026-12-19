@@ -762,6 +762,18 @@ The interpreter supports:
   conditions remain independent of display precision. Date macros with no
   renderable selected part produce empty sort keys; direct date-variable keys
   continue to use all supplied date parts.
+- Legacy empty `date-parts: []`, empty date objects and empty literal/raw
+  representations emit no date text, affixes or descriptive groups. This is
+  import tolerance: the current [CSL-JSON schema](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)
+  requires at least one endpoint. Malformed endpoints such as
+  `[[]]` and `[[2000], []]` remain rejected. Nonempty raw dates remain explicitly
+  unsupported rather than being silently dropped. Literal dates keep precedence.
+  Empty representations test false in date-variable presence conditions; a
+  populated date still tests true even when its selected month/day is absent.
+  Auxiliary source metadata such as `circa` retains its existing presence and
+  uncertainty semantics but supplies no invented printable date. Empty direct
+  and macro sort keys sort last in either direction, and empty date substitutes
+  allow a later fallback. Imported fields are preserved across all backends.
 - Seasonal dates accept a numeric/string `season` field from 1–4 when a
   structured date lacks a month, plus month codes 13–16 and 21–24. All three
   representations use the same `season-01` through `season-04` locale terms.
@@ -1030,7 +1042,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 601 passes, 69 mismatches, 167 unsupported, 8 unadapted, and 0 unexpected
+baseline is 602 passes, 69 mismatches, 166 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1681,6 +1693,19 @@ noun forms, original/container/reviewed authors, recipient and composer verbs,
 local overrides including explicit empty forms, plurality, substitutes, label
 fonts and affixes, source immutability and review output through HTML, DocBook
 and native PDF. The full suite passes 1,121 tests.
+
+Empty structured-date handling resolves `date_LiteralFailGracefullyIfNoValue`,
+reaching 602 passes, 69 mismatches, 166 unsupported and 8 unadapted cases, with
+no unexpected errors. All 601 previous passes and every other compared output
+remain unchanged. `date_String` still reports unsupported raw date input.
+No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover empty outer arrays and objects, empty raw/literal
+representations, auxiliary circa metadata, date-variable presence across all six
+standard date fields, literal precedence, descriptive-group/affix suppression,
+substitute fallback, direct and macro sorting in both directions, malformed field
+and endpoint types, source preservation and HTML/DocBook/native PDF output. The
+full suite passes 1,127 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
