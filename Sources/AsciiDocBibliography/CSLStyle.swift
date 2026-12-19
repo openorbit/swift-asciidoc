@@ -325,6 +325,8 @@ public struct CSLStyle: Sendable {
         }
         terms["circa:long"] = "circa"; terms["circa:short"] = "c."
         terms["accessed:long"] = "accessed"
+        terms["retrieved:long"] = "retrieved"; terms["retrieved:short"] = "rtvd."
+        terms["from:long"] = "from"; terms["from:short"] = "fr."
         for (name,long,short) in [("anonymous","anonymous","anon."),("no-place","no place","n.p."),("no-publisher","no publisher","n.p.")] {
             terms[name+":long"] = long; terms[name+":short"] = short
         }

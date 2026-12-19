@@ -328,9 +328,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "0ea8dc3000f36085",
       "id" : "bugreports_NoTitle",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "af2d3f0a1efcaa5a",
@@ -765,9 +766,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "b995b0838f16f7c7",
       "id" : "date_AccessedCrash",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "3b8a36e6b19cbcb5",
@@ -1501,9 +1503,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "4f0dcea74e51bd88",
       "id" : "disambiguate_ByCiteIncremental1",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f8333472111da900",
@@ -1990,9 +1993,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "41f111aa96a5e312",
       "id" : "group_ComplexNesting",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "00ad5288fb0c1ccd",
@@ -2162,9 +2166,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9e7f672fddc70f3c",
       "id" : "label_NameLabelThroughSubstitute",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "id" : "label_NoFirstCharCapWithInTextClass",
@@ -4635,9 +4640,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "13b88c4e4bfe947d",
       "id" : "sort_SubstituteTitle",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "6384a25bc6e4ab5c",

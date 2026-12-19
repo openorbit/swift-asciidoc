@@ -942,8 +942,13 @@ The interpreter supports:
   forms (`c.`/`cc.`, `¶`/`¶¶`, `§`/`§§`). Symbol requests without a specific symbol
   retain the usual short/long fallback. Contextual ranges/lists and explicit
   plural options select forms through the existing label rules. The `accessed`
-  term supports access-date output and normal text casing. Inline/external
-  locale definitions, including explicit empty terms, override these defaults.
+  term supports access-date output and normal text casing. Retrieval vocabulary
+  includes `retrieved` (short `rtvd.`) and `from` (short `fr.`), following the
+  English locale spellings linked below. Styles compose these with URL/access
+  fields explicitly; no access date or retrieval phrase is invented for missing
+  metadata. Normal form fallback, casing and period stripping apply.
+  Inline/external locale definitions, including explicit empty terms, override
+  these defaults independently for each form.
   Term names/forms follow the [CSL term vocabulary](https://docs.citationstyles.org/en/stable/specification.html#appendix-ii-terms)
   with conventional [English locale spellings](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml).
   This remains a subset of the full locale vocabulary.
@@ -1129,7 +1134,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 663 passes, 67 mismatches, 107 unsupported, 8 unadapted, and 0 unexpected
+baseline is 667 passes, 69 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1930,6 +1935,27 @@ citations, year/author boundaries, delimiters, disabled disambiguation, adjacent
 note runs, source preservation, session edits/history, deep macros and all three
 publication backends. Range eligibility uses isolated semantic re-renders,
 charged to the existing execution budget. The full suite passes 1,202 tests.
+
+Retrieval vocabulary makes six previously blocked styles runnable, reaching
+667 passes, 69 mismatches, 101 unsupported and 8 unadapted cases, with no
+unexpected errors. All 663 previous passes and every previously compared output
+remain unchanged. The four new passes are `bugreports_NoTitle`,
+`date_AccessedCrash`, `disambiguate_ByCiteIncremental1` and
+`group_ComplexNesting`. No fixture, adapter or comparator changes are involved.
+
+The two new comparison mismatches expose separate remaining gaps.
+`label_NameLabelThroughSubstitute` embeds reviewed-title, genre and reviewed-author
+metadata inside a `note` string and expects the processor's note-field extension
+to extract those fields; the formatter currently retains the supplied note as a
+literal field. `sort_SubstituteTitle` differs only in the
+straight versus typographic apostrophe in an ordinary title. Neither is a
+retrieval-term or locale-fallback discrepancy.
+
+Swift Testing regressions cover retrieval phrases with and without access
+dates, missing URLs, abbreviated/symbol/verb fallback, form-specific locale
+overrides and explicit empty terms, casing/period stripping, source preservation,
+citations, bibliography entries and all three publication backends. The full
+suite passes 1,205 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
