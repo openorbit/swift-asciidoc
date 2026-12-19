@@ -25,10 +25,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "9381178ede56ec5b",
+      "actualFingerprint" : "d015ffeb6f712182",
       "id" : "affix_PrefixWithDecorations",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "cae1da3ee12850ef",
@@ -49,10 +49,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "727d5105ad5925e5",
+      "actualFingerprint" : "a561c3014bc83ae7",
       "id" : "affix_WordProcessorAffixNoSpace",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e0b75919922bcee3",
@@ -1812,10 +1812,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "3fce3233aab7ad34",
+      "actualFingerprint" : "a22ae2657a507d3a",
       "id" : "flipflop_CompleteCiteInPrefix",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "4af9bce2bcde1b0e",
@@ -1842,10 +1842,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "e73d91fe33f2ba62",
+      "actualFingerprint" : "c96d2d2e0acdb990",
       "id" : "flipflop_LeadingMarkupWithApostrophe",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "74bff9da36b4761e",
@@ -1854,10 +1854,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "086892b3f9d75732",
+      "actualFingerprint" : "5d34b9c61a9fa544",
       "id" : "flipflop_LongComplexPrefix",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "flipflop_NumericField",

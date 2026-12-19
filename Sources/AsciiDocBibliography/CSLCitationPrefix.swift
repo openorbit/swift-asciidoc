@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Mattias Holm
 // SPDX-License-Identifier: Apache-2.0
 
-/// Citation-item prefix rules, separate from style affixes. Prefix text remains
-/// literal: these rules neither parse markup nor rewrite the supplied punctuation.
+/// Inspect visible citation-item prefix text separately from style affixes.
+/// These rules do not rewrite the supplied punctuation.
 enum CSLCitationPrefix {
     /// Explicit leading punctuation replaces the automatic inter-cite delimiter.
     static func replacesDelimiter(_ prefix: String) -> Bool {

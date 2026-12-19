@@ -832,8 +832,8 @@ The interpreter supports:
   least two whitespace-separated tokens and a final `.`, `!`, `?`, `:`, or `;`,
   ignoring trailing whitespace and closing quotation marks. Thus `See ` and
   `cf. ` keep `ibid.` lowercase, while `This was said. ` allows `Ibid.`. Unicode
-  whitespace is recognized. This capitalization heuristic does not add markup
-  parsing, punctuation rewriting, an abbreviation dictionary, or general
+  whitespace is recognized. This capitalization heuristic uses the visible
+  affix text; it does not add punctuation rewriting, an abbreviation dictionary, or general
   natural-language sentence detection. Explicit `text-case` rules
   still take precedence. Variable values and literal style text keep their own
   case. The minimal English vocabulary includes `ibid` (`ibid.`); local term
@@ -854,8 +854,16 @@ The interpreter supports:
   without an opener remain literal. Pairing is confined to each individual
   affix; pairs do not cross from the prefix through the cite into the suffix.
   Unquoted catalog fields and literal style affixes keep their existing treatment.
-  Citation-item data stays unchanged and its HTML-like text is escaped rather
-  than parsed. A suffix's leading comma/period still follows the existing
+  Citation-item data stays unchanged. Prefixes and suffixes recognize the same
+  bounded input-markup dialect as catalog fields: italic, bold, small caps,
+  superscript/subscript, nocase and nodecor spans become semantic inlines.
+  Unknown/unbalanced tags remain literal, and entities are decoded only once.
+  Quote pairing operates on visible affix text across font boundaries, keeping
+  each source delimiter's formatting. Prefix delimiter/capitalization rules use
+  that visible text; an empty markup-only prefix supplies no prose. Layout case
+  rules honor affix protection masks, and explicit suffix punctuation fonts
+  survive movement inside a style-generated closing quote. Literal style affixes
+  keep their existing treatment. A suffix's leading comma/period still follows the existing
   punctuation boundary rule for a preceding style-quoted cite, while punctuation
   within the suffix remains in its supplied position. Both affix quote passes
   apply to note and in-text styles.
@@ -1042,7 +1050,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 602 passes, 69 mismatches, 166 unsupported, 8 unadapted, and 0 unexpected
+baseline is 607 passes, 64 mismatches, 166 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1706,6 +1714,21 @@ standard date fields, literal precedence, descriptive-group/affix suppression,
 substitute fallback, direct and macro sorting in both directions, malformed field
 and endpoint types, source preservation and HTML/DocBook/native PDF output. The
 full suite passes 1,127 tests.
+
+Semantic citation-item affix markup resolves `affix_PrefixWithDecorations`,
+`affix_WordProcessorAffixNoSpace`, `flipflop_CompleteCiteInPrefix`,
+`flipflop_LeadingMarkupWithApostrophe`, and `flipflop_LongComplexPrefix`, reaching
+607 passes, 64 mismatches, 166 unsupported and 8 unadapted cases, with no
+unexpected errors. All 602 previous passes and every other compared output
+remain unchanged. No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover prefix/suffix fonts, small caps and super/subscript,
+quote pairs across font boundaries and separate affix scopes, explicit punctuation
+fonts inside/outside quoted citations, duplicate boundary punctuation, nocase
+masks and nodecor/toggle fonts under layout casing, bounded/malformed/unknown
+markup, one-time entity decoding, visible prefix delimiter and note-capitalization
+rules, empty markup-only prefixes, citation links, source preservation and
+HTML/DocBook/native PDF output. The full suite passes 1,134 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

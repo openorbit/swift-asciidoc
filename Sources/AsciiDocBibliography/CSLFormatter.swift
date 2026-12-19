@@ -670,19 +670,21 @@ private struct CSLFormatter {
             } else { signatures.append(nil) }
             if !value.empty {
                 if !item.prefix.isEmpty {
-                    if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(item.prefix) {
-                        capitalizeInitialTerm(&value)
+                    let prefix = try citationAffix(item.prefix)
+                    if !prefix.empty {
+                        if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(prefix.plain) {
+                            capitalizeInitialTerm(&value)
+                        }
+                        value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(prefix.plain)
+                        value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plain.count }).union(prefix.protectedCase)
+                        value.nodes.insert(contentsOf:prefix.nodes,at:0)
+                        value.initialTerm = nil
+                        value.leadingStyleSpace = false
                     }
-                    value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(item.prefix)
-                    let prefix = try citationAffixQuotes(item.prefix)
-                    value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plainText().count })
-                    value.nodes.insert(contentsOf:prefix,at:0)
-                    value.initialTerm = nil
-                    value.leadingStyleSpace = false
                 }
                 if !item.suffix.isEmpty {
-                    let suffix = try citationAffixQuotes(item.suffix).plainText()
-                    append(suffix,to:&value,styleSpace:false)
+                    let suffix = try citationAffix(item.suffix)
+                    append(suffix.plain,to:&value,styleSpace:false,source:suffix)
                 }
                 if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
             }
@@ -735,28 +737,38 @@ private struct CSLFormatter {
         }
         return join(output,delimiter:delimiter,delimiters:delimiters)
     }
-    /// Localize balanced quotes within one citation-item affix. Internal commas,
+    /// Render bounded markup and localize quotes within one citation-item affix. Internal commas,
     /// periods and whitespace remain literal; callers handle the cite boundary.
-    func citationAffixQuotes(_ text: String) throws -> [AdocInline] {
-        func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> [AdocInline] {
-            try parts.flatMap { part -> [AdocInline] in
-                switch part {
-                case .text(let text): return [.text(text,span:nil)]
-                case .quote(let children,let open,let close):
-                    if open != "\"" && open != "'" {
-                        let nextDepth = "‘‹".contains(open) ? 0 : 1
-                        return [.text(String(open),span:nil)]
-                            + (try renderParts(children,depth:nextDepth))
-                            + [.text(String(close),span:nil)]
-                    }
-                    let inner = depth % 2 == 1
-                    return [.text(try term(inner ? "open-inner-quote" : "open-quote"),span:nil)]
-                        + (try renderParts(children,depth:depth+1))
-                        + [.text(try term(inner ? "close-inner-quote" : "close-quote"),span:nil)]
-                }
-            }
+    func citationAffix(_ text: String) throws -> CSLFragment {
+        let input = try richLiteral(text)
+        var cursor = 0
+        func take(_ count: Int) -> CSLFragment {
+            let range = cursor..<(cursor+count)
+            cursor += count
+            return .init(nodes:CSLInlineBoundary.slice(range,in:input.nodes),
+                         protectedCase:Set(input.protectedCase.filter { range.contains($0) }.map { $0-range.lowerBound }))
         }
-        return try renderParts(CSLInputQuotes.parse(text),depth:0)
+        func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> CSLFragment {
+            try join(parts.map { part in
+                switch part {
+                case .text(let text): return take(text.count)
+                case .quote(let children,let open,_):
+                    var opening = take(1)
+                    let straight = open == "\"" || open == "'"
+                    let nextDepth = straight ? depth+1 : ("‘‹".contains(open) ? 0 : 1)
+                    if straight { splice(0..<1,with:try term(depth % 2 == 1 ? "open-inner-quote" : "open-quote"),in:&opening) }
+                    let body = try renderParts(children,depth:nextDepth)
+                    var closing = take(1)
+                    if straight { splice(0..<1,with:try term(depth % 2 == 1 ? "close-inner-quote" : "close-quote"),in:&closing) }
+                    // These are literal occurrence quotes: internal punctuation
+                    // stays where supplied, rather than acquiring style quote state.
+                    return join([opening,body,closing],delimiter:"")
+                }
+            },delimiter:"")
+        }
+        var result = try renderParts(CSLInputQuotes.parse(input.plain),depth:0)
+        result.nodes = CSLInlineBoundary.coalesced(result.nodes)
+        return result
     }
     func capitalizeInitialTerm(_ value: inout CSLFragment) {
         guard let index = value.initialTerm else { return }
@@ -870,7 +882,8 @@ private struct CSLFormatter {
     }
     /// Normalize adjoining style spaces/punctuation and place terminal punctuation around
     /// CSL-generated quotes. Literal quote characters are never reinterpreted.
-    func append(_ affix: String, to value: inout CSLFragment, styleSpace: Bool = true) {
+    /// A rich occurrence source supplies fonts/protection for the surviving suffix.
+    func append(_ affix: String, to value: inout CSLFragment, styleSpace: Bool = true, source: CSLFragment? = nil) {
         var affix = affix
         if styleSpace, value.trailingStyleSpace, value.plain.last == " ", affix.first == " " { affix.removeFirst() }
         if let quote = value.quoteBeforePunctuation, let first = affix.first, "!?".contains(first),
@@ -892,23 +905,46 @@ private struct CSLFormatter {
                 let replace = "!?".contains(first) && ":;".contains(preceding)
                 if suppress { affix.removeFirst() }
                 else if inside {
-                    splice((replace ? position-1 : position)..<position,with:String(first),in:&value)
+                    insertAffixPunctuation(String(first),from:source,offset:(source?.plain.count ?? affix.count)-affix.count,
+                                           replacing:(replace ? position-1 : position)..<position,in:&value)
                     affix.removeFirst()
                 } else if replace {
                     splice((position-1)..<position,with:"",in:&value)
                 }
             } else if inside {
-                splice(position..<position,with:String(first),in:&value)
+                insertAffixPunctuation(String(first),from:source,offset:(source?.plain.count ?? affix.count)-affix.count,
+                                       replacing:position..<position,in:&value)
                 affix.removeFirst()
             }
         }
         if !affix.isEmpty {
             value.quoteBeforePunctuation = style.localeRules.punctuationInQuote && [":",";"].contains(affix) ? value.closingQuote : nil
             if value.plain.isEmpty { value.leadingStyleSpace = styleSpace && affix.first == " " }
-            value.nodes.append(.text(boundary(affix,after:value.nodes),span:nil))
+            let tail = boundary(affix,after:value.nodes)
+            if let source {
+                let offset = source.plain.count-tail.count, start = value.plain.count
+                value.nodes += CSLInlineBoundary.slice(offset..<source.plain.count,in:source.nodes)
+                value.protectedCase.formUnion(source.protectedCase.filter { $0 >= offset }.map { start+$0-offset })
+            } else { value.nodes.append(.text(tail,span:nil)) }
             value.trailingStyleSpace = styleSpace && affix.last == " "
             value.closingQuote = nil
         }
+    }
+    /// Explicit punctuation fonts in a rich suffix survive movement inside a
+    /// style-generated closing quote. Plain suffixes keep their inherited font.
+    func insertAffixPunctuation(_ text: String, from source: CSLFragment?, offset: Int, replacing range: Range<Int>, in value: inout CSLFragment) {
+        guard let source else { splice(range,with:text,in:&value); return }
+        let glyph = CSLInlineBoundary.slice(offset..<(offset+1),in:source.nodes)
+        let plain = glyph.allSatisfy { if case .text = $0 { return true }; return false }
+        if plain { splice(range,with:text,in:&value) }
+        else {
+            let length = value.plain.count, delta = text.count-range.count
+            value.nodes = CSLInlineBoundary.slice(0..<range.lowerBound,in:value.nodes)+glyph+CSLInlineBoundary.slice(range.upperBound..<length,in:value.nodes)
+            value.protectedCase = Set(value.protectedCase.compactMap {
+                $0 < range.lowerBound ? $0 : ($0 >= range.upperBound ? $0+delta : nil)
+            })
+        }
+        if source.protectedCase.contains(offset) { value.protectedCase.formUnion(range.lowerBound..<(range.lowerBound+text.count)) }
     }
     func prependStyleAffix(_ prefix: String, to value: inout CSLFragment) {
         var prefix = prefix
