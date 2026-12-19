@@ -15,7 +15,7 @@ struct CSLInputQuoteTests {
         let result = try style.format(items:[item],citations:[.init(items:[.init(id:"one")])])
         return result.citations[0]
     }
-    @Test(arguments:[("This is 'The One'","“This is ‘The One.’”"),("He said \"Hello\"","“He said ‘Hello.’”"),("A ‘curly quote’","“A ‘curly quote.’”"),("A «quote»","“A ‘quote.’”"),("O'Brien's 'study'","“O'Brien's ‘study.’”"),("Don't change dogs' names","“Don't change dogs' names.”"),("A 'broken quote","“A 'broken quote.”"),("A 5\" by 7\" panel","“A 5\" by 7\" panel.”")])
+    @Test(arguments:[("This is 'The One'","“This is ‘The One.’”"),("He said \"Hello\"","“He said ‘Hello.’”"),("A ‘curly quote’","“A ‘curly quote.’”"),("A «quote»","“A ‘quote.’”"),("O'Brien's 'study'","“O’Brien’s ‘study.’”"),("Don't change dogs' names","“Don’t change dogs' names.”"),("A 'broken quote","“A 'broken quote.”"),("A 5\" by 7\" panel","“A 5\" by 7\" panel.”")])
     func matchedPairsAndLiteralExceptions(_ example: (String,String)) throws {
         #expect(try format(example.0).plainText() == example.1)
     }

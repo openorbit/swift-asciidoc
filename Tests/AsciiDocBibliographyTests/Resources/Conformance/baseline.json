@@ -1802,13 +1802,13 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "f5ec1b24585341fa",
+      "actualFingerprint" : "d39c9e5a7efd90e2",
       "id" : "display_SecondFieldAlignClone",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "bd8d561a6c51d97e",
+      "actualFingerprint" : "1335c06a4527a3ea",
       "id" : "display_SecondFieldAlignMigratePunctuation",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -1889,10 +1889,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "74bff9da36b4761e",
+      "actualFingerprint" : "15f951c959c10712",
       "id" : "flipflop_LeadingSingleQuote",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5d34b9c61a9fa544",
@@ -1924,7 +1924,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "2945b88a056f2218",
+      "actualFingerprint" : "f6cc151db18223f4",
       "id" : "flipflop_SingleBeforeColon",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4640,10 +4640,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "13b88c4e4bfe947d",
+      "actualFingerprint" : "a0d638cb814fae91",
       "id" : "sort_SubstituteTitle",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6384a25bc6e4ab5c",
@@ -4795,10 +4795,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "7fd913f5465d1fb7",
+      "actualFingerprint" : "2aa73fb709dcf653",
       "id" : "textcase_NoSpaceBeforeApostrophe",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "03b151616e9534a7",
@@ -4819,7 +4819,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "b9dac800b3f5a81a",
+      "actualFingerprint" : "dd7cceaf94f7cfde",
       "id" : "textcase_SkipNameParticlesInTitleCase",
       "stage" : "comparison",
       "status" : "mismatch"

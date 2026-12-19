@@ -14,7 +14,7 @@ struct CSLWordCaseTests {
         let item = try CSLTitleCaseTests().item(text,language:language)
         return try CSLTests().style(rule,bibliography:rule).format(items:[item],citations:[.init(items:[.init(id:"a")])],linkCitations:false)
     }
-    @Test(arguments:[("this IS a Pen for iPad","This IS A Pen For iPad"),("“a self-contained study”","“A Self-Contained Study”"),("o'brien and an API","O'brien And An API"),("une étude","Une Étude"),("ßeta study","SSeta Study"),("","")])
+    @Test(arguments:[("this IS a Pen for iPad","This IS A Pen For iPad"),("“a self-contained study”","“A Self-Contained Study”"),("o'brien and an API","O’brien And An API"),("une étude","Une Étude"),("ßeta study","SSeta Study"),("","")])
     func capitalizeAllPreservesMixedAndUppercaseWords(_ example: (String,String)) throws {
         #expect(try output(example.0,form:"capitalize-all").citations[0].plainText() == (example.0.isEmpty ? "" : "[\(example.1)]"))
     }

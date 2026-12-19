@@ -884,11 +884,29 @@ The interpreter supports:
   during quote replacement and punctuation edits. Case protection follows the source characters through
   replacements, including multi-character locale quote terms. Parent macros
   contribute quote depth, and punctuation placement applies to the whole rich pair.
-  Word-internal apostrophes, unmatched marks, measurement marks without an opener,
-  and catalog fields outside that context remain literal. Pairing stays within
-  each source field; separate fields and style literal values are independent.
-  This is not a general typography or language-aware apostrophe engine.
-  Catalog records retain their original text.
+  Word-internal apostrophes are not quote delimiters. Unmatched marks,
+  measurement marks without an opener and balanced pairs outside that context
+  retain their existing literal handling. Pairing stays within each source field;
+  separate fields and style literal values are independent. Catalog records
+  retain their original text.
+- Prose `text variable` output converts a straight apostrophe between Unicode
+  letters to `’` (`Let's` becomes `Let’s`). This applies to title/short-title,
+  container/collection/original/reviewed/volume titles, abstracts, notes, genres,
+  publisher/archive/event descriptions and their place fields, references,
+  sources, keywords, media, authorities, jurisdictions and status text.
+  Recognition uses the whole visible field after one markup/entity parse, so a
+  word can cross font spans or separately styled combining marks. Each
+  apostrophe keeps its own semantic font, source span and case protection;
+  `nocase` still protects casing, and locale quote terms remain independent.
+  Short-form aliases and selected fallback variables follow the same rule.
+  Source fields and sort keys keep their existing values; display disambiguation
+  compares the resulting text, including straight/curly equivalents.
+  URL/identifier fields, locators, name records, literal date text, style literals
+  and citation-item affixes keep their separate existing policies. Leading
+  elisions, numeric apostrophes, trailing possessives, existing curly marks and
+  unpaired quotes are not guessed by this word-internal rule. It is not a general
+  smart-punctuation or language-aware apostrophe engine. HTML, DocBook and native
+  PDF share the resulting inlines.
 - A term at the start of a note-style citation cluster receives an initial
   capital, including through macros, groups, quotes and formatting. Later cites
   in the cluster retain their original case unless their own citation-item
@@ -1134,7 +1152,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 667 passes, 69 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
+baseline is 671 passes, 65 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1956,6 +1974,29 @@ dates, missing URLs, abbreviated/symbol/verb fallback, form-specific locale
 overrides and explicit empty terms, casing/period stripping, source preservation,
 citations, bibliography entries and all three publication backends. The full
 suite passes 1,205 tests.
+
+Word-internal apostrophe typography resolves four existing corpus mismatches,
+reaching 671 passes, 65 mismatches, 101 unsupported and 8 unadapted cases, with
+no unexpected errors. All 667 previous passes remain unchanged. The new passes
+are `display_SecondFieldAlignClone`, `flipflop_LeadingSingleQuote`,
+`sort_SubstituteTitle` and `textcase_NoSpaceBeforeApostrophe`.
+Three existing mismatches also acquire correct apostrophes while retaining their
+other differences: raw page-range hyphens in
+`display_SecondFieldAlignMigratePunctuation`, unquoted balanced pairs in
+`flipflop_SingleBeforeColon`, and title casing in
+`textcase_SkipNameParticlesInTitleCase`. Every other compared output is unchanged;
+no fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover contractions/possessives, Unicode words and
+separately styled combining marks, apostrophes across font spans, protected case,
+single-pass entities, short-title aliases and fallback variables, independent
+locale quotes, identifier/URL/locator/corporate-name/affix boundaries, style
+literals, source preservation, display-based disambiguation, citations,
+bibliography entries and all three publication backends. Four existing
+quote/font/capitalization assertions now expect curly word-internal apostrophes
+while retaining their original source input and other punctuation checks.
+The full suite passes 1,212 tests. Leading elisions, numeric apostrophes and
+trailing possessives remain outside this bounded rule.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

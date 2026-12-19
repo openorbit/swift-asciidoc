@@ -21,7 +21,7 @@ struct CSLRichQuoteTests {
         ("A 'mixed <i>style'</i>","“A ‘mixed style.’”"),
         ("Say '<b>Hello</b>', then go","“Say ‘Hello,’ then go.”"),
         ("A &quot;bold <b>middle</b>&quot; phrase","“A ‘bold middle’ phrase.”"),
-        ("O'<i>Brien</i>'s 'bold <b>study</b>'","“O'Brien's ‘bold study.’”"),
+        ("O'<i>Brien</i>'s 'bold <b>study</b>'","“O’Brien’s ‘bold study.’”"),
         ("A <i>5</i>\" by <b>7</b>\" panel","“A 5\" by 7\" panel.”"),
         ("A 'e<i>\u{0301}</i>lan <b>study</b>'","“A ‘e\u{0301}lan study.’”"),
         ("A 'broken <b>quote</b>","“A 'broken quote.”")])
