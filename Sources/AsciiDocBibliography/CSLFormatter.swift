@@ -50,6 +50,17 @@ private enum CSLBibliographyNameIdentity: Equatable {
     case names([[[String:CSLValue]]])
     case fallback([AdocInline])
 
+    static func canonicalName(_ source: [String:CSLValue]) -> [String:CSLValue] {
+        let parsed = CSLNameParts.parsed(source)
+        if let literal = parsed["literal"]?.string { return ["literal":.string(literal)] }
+        let parts: Set<String> = ["family","given","suffix","dropping-particle","non-dropping-particle","comma-suffix"]
+        let identity = parsed.filter { parts.contains($0.key) && $0.value != .string("") && ($0.key != "comma-suffix" || $0.value == .bool(true)) }
+        // Family-only names are also a common encoding of institutions. Match
+        // that exact text against literal names without collapsing personal parts.
+        if identity.count == 1, let family = identity["family"]?.string { return ["literal":.string(family)] }
+        return identity
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool {
         switch (lhs,rhs) {
         case (.names(let a),.names(let b)): return a.flatMap { $0 } == b.flatMap { $0 }
@@ -1346,12 +1357,7 @@ private struct CSLFormatter {
             }
         }
         let identity: CSLBibliographyNameIdentity? = renderingBibliography && !sortingNames ? .names(lists.map { list in
-            abbreviatedNames(list.values,options:opts,itemID:item.id,role:list.role).values.map { source in
-                let parsed = CSLNameParts.parsed(source)
-                if let literal = parsed["literal"]?.string { return ["literal":CSLValue.string(literal)] }
-                let parts: Set<String> = ["family","given","suffix","dropping-particle","non-dropping-particle","comma-suffix"]
-                return parsed.filter { parts.contains($0.key) && $0.value != .string("") && ($0.key != "comma-suffix" || $0.value == .bool(true)) }
-            }
+            abbreviatedNames(list.values,options:opts,itemID:item.id,role:list.role).values.map(CSLBibliographyNameIdentity.canonicalName)
         }) : nil
         let firstEligible = renderingBibliography && !sortingNames && !sawBibliographyNames && !plannedBibliographyNames
         let replacements = firstEligible ? bibliographyNameReplacements(identity) : []

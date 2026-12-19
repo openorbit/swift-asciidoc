@@ -513,7 +513,7 @@ The interpreter supports:
   names retain their existing particle, suffix and apostrophe display rules.
   Source fields stay intact.
   Direct and macro sorts continue to compare plain decoded corporate text, and
-  repeated-author identity still uses the original structured name. A supplied
+  repeated-author identity uses canonical source parts as described below. A supplied
   corporate literal takes priority over personal given/family fields and is not
   initialized or inverted. HTML, DocBook and native PDF share the resulting inlines.
 - Personal names use one semantic rendering path with or without `name-part`
@@ -552,6 +552,12 @@ The interpreter supports:
   including given names even under short surname-only display, and any retained
   last name. Omitted et-al names do not affect a match. Parsing flags, empty parts
   and unused personal fields of literal organizations do not change identity.
+  A family-only name with no other personal name parts shares the identity of
+  a literal name containing exactly the same field text, including recognized
+  rich markup. This accommodates common institution encodings without altering
+  imported data. Given names, explicit particles, suffixes and given-only names
+  retain their structured identities; textual field fallbacks remain separate.
+  This normalization applies to all four repeated-name rules and role fallbacks.
   Shorthand name fallbacks and repeated rendered field fallbacks also participate;
   successful field consumption persists when the marker is empty. Entries without
   a rendered name/fallback break the run. Citations, helper citations, sort keys
@@ -1050,7 +1056,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 607 passes, 64 mismatches, 166 unsupported, 8 unadapted, and 0 unexpected
+baseline is 609 passes, 62 mismatches, 166 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1729,6 +1735,19 @@ masks and nodecor/toggle fonts under layout casing, bounded/malformed/unknown
 markup, one-time entity decoding, visible prefix delimiter and note-capitalization
 rules, empty markup-only prefixes, citation links, source preservation and
 HTML/DocBook/native PDF output. The full suite passes 1,134 tests.
+
+Canonical family-only/literal repeat-name identity resolves
+`sort_ChicagoYearSuffix1` and `sort_ChicagoYearSuffix2`, reaching 609 passes,
+62 mismatches, 166 unsupported and 8 unadapted cases, with no unexpected errors.
+All 607 previous passes and every other compared output remain unchanged.
+The change affects matching only; source names, sorting and citation text retain
+their existing behavior. No fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover alternating institution encodings across all
+four rules, empty/default fields, individual and partial-list replacements,
+personal-name parts and field-fallback isolation, rich names and marker affixes,
+empty markers, fallback roles, session reordering, source preservation and
+HTML/DocBook/native PDF output. The full suite passes 1,140 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
