@@ -133,9 +133,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "98f9a48c9bd06ed3",
       "id" : "bugreports_ChicagoAuthorDateLooping",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "d21d9d4c2e83b2f0",

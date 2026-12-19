@@ -904,6 +904,12 @@ The interpreter supports:
   Name-label placement, formatting, plurality, substitutes and local term
   overrides continue to use the shared locale/label rules. The same terms are
   available to explicit `text term` calls and all publication backends.
+- English `anonymous` has long `anonymous` and short `anon.` forms;
+  `no-place` and `no-publisher` have long `no place`/`no publisher` and short
+  `n.p.` forms. Styles select these explicitly through term calls, conditions or
+  name substitutes. They do not populate missing source fields automatically.
+  Normal form fallback, casing, period stripping, local overrides and explicit
+  empty terms apply, including sorting through macros and all three backends.
 - Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
   `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
   semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
@@ -1056,7 +1062,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 609 passes, 62 mismatches, 166 unsupported, 8 unadapted, and 0 unexpected
+baseline is 609 passes, 63 mismatches, 165 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1748,6 +1754,23 @@ four rules, empty/default fields, individual and partial-list replacements,
 personal-name parts and field-fallback isolation, rich names and marker affixes,
 empty markers, fallback roles, session reordering, source preservation and
 HTML/DocBook/native PDF output. The full suite passes 1,140 tests.
+
+English missing-metadata terms allow `bugreports_ChicagoAuthorDateLooping` to
+reach output comparison instead of failing for a missing `anonymous` term.
+The baseline is 609 passes, 63 mismatches, 165 unsupported and 8 unadapted cases,
+with no unexpected errors. All 609 previous passes and every other compared
+output remain unchanged. The new comparison mismatch is citation order: the
+fixture expects `(Anon.; Anon.; Manstein 1982)`, while this style has no citation
+sort and its input places Manstein first. A development-only check with
+citeproc-js 2.5.0 also returns `(Manstein 1982; Anon.; Anon.)`. Citation input
+order is retained; no fixture, adapter or comparator changes are involved.
+
+Swift Testing regressions cover long/short forms and ordinary fallback, style-
+selected anonymous/place/publisher substitutes, populated metadata precedence,
+absence of automatic source values, descriptive-group suppression, locale
+and explicit empty overrides, casing/period stripping, macro sorting, unchanged
+source records and HTML/DocBook/native PDF output. The full suite passes
+1,145 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
