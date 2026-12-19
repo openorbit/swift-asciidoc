@@ -121,10 +121,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "23e20e74aef2cf1a",
+      "actualFingerprint" : "5a0ad60a79341551",
       "id" : "bugreports_ByBy",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "39e053ee1219e502",

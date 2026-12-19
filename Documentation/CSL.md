@@ -870,6 +870,14 @@ The interpreter supports:
   form available. A known empty `text` term emits no affixes or formatting and
   retains its existing explicit-term substitution behavior. Unknown terms still
   report a missing-term error.
+- English `container-author`, `original-author`, and `reviewed-author` verb
+  labels use `by`; recipient verbs use `to`. Their omitted `verb-short` forms
+  follow normal verb fallback. Composer verbs distinguish `composed by` and
+  `comp. by`. Ordinary author labels remain blank, as do the noun forms of these
+  roles; short/symbol noun fallback therefore adds no invented label or affixes.
+  Name-label placement, formatting, plurality, substitutes and local term
+  overrides continue to use the shared locale/label rules. The same terms are
+  available to explicit `text term` calls and all publication backends.
 - Ordinary CSL fields emitted with `text`/`number` recognize nested `<i>`,
   `<b>`, `<sup>`, `<sub>` and `<span class="nocase">` input markup. These become
   semantic inlines, shared by HTML, DocBook and native PDF. No raw HTML is emitted.
@@ -1022,7 +1030,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 600 passes, 70 mismatches, 167 unsupported, 8 unadapted, and 0 unexpected
+baseline is 601 passes, 69 mismatches, 167 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1660,6 +1668,19 @@ and corporate first names, selection/session edits and included uncited records,
 deep macros, first/subsequent et-al sequences in both directions, repeated roles
 with different initialization settings, disabled flags, source immutability and
 rich name output in HTML, DocBook and native PDF. The full suite passes 1,115 tests.
+
+English author-related and recipient verb terms resolve `bugreports_ByBy`,
+reaching 601 passes, 69 mismatches, 167 unsupported and 8 unadapted cases, with
+no unexpected errors. All 600 previous passes and every other compared output
+remain unchanged. The fix adds locale data and uses the existing form fallback;
+there are no formatter, fixture, adapter or comparator changes. The missing
+reviewed-author “by” label noted above is now resolved.
+
+Swift Testing regressions cover explicit text and inherited name labels, empty
+noun forms, original/container/reviewed authors, recipient and composer verbs,
+local overrides including explicit empty forms, plurality, substitutes, label
+fonts and affixes, source immutability and review output through HTML, DocBook
+and native PDF. The full suite passes 1,121 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

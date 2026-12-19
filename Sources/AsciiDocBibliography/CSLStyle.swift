@@ -342,6 +342,14 @@ public struct CSLStyle: Sendable {
         terms["editortranslator:long"] = "editor & translator"; terms["editortranslator:long:plural"] = "editors & translators"
         terms["editortranslator:short"] = "ed. & trans."; terms["editortranslator:short:plural"] = "eds. & trans."
         terms["editortranslator:verb"] = "edited & translated by"; terms["editortranslator:verb-short"] = "ed. & trans. by"
+        // Author-like roles have no noun label in English. Their verb forms
+        // remain distinct; omitted short forms use normal locale fallback.
+        for role in ["author","composer","container-author","original-author","recipient","reviewed-author"] {
+            terms[role+":long"] = ""
+        }
+        for role in ["container-author","original-author","reviewed-author"] { terms[role+":verb"] = "by" }
+        terms["recipient:verb"] = "to"
+        terms["composer:verb"] = "composed by"; terms["composer:verb-short"] = "comp. by"
         terms["interviewer:long"] = ""
         terms["interviewer:verb"] = "interview by"
         terms["translator:short"] = "trans."; terms["translator:verb"] = "translated by"; terms["translator:verb-short"] = "trans. by"
