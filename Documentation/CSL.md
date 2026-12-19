@@ -1097,6 +1097,25 @@ The interpreter supports:
   indents, line spacing, and entry spacing. Entry identity, citation text, and visible
   label are separate; author-date bibliographies acquire no invented bracket label.
 
+- Bibliography `display="block"` fields retain full-width boundaries and their
+  order relative to left-margin/right-inline rows. Repeated-author substitution
+  can suppress a heading without suppressing the entry's labeled row; missing
+  blocks do not leave empty paragraphs. Standalone margin fields and right-inline
+  fields without a visible margin label extend across the entry. Child formatting,
+  quotes and layout font/affix scopes are retained. A tracked leading style space
+  is removed only when an omitted heading leaves a margin row at the start of an
+  entry; authored field whitespace remains intact.
+  Display directives do not hide text during citation or sort evaluation, even
+  when the same macro supplies all three layouts.
+  The initial supported shape is top-level display fields, optionally exposed by
+  transparent macro calls. Nested display fields, compound group wrappers,
+  layout-level case/quotes, `second-field-align` combined with blocks, and
+  `display="indent"` remain explicitly unsupported. Macro display-field expansion
+  is bounded, in addition to the existing XML and evaluation limits.
+  Ordered semantic parts are available through `CSLFormattedEntry.parts` and
+  `AdocBibliographyPresentation.parts`; the entry's flat body remains a readable
+  fallback, and its citation helper still uses the citation layout.
+
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
@@ -1110,7 +1129,8 @@ tree depth and size; macro cycles
 and excessive evaluation fail explicitly.
 
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
-DocBook uses `link`, `bibliolist`, and `bibliomixed`, preserving the formatted text,
+DocBook uses `link`, `bibliolist`, and `bibliomixed`; structured block entries use
+`bibliography`/`bibliodiv` groups with ordered `bibliomixed` parts, preserving the formatted text,
 emphasis, labels, and XML anchors. Entry anchors live inside `bibliomixed`,
 so a receiving DocBook stylesheet does not invent an additional label from an
 entry ID; final page typography belongs to its receiving
@@ -1178,7 +1198,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 674 passes, 62 mismatches, 101 unsupported, 8 unadapted, and 0 unexpected
+baseline is 677 passes, 62 mismatches, 98 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -2054,6 +2074,31 @@ negative-number controls, source preservation, deep macros and all three
 publication backends. Formatting is evaluated separately from comparison;
 structured sort metadata retains its component boundaries. The full suite passes
 1,226 tests.
+
+Bibliography block layout makes three fixtures runnable and all three pass:
+`display_AuthorAsHeading`, `bugreports_NoCaseEscape` and
+`bugreports_SmallCapsEscape`. The baseline reaches 677 passes, 62 mismatches,
+98 unsupported and 8 unadapted cases, with no unexpected errors. All 674 previous
+passes and every other compared result remain unchanged. The conformance adapter
+now serializes the new ordered parts as block and label/body elements; upstream
+fixtures and comparison/normalization rules are unchanged.
+
+HTML uses a shared grid for margin-label widths and full-width blocks, with
+anchors on visible layout boxes. DocBook preserves the same ordered entry parts
+as grouped bibliographic blocks; margin labels retain their existing semantic
+label markup. LaTeX retains paragraph boundaries. Native PDF uses separate flow
+paragraphs inside one anchored entry: headings use the full column width, labeled
+rows share a bibliography gutter, and entry spacing and pagination retain their
+existing rules. Native row labels retain the existing plain-text limitation.
+Legacy items mixed with structured parts retain their content in the templates.
+
+Swift Testing regressions cover repeated/changed author headings, empty blocks,
+standalone margins, quotes/fonts/layout affixes, transparent deep macros,
+explicit unsupported nesting, bounded macro expansion, source preservation,
+style versus authored spaces, bibliography-only display behavior in shared citation
+and sort macros, entry anchors, mixed legacy entries, shared native
+gutters, long-entry pagination and HTML/DocBook/LaTeX/native PDF output. The full
+suite passes 1,238 tests. Nested bibliography layout remains separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

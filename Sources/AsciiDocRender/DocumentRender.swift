@@ -618,7 +618,10 @@ public final class DocumentRenderer {
             "kind": "list",
             "listType": listTypeString(list.kind),
             "isCSLBibliography": list.items.contains { $0.bibliography != nil },
-            "hasBibliographyLabels": list.items.contains { $0.bibliography?.label.isEmpty == false },
+            "hasBibliographyLabels": list.items.contains { item in
+                item.bibliography.map { !$0.label.isEmpty || $0.parts.contains { !$0.label.isEmpty } } ?? false
+            },
+            "hasBibliographyParts": list.items.contains { $0.bibliography?.parts.isEmpty == false },
             "items": items,
             "titleHTML": title.html,
             "titlePlain": title.plain,
@@ -638,6 +641,8 @@ public final class DocumentRenderer {
             "marker": item.marker,
             "principalHTML": renderInlines(item.principal.inlines, context: context),
             "principalPlain": item.principal.plain,
+            "bibliographyLineSpacing": 1.0,
+            "bibliographyEntrySpacing": 1.0,
             "titleHTML": title.html,
             "titlePlain": title.plain,
             "blocks": renderBlocks(item.blocks, context: context),
@@ -650,6 +655,10 @@ public final class DocumentRenderer {
             ]
         }
         if let bibliography = item.bibliography {
+            ctx["bibliographyParts"] = bibliography.parts.enumerated().map { index, part -> [String:Any] in
+                ["label":renderInlines(part.label,context:context),"body":renderInlines(part.body,context:context),
+                 "fullWidth":part.fullWidth,"first":index == 0,"last":index == bibliography.parts.count-1]
+            }
             ctx["bibliographyLabel"] = renderInlines(bibliography.label, context:context)
             ctx["bibliographyLineSpacing"] = bibliography.lineSpacing
             ctx["bibliographyEntrySpacing"] = bibliography.entrySpacing

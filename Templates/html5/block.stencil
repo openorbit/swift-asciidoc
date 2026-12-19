@@ -55,6 +55,23 @@
 {% elif block.kind == "list" and block.isCSLBibliography %}
   <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>
     {% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}
+    {% if block.hasBibliographyParts %}
+    <div style="display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.75em">
+    {% for item in block.items %}
+      <div class="csl-entry" style="display:contents;line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
+      {% if item.bibliographyParts %}
+      {% for part in item.bibliographyParts %}
+        {% if part.fullWidth %}<div class="csl-block" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1 / -1;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>
+        {% else %}<div class="csl-left-margin" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1;text-align:right;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.label }}</div><div class="csl-right-inline" style="grid-column:2;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>{% endif %}
+      {% endfor %}
+      {% else %}
+        {% if item.bibliographyLabel %}<div class="csl-left-margin" id="{{ item.id }}" style="grid-column:1;text-align:right">{{ item.bibliographyLabel }}</div><div class="csl-right-inline" style="grid-column:2;padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.principalHTML }}</div>
+        {% else %}<div class="csl-entry-body" id="{{ item.id }}" style="grid-column:1 / -1;padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.principalHTML }}</div>{% endif %}
+      {% endif %}
+      </div>
+    {% endfor %}
+    </div>
+    {% else %}
     <div {% if block.hasBibliographyLabels %}style="display:table;width:100%"{% endif %}>
     {% for item in block.items %}
       <div class="csl-entry" id="{{ item.id }}" style="{% if block.hasBibliographyLabels %}display:table-row;{% endif %}line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
@@ -63,6 +80,7 @@
       </div>
     {% endfor %}
     </div>
+    {% endif %}
   </div>
 {% elif block.kind == "list" %}
   <div class="block list-block {% if block.meta.roleClass %}{{ block.meta.roleClass }}{% endif %}" {% if block.id %}id="{{ block.id }}"{% endif %}>

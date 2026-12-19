@@ -194,7 +194,12 @@ enum CSLConformance {
     private static func bibliography(_ result: CSLResult) -> String {
         let entries = result.bibliography.map { entry in
             let body: String
-            if !entry.label.isEmpty {
+            if !entry.parts.isEmpty {
+                body = entry.parts.map { part in
+                    part.fullWidth ? "<div class=\"csl-block\">"+html(part.body)+"</div>" :
+                        "<div class=\"csl-left-margin\">"+html(part.label)+"</div><div class=\"csl-right-inline\">"+html(part.body)+"</div>"
+                }.joined()
+            } else if !entry.label.isEmpty {
                 body = "<div class=\"csl-left-margin\">"+html(entry.label)+"</div><div class=\"csl-right-inline\">"+html(entry.body)+"</div>"
             } else { body = html(entry.body) }
             return "<div class=\"csl-entry\">"+body+"</div>"

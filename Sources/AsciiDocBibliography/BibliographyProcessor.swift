@@ -117,7 +117,7 @@ public struct BibliographyProcessor: Sendable {
             let items = result.bibliography.map { entry in
                 var item = AdocListItem(marker:"*",principal:.init(inlines:entry.body),id:Self.anchor(context.category,entry.id))
                 item.bibliography = .init(label:entry.label,citation:entry.citation,hangingIndent:context.style.hangingIndent,
-                    lineSpacing:context.style.lineSpacing,entrySpacing:context.style.entrySpacing)
+                    lineSpacing:context.style.lineSpacing,entrySpacing:context.style.entrySpacing,parts:entry.parts)
                 return item
             }
             guard !items.isEmpty else { throw CSLError("CSL bibliography has no selected entries. Use include=all to include uncited records.") }

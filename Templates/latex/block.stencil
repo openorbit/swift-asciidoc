@@ -45,7 +45,14 @@
 {% elif block.kind == "list" and block.isCSLBibliography %}
 \begin{description}
 {% for item in block.items %}
+{% if item.bibliographyParts %}
+\item[] \label{ {{ item.id }} }
+{% for part in item.bibliographyParts %}
+\par\noindent {% if part.label %}{{ part.label }}\quad {% endif %}{{ part.body }}
+{% endfor %}
+{% else %}
 \item[{{ item.bibliographyLabel }}] \label{ {{ item.id }} } {{ item.principalHTML }}
+{% endif %}
 {% endfor %}
 \end{description}
 {% elif block.kind == "list" %}

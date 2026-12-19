@@ -11,6 +11,7 @@ struct BibliographyItem {
     let key: String?
     let label: String?
     let presentation: AdocBibliographyPresentation?
+    var fullWidth = false
 }
 
 enum BibliographyFlow {
@@ -57,7 +58,14 @@ enum BibliographyFlow {
                 }
                 label = "[" + text + "]"
             } else { label = nil }
-            var paragraphs = [item.principal]
+            let parts = item.bibliography?.parts ?? []
+            if !parts.isEmpty, !item.blocks.isEmpty {
+                throw NativePDFError.unsupported("Structured CSL bibliography entries cannot also have paragraph continuations.")
+            }
+            for part in parts where !part.label.allSatisfy({ if case .text = $0 { true } else { false } }) {
+                throw NativePDFError.unsupported("Native CSL bibliography row labels currently require plain text.")
+            }
+            var paragraphs = parts.isEmpty ? [item.principal] : parts.map { AdocText(inlines:$0.body) }
             for block in item.blocks {
                 guard case .paragraph(let paragraph) = block, paragraph.title == nil,
                       paragraph.id == nil, paragraph.meta.attributes.isEmpty,
@@ -67,14 +75,16 @@ enum BibliographyFlow {
                 paragraphs.append(paragraph.text)
             }
             let entryID = startID+result.count
-            let metadata = BibliographyItem(id: entryID, groupID: startID, key: key, label: label, presentation:item.bibliography)
             for (index, paragraph) in paragraphs.enumerated() {
+                let partLabel = parts.isEmpty ? (index == 0 ? label : nil) : (parts[index].label.isEmpty ? nil : parts[index].label.plainText())
+                let metadata = BibliographyItem(id:entryID,groupID:startID,key:key,label:partLabel,presentation:item.bibliography,
+                                                fullWidth:parts.isEmpty ? false : parts[index].fullWidth)
                 let runs = try SemanticFlow.runs(paragraph.inlines, style: .regular, footnotes: footnotes)
                 guard runs.contains(where: { $0.footnote != nil || !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
                     throw NativePDFError.unsupported("Bibliography entries need nonempty paragraphs.")
                 }
                 var block = FlowBlock(id: startID+result.count, kind: .bibliography, runs: runs,
-                    marker: index == 0 ? label : nil, keepWithNext: index < paragraphs.count-1,
+                    marker: partLabel, keepWithNext: index < paragraphs.count-1,
                     spacingAfter: index < paragraphs.count-1 ? style.bibliographyParagraphSpacing : item.bibliography.map { $0.entrySpacing * $0.lineSpacing * style[.bibliography as NativePDFTextRole].leading } ?? style[.bibliography as NativePDFTextRole].spaceAfter,
                     bibliography: metadata)
                 if index == 0, let key {

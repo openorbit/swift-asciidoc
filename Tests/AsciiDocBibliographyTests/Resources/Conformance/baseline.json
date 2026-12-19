@@ -317,9 +317,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "dc3791ce580f175c",
       "id" : "bugreports_NoCaseEscape",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "b6079df4b73d0c60",
@@ -398,9 +399,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "c026872c84e54ee4",
       "id" : "bugreports_SmallCapsEscape",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "22fdc1e6c7a959f9",
@@ -1787,9 +1789,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "c98a2aac7d44bd85",
       "id" : "display_AuthorAsHeading",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "display_DisplayBlock",

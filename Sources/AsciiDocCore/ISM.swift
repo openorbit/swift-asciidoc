@@ -308,18 +308,29 @@ public enum AdocListKind: Sendable, Equatable {
     case callout
 }
 
+/// One full-width bibliography block or a label/body row, in source order.
+public struct AdocBibliographyPart: Sendable, Equatable {
+    public var label: [AdocInline]
+    public var body: [AdocInline]
+    public var fullWidth: Bool
+    public init(label: [AdocInline] = [], body: [AdocInline], fullWidth: Bool = false) {
+        self.label = label; self.body = body; self.fullWidth = fullWidth
+    }
+}
+
 /// A processed bibliography separates its destination, visible label, and
 /// citation text. Authored triple-bracket lists keep their original defaults.
 public struct AdocBibliographyPresentation: Sendable, Equatable {
     public var label: [AdocInline]
     public var citation: [AdocInline]
+    public var parts: [AdocBibliographyPart]
     public var hangingIndent: Bool
     public var lineSpacing: Double
     public var entrySpacing: Double
     public init(label: [AdocInline], citation: [AdocInline], hangingIndent: Bool = false,
-                lineSpacing: Double = 1, entrySpacing: Double = 1) {
+                lineSpacing: Double = 1, entrySpacing: Double = 1, parts: [AdocBibliographyPart] = []) {
         self.label = label; self.citation = citation; self.hangingIndent = hangingIndent
-        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing
+        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing; self.parts = parts
     }
 }
 

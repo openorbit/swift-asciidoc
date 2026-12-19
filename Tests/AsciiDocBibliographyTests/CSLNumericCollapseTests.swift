@@ -63,8 +63,8 @@ struct CSLNumericCollapseTests {
         let rules = [#"<text variable="citation-number"/><text variable="title" prefix=": "/>"#,#"<text variable="citation-number"/><text variable="citation-number" prefix="/"/>"#,#"<number variable="citation-number" form="roman"/>"#]
         let expected = ["[1: Reference 1, 2: Reference 2, 3: Reference 3]","[1/1, 2/2, 3/3]","[i, ii, iii]"]
         for (rule,text) in zip(rules,expected) { #expect(try output(cite([1,2,3]),style:style(rule:rule)).plainText() == text) }
-        let marginOnlyNumber = #"<text variable="citation-number" display="left-margin"/><text value="same"/>"#
-        #expect(try output(cite([1,2,3]),style:style(rule:marginOnlyNumber)).plainText() == "[same, same, same]")
+        let marginStyledNumber = #"<text variable="citation-number" display="left-margin"/><text value="same"/>"#
+        #expect(try output(cite([1,2,3]),style:style(rule:marginStyledNumber)).plainText() == "[1same–3same]")
         let literalOnly = #"<text value="same"/>"#
         #expect(try output(cite([1,2,3]),style:style(rule:literalOnly)).plainText() == "[same, same, same]")
         #expect(try output(cite([1,2,3]),style:style(rule:#"<number variable="citation-number"/>"#)).plainText() == "[1–3]")

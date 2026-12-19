@@ -82,7 +82,53 @@ public struct CSLStyle: Sendable {
         for date in externalLocale?.children.filter({ $0.name == "date" }) ?? [] { try validate(date,parent:"locale") }
         var checked = Set<String>()
         try checkMacros(root, stack: [], checked: &checked)
+        _ = try bibliographyBlockNodes()
     }
+    /// Block layouts use a flat sequence of display fields. Transparent macros
+    /// may expose that sequence; compound group wrappers need a
+    /// richer nested layout and are rejected rather than silently flattened.
+    func bibliographyBlockNodes() throws -> [CSLNode]? {
+        guard let bibliography, let layout = bibliography.child("layout") else { return nil }
+        var blockCache: [String:Bool] = [:], displayCache: [String:Bool] = [:]
+        func containsBlock(_ node: CSLNode) -> Bool {
+            if node["display"] == "block" || node.children.contains(where:containsBlock) { return true }
+            guard let name = node["macro"], let macro = macros[name] else { return false }
+            if let cached = blockCache[name] { return cached }
+            let result = containsBlock(macro); blockCache[name] = result
+            return result
+        }
+        guard containsBlock(layout) else { return nil }
+        guard bibliography["second-field-align"] == nil,
+              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align"]) else {
+            throw CSLError("CSL block layouts currently support layout fonts/affixes, without second-field-align, layout case conversion or quotes.")
+        }
+        func containsDisplay(_ node: CSLNode) -> Bool {
+            if node["display"] != nil || node.children.contains(where:containsDisplay) { return true }
+            guard let name = node["macro"], let macro = macros[name] else { return false }
+            if let cached = displayCache[name] { return cached }
+            let result = containsDisplay(macro); displayCache[name] = result
+            return result
+        }
+        var fieldSteps = 0
+        func fields(_ node: CSLNode) throws -> [CSLNode] {
+            fieldSteps += 1
+            guard fieldSteps <= 20_000 else { throw CSLError("CSL bibliography display-field expansion limit exceeded.") }
+            if node["display"] != nil {
+                guard !node.children.contains(where:containsDisplay),
+                      !(node["macro"].flatMap { macros[$0] }.map(containsDisplay) ?? false) else {
+                    throw CSLError("Nested CSL bibliography blocks are not supported.")
+                }
+                return [node]
+            }
+            guard containsBlock(node) else { return [node] }
+            if node.name == "text", Set(node.attributes.keys) == ["macro"], let macro = node["macro"].flatMap({ macros[$0] }) {
+                return try macro.children.flatMap(fields)
+            }
+            throw CSLError("CSL bibliography blocks require top-level display fields or transparent macro wrappers.")
+        }
+        return try layout.children.flatMap(fields)
+    }
+
     /// Includes conditions, sort keys and reachable macros, rather than unused
     /// macros or bibliography-only dependencies.
     func citationUsesVariable(_ variable: String) -> Bool {
@@ -204,7 +250,7 @@ public struct CSLStyle: Sendable {
         }
         let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
-            "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year","year-suffix","year-suffix-ranged"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["left-margin","right-inline"],
+            "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year","year-suffix","year-suffix-ranged"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["block","left-margin","right-inline"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]

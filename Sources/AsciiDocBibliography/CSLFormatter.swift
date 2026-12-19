@@ -28,6 +28,7 @@ public struct CSLFormattedEntry: Sendable, Equatable {
     public let label: [AdocInline]
     public let body: [AdocInline]
     public let citation: [AdocInline]
+    public var parts: [AdocBibliographyPart] = []
 }
 public struct CSLResult: Sendable, Equatable {
     public let citations: [[AdocInline]]
@@ -179,6 +180,7 @@ private struct CSLFormatter {
     var disambiguationConditionsSeen: [String:Int] = [:]
     var disambiguationConditionCursor = 0
     var renderingBibliography = false
+    var ignoringBibliographyDisplay = false
     var bibliographyNameDepth = 0
     var sawBibliographyNames = false
     var plannedBibliographyNames = false
@@ -253,6 +255,7 @@ private struct CSLFormatter {
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
+        let blockNodes = try style.bibliographyBlockNodes()
         for id in order {
             disambiguationConditionCursor = 0
             yearSuffixConsumed = false
@@ -263,7 +266,14 @@ private struct CSLFormatter {
             suppressedVariables = []; substitutionDepth = 0
             let item = CSLCitationItem(id:id)
             var value: CSLFragment
-            if bibliography["second-field-align"] == "flush" {
+            var parts: [AdocBibliographyPart] = []
+            if let nodes = blockNodes {
+                parts = try bibliographyParts(nodes,layout:layout,item:item,options:nameDefaults(bibliography))
+                value = .init(nodes:parts.enumerated().flatMap { index, part in
+                    (index == 0 ? [] : [AdocInline.text("\n",span:nil)]) + part.label +
+                    (part.label.isEmpty ? [] : [.text(" ",span:nil)]) + part.body
+                })
+            } else if bibliography["second-field-align"] == "flush" {
                 guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
                 let label = try render(first,item:item,options:nameDefaults(bibliography)).nodes
                 value = try children(Array(layout.children.dropFirst()),item:item,options:nameDefaults(bibliography))
@@ -272,9 +282,55 @@ private struct CSLFormatter {
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
             previousBibliographyNames = currentBibliographyNames
             renderingBibliography = false
-            entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false)))
+            entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false),parts:parts))
         }
         return .init(citations:rendered,bibliography:entries)
+    }
+    /// Keep block boundaries outside recursive inline rendering. Each displayed
+    /// field still uses the normal formatter and repeated-name state exactly once.
+    mutating func bibliographyParts(_ nodes: [CSLNode], layout: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [AdocBibliographyPart] {
+        var parts: [AdocBibliographyPart] = [], values: [CSLFragment] = [], pending = CSLFragment()
+        func flush() {
+            if !pending.nodes.isEmpty || !pending.label.isEmpty {
+                let labelOnly = pending.nodes.isEmpty
+                parts.append(.init(label:labelOnly ? [] : pending.label,
+                                   body:labelOnly ? pending.label : pending.nodes,
+                                   fullWidth:labelOnly || pending.label.isEmpty))
+                values.append(labelOnly ? .init(nodes:pending.label) : pending)
+            }
+            pending = .init()
+        }
+        for node in nodes {
+            if node["display"] == "block" { flush() }
+            var value = try render(node,item:item,options:options)
+            if node["display"] == "left-margin", parts.isEmpty, pending.empty,
+               value.leadingStyleSpace, value.label.plainText().first == " " {
+                // An omitted heading leaves this row at the entry boundary.
+                // Remove only the tracked style space, never source whitespace.
+                value.label = CSLInlineBoundary.slice(1..<value.label.plainText().count,in:value.label)
+                value.leadingStyleSpace = false
+            }
+            if node["display"] == "block" {
+                if !value.empty { parts.append(.init(body:value.nodes,fullWidth:true)); values.append(value) }
+            } else {
+                pending = join([pending,value],delimiter:layout["delimiter"] ?? "")
+                if node["display"] == "right-inline" { flush() }
+            }
+        }
+        flush()
+        for index in parts.indices {
+            var attributes = layout.attributes
+            attributes.removeValue(forKey:"delimiter")
+            if index != parts.startIndex { attributes.removeValue(forKey:"prefix") }
+            if index != parts.index(before:parts.endIndex) { attributes.removeValue(forKey:"suffix") }
+            let decoratedBody = try decorated(values[index],node:.init(name:"layout",attributes:attributes),item:item)
+            parts[index].body = decoratedBody.nodes
+            if !parts[index].label.isEmpty {
+                let fonts = layout.attributes.filter { ["font-style","font-weight","font-variant","vertical-align"].contains($0.key) }
+                parts[index].label = try decorated(.init(nodes:parts[index].label),node:.init(name:"group",attributes:fonts),item:item).nodes
+            }
+        }
+        return parts
     }
     // Probe first and generic subsequent forms without occurrence affixes,
     // locators or history changes. Note probes retain real first-note references.
@@ -623,6 +679,9 @@ private struct CSLFormatter {
         return result.sortKey ?? [result.plain]
     }
     mutating func renderCitation(_ items: [CSLCitationItem], linked: Bool, recordHistory: Bool = false, noteIndex: Int = 0) throws -> [AdocInline] {
+        let previousDisplay = ignoringBibliographyDisplay
+        ignoringBibliographyDisplay = true
+        defer { ignoringBibliographyDisplay = previousDisplay }
         let previous = subsequentCitation
         let previousConditionCursor = disambiguationConditionCursor
         let previousYearSuffixConsumed = yearSuffixConsumed
@@ -1994,7 +2053,7 @@ private struct CSLFormatter {
             value = try wrapQuote(value,depth:depth ?? quoteDepth)
         }
         if node.name != "layout" { affixes(&value) }
-        if node["display"] == "left-margin" {
+        if node["display"] == "left-margin", !ignoringBibliographyDisplay, !sortingNames {
             guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }
             value.label = value.nodes; value.nodes = []; value.protectedCase = []
         }
