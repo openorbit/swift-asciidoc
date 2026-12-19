@@ -149,6 +149,10 @@ private struct CSLFormatter {
     var probingAmbiguity = false
     var probingBibliographyNames = false
     var probingGlobalGivenNames = false
+    var omitFirstCitationName = false
+    var omittedFirstCitationName = false
+    var firstCitationNameYearConsumed = false
+    var collapsedCitationVariables = Set<String>()
     var includeExpandedBibliographyProbes = false
     // Per original person slot: 1 requires initials, 2 requires full given names.
     var expandedGivenForms: [String:[CSLGivenSlot:Int]] = [:]
@@ -673,7 +677,7 @@ private struct CSLFormatter {
             firstReferenceNoteNumber = firstNotes[index]
             citationPositions = positions[index]
             subsequentCitation = citationPositions.contains("subsequent")
-            var value = try children(layout.children,item:item,options:nameDefaults(style.citation))
+            let value = try children(layout.children,item:item,options:nameDefaults(style.citation))
             if probingAmbiguity { disambiguationConditionsSeen[item.id] = disambiguationConditionCursor }
             if order.count >= 3, style.citation["collapse"] == "citation-number", value.renderedVariables == ["citation-number"],
                value.citationNumberCalls == 1, value.numericCitationCalls == 1,
@@ -681,31 +685,16 @@ private struct CSLFormatter {
                item.locator == nil, item.prefix.isEmpty, item.suffix.isEmpty {
                 signatures.append(try citationShape(layout,item:item))
             } else { signatures.append(nil) }
-            if !value.empty {
-                if !item.prefix.isEmpty {
-                    let prefix = try citationAffix(item.prefix)
-                    if !prefix.empty {
-                        if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(prefix.plain) {
-                            capitalizeInitialTerm(&value)
-                        }
-                        value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(prefix.plain)
-                        value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plain.count }).union(prefix.protectedCase)
-                        value.nodes.insert(contentsOf:prefix.nodes,at:0)
-                        value.initialTerm = nil
-                        value.leadingStyleSpace = false
-                    }
-                }
-                if !item.suffix.isEmpty {
-                    let suffix = try citationAffix(item.suffix)
-                    append(suffix.plain,to:&value,styleSpace:false,source:suffix)
-                }
-                if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
-            }
-            fragments.append(value)
+            fragments.append(try citationOccurrence(value,item:item,layout:layout,linked:linked))
         }
         let grouping = citationGroups(fragments)
+        var separators = grouping.separators
+        if groupingCitations, style.citation["collapse"] == "year" {
+            (fragments,separators) = try collapseYearGroups(fragments,grouping:grouping,items:items,order:order,
+                                                          positions:positions,firstNotes:firstNotes,layout:layout,linked:linked)
+        }
         var joined = collapseCitations(grouping.order.map { fragments[$0] },signatures:grouping.order.map { signatures[$0] },
-                                       numbers:grouping.order.map { numbers[items[order[$0]].id]! },delimiter:layout["delimiter"] ?? "",separators:grouping.separators)
+                                       numbers:grouping.order.map { numbers[items[order[$0]].id]! },delimiter:layout["delimiter"] ?? "",separators:separators)
         if style.citationClass == .note, layout["text-case"] == nil { capitalizeInitialTerm(&joined) }
         let result = try decorated(joined,node:layout).nodes
         if recordHistory {
@@ -714,6 +703,64 @@ private struct CSLFormatter {
             lastCitedNote = noteDistances
         }
         return result
+    }
+    func citationOccurrence(_ input: CSLFragment, item: CSLCitationItem, layout: CSLNode, linked: Bool) throws -> CSLFragment {
+        var value = input
+        if !value.empty {
+            if !item.prefix.isEmpty {
+                let prefix = try citationAffix(item.prefix)
+                if !prefix.empty {
+                    if style.citationClass == .note, layout["text-case"] == nil, CSLCitationPrefix.allowsInitialCapital(prefix.plain) {
+                        capitalizeInitialTerm(&value)
+                    }
+                    value.replacesCitationDelimiter = CSLCitationPrefix.replacesDelimiter(prefix.plain)
+                    value.protectedCase = Set(value.protectedCase.map { $0 + prefix.plain.count }).union(prefix.protectedCase)
+                    value.nodes.insert(contentsOf:prefix.nodes,at:0)
+                    value.initialTerm = nil
+                    value.leadingStyleSpace = false
+                }
+            }
+            if !item.suffix.isEmpty {
+                let suffix = try citationAffix(item.suffix)
+                append(suffix.plain,to:&value,styleSpace:false,source:suffix)
+            }
+            if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
+        }
+        return value
+    }
+    /// A value copy isolates suppression, history and renderer cursors, while
+    /// every re-render still charges the transaction's shared evaluation budget.
+    mutating func yearCollapsedBody(_ layout: CSLNode, item: CSLCitationItem, positions: Set<String>, firstNote: Int?) throws -> CSLFragment {
+        var probe = self
+        probe.omitFirstCitationName = true; probe.omittedFirstCitationName = false
+        probe.collapsedCitationVariables = []
+        probe.renderingBibliography = false; probe.bibliographyNameDepth = 0
+        probe.disambiguationConditionCursor = 0; probe.yearSuffixConsumed = false
+        probe.suppressedVariables = []; probe.substitutionDepth = 0
+        probe.citationPositions = positions; probe.subsequentCitation = positions.contains("subsequent")
+        probe.firstReferenceNoteNumber = firstNote
+        let result = try probe.children(layout.children,item:item,options:nameDefaults(style.citation))
+        steps = probe.steps
+        return result
+    }
+    mutating func collapseYearGroups(_ input: [CSLFragment], grouping: (order: [Int], separators: [Int:String]), items: [CSLCitationItem], order: [Int], positions: [Set<String>], firstNotes: [Int?], layout: CSLNode, linked: Bool) throws -> ([CSLFragment],[Int:String]) {
+        var fragments = input, separators = grouping.separators, collapsed = false
+        for (position,index) in grouping.order.enumerated() {
+            if grouping.separators[position] != nil {
+                if position > 0, input[grouping.order[position-1]].renderedVariables.contains("locator"),
+                   let after = style.citation["after-collapse-delimiter"] { separators[position] = after }
+                let source = order[index], item = items[source]
+                let body = try yearCollapsedBody(layout,item:item,positions:positions[source],firstNote:firstNotes[source])
+                var value = try citationOccurrence(body,item:item,layout:layout,linked:linked)
+                value.citationGroupName = input[index].citationGroupName
+                fragments[index] = value
+                collapsed = true
+            } else {
+                if collapsed, let after = style.citation["after-collapse-delimiter"] { separators[position] = after }
+                collapsed = false
+            }
+        }
+        return (fragments,separators)
     }
     /// Compare the actual rendered structure with just the cite number normalized.
     /// No replacement is made in user text, affixes or link destinations.
@@ -728,21 +775,26 @@ private struct CSLFormatter {
         return try children(layout.children,item:item,options:nameDefaults(style.citation)).nodes
     }
     var groupingCitations: Bool {
-        style.citationClass == .inText && (style.citation["cite-group-delimiter"] != nil || style.citation["collapse"] != nil)
+        style.citation["cite-group-delimiter"] != nil || style.citation["collapse"] != nil
     }
-    /// A stable bucket per nonempty rendered name; unnamed cites stay independent.
-    /// Rendering/history classification has already completed in source order.
+    /// In-text groups use stable name buckets; note groups keep adjacent runs.
+    /// Unnamed cites stay independent. History was classified in source order.
     func citationGroups(_ fragments: [CSLFragment]) -> (order: [Int], separators: [Int:String]) {
         guard groupingCitations else { return (Array(fragments.indices),[:]) }
         var groups: [[Int]] = [], locations: [String:Int] = [:]
         for index in fragments.indices {
-            if let name = fragments[index].citationGroupName, !name.isEmpty {
+            if style.citationClass == .note {
+                if index > 0, let name = fragments[index].citationGroupName, !name.isEmpty,
+                   name == fragments[index-1].citationGroupName { groups[groups.count-1].append(index) }
+                else { groups.append([index]) }
+            } else if let name = fragments[index].citationGroupName, !name.isEmpty {
                 if let group = locations[name] { groups[group].append(index) }
                 else { locations[name] = groups.count; groups.append([index]) }
             } else { groups.append([index]) }
         }
         var order: [Int] = [], separators: [Int:String] = [:]
-        let delimiter = style.citation["cite-group-delimiter"] ?? ", "
+        let delimiter = style.citation["cite-group-delimiter"] ??
+            (style.citationClass == .note ? style.citation.child("layout")?["delimiter"] : nil) ?? ", "
         for group in groups {
             for (offset,index) in group.enumerated() {
                 if offset > 0 { separators[order.count] = delimiter }
@@ -1238,10 +1290,18 @@ private struct CSLFormatter {
         if node.name == "names", groupingCitations, !sortingNames {
             let shown = result.label.plainText()+result.plain
             result.citationGroupName = shown.isEmpty ? nil : shown
+            if !shown.isEmpty, omitFirstCitationName, !omittedFirstCitationName, bibliographyNameDepth == 0 {
+                omittedFirstCitationName = true
+                yearSuffixConsumed = firstCitationNameYearConsumed
+                collapsedCitationVariables.formUnion(suppressedVariables)
+                // Keep successful substitute consumption, but omit the whole names
+                // element and let surrounding groups suppress their own prose.
+                return .init(variable:true)
+            }
         }
         if result.plain.isEmpty && result.label.plainText().isEmpty {
             // Invisible or discarded candidates must not consume source fields.
-            suppressedVariables = previousSuppression.union(renderingBibliography ? bibliographyConsumedVariables : [])
+            suppressedVariables = previousSuppression.union(renderingBibliography ? bibliographyConsumedVariables : []).union(collapsedCitationVariables)
             result.renderedVariables = []; result.citationNumberCalls = 0; result.numericCitationCalls = 0
         } else if substitutionDepth > 0 {
             suppressedVariables.formUnion(result.renderedVariables)
@@ -1286,6 +1346,7 @@ private struct CSLFormatter {
     // Keep bibliography matching out of the large recursive render frame.
     mutating func renderedNames(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         let firstNames = bibliographyNameDepth == 0
+        if firstNames, omitFirstCitationName, !omittedFirstCitationName { firstCitationNameYearConsumed = yearSuffixConsumed }
         bibliographyNameDepth += 1
         defer { bibliographyNameDepth -= 1 }
         var result = try names(node,item:item,options:options)

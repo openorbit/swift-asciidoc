@@ -221,7 +221,7 @@ The interpreter supports:
   only after a real collapsed range and preserves explicit whitespace or an
   empty value. Hidden middle cites still register numbering, history and complete
   bibliography entries; editing citation sessions recomputes ranges normally.
-  This is shared by HTML, DocBook and native PDF. Year/year-suffix collapsing
+  This is shared by HTML, DocBook and native PDF. Year-suffix collapsing
   remains unsupported.
 - `cite-group-delimiter` activates grouping in in-text citations. Cites whose
   first nonempty `names` element has identical rendered text form stable groups
@@ -229,16 +229,34 @@ The interpreter supports:
   The comparison includes name substitutes and the names element's own
   text casing and affixes; later name elements do not change the key. Cites with no
   rendered names remain independent. Et-al and given-name disambiguation output
-  are compared as displayed. Grouped cites retain complete names and years.
+  are compared as displayed. Grouping alone retains complete names and years.
   The attribute supplies the within-group delimiter, including an explicit empty
   value or preserved whitespace; the layout delimiter separates groups.
   Existing `collapse="citation-number"` also activates grouping, with a default
   within-group delimiter of `, ` when none is supplied. Numeric range collapsing
-  and its after-collapse delimiter continue to apply. Note styles retain their
-  citation order. Links, occurrence affixes and locators travel with each cite;
+  and its after-collapse delimiter continue to apply. Note styles group adjacent
+  matching names while retaining their citation order. Links, occurrence affixes and locators travel with each cite;
   occurrence positions/history are classified before presentation reordering,
   and bibliography order stays independent. Session edits recompute groups.
   HTML, DocBook and native PDF use the same grouped inlines.
+- `collapse="year"` suppresses the first rendered names element on later
+  members of each cite group. The formatter re-renders those members
+  with semantic name suppression, retaining unrelated matching text, later name
+  elements, date formatting, locators, fonts and citation links. Enclosing groups
+  suppress their own now-empty descriptive text and affixes, while successful
+  name/field substitutes remain consumed. Empty remainders add no orphan affixes
+  or invented dates; bibliography entries and their helper citations retain names.
+  A date hidden inside a suppressed name substitute does not consume suffix
+  placement for the first year that remains visible.
+  `cite-group-delimiter` separates members (default `, `); an explicit
+  `after-collapse-delimiter` applies after collapsed groups and visible locator
+  boundaries. Other group boundaries retain the layout delimiter. First/subsequent
+  positions and history stay based on source occurrences, and session edits
+  recompute presentation. Note styles collapse adjacent matching names without
+  reordering, using the layout delimiter within groups unless an explicit
+  `cite-group-delimiter` overrides it.
+  Generated year suffixes remain attached to every printed year (`2000a, 2000b`);
+  year-suffix collapsing/ranges remain explicitly unsupported.
 - `disambiguate-add-names="true"` reveals names hidden by et-al abbreviation
   before conditional disambiguation or year-suffix assignment. Still-ambiguous
   entries add one leading name at a time; successful subsets retain only the
@@ -324,7 +342,7 @@ The interpreter supports:
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
   over any input `year-suffix` field.
   Ambiguity confined to ibid/near-note-specific branches and
-  year-based collapsing remain outside this increment. HTML, DocBook and native PDF use
+  year-suffix collapsing remain outside this increment. HTML, DocBook and native PDF use
   the same generated inlines.
 - Styles with reachable position tests additionally compare generic subsequent
   forms, even if the corresponding full first forms are distinct. Note-style
@@ -1009,7 +1027,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-year/year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
+year-suffix collapsing, narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
@@ -1087,7 +1105,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 610 passes, 63 mismatches, 164 unsupported, 8 unadapted, and 0 unexpected
+baseline is 646 passes, 66 mismatches, 125 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -1325,7 +1343,7 @@ ordering/duplicates, explicit sorting, range separators, nested macros/groups,
 endpoint affixes and styling, layout scope, locators/item affixes, nonnumeric or
 repeated number calls, margin-only values, conditional structure, history,
 linked endpoints, citation edits and all three output backends. Fixtures and the
-comparator are unchanged; year-based collapsing remains explicitly unsupported.
+comparator are unchanged; year collapsing is added below, while year-suffix modes remain unsupported.
 
 The default and explicit `complete-all` repeated-author substitution makes five more
 fixtures runnable: three pass, reaching 484 passes, 72 mismatches and 281
@@ -1638,8 +1656,8 @@ bibliography detail, unchanged sorts, disabled/invalid flags, subsequent forms,
 included uncited entries, unconsumed history, session edits, deep macros,
 source preservation and HTML/DocBook/native PDF output. Ambiguity bookkeeping
 caches shared group memberships instead of allocating an item-to-item peer
-table. The unsupported-option regression now checks year-based collapsing,
-which remains unsupported. No fixture or comparator changes are involved.
+table. The unsupported-option regression now checks remaining year-suffix modes
+and invalid collapse values. No fixture or comparator changes are involved.
 
 Shared rich formatting for corporate literal and family-only names resolves
 `testers_FirstAutoGeneratedZoteroPluginTest` and
@@ -1828,6 +1846,31 @@ locators and rich occurrence affixes, note styles, numeric ranges, session edits
 deep macros, original first/subsequent positions and subsequent history, source
 preservation and HTML/DocBook/native PDF output. The full suite passes
 1,163 tests.
+
+Year collapsing adds 36 corpus passes, reaching 646 passes, 66 mismatches,
+125 unsupported and 8 unadapted cases, with no unexpected errors. All 610 previous
+passes and every other previously compared output remain unchanged. The 46
+changed observations comprise 36 passes, three new comparison mismatches, six
+styles reaching a missing `retrieved` term, and one reaching an invalid empty
+input type. No fixture, adapter or comparator changes are involved.
+
+The newly exposed mismatches are `collapse_ChicagoAfterCollapse` (delimiter choice
+in an uncollapsed cluster), `magic_CitationLabelInBibliography` (automatic suffixes
+on bibliography years in a citation-label style), and `textcase_RepeatedTitleBug`
+(raw page hyphens when no page-range format is requested). These remain recorded
+limitations; the other compared output is unchanged. Note-style year groups use
+adjacency and their note delimiter, preserving order; in-text groups retain the
+stable sorting/grouping behavior introduced above. Year-suffix collapsing/ranges
+remain explicitly rejected.
+
+Swift Testing regressions cover targeted first-name suppression, own affixes and
+surrounding descriptive groups, unrelated matching title text and later names,
+name/field/date fallback consumption, empty dates, explicit/default delimiters,
+locator boundaries, rich affixes, links, given-name disambiguation, generated year
+suffixes and first-visible-year placement, first/subsequent history and session
+edits, adjacent note groups, deep macros, source/bibliography preservation and
+HTML/DocBook/native PDF output. Re-rendering uses isolated formatter copies while
+charging the existing shared execution budget. The full suite passes 1,176 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
