@@ -155,6 +155,7 @@ private struct CSLFormatter {
     var yearSuffixNumbers: [String:Int] = [:]
     var explicitYearSuffix = false
     var yearSuffixConsumed = false
+    var yearSuffixOverride: String?
     var probingAmbiguity = false
     var probingBibliographyNames = false
     var probingGlobalGivenNames = false
@@ -544,14 +545,14 @@ private struct CSLFormatter {
             for (index,id) in component.enumerated() { yearSuffixNumbers[id] = index }
         }
     }
-    func yearSuffix(_ id: String) -> String { yearSuffixNumbers[id].map(CSLYearSuffix.label) ?? "" }
+    func yearSuffix(_ id: String) -> String { yearSuffixNumbers[id].map { yearSuffixOverride ?? CSLYearSuffix.label($0) } ?? "" }
     func citationLabelSortKey(_ id: String) -> [String] {
         [CSLInputMarkup.plain(CSLCitationLabel.base(catalog[id]!)),yearSuffixNumbers[id].map { String($0+1) } ?? ""]
     }
     mutating func appendImplicitYearSuffix(to value: inout CSLFragment, item: CSLCitationItem) {
         guard !sortingNames, !explicitYearSuffix, !yearSuffixConsumed,
-              !value.plain.isEmpty, let index = yearSuffixNumbers[item.id] else { return }
-        value.nodes += [.text(CSLYearSuffix.label(index),span:nil)]
+              !value.plain.isEmpty, yearSuffixNumbers[item.id] != nil else { return }
+        value.nodes += [.text(yearSuffix(item.id),span:nil)]
         value.renderedYearSuffix = true
         yearSuffixConsumed = true
     }
@@ -702,7 +703,7 @@ private struct CSLFormatter {
         }
         let grouping = citationGroups(fragments)
         var separators = grouping.separators
-        if groupingCitations, ["year","year-suffix"].contains(style.citation["collapse"] ?? "") {
+        if groupingCitations, ["year","year-suffix","year-suffix-ranged"].contains(style.citation["collapse"] ?? "") {
             (fragments,separators) = try collapseYearGroups(fragments,grouping:grouping,items:items,order:order,
                                                           positions:positions,firstNotes:firstNotes,layout:layout,linked:linked)
         }
@@ -743,9 +744,10 @@ private struct CSLFormatter {
     }
     /// A value copy isolates suppression, history and renderer cursors, while
     /// every re-render still charges the transaction's shared evaluation budget.
-    mutating func yearCollapsedBody(_ layout: CSLNode, item: CSLCitationItem, positions: Set<String>, firstNote: Int?, omittingYear: CSLCitationYear? = nil) throws -> (body: CSLFragment, yearOmitted: Bool) {
+    mutating func yearCollapsedBody(_ layout: CSLNode, item: CSLCitationItem, positions: Set<String>, firstNote: Int?, omittingYear: CSLCitationYear? = nil, normalizedSuffix: Bool = false) throws -> (body: CSLFragment, yearOmitted: Bool) {
         var probe = self
         probe.omittedCitationYear = omittingYear; probe.citationYearOmitted = false
+        probe.yearSuffixOverride = normalizedSuffix ? "ab" : nil
         probe.omitFirstCitationName = true; probe.omittedFirstCitationName = false
         probe.collapsedCitationVariables = []
         probe.renderingBibliography = false; probe.bibliographyNameDepth = 0
@@ -759,7 +761,10 @@ private struct CSLFormatter {
     }
     mutating func collapseYearGroups(_ input: [CSLFragment], grouping: (order: [Int], separators: [Int:String]), items: [CSLCitationItem], order: [Int], positions: [Set<String>], firstNotes: [Int?], layout: CSLNode, linked: Bool) throws -> ([CSLFragment],[Int:String]) {
         var fragments = input, separators = grouping.separators, collapsed = false
-        let suffixMode = style.citation["collapse"] == "year-suffix" && style.citation["disambiguate-add-year-suffix"] == "true"
+        let suffixMode = ["year-suffix","year-suffix-ranged"].contains(style.citation["collapse"] ?? "") && style.citation["disambiguate-add-year-suffix"] == "true"
+        let ranged = suffixMode && style.citation["collapse"] == "year-suffix-ranged"
+        var shapes = [CSLFragment?](repeating:nil,count:input.count)
+        var omittedYears = [Bool](repeating:false,count:input.count)
         var previousYear: CSLCitationYear?
         var previousHadSuffix = false
         for (position,index) in grouping.order.enumerated() {
@@ -771,6 +776,7 @@ private struct CSLFormatter {
                     input[index].renderedYearSuffix && previousYear != nil && previousYear == input[index].citationYear
                 let body = try yearCollapsedBody(layout,item:item,positions:positions[source],firstNote:firstNotes[source],
                                                  omittingYear:sameYear ? previousYear : nil)
+                omittedYears[index] = body.yearOmitted
                 if body.yearOmitted { separators[position] = style.citation["year-suffix-delimiter"] ?? style.citation["cite-group-delimiter"] ?? layout["delimiter"] ?? "" }
                 var value = try citationOccurrence(body.body,item:item,layout:layout,linked:linked)
                 value.citationGroupName = input[index].citationGroupName
@@ -783,8 +789,46 @@ private struct CSLFormatter {
             previousYear = input[index].citationYear
             let source = items[order[index]]
             previousHadSuffix = source.locator == nil && input[index].renderedYearSuffix
+            if ranged, previousHadSuffix, let year = previousYear,
+               source.prefix.isEmpty, source.suffix.isEmpty {
+                let normalized = try yearCollapsedBody(layout,item:source,positions:positions[order[index]],firstNote:firstNotes[order[index]],
+                                                       omittingYear:year,normalizedSuffix:true)
+                // Only a single suffix may disappear inside a range. Formatting
+                // and case are compared structurally, without editing user text.
+                if normalized.yearOmitted, normalized.body.renderedYearSuffix,
+                   normalized.body.label.isEmpty, ["ab","AB","Ab"].contains(normalized.body.plain) {
+                    shapes[index] = normalized.body
+                }
+            }
+        }
+        if ranged {
+            collapseYearSuffixRanges(&fragments,order:grouping.order,shapes:shapes,omittedYears:omittedYears,
+                                     years:input.map(\.citationYear),suffixes:order.map { yearSuffixNumbers[items[$0].id] })
         }
         return (fragments,separators)
+    }
+    /// Only consecutive generated suffixes with equivalent suffix-only bodies
+    /// can hide intermediate cites. Endpoint links and source history remain intact.
+    func collapseYearSuffixRanges(_ fragments: inout [CSLFragment], order: [Int], shapes: [CSLFragment?], omittedYears: [Bool], years: [CSLCitationYear?], suffixes: [Int?]) {
+        var cursor = 0
+        while cursor < order.count {
+            let start = order[cursor]
+            var end = cursor+1
+            if let shape = shapes[start] {
+                while end < order.count {
+                    let index = order[end], previous = order[end-1]
+                    guard omittedYears[index], years[index] == years[start],
+                          let suffix = suffixes[index], let preceding = suffixes[previous], suffix == preceding+1,
+                          let next = shapes[index], next.nodes == shape.nodes, next.protectedCase == shape.protectedCase else { break }
+                    end += 1
+                }
+            }
+            if end-cursor >= 3 {
+                fragments[start] = join([fragments[start],fragments[order[end-1]]],delimiter:"–")
+                for position in (cursor+1)..<end { fragments[order[position]] = .init() }
+            }
+            cursor = end
+        }
     }
     /// Compare the actual rendered structure with just the cite number normalized.
     /// No replacement is made in user text, affixes or link destinations.
@@ -809,7 +853,7 @@ private struct CSLFormatter {
         var groups: [[Int]] = [], locations: [Identity:Int] = [:]
         func groupName(_ fragment: CSLFragment) -> Identity? {
             if let name = fragment.citationGroupName, !name.isEmpty { return .names(name) }
-            return style.citation["collapse"] == "year-suffix" && style.citation["disambiguate-add-year-suffix"] == "true" &&
+            return ["year-suffix","year-suffix-ranged"].contains(style.citation["collapse"] ?? "") && style.citation["disambiguate-add-year-suffix"] == "true" &&
                 fragment.renderedYearSuffix && fragment.citationYear != nil ? .dateOnly : nil
         }
         for index in fragments.indices {
@@ -1812,8 +1856,8 @@ private struct CSLFormatter {
                         part.nodes = []
                         // Implicit suffixes occupy the year's semantic slot and
                         // retain its date-part formatting. Explicit calls render separately.
-                        if !explicitYearSuffix, !yearSuffixConsumed, let suffix = yearSuffixNumbers[item.id] {
-                            part.nodes = [.text(CSLYearSuffix.label(suffix),span:nil)]
+                        if !explicitYearSuffix, !yearSuffixConsumed, yearSuffixNumbers[item.id] != nil {
+                            part.nodes = [.text(yearSuffix(item.id),span:nil)]
                             part.renderedYearSuffix = true
                             yearSuffixConsumed = true
                         }

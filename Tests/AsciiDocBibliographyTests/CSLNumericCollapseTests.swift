@@ -91,8 +91,8 @@ struct CSLNumericCollapseTests {
         let restored = try session.update(id:"cluster",citation:cite([1,2,3,4]))
         #expect(restored.result.citations[0].plainText() == "[1–4]")
     }
-    @Test(arguments:["year-suffix-ranged","unknown"])
-    func unimplementedCollapseModesStillFailAtLoad(_ mode: String) {
+    @Test(arguments:["unknown","YEAR"])
+    func invalidCollapseModesStillFailAtLoad(_ mode: String) {
         #expect(throws:CSLError.self) { try style(attributes:"collapse=\"\(mode)\"") }
     }
     @Test func collapsedCitationsReachEveryPublicationBackend() throws {

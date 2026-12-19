@@ -633,9 +633,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "8b08398d7727867c",
       "id" : "collapse_YearSuffixCollapse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "547fdbdc0438201b",
@@ -644,14 +645,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "b0bd8b732c9bc5af",
       "id" : "collapse_YearSuffixCollapseNoYearSuffixDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "b0bd8b732c9bc5af",
       "id" : "collapse_YearSuffixImplicitCollapseNoYearSuffixDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e47a1fd5fa4aac38",
@@ -2777,9 +2780,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "f39dc682da84f09f",
       "id" : "name_CiteGroupDelimiterWithYearSuffixCollapse2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "fd07057cef04b7d7",
