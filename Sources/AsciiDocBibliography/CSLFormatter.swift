@@ -330,13 +330,28 @@ private struct CSLFormatter {
             attributes.removeValue(forKey:"delimiter")
             if index != parts.startIndex { attributes.removeValue(forKey:"prefix") }
             if index != parts.index(before:parts.endIndex) { attributes.removeValue(forKey:"suffix") }
+            var labelStyles = layout.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods"].contains($0.key) }
+            if !parts[index].label.isEmpty, let prefix = attributes.removeValue(forKey:"prefix") {
+                // A margin label is the entry's first visible text.
+                // Layout affixes participate in its font and period scope.
+                labelStyles["prefix"] = prefix
+            }
             let decoratedBody = try decorated(values[index],node:.init(name:"layout",attributes:attributes),item:item)
             parts[index].body = decoratedBody.nodes
             if !parts[index].label.isEmpty {
-                let fonts = layout.attributes.filter { ["font-style","font-weight","font-variant","vertical-align"].contains($0.key) }
-                parts[index].label = try decorated(.init(nodes:parts[index].label),node:.init(name:"group",attributes:fonts),item:item).nodes
+                parts[index].label = try decorated(.init(nodes:parts[index].label),node:.init(name:"layout",attributes:labelStyles),item:item).nodes
+            }
+            if layout["strip-periods"] == "true" {
+                if parts[index].body.plainText().isEmpty { parts[index].body = [] }
+                if parts[index].label.plainText().isEmpty { parts[index].label = [] }
+                if parts[index].body.isEmpty {
+                    parts[index].body = parts[index].label
+                    parts[index].label = []
+                }
+                if parts[index].label.isEmpty { parts[index].fullWidth = true }
             }
         }
+        if layout["strip-periods"] == "true" { parts.removeAll { $0.body.isEmpty && $0.label.isEmpty } }
         return parts
     }
     /// Evaluate only selected branches, finishing each scope after its children.
@@ -390,7 +405,7 @@ private struct CSLFormatter {
         guard !summary.empty else {
             return [.init(value:summary)]
         }
-        let visible = pieces.indices.filter { !pieces[$0].value.empty }
+        var visible = pieces.indices.filter { !pieces[$0].value.empty }
         if let delimiter = node["delimiter"], !delimiter.isEmpty {
             // A child container is one output unit for its parent's
             // delimiter. Internal boundaries already have their scope.
@@ -402,13 +417,30 @@ private struct CSLFormatter {
                 previous = index
             }
         }
-        let attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align"].contains($0.key) }
+        let attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods"].contains($0.key) }
         for index in visible {
             if !pieces[index].value.plain.isEmpty {
                 pieces[index].value = try decorated(pieces[index].value,node:.init(name:"group",attributes:attributes),item:item)
             }
             if !pieces[index].value.label.isEmpty {
                 pieces[index].value.label = try decorated(.init(nodes:pieces[index].value.label),node:.init(name:"group",attributes:attributes),item:item).nodes
+            }
+        }
+        if node["strip-periods"] == "true" {
+            // Stripping can erase a field entirely. Keep its presence flags,
+            // but discard invisible spans and move affixes to visible fields.
+            for index in visible {
+                if pieces[index].value.plain.isEmpty {
+                    pieces[index].value.nodes = []
+                    pieces[index].value.protectedCase = []
+                }
+                if pieces[index].value.label.plainText().isEmpty { pieces[index].value.label = [] }
+            }
+            visible = pieces.indices.filter { !pieces[$0].value.empty }
+            if visible.isEmpty {
+                summary.nodes = []; summary.label = []; summary.protectedCase = []
+                summary = try finishRender(summary,node:scope,depth:quoteDepth,item:item,previousSuppression:previousSuppression)
+                return [.init(value:summary)]
             }
         }
         if let first = visible.first {

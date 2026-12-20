@@ -1124,8 +1124,18 @@ The interpreter supports:
   without themselves acting as groups. Conditional blocks and margin/body rows
   work through macros and all publication backends; all branches are validated
   at style load time, including branches that an item never selects.
+  Display wrappers also support `strip-periods`, reusing the inline engine's
+  transformation rules for group, macro and conditional scopes. Stripping
+  includes descendant affixes and group delimiters, and reaches margin labels
+  as well as body fields. A wrapper's own affixes remain outside its period
+  scope; layout affixes are inside it, following the existing
+  [affix scope rules](https://docs.citationstyles.org/en/stable/specification.html#affixes).
+  Layout prefixes precede the margin label when a heading is absent. Stripped
+  empty fields do not leave blank blocks, empty labels or orphan wrapper
+  affixes; a remaining standalone label becomes a full-width part.
+  Rich input formatting and stored source values are preserved.
   Actual nested display fields, wrapper-level
-  case/quote/period transformations, layout-level case/quotes, `second-field-align`
+  case/quote transformations, layout-level case/quotes, `second-field-align`
   combined with blocks, and `display="indent"` remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
   evaluation limits. Compilation and evaluation use explicit task stacks for
@@ -2148,6 +2158,19 @@ explicit task stacks: a 32-macro conditional chain renders without exhausting
 the thread stack, while excessive expansion in an unselected branch still
 fails at style load. The full suite passes 1,257 tests. Actual nested display
 geometry and wrapper case/quote/period transformations remain separate work.
+
+Scoped period removal for bibliography displays retains the same 677 passes,
+62 mismatches, 98 unsupported and 8 unadapted cases, with no unexpected errors.
+Every corpus status and compared output is unchanged. No adapter, fixture,
+baseline or comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover macro/group/conditional period
+scopes, own versus descendant affixes, delimiters, margin labels and body fields,
+layout affixes and fonts, a missing heading before a labeled row, period-only
+fields, standalone labels, rich input and unchanged source values. HTML,
+DocBook, LaTeX and native PDF consume the same transformed semantic parts.
+The full suite passes 1,266 tests. Wrapper case/quote transformations, nested
+display geometry and indented display blocks remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

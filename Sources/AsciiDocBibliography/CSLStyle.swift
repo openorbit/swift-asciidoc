@@ -104,7 +104,7 @@ public struct CSLStyle: Sendable {
         }
         guard containsBlock(layout) else { return nil }
         guard bibliography["second-field-align"] == nil,
-              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align"]) else {
+              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods"]) else {
             throw CSLError("CSL block layouts currently support layout fonts/affixes, without second-field-align, layout case conversion or quotes.")
         }
         func containsDisplay(_ node: CSLNode) -> Bool {
@@ -122,7 +122,7 @@ public struct CSLStyle: Sendable {
             case conditional(CSLNode, Int)
         }
         let conditionalNames: Set<String> = ["choose","if","else-if","else"]
-        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align","strip-periods"]
         let conditions: Set<String> = ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"]
         var tasks = layout.children.reversed().map { Task.visit($0) }
         var result: [CSLBibliographyLayoutNode] = []
@@ -164,7 +164,7 @@ public struct CSLStyle: Sendable {
                     tasks.append(.container(node,result.count))
                     tasks += node.children.reversed().map { .visit($0) }
                 } else {
-                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes and group delimiters, without wrapper case, quote or period transformations.")
+                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes, period stripping and group delimiters, without wrapper case or quote transformations.")
                 }
             }
         }
