@@ -55,12 +55,11 @@ struct CSLBlockLayoutTests {
     }
     @Test(arguments:[
         #"<group display="block"><text variable="title" display="left-margin"/></group>"#,
-        #"<group text-case="title"><text variable="title" display="block"/></group>"#,
         #"<group quotes="true"><text variable="title" display="block"/></group>"#])
     func unsupportedCompoundLayoutsFailAtLoad(_ body: String) throws {
         #expect(throws:CSLError.self) { try style(body) }
         #expect(throws:CSLError.self) { try style(options:#"second-field-align="flush""#) }
-        #expect(throws:CSLError.self) { try style(layout:#"text-case="title""#) }
+        #expect(throws:CSLError.self) { try style(layout:#"quotes="true""#) }
     }
     @Test func publicationTemplatesKeepTheOrderedPartsAndEntryAnchor() throws {
         let document = try document(records(),style:style())

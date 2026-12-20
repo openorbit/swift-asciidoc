@@ -328,12 +328,23 @@ private struct CSLFormatter {
             }
         }
         flush()
+        let wordForm = layout["text-case"].flatMap(CSLWordCase.Form.init(rawValue:))
+        if let wordForm, !values.isEmpty {
+            if let prefix = layout["prefix"] { prependBibliographyBoundary(prefix,to:&values[0]) }
+            if let suffix = layout["suffix"] { appendBibliographyBoundary(suffix,to:&values[values.count-1]) }
+            let pieces = values.indices.map { CSLBibliographyPiece(display:parts[$0].fullWidth ? "block" : "right-inline",value:values[$0]) }
+            values = bibliographyWordCase(pieces,form:wordForm,stripPeriods:layout["strip-periods"] == "true",item:item).map(\.value)
+            for index in parts.indices { parts[index].label = values[index].label }
+        }
         for index in parts.indices {
             var attributes = layout.attributes
             attributes.removeValue(forKey:"delimiter")
+            if wordForm != nil {
+                for key in ["text-case","strip-periods","prefix","suffix"] { attributes.removeValue(forKey:key) }
+            }
             if index != parts.startIndex { attributes.removeValue(forKey:"prefix") }
             if index != parts.index(before:parts.endIndex) { attributes.removeValue(forKey:"suffix") }
-            var labelStyles = layout.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
+            var labelStyles = attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
             if !parts[index].label.isEmpty, let prefix = attributes.removeValue(forKey:"prefix") {
                 // A margin label is the entry's first visible text.
                 // Layout affixes participate in its font and period scope.
@@ -420,7 +431,12 @@ private struct CSLFormatter {
                 previous = index
             }
         }
-        let attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
+        var attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
+        if let wordForm = node["text-case"].flatMap(CSLWordCase.Form.init(rawValue:)) {
+            pieces = bibliographyWordCase(pieces,form:wordForm,stripPeriods:node["strip-periods"] == "true",item:item)
+            attributes.removeValue(forKey:"text-case")
+            attributes.removeValue(forKey:"strip-periods")
+        }
         for index in visible {
             if !pieces[index].value.plain.isEmpty {
                 pieces[index].value = try decorated(pieces[index].value,node:.init(name:"group",attributes:attributes),item:item)
@@ -459,6 +475,43 @@ private struct CSLFormatter {
         }
         for index in pieces.indices { pieces[index].continuesContainer = index != visible.first }
         return pieces
+    }
+    /// Word decisions span the enclosing scope; display boundaries separate
+    /// words without inserting any text into the published semantic regions.
+    func bibliographyWordCase(_ input: [CSLBibliographyPiece], form: CSLWordCase.Form, stripPeriods: Bool, item: CSLCitationItem) -> [CSLBibliographyPiece] {
+        var regions: [CSLCaseRegion] = [], locations: [(Int,Bool)] = []
+        var boundary = false, labelPending = false
+        for (index,piece) in input.enumerated() {
+            if piece.display == "block" { boundary = true; labelPending = false }
+            if !piece.value.label.plainText().isEmpty {
+                regions.append(.init(nodes:piece.value.label,protectedCase:piece.value.labelProtectedCase,separator:boundary ? "\n" : ""))
+                locations.append((index,true))
+                boundary = false; labelPending = true
+            }
+            if !piece.value.plain.isEmpty {
+                regions.append(.init(nodes:piece.value.nodes,protectedCase:piece.value.protectedCase,separator:boundary ? "\n" : labelPending ? " " : ""))
+                locations.append((index,false))
+                boundary = false; labelPending = false
+            }
+            if piece.display == "block" || piece.display == "right-inline" { boundary = true; labelPending = false }
+        }
+        let language = catalog[item.id]?["language"]?.string
+        let enabled = form != .title || CSLWordCase.isEnglish(language:language,defaultLocale:style.root["default-locale"])
+        let locale = Locale(identifier:language.flatMap { $0.isEmpty ? nil : $0 } ?? style.locale)
+        let converted = CSLDisplayCase.apply(regions,form:enabled ? form : nil,stripPeriods:stripPeriods,locale:locale)
+        var result = input
+        for (region,location) in zip(converted,locations) {
+            let (index,label) = location
+            if label {
+                result[index].value.label = region.nodes
+                result[index].value.labelProtectedCase = region.protectedCase
+            } else {
+                result[index].value.nodes = region.nodes
+                result[index].value.protectedCase = region.protectedCase
+            }
+            result[index].value.initialTerm = nil
+        }
+        return result
     }
     func prependBibliographyBoundary(_ prefix: String, to value: inout CSLFragment) {
         if !value.label.isEmpty {

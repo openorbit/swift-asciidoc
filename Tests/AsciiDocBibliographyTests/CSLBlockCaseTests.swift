@@ -63,12 +63,16 @@ struct CSLBlockCaseTests {
         #expect(result.citations[0].plainText() == "Alpha")
         #expect(try wrappers.entry(body).body.plainText() == "Alpha")
     }
-    @Test(arguments:["title","sentence","capitalize-first","capitalize-all"])
-    func wordBasedWrapperAndLayoutCasingRemainExplicitlyUnsupported(_ form: String) throws {
-        let body = "<text macro=\"fields\" text-case=\"\(form)\"/>"
+    @Test(arguments:[("title",["Alpha","The"]),("sentence",["Alpha","the"]),("capitalize-first",["Alpha","the"]),("capitalize-all",["Alpha","The"])])
+    func wordBasedWrapperAndLayoutCasingShareTheirWordScope(_ example: (String,[String])) throws {
+        let body = "<text macro=\"fields\" text-case=\"\(example.0)\"/>"
         let macros = "<macro name=\"fields\">\(wrappers.fields)</macro>"
-        #expect(throws: CSLError.self) { try wrappers.blocks.style(body,macros:macros) }
-        #expect(throws: CSLError.self) { try wrappers.blocks.style(wrappers.fields,layout:"text-case=\"\(form)\"") }
+        let source = try wrappers.record(["title":.string("alpha"),"publisher":.string("the")])
+        let macroStyle = try wrappers.blocks.style(body,macros:macros)
+        let layoutStyle = try wrappers.blocks.style(wrappers.fields,layout:"text-case=\"\(example.0)\"")
+        for style in [macroStyle,layoutStyle] {
+            #expect(try wrappers.helper.format([source],style:style).bibliography[0].parts.map { $0.body.plainText() } == example.1)
+        }
     }
     @Test func caseConvertedPartsReachEveryBackendAndLeaveSourceUntouched() throws {
         let source = try wrappers.record(["title":.string("a <span class='nocase'>iPad</span> study"),"publisher":.string("Press")]), original = source.fields
