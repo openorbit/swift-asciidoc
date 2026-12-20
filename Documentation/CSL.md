@@ -1155,7 +1155,19 @@ The interpreter supports:
   outside their own word scope and layout affixes participate in it. Empty
   branches and suppressed headings do not supply words. Sentence case retains
   the inline engine's deprecated CSL rule.
-  Actual nested display fields, wrapper/layout quotes, `second-field-align`
+  Text-macro quotation scopes can span several display regions. The inline
+  interpreter's group, conditional and layout quote extensions work with display
+  regions too. One opening quote precedes the first visible region and one
+  closing quote follows the last, including margin labels and standalone labels.
+  Nested scopes use the locale's outer/inner quote terms and preserve closing
+  quote chains for punctuation placement. Input quote pairs see the enclosing
+  quote depth. Wrapper affixes remain outside their own quote scope; layout
+  affixes remain inside it, with the same font and case order as inline output.
+  Empty or suppressed containers do not emit quote pairs, and quote depth is
+  restored across branches, later entries and citation helpers. Independent
+  label quote metadata survives joins, promotion to body text and layout suffix
+  punctuation. It also composes with period stripping and shared word casing.
+  Actual nested display fields, `second-field-align`
   combined with blocks, and `display="indent"` remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
   evaluation limits. Compilation and evaluation use explicit task stacks for
@@ -2222,6 +2234,23 @@ publication backends are covered. The prior unsupported-case regression now
 checks all four word-based forms on macros and layouts. The full suite passes
 1,284 tests. Wrapper/layout quotes, nested display geometry and indented display
 blocks remain separate work.
+
+Quotation scopes spanning bibliography displays retain the same 677 passes,
+62 mismatches, 98 unsupported and 8 unadapted cases, with no unexpected errors.
+Every corpus status and compared output is unchanged. No adapter, fixture,
+baseline or comparison-rule changes are involved.
+
+Eleven additional Swift Testing regressions cover macro and nested container
+quotes, raw quote pairs at the enclosing depth, margin/body rows and standalone
+labels, promoted label punctuation, layout affixes and fonts, later-entry and
+citation depth restoration, suppressed/unselected containers, locale quote terms
+and punctuation policy, word-case/period-strip composition, a 32-scope macro
+chain, all publication backends and source preservation. Body and label quote
+boundaries use compact immutable shared state, retaining value semantics without
+enlarging recursive rendering frames. The full suite passes 1,295 tests,
+including the existing deep name/macro regressions. Nested display geometry,
+indented blocks and second-field alignment combined with blocks remain separate
+work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -53,13 +53,11 @@ struct CSLBlockLayoutTests {
         for n in 1...12 { macros += "<macro name=\"m\(n)\"><text macro=\"m\(n-1)\"/></macro>" }
         #expect(try helper.format(records(),style:style(#"<text macro="m12"/>"#,macros:macros)).bibliography[0].parts.count == 2)
     }
-    @Test(arguments:[
-        #"<group display="block"><text variable="title" display="left-margin"/></group>"#,
-        #"<group quotes="true"><text variable="title" display="block"/></group>"#])
-    func unsupportedCompoundLayoutsFailAtLoad(_ body: String) throws {
+    @Test func unsupportedCompoundLayoutsFailAtLoad() throws {
+        let body = #"<group display="block"><text variable="title" display="left-margin"/></group>"#
         #expect(throws:CSLError.self) { try style(body) }
         #expect(throws:CSLError.self) { try style(options:#"second-field-align="flush""#) }
-        #expect(throws:CSLError.self) { try style(layout:#"quotes="true""#) }
+        #expect(throws:CSLError.self) { try style(layout:#"display="block""#) }
     }
     @Test func publicationTemplatesKeepTheOrderedPartsAndEntryAnchor() throws {
         let document = try document(records(),style:style())

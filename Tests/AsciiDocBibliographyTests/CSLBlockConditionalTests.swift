@@ -53,7 +53,7 @@ struct CSLBlockConditionalTests {
     @Test func unreachableBranchesAreValidatedBeforeRendering() throws {
         let nested = #"<choose><if type="book"><text variable="title" display="block"/></if><else><group display="block"><text variable="publisher" display="block"/></group></else></choose>"#
         #expect(throws: CSLError.self) { try wrappers.blocks.style(nested) }
-        let transform = #"<choose><if type="book"><text variable="title" display="block"/></if><else quotes="true"><text variable="publisher" display="block"/></else></choose>"#
+        let transform = #"<choose><if type="book"><text variable="title" display="block"/></if><else font-variant="unsupported"><text variable="publisher" display="block"/></else></choose>"#
         #expect(throws: CSLError.self) { try wrappers.blocks.style(transform) }
     }
     @Test func disambiguationConditionsAdvanceOncePerSelectedPath() throws {

@@ -85,6 +85,19 @@ private struct CSLBibliographyPiece {
     var continuesContainer = false
 }
 
+/// Immutable shared state keeps fragment copies small in recursive rendering.
+/// A metadata update installs a new value, never mutates a shared boundary.
+private final class CSLQuoteBoundary: Sendable {
+    let closing: String?
+    let beforePunctuation: String?
+    init(closing: String?, beforePunctuation: String?) {
+        self.closing = closing; self.beforePunctuation = beforePunctuation
+    }
+    static func make(closing: String?, beforePunctuation: String?) -> CSLQuoteBoundary? {
+        closing == nil && beforePunctuation == nil ? nil : .init(closing:closing,beforePunctuation:beforePunctuation)
+    }
+}
+
 private struct CSLFragment {
     var nodes: [AdocInline] = []
     // Grapheme offsets protected by input nocase/sup/sub markup. Internal only;
@@ -97,14 +110,22 @@ private struct CSLFragment {
     var label: [AdocInline] = []
     // Margin projection retains its own grapheme offsets through outer scopes.
     var labelProtectedCase: Set<Int> = []
+    var labelQuoteBoundary: CSLQuoteBoundary?
     var variable = false
     var present = false
     // A computed year-suffix call activates enclosing groups even before a
     // suffix is assigned. Preserve it through otherwise invisible containers.
     var yearSuffixCall = false
     var sortKey: [String]?
-    var closingQuote: String?
-    var quoteBeforePunctuation: String?
+    var quoteBoundary: CSLQuoteBoundary?
+    var closingQuote: String? {
+        get { quoteBoundary?.closing }
+        set { quoteBoundary = .make(closing:newValue,beforePunctuation:quoteBeforePunctuation) }
+    }
+    var quoteBeforePunctuation: String? {
+        get { quoteBoundary?.beforePunctuation }
+        set { quoteBoundary = .make(closing:closingQuote,beforePunctuation:newValue) }
+    }
     // Grapheme offset of the first cased character in a leading term.
     var initialTerm: Int?
     var replacesCitationDelimiter = false
@@ -298,6 +319,9 @@ private struct CSLFormatter {
     /// Keep block boundaries outside recursive inline rendering. Each displayed
     /// field still uses the normal formatter and repeated-name state exactly once.
     mutating func bibliographyParts(_ nodes: [CSLBibliographyLayoutNode], layout: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [AdocBibliographyPart] {
+        let depth = quoteDepth
+        defer { quoteDepth = depth }
+        if layout["quotes"] == "true" { quoteDepth += 1 }
         var parts: [AdocBibliographyPart] = [], values: [CSLFragment] = [], pending = CSLFragment()
         func flush() {
             if !pending.nodes.isEmpty || !pending.label.isEmpty {
@@ -305,7 +329,7 @@ private struct CSLFormatter {
                 parts.append(.init(label:labelOnly ? [] : pending.label,
                                    body:labelOnly ? pending.label : pending.nodes,
                                    fullWidth:labelOnly || pending.label.isEmpty))
-                values.append(labelOnly ? .init(nodes:pending.label,protectedCase:pending.labelProtectedCase) : pending)
+                values.append(labelOnly ? bibliographyLabel(pending) : pending)
             }
             pending = .init()
         }
@@ -327,6 +351,7 @@ private struct CSLFormatter {
                 if piece.display == "right-inline" { flush() }
             }
         }
+        quoteDepth = depth
         flush()
         let wordForm = layout["text-case"].flatMap(CSLWordCase.Form.init(rawValue:))
         if let wordForm, !values.isEmpty {
@@ -339,6 +364,7 @@ private struct CSLFormatter {
         for index in parts.indices {
             var attributes = layout.attributes
             attributes.removeValue(forKey:"delimiter")
+            attributes.removeValue(forKey:"quotes")
             if wordForm != nil {
                 for key in ["text-case","strip-periods","prefix","suffix"] { attributes.removeValue(forKey:key) }
             }
@@ -350,10 +376,12 @@ private struct CSLFormatter {
                 // Layout affixes participate in its font and period scope.
                 labelStyles["prefix"] = prefix
             }
-            let decoratedBody = try decorated(values[index],node:.init(name:"layout",attributes:attributes),item:item)
+            var decoratedBody = try decorated(values[index],node:.init(name:"layout",attributes:attributes),item:item)
             parts[index].body = decoratedBody.nodes
             if !parts[index].label.isEmpty {
-                parts[index].label = try decorated(.init(nodes:parts[index].label,protectedCase:values[index].labelProtectedCase),node:.init(name:"layout",attributes:labelStyles),item:item).nodes
+                let label = try decorated(bibliographyLabel(values[index]),node:.init(name:"layout",attributes:labelStyles),item:item)
+                storeBibliographyLabel(label,in:&decoratedBody)
+                parts[index].label = label.nodes
             }
             if layout["strip-periods"] == "true" {
                 if parts[index].body.plainText().isEmpty { parts[index].body = [] }
@@ -361,8 +389,20 @@ private struct CSLFormatter {
                 if parts[index].body.isEmpty {
                     parts[index].body = parts[index].label
                     parts[index].label = []
+                    decoratedBody = bibliographyLabel(decoratedBody)
                 }
                 if parts[index].label.isEmpty { parts[index].fullWidth = true }
+            }
+            decoratedBody.nodes = parts[index].body
+            decoratedBody.label = parts[index].label
+            values[index] = decoratedBody
+        }
+        if layout["quotes"] == "true" {
+            var pieces = values.map { CSLBibliographyPiece(value:$0) }
+            try bibliographyQuote(&pieces,depth:depth)
+            for index in parts.indices {
+                parts[index].body = pieces[index].value.nodes
+                parts[index].label = pieces[index].value.label
             }
         }
         if layout["strip-periods"] == "true" { parts.removeAll { $0.body.isEmpty && $0.label.isEmpty } }
@@ -371,9 +411,11 @@ private struct CSLFormatter {
     /// Evaluate only selected branches, finishing each scope after its children.
     /// Explicit tasks avoid accumulating renderer frames for deep macro chains.
     mutating func bibliographyPieces(_ plans: [CSLBibliographyLayoutNode], item: CSLCitationItem, options: [String:String]) throws -> [CSLBibliographyPiece] {
+        let previousDepth = quoteDepth
+        defer { quoteDepth = previousDepth }
         enum Task {
             case visit(CSLBibliographyLayoutNode)
-            case finish(CSLNode, Set<String>, Int)
+            case finish(CSLNode, Set<String>, Int, Int)
         }
         var tasks = plans.reversed().map { Task.visit($0) }
         var result: [CSLBibliographyPiece] = []
@@ -384,7 +426,8 @@ private struct CSLFormatter {
             case .visit(.conditional(let node,let branches)):
                 steps += 1
                 guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
-                tasks.append(.finish(node,suppressedVariables,result.count))
+                tasks.append(.finish(node,suppressedVariables,result.count,quoteDepth))
+                if node["quotes"] == "true" { quoteDepth += 1 }
                 for (branch,children) in branches {
                     if branch.name == "else" || matches(branch,item:item) {
                         tasks += children.reversed().map { .visit($0) }
@@ -394,9 +437,11 @@ private struct CSLFormatter {
             case .visit(.container(let node,let children)):
                 steps += 1
                 guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
-                tasks.append(.finish(node,suppressedVariables,result.count))
+                tasks.append(.finish(node,suppressedVariables,result.count,quoteDepth))
+                if node["quotes"] == "true" { quoteDepth += 1 }
                 tasks += children.reversed().map { .visit($0) }
-            case .finish(let node,let previousSuppression,let start):
+            case .finish(let node,let previousSuppression,let start,let depth):
+                quoteDepth = depth
                 let pieces = try bibliographyContainer(Array(result[start...]),node:node,item:item,previousSuppression:previousSuppression)
                 result.replaceSubrange(start...,with:pieces)
             }
@@ -442,9 +487,8 @@ private struct CSLFormatter {
                 pieces[index].value = try decorated(pieces[index].value,node:.init(name:"group",attributes:attributes),item:item)
             }
             if !pieces[index].value.label.isEmpty {
-                let label = try decorated(.init(nodes:pieces[index].value.label,protectedCase:pieces[index].value.labelProtectedCase),node:.init(name:"group",attributes:attributes),item:item)
-                pieces[index].value.label = label.nodes
-                pieces[index].value.labelProtectedCase = label.protectedCase
+                let label = try decorated(bibliographyLabel(pieces[index].value),node:.init(name:"group",attributes:attributes),item:item)
+                storeBibliographyLabel(label,in:&pieces[index].value)
             }
         }
         if node["strip-periods"] == "true" {
@@ -455,15 +499,16 @@ private struct CSLFormatter {
                     pieces[index].value.nodes = []
                     pieces[index].value.protectedCase = []
                 }
-                if pieces[index].value.label.plainText().isEmpty { pieces[index].value.label = []; pieces[index].value.labelProtectedCase = [] }
+                if pieces[index].value.label.plainText().isEmpty { storeBibliographyLabel(.init(),in:&pieces[index].value) }
             }
             visible = pieces.indices.filter { !pieces[$0].value.empty }
             if visible.isEmpty {
-                summary.nodes = []; summary.label = []; summary.protectedCase = []; summary.labelProtectedCase = []
+                summary.nodes = []; summary.protectedCase = []; storeBibliographyLabel(.init(),in:&summary)
                 summary = try finishRender(summary,node:scope,depth:quoteDepth,item:item,previousSuppression:previousSuppression)
                 return [.init(value:summary)]
             }
         }
+        if node["quotes"] == "true" { try bibliographyQuote(&pieces,depth:quoteDepth) }
         if let first = visible.first {
             if let prefix = node["prefix"], !prefix.isEmpty { prependBibliographyBoundary(prefix,to:&pieces[first].value) }
             pieces[first].value.variable = summary.variable
@@ -475,6 +520,38 @@ private struct CSLFormatter {
         }
         for index in pieces.indices { pieces[index].continuesContainer = index != visible.first }
         return pieces
+    }
+    func bibliographyLabel(_ value: CSLFragment) -> CSLFragment {
+        .init(nodes:value.label,protectedCase:value.labelProtectedCase,
+              leadingStyleSpace:value.nodes.isEmpty && value.leadingStyleSpace,
+              trailingStyleSpace:value.nodes.isEmpty && value.trailingStyleSpace,
+              quoteBoundary:value.labelQuoteBoundary)
+    }
+    func storeBibliographyLabel(_ label: CSLFragment, in value: inout CSLFragment) {
+        value.label = label.nodes
+        value.labelProtectedCase = label.protectedCase
+        value.labelQuoteBoundary = label.quoteBoundary
+        if value.nodes.isEmpty {
+            value.leadingStyleSpace = label.leadingStyleSpace
+            value.trailingStyleSpace = label.trailingStyleSpace
+        }
+    }
+    func bibliographyQuote(_ pieces: inout [CSLBibliographyPiece], depth: Int) throws {
+        let visible = pieces.indices.filter { !pieces[$0].value.plain.isEmpty || !pieces[$0].value.label.plainText().isEmpty }
+        guard let first = visible.first, let last = visible.last else { return }
+        let inner = depth % 2 == 1
+        let open = try term(inner ? "open-inner-quote" : "open-quote")
+        let close = try term(inner ? "close-inner-quote" : "close-quote")
+        if !pieces[first].value.label.plainText().isEmpty {
+            var label = bibliographyLabel(pieces[first].value)
+            prependQuote(open,to:&label)
+            storeBibliographyLabel(label,in:&pieces[first].value)
+        } else { prependQuote(open,to:&pieces[first].value) }
+        if pieces[last].value.plain.isEmpty {
+            var label = bibliographyLabel(pieces[last].value)
+            appendQuote(close,to:&label)
+            storeBibliographyLabel(label,in:&pieces[last].value)
+        } else { appendQuote(close,to:&pieces[last].value) }
     }
     /// Word decisions span the enclosing scope; display boundaries separate
     /// words without inserting any text into the published semantic regions.
@@ -515,22 +592,16 @@ private struct CSLFormatter {
     }
     func prependBibliographyBoundary(_ prefix: String, to value: inout CSLFragment) {
         if !value.label.isEmpty {
-            var label = CSLFragment(nodes:value.label,protectedCase:value.labelProtectedCase,leadingStyleSpace:value.plain.isEmpty && value.leadingStyleSpace)
+            var label = bibliographyLabel(value)
             prependStyleAffix(prefix,to:&label)
-            value.label = label.nodes
-            value.labelProtectedCase = label.protectedCase
-            if value.plain.isEmpty { value.leadingStyleSpace = label.leadingStyleSpace }
+            storeBibliographyLabel(label,in:&value)
         } else { prependStyleAffix(prefix,to:&value) }
     }
     func appendBibliographyBoundary(_ suffix: String, to value: inout CSLFragment) {
         if value.plain.isEmpty && !value.label.isEmpty {
-            var label = value
-            label.nodes = label.label; label.label = []; label.protectedCase = label.labelProtectedCase; label.labelProtectedCase = []
+            var label = bibliographyLabel(value)
             append(suffix,to:&label)
-            value.label = label.nodes
-            value.labelProtectedCase = label.protectedCase
-            value.trailingStyleSpace = label.trailingStyleSpace
-            value.closingQuote = label.closingQuote
+            storeBibliographyLabel(label,in:&value)
         } else { append(suffix,to:&value) }
     }
     // Probe first and generic subsequent forms without occurrence affixes,
@@ -1273,6 +1344,9 @@ private struct CSLFormatter {
             let labelOffset = result.label.plainText().count
             result.labelProtectedCase.formUnion(value.labelProtectedCase.map { $0+labelOffset })
             result.label += value.label
+            if !value.label.plainText().isEmpty {
+                result.labelQuoteBoundary = value.labelQuoteBoundary
+            }
             if !value.nodes.isEmpty && !value.plain.isEmpty {
                 var value = value
                 if result.nodes.isEmpty {
@@ -1405,15 +1479,22 @@ private struct CSLFormatter {
         let inner = depth % 2 == 1
         let close = try term(inner ? "close-inner-quote" : "close-quote")
         let open = try term(inner ? "open-inner-quote" : "open-quote")
-        let chain = value.closingQuote ?? ""
+        prependQuote(open,to:&value)
+        appendQuote(close,to:&value)
+        return value
+    }
+    func prependQuote(_ open: String, to value: inout CSLFragment) {
         value.protectedCase = Set(value.protectedCase.map { $0 + open.count })
-        value.nodes = [.text(open,span:nil)]+value.nodes+[.text(close,span:nil)]
+        value.nodes = [.text(open,span:nil)]+value.nodes
         value.initialTerm = value.initialTerm.map { $0 + open.count }
         if !open.isEmpty { value.leadingStyleSpace = false }
+    }
+    func appendQuote(_ close: String, to value: inout CSLFragment) {
+        let chain = value.closingQuote ?? ""
+        value.nodes.append(.text(close,span:nil))
         if !close.isEmpty { value.trailingStyleSpace = false }
         value.closingQuote = close.isEmpty ? nil : chain+close
         value.quoteBeforePunctuation = nil
-        return value
     }
     func literal(_ text: String) throws -> CSLFragment {
         guard quoteDepth > 0 else { return .init(nodes:text.isEmpty ? [] : [.text(text,span:nil)]) }
@@ -1714,7 +1795,7 @@ private struct CSLFormatter {
             if case .fallback = identity { wholeFallback = true } else { wholeFallback = false }
             if identity == previousBibliographyNames && (rule == "complete-all" || wholeFallback) {
                 let marker = style.bibliography!["subsequent-author-substitute"]!
-                result.nodes = [.text(marker,span:nil)]; result.label = []; result.protectedCase = []; result.labelProtectedCase = []
+                result.nodes = [.text(marker,span:nil)]; result.protectedCase = []; storeBibliographyLabel(.init(),in:&result)
                 result.initialTerm = nil; result.closingQuote = nil; result.quoteBeforePunctuation = nil
                 result.sortKey = nil; result.citationNumberCalls = 0; result.numericCitationCalls = 0
             }
@@ -2258,7 +2339,9 @@ private struct CSLFormatter {
         if node.name != "layout" { affixes(&value) }
         if node["display"] == "left-margin", !ignoringBibliographyDisplay, !sortingNames {
             guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }
-            value.label = value.nodes; value.labelProtectedCase = value.protectedCase; value.nodes = []; value.protectedCase = []
+            value.label = value.nodes; value.labelProtectedCase = value.protectedCase
+            value.labelQuoteBoundary = value.quoteBoundary
+            value.nodes = []; value.protectedCase = []; value.quoteBoundary = nil
         }
         return value
     }

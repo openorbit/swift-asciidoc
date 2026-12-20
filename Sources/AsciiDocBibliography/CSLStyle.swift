@@ -104,8 +104,8 @@ public struct CSLStyle: Sendable {
         }
         guard containsBlock(layout) else { return nil }
         guard bibliography["second-field-align"] == nil,
-              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"]) else {
-            throw CSLError("CSL block layouts support layout fonts, affixes and casing, without second-field-align or layout quotes.")
+              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]) else {
+            throw CSLError("CSL block layouts support layout fonts, affixes and casing, without second-field-align.")
         }
         func containsDisplay(_ node: CSLNode) -> Bool {
             if node["display"] != nil || node.children.contains(where:containsDisplay) { return true }
@@ -122,7 +122,7 @@ public struct CSLStyle: Sendable {
             case conditional(CSLNode, Int)
         }
         let conditionalNames: Set<String> = ["choose","if","else-if","else"]
-        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]
         let conditions: Set<String> = ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"]
         var tasks = layout.children.reversed().map { Task.visit($0) }
         var result: [CSLBibliographyLayoutNode] = []
@@ -164,7 +164,7 @@ public struct CSLStyle: Sendable {
                     tasks.append(.container(node,result.count))
                     tasks += node.children.reversed().map { .visit($0) }
                 } else {
-                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes, casing, period stripping and group delimiters, without wrapper quotes.")
+                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes, casing, period stripping and group delimiters.")
                 }
             }
         }
