@@ -319,7 +319,8 @@ public struct CSLStyle: Sendable {
         for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
         for key in ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"] {
             if let raw = node[key] {
-                guard let value = Int(raw), value >= (key == "entry-spacing" ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
+                let allowsZero = ["entry-spacing","et-al-use-first","et-al-subsequent-use-first"].contains(key)
+                guard let value = Int(raw), value >= (allowsZero ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
             }
         }
         if node.name == "locale" { var check = CSLLocaleRules(); try check.apply(node) }

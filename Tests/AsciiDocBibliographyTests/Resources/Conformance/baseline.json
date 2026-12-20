@@ -1836,9 +1836,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "673b421e75b4b306",
       "id" : "etal_UseZeroFirst",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "id" : "flipflop_ApostropheInsideTag",

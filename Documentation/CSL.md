@@ -728,7 +728,17 @@ The interpreter supports:
   Abbreviation options inherit through the same name-option hierarchy. Et-al
   terms can use independent inline formatting and select `et-al` or `and others`;
   labels continue to use the original name count. Sorting macros use the selected
-  abbreviated name sequence. `et-al-subsequent-min` and
+  abbreviated name sequence. `et-al-use-first="0"` and
+  `et-al-subsequent-use-first="0"` suppress leading names when their truncation
+  threshold is active. A wholly hidden list emits no et-al term, role label,
+  affixes or font spans, and does not consume variables used by later renderers.
+  Lists below the threshold still render normally. With `et-al-use-last="true"`,
+  retaining only the last name adds neither an ellipsis nor a leading delimiter.
+  Count form reports the retained count, including zero. Explicitly hidden
+  leading names are not revived by another list's disambiguation expansion.
+  Negative counts and zero minimum thresholds remain rejected; sort-key
+  `names-use-first` retains its existing positive-count validation.
+  `et-al-subsequent-min` and
   `et-al-subsequent-use-first` independently override the normal thresholds on
   repeated citations. History follows input occurrence order before citation
   sorting, is independent per context/format call, and does not affect bibliography
@@ -2369,6 +2379,21 @@ body margin while retaining the annotation inset. A three-page FO sample retains
 its final word and prints its margin label once without layout overflow warnings.
 Displayed first layout fields, additional explicit margin labels combined with
 automatic alignment, and actual nested display geometry remain separate work.
+
+Zero-name et-al truncation enables `etal_UseZeroFirst`, bringing the corpus to
+679 passes, 62 mismatches, 96 unsupported and 8 unadapted cases, with no unexpected
+errors. Every previously passing case and compared output is unchanged. The
+single unsupported-to-pass transition is recorded in the baseline; no adapter,
+fixture or comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover active versus inactive
+thresholds, independent later uses of the same names, suppression of labels/terms/
+affixes, retaining only the last name, subsequent-cite overrides, substitution
+rollback, retained-name count form, disambiguation without resurrecting hidden
+names, invalid numeric options, source preservation and all publication
+backends. The full suite passes 1,335 tests. Zero use-first values are accepted
+for ordinary/subsequent et-al options; minimum thresholds and sort-key
+`names-use-first` retain their existing positive bounds.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

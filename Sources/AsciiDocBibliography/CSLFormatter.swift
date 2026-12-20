@@ -1895,7 +1895,7 @@ private struct CSLFormatter {
         if probingAmbiguity && !sortingNames {
             for list in lists {
                 let visible = abbreviatedNames(list.values,options:opts,itemID:item.id,role:list.role)
-                if visible.abbreviated {
+                if visible.abbreviated, visible.values.count > (opts["et-al-use-last"] == "true" ? 1 : 0) {
                     let leading = visible.values.count - (opts["et-al-use-last"] == "true" ? 1 : 0)
                     let candidate = CSLNameExpansion(role:list.role,count:leading+1)
                     var candidates = nameExpansionCandidates[item.id] ?? []
@@ -1951,7 +1951,9 @@ private struct CSLFormatter {
     func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], subsequent: Bool, itemID: String, role: String) -> (values: [[String:CSLValue]], abbreviated: Bool) {
         let minimum = Int((subsequent ? options["et-al-subsequent-min"] : nil) ?? options["et-al-min"] ?? "0") ?? 0
         let requested = Int((subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"] ?? "1") ?? 1
-        let firstCount = max(requested,sortingNames ? 0 : expandedNameCounts[itemID]?[role] ?? 0)
+        // An explicit zero suppresses leading names even if another names
+        // element for this role requests disambiguation expansion.
+        let firstCount = requested == 0 ? 0 : max(requested,sortingNames ? 0 : expandedNameCounts[itemID]?[role] ?? 0)
         let useLast = options["et-al-use-last"] == "true"
         let abbreviate = minimum > 0 && values.count >= minimum && values.count > firstCount && (!useLast || values.count >= firstCount+2)
         guard abbreviate else { return (values,false) }
@@ -1961,6 +1963,7 @@ private struct CSLFormatter {
         let name = node.child("name") ?? CSLNode(name:"name",attributes:[:])
         let nameCount = input.count
         let (values,abbreviate) = abbreviatedNames(input,options:opts,itemID:item.id,role:role)
+        guard !values.isEmpty else { return .init(variable:true) }
         let useLast = opts["et-al-use-last"] == "true"
         if sortingNames {
             // Macro keys retain the macro's initialization rules, unlike direct
@@ -2001,7 +2004,7 @@ private struct CSLFormatter {
         }
         if abbreviate && useLast {
             let last = rendered.removeLast()
-            list = join([join(rendered,delimiter:delimiter),plainName(delimiter+"… "),last],delimiter:"")
+            list = rendered.isEmpty ? last : join([join(rendered,delimiter:delimiter),plainName(delimiter+"… "),last],delimiter:"")
         } else if abbreviate {
             list = join(rendered,delimiter:delimiter)
             let separator = needsDelimiter(opts["delimiter-precedes-et-al"] ?? "contextual",count:rendered.count,inverted:inverted.last ?? false) ? delimiter : " "
