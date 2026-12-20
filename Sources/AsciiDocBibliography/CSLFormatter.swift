@@ -95,6 +95,8 @@ private struct CSLFragment {
     var leadingStyleSpace = false
     var trailingStyleSpace = false
     var label: [AdocInline] = []
+    // Margin projection retains its own grapheme offsets through outer scopes.
+    var labelProtectedCase: Set<Int> = []
     var variable = false
     var present = false
     // A computed year-suffix call activates enclosing groups even before a
@@ -303,7 +305,7 @@ private struct CSLFormatter {
                 parts.append(.init(label:labelOnly ? [] : pending.label,
                                    body:labelOnly ? pending.label : pending.nodes,
                                    fullWidth:labelOnly || pending.label.isEmpty))
-                values.append(labelOnly ? .init(nodes:pending.label) : pending)
+                values.append(labelOnly ? .init(nodes:pending.label,protectedCase:pending.labelProtectedCase) : pending)
             }
             pending = .init()
         }
@@ -315,6 +317,7 @@ private struct CSLFormatter {
                 // An omitted heading leaves this row at the entry boundary.
                 // Remove only the tracked style space, never source whitespace.
                 value.label = CSLInlineBoundary.slice(1..<value.label.plainText().count,in:value.label)
+                value.labelProtectedCase = Set(value.labelProtectedCase.filter { $0 > 0 }.map { $0-1 })
                 value.leadingStyleSpace = false
             }
             if piece.display == "block" {
@@ -330,7 +333,7 @@ private struct CSLFormatter {
             attributes.removeValue(forKey:"delimiter")
             if index != parts.startIndex { attributes.removeValue(forKey:"prefix") }
             if index != parts.index(before:parts.endIndex) { attributes.removeValue(forKey:"suffix") }
-            var labelStyles = layout.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods"].contains($0.key) }
+            var labelStyles = layout.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
             if !parts[index].label.isEmpty, let prefix = attributes.removeValue(forKey:"prefix") {
                 // A margin label is the entry's first visible text.
                 // Layout affixes participate in its font and period scope.
@@ -339,7 +342,7 @@ private struct CSLFormatter {
             let decoratedBody = try decorated(values[index],node:.init(name:"layout",attributes:attributes),item:item)
             parts[index].body = decoratedBody.nodes
             if !parts[index].label.isEmpty {
-                parts[index].label = try decorated(.init(nodes:parts[index].label),node:.init(name:"layout",attributes:labelStyles),item:item).nodes
+                parts[index].label = try decorated(.init(nodes:parts[index].label,protectedCase:values[index].labelProtectedCase),node:.init(name:"layout",attributes:labelStyles),item:item).nodes
             }
             if layout["strip-periods"] == "true" {
                 if parts[index].body.plainText().isEmpty { parts[index].body = [] }
@@ -417,13 +420,15 @@ private struct CSLFormatter {
                 previous = index
             }
         }
-        let attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods"].contains($0.key) }
+        let attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
         for index in visible {
             if !pieces[index].value.plain.isEmpty {
                 pieces[index].value = try decorated(pieces[index].value,node:.init(name:"group",attributes:attributes),item:item)
             }
             if !pieces[index].value.label.isEmpty {
-                pieces[index].value.label = try decorated(.init(nodes:pieces[index].value.label),node:.init(name:"group",attributes:attributes),item:item).nodes
+                let label = try decorated(.init(nodes:pieces[index].value.label,protectedCase:pieces[index].value.labelProtectedCase),node:.init(name:"group",attributes:attributes),item:item)
+                pieces[index].value.label = label.nodes
+                pieces[index].value.labelProtectedCase = label.protectedCase
             }
         }
         if node["strip-periods"] == "true" {
@@ -434,11 +439,11 @@ private struct CSLFormatter {
                     pieces[index].value.nodes = []
                     pieces[index].value.protectedCase = []
                 }
-                if pieces[index].value.label.plainText().isEmpty { pieces[index].value.label = [] }
+                if pieces[index].value.label.plainText().isEmpty { pieces[index].value.label = []; pieces[index].value.labelProtectedCase = [] }
             }
             visible = pieces.indices.filter { !pieces[$0].value.empty }
             if visible.isEmpty {
-                summary.nodes = []; summary.label = []; summary.protectedCase = []
+                summary.nodes = []; summary.label = []; summary.protectedCase = []; summary.labelProtectedCase = []
                 summary = try finishRender(summary,node:scope,depth:quoteDepth,item:item,previousSuppression:previousSuppression)
                 return [.init(value:summary)]
             }
@@ -457,18 +462,20 @@ private struct CSLFormatter {
     }
     func prependBibliographyBoundary(_ prefix: String, to value: inout CSLFragment) {
         if !value.label.isEmpty {
-            var label = CSLFragment(nodes:value.label,leadingStyleSpace:value.plain.isEmpty && value.leadingStyleSpace)
+            var label = CSLFragment(nodes:value.label,protectedCase:value.labelProtectedCase,leadingStyleSpace:value.plain.isEmpty && value.leadingStyleSpace)
             prependStyleAffix(prefix,to:&label)
             value.label = label.nodes
+            value.labelProtectedCase = label.protectedCase
             if value.plain.isEmpty { value.leadingStyleSpace = label.leadingStyleSpace }
         } else { prependStyleAffix(prefix,to:&value) }
     }
     func appendBibliographyBoundary(_ suffix: String, to value: inout CSLFragment) {
         if value.plain.isEmpty && !value.label.isEmpty {
             var label = value
-            label.nodes = label.label; label.label = []
+            label.nodes = label.label; label.label = []; label.protectedCase = label.labelProtectedCase; label.labelProtectedCase = []
             append(suffix,to:&label)
             value.label = label.nodes
+            value.labelProtectedCase = label.protectedCase
             value.trailingStyleSpace = label.trailingStyleSpace
             value.closingQuote = label.closingQuote
         } else { append(suffix,to:&value) }
@@ -1210,6 +1217,8 @@ private struct CSLFormatter {
             result.variable = result.variable || value.variable
             result.present = result.present || value.present
             result.yearSuffixCall = result.yearSuffixCall || value.yearSuffixCall
+            let labelOffset = result.label.plainText().count
+            result.labelProtectedCase.formUnion(value.labelProtectedCase.map { $0+labelOffset })
             result.label += value.label
             if !value.nodes.isEmpty && !value.plain.isEmpty {
                 var value = value
@@ -1652,7 +1661,7 @@ private struct CSLFormatter {
             if case .fallback = identity { wholeFallback = true } else { wholeFallback = false }
             if identity == previousBibliographyNames && (rule == "complete-all" || wholeFallback) {
                 let marker = style.bibliography!["subsequent-author-substitute"]!
-                result.nodes = [.text(marker,span:nil)]; result.label = []; result.protectedCase = []
+                result.nodes = [.text(marker,span:nil)]; result.label = []; result.protectedCase = []; result.labelProtectedCase = []
                 result.initialTerm = nil; result.closingQuote = nil; result.quoteBeforePunctuation = nil
                 result.sortKey = nil; result.citationNumberCalls = 0; result.numericCitationCalls = 0
             }
@@ -2196,7 +2205,7 @@ private struct CSLFormatter {
         if node.name != "layout" { affixes(&value) }
         if node["display"] == "left-margin", !ignoringBibliographyDisplay, !sortingNames {
             guard value.label.isEmpty else { throw CSLError("Nested CSL margin labels are unsupported.") }
-            value.label = value.nodes; value.nodes = []; value.protectedCase = []
+            value.label = value.nodes; value.labelProtectedCase = value.protectedCase; value.nodes = []; value.protectedCase = []
         }
         return value
     }

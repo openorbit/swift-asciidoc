@@ -103,9 +103,13 @@ public struct CSLStyle: Sendable {
             return result
         }
         guard containsBlock(layout) else { return nil }
+        func supportsDisplayCase(_ node: CSLNode) -> Bool {
+            node["text-case"].map { ["uppercase","lowercase"].contains($0) } ?? true
+        }
         guard bibliography["second-field-align"] == nil,
-              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods"]) else {
-            throw CSLError("CSL block layouts currently support layout fonts/affixes, without second-field-align, layout case conversion or quotes.")
+              supportsDisplayCase(layout),
+              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"]) else {
+            throw CSLError("CSL block layouts support layout fonts/affixes and uppercase/lowercase, without second-field-align, word-based layout casing or quotes.")
         }
         func containsDisplay(_ node: CSLNode) -> Bool {
             if node["display"] != nil || node.children.contains(where:containsDisplay) { return true }
@@ -122,7 +126,7 @@ public struct CSLStyle: Sendable {
             case conditional(CSLNode, Int)
         }
         let conditionalNames: Set<String> = ["choose","if","else-if","else"]
-        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align","strip-periods"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"]
         let conditions: Set<String> = ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"]
         var tasks = layout.children.reversed().map { Task.visit($0) }
         var result: [CSLBibliographyLayoutNode] = []
@@ -149,6 +153,9 @@ public struct CSLStyle: Sendable {
                 }
                 let wrapsDisplay = (node.name == "group" || conditionalNames.contains(node.name) || (node.name == "text" && node["macro"] != nil)) && containsDisplay(node)
                 guard containsBlock(node) || wrapsDisplay else { result.append(.field(node)); continue }
+                guard supportsDisplayCase(node) else {
+                    throw CSLError("CSL bibliography display wrappers currently support uppercase/lowercase, without word-based casing.")
+                }
                 if node.name == "choose", Set(node.attributes.keys).isSubset(of:formatting) {
                     tasks.append(.conditional(node,result.count))
                     tasks += node.children.reversed().map { .visit($0) }
@@ -164,7 +171,7 @@ public struct CSLStyle: Sendable {
                     tasks.append(.container(node,result.count))
                     tasks += node.children.reversed().map { .visit($0) }
                 } else {
-                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes, period stripping and group delimiters, without wrapper case or quote transformations.")
+                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes, uppercase/lowercase, period stripping and group delimiters, without wrapper quotes.")
                 }
             }
         }

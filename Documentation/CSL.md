@@ -1134,8 +1134,18 @@ The interpreter supports:
   empty fields do not leave blank blocks, empty labels or orphan wrapper
   affixes; a remaining standalone label becomes a full-width part.
   Rich input formatting and stored source values are preserved.
-  Actual nested display fields, wrapper-level
-  case/quote transformations, layout-level case/quotes, `second-field-align`
+  Group, macro and conditional display wrappers and bibliography layouts also
+  support `text-case="uppercase"` and `text-case="lowercase"`, using the same
+  locale-aware conversion as inline output. Body fields and margin labels retain
+  protected-case offsets through nesting, period stripping, Unicode expansion,
+  affixes, label joins and removal of a leading style space. Standalone labels
+  retain that protection when promoted to full-width body parts.
+  Wrapper affixes remain outside their own case scope; layout affixes are inside
+  it. Existing fonts and input `nocase`/superscript/subscript protection survive,
+  and the source catalog is unchanged. Individual display fields still support
+  the existing word-based case rules.
+  Actual nested display fields, word-based casing on wrappers/layouts,
+  wrapper/layout quotes, `second-field-align`
   combined with blocks, and `display="indent"` remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
   evaluation limits. Compilation and evaluation use explicit task stacks for
@@ -2171,6 +2181,20 @@ fields, standalone labels, rich input and unchanged source values. HTML,
 DocBook, LaTeX and native PDF consume the same transformed semantic parts.
 The full suite passes 1,266 tests. Wrapper case/quote transformations, nested
 display geometry and indented display blocks remain separate work.
+
+Uppercase/lowercase display scopes retain the same 677 passes, 62 mismatches,
+98 unsupported and 8 unadapted cases, with no unexpected errors. Every corpus
+status and compared output is unchanged. No adapter, fixture, baseline or
+comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover group/macro/conditional and
+layout case scopes, own versus descendant affixes, fonts, protected body and
+margin text, joined labels, standalone labels, leading style-space removal,
+period stripping and Unicode expansion. Turkish item-language rules exercise
+both uppercase and lowercase conversion. All publication backends receive the
+same semantic parts, and source fields remain unchanged. The full suite passes
+1,275 tests. Word-based casing remains rejected on display wrappers and layouts;
+it requires a shared first/last-word scope across display regions.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
