@@ -55,8 +55,8 @@ struct CSLBlockLayoutTests {
     }
     @Test(arguments:[
         #"<group display="block"><text variable="title" display="left-margin"/></group>"#,
-        #"<group><text variable="title" display="block"/></group>"#,
-        #"<group font-style="italic"><text variable="title" display="block"/></group>"#])
+        #"<group text-case="uppercase"><text variable="title" display="block"/></group>"#,
+        #"<group quotes="true"><text variable="title" display="block"/></group>"#])
     func unsupportedCompoundLayoutsFailAtLoad(_ body: String) throws {
         #expect(throws:CSLError.self) { try style(body) }
         #expect(throws:CSLError.self) { try style(options:#"second-field-align="flush""#) }

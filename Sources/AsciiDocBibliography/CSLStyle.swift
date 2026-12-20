@@ -14,6 +14,12 @@ struct CSLNode: Sendable {
     func child(_ name: String) -> CSLNode? { children.first { $0.name == name } }
 }
 
+/// Preserve container scope until fields have been evaluated for one item.
+indirect enum CSLBibliographyLayoutNode {
+    case field(CSLNode)
+    case container(CSLNode, [CSLBibliographyLayoutNode])
+}
+
 /// An in-process CSL 1.0 style interpreter. Unsupported rules are rejected on
 /// loading, including rules on branches that happen not to be rendered.
 public struct CSLStyle: Sendable {
@@ -84,10 +90,8 @@ public struct CSLStyle: Sendable {
         try checkMacros(root, stack: [], checked: &checked)
         _ = try bibliographyBlockNodes()
     }
-    /// Block layouts use a flat sequence of display fields. Transparent macros
-    /// may expose that sequence; compound group wrappers need a
-    /// richer nested layout and are rejected rather than silently flattened.
-    func bibliographyBlockNodes() throws -> [CSLNode]? {
+    /// Compile bounded display fields while retaining group and macro scopes.
+    func bibliographyBlockNodes() throws -> [CSLBibliographyLayoutNode]? {
         guard let bibliography, let layout = bibliography.child("layout") else { return nil }
         var blockCache: [String:Bool] = [:], displayCache: [String:Bool] = [:]
         func containsBlock(_ node: CSLNode) -> Bool {
@@ -110,7 +114,7 @@ public struct CSLStyle: Sendable {
             return result
         }
         var fieldSteps = 0
-        func fields(_ node: CSLNode) throws -> [CSLNode] {
+        func fields(_ node: CSLNode) throws -> [CSLBibliographyLayoutNode] {
             fieldSteps += 1
             guard fieldSteps <= 20_000 else { throw CSLError("CSL bibliography display-field expansion limit exceeded.") }
             if node["display"] != nil {
@@ -118,13 +122,20 @@ public struct CSLStyle: Sendable {
                       !(node["macro"].flatMap { macros[$0] }.map(containsDisplay) ?? false) else {
                     throw CSLError("Nested CSL bibliography blocks are not supported.")
                 }
-                return [node]
+                return [.field(node)]
             }
-            guard containsBlock(node) else { return [node] }
-            if node.name == "text", Set(node.attributes.keys) == ["macro"], let macro = node["macro"].flatMap({ macros[$0] }) {
-                return try macro.children.flatMap(fields)
+            let wrapsDisplay = (node.name == "group" || (node.name == "text" && node["macro"] != nil)) && containsDisplay(node)
+            guard containsBlock(node) || wrapsDisplay else { return [.field(node)] }
+            let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align"]
+            if node.name == "text", Set(node.attributes.keys).isSubset(of:formatting.union(["macro"])),
+               let macro = node["macro"].flatMap({ macros[$0] }) {
+                let children = try macro.children.flatMap(fields)
+                return [.container(node,[.container(macro,children)])]
             }
-            throw CSLError("CSL bibliography blocks require top-level display fields or transparent macro wrappers.")
+            if node.name == "group", Set(node.attributes.keys).isSubset(of:formatting.union(["delimiter"])) {
+                return [.container(node,try node.children.flatMap(fields))]
+            }
+            throw CSLError("CSL bibliography block wrappers support group/macro fonts, affixes and delimiters, without wrapper case, quote or period transformations.")
         }
         return try layout.children.flatMap(fields)
     }

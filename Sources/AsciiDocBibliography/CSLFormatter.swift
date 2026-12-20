@@ -78,6 +78,13 @@ private struct CSLCitationYear: Equatable {
     let rendered: String
 }
 
+private struct CSLBibliographyPiece {
+    var display: String?
+    var value: CSLFragment
+    // Later pieces of one child container do not take its parent's delimiter.
+    var continuesContainer = false
+}
+
 private struct CSLFragment {
     var nodes: [AdocInline] = []
     // Grapheme offsets protected by input nocase/sup/sub markup. Internal only;
@@ -288,7 +295,7 @@ private struct CSLFormatter {
     }
     /// Keep block boundaries outside recursive inline rendering. Each displayed
     /// field still uses the normal formatter and repeated-name state exactly once.
-    mutating func bibliographyParts(_ nodes: [CSLNode], layout: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [AdocBibliographyPart] {
+    mutating func bibliographyParts(_ nodes: [CSLBibliographyLayoutNode], layout: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [AdocBibliographyPart] {
         var parts: [AdocBibliographyPart] = [], values: [CSLFragment] = [], pending = CSLFragment()
         func flush() {
             if !pending.nodes.isEmpty || !pending.label.isEmpty {
@@ -300,21 +307,21 @@ private struct CSLFormatter {
             }
             pending = .init()
         }
-        for node in nodes {
-            if node["display"] == "block" { flush() }
-            var value = try render(node,item:item,options:options)
-            if node["display"] == "left-margin", parts.isEmpty, pending.empty,
+        for piece in try bibliographyPieces(nodes,item:item,options:options) {
+            if piece.display == "block" { flush() }
+            var value = piece.value
+            if piece.display == "left-margin", parts.isEmpty, pending.empty,
                value.leadingStyleSpace, value.label.plainText().first == " " {
                 // An omitted heading leaves this row at the entry boundary.
                 // Remove only the tracked style space, never source whitespace.
                 value.label = CSLInlineBoundary.slice(1..<value.label.plainText().count,in:value.label)
                 value.leadingStyleSpace = false
             }
-            if node["display"] == "block" {
+            if piece.display == "block" {
                 if !value.empty { parts.append(.init(body:value.nodes,fullWidth:true)); values.append(value) }
             } else {
-                pending = join([pending,value],delimiter:layout["delimiter"] ?? "")
-                if node["display"] == "right-inline" { flush() }
+                pending = join([pending,value],delimiter:piece.continuesContainer ? "" : layout["delimiter"] ?? "")
+                if piece.display == "right-inline" { flush() }
             }
         }
         flush()
@@ -331,6 +338,91 @@ private struct CSLFormatter {
             }
         }
         return parts
+    }
+    /// Container evaluation stays off the recursive inline renderer's stack.
+    /// A wrapper's presence is evaluated once, before applying its formatting.
+    mutating func bibliographyPieces(_ plans: [CSLBibliographyLayoutNode], item: CSLCitationItem, options: [String:String]) throws -> [CSLBibliographyPiece] {
+        var result: [CSLBibliographyPiece] = []
+        for plan in plans {
+            switch plan {
+            case .field(let node):
+                result.append(.init(display:node["display"],value:try render(node,item:item,options:options)))
+            case .container(let node,let children):
+                steps += 1
+                guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
+                let previousSuppression = suppressedVariables
+                let pieces = try bibliographyPieces(children,item:item,options:options)
+                result += try bibliographyContainer(pieces,node:node,item:item,previousSuppression:previousSuppression)
+            }
+        }
+        return result
+    }
+    mutating func bibliographyContainer(_ input: [CSLBibliographyPiece], node: CSLNode, item: CSLCitationItem, previousSuppression: Set<String>) throws -> [CSLBibliographyPiece] {
+        var pieces = input
+        var summary = join(pieces.map(\.value),delimiter:"")
+        if node.name == "group" || node.name == "macro" {
+            let visible = !summary.empty
+            if (summary.variable && !summary.present) || !visible {
+                summary = .init(variable:summary.variable,present:summary.yearSuffixCall,yearSuffixCall:summary.yearSuffixCall)
+            } else { summary.variable = true; summary.present = true }
+        }
+        // Use normal scope cleanup without decorating the aggregate a
+        // second time or losing the individual display boundaries.
+        let scope = CSLNode(name:node.name,attributes:[:])
+        summary = try finishRender(summary,node:scope,depth:quoteDepth,item:item,previousSuppression:previousSuppression)
+        guard !summary.empty else {
+            return [.init(value:summary)]
+        }
+        let visible = pieces.indices.filter { !pieces[$0].value.empty }
+        if let delimiter = node["delimiter"], !delimiter.isEmpty {
+            // A child container is one output unit for its parent's
+            // delimiter. Internal boundaries already have their scope.
+            var previous: Int?
+            for index in visible {
+                if !pieces[index].continuesContainer, let previous {
+                    appendBibliographyBoundary(delimiter,to:&pieces[previous].value)
+                }
+                previous = index
+            }
+        }
+        let attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align"].contains($0.key) }
+        for index in visible {
+            if !pieces[index].value.plain.isEmpty {
+                pieces[index].value = try decorated(pieces[index].value,node:.init(name:"group",attributes:attributes),item:item)
+            }
+            if !pieces[index].value.label.isEmpty {
+                pieces[index].value.label = try decorated(.init(nodes:pieces[index].value.label),node:.init(name:"group",attributes:attributes),item:item).nodes
+            }
+        }
+        if let first = visible.first {
+            if let prefix = node["prefix"], !prefix.isEmpty { prependBibliographyBoundary(prefix,to:&pieces[first].value) }
+            pieces[first].value.variable = summary.variable
+            pieces[first].value.present = summary.present
+            pieces[first].value.yearSuffixCall = summary.yearSuffixCall
+        }
+        if let last = visible.last, let suffix = node["suffix"], !suffix.isEmpty {
+            appendBibliographyBoundary(suffix,to:&pieces[last].value)
+        }
+        for index in pieces.indices { pieces[index].continuesContainer = index != visible.first }
+        return pieces
+    }
+    func prependBibliographyBoundary(_ prefix: String, to value: inout CSLFragment) {
+        if !value.label.isEmpty {
+            var label = CSLFragment(nodes:value.label,leadingStyleSpace:value.plain.isEmpty && value.leadingStyleSpace)
+            prependStyleAffix(prefix,to:&label)
+            value.label = label.nodes
+            if value.plain.isEmpty { value.leadingStyleSpace = label.leadingStyleSpace }
+        } else { prependStyleAffix(prefix,to:&value) }
+    }
+    func appendBibliographyBoundary(_ suffix: String, to value: inout CSLFragment) {
+        if value.plain.isEmpty && !value.label.isEmpty {
+            var label = value
+            label.nodes = label.label; label.label = []
+            append(suffix,to:&label)
+            value.label = label.nodes
+            value.trailingStyleSpace = label.trailingStyleSpace
+            value.closingQuote = label.closingQuote
+        } else { append(suffix,to:&value) }
     }
     // Probe first and generic subsequent forms without occurrence affixes,
     // locators or history changes. Note probes retain real first-note references.

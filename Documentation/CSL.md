@@ -1107,11 +1107,21 @@ The interpreter supports:
   entry; authored field whitespace remains intact.
   Display directives do not hide text during citation or sort evaluation, even
   when the same macro supplies all three layouts.
-  The initial supported shape is top-level display fields, optionally exposed by
-  transparent macro calls. Nested display fields, compound group wrappers,
-  layout-level case/quotes, `second-field-align` combined with blocks, and
-  `display="indent"` remain explicitly unsupported. Macro display-field expansion
-  is bounded, in addition to the existing XML and evaluation limits.
+  Group and macro wrappers retain their scope around display fields. Nested
+  wrappers support fonts, vertical alignment, prefixes/suffixes and group
+  delimiters. Affixes occur once at the first/last visible field, outside that
+  wrapper's own font scope; ancestor fonts still apply. Delimiters separate child
+  containers once, including when a child produces several display parts.
+  Groups with only missing variable calls suppress descriptive literal blocks
+  and affixes; a populated literal child group activates its parent under the
+  existing group rules. Empty wrappers do not leave orphan parts. Child quote
+  metadata remains available for terminal affix punctuation, and wrappers around
+  margin/body rows retain label formatting and boundary affixes.
+  Actual nested display fields, conditional display containers, wrapper-level
+  case/quote/period transformations, layout-level case/quotes, `second-field-align`
+  combined with blocks, and `display="indent"` remain explicitly unsupported.
+  Macro display-field expansion is bounded, in addition to the existing XML and
+  evaluation limits. Wrapper evaluation is charged to the same execution budget.
   Ordered semantic parts are available through `CSLFormattedEntry.parts` and
   `AdocBibliographyPresentation.parts`; the entry's flat body remains a readable
   fallback, and its citation helper still uses the citation layout.
@@ -2098,7 +2108,23 @@ explicit unsupported nesting, bounded macro expansion, source preservation,
 style versus authored spaces, bibliography-only display behavior in shared citation
 and sort macros, entry anchors, mixed legacy entries, shared native
 gutters, long-entry pagination and HTML/DocBook/LaTeX/native PDF output. The full
-suite passes 1,238 tests. Nested bibliography layout remains separate work.
+suite passes 1,238 tests. Scoped bibliography wrappers are added below.
+
+Scoped group and macro wrappers retain the observed baseline of 677 passes,
+62 mismatches, 98 unsupported and 8 unadapted cases, with no unexpected errors.
+Every corpus status and compared output is unchanged; this increment covers
+layout combinations absent from the pinned fixtures. No adapter, fixture,
+baseline or comparison-rule changes are involved.
+
+Swift Testing regressions cover transparent/styled nested groups, macro font and
+affix scopes, empty-group suppression, populated literal child groups, nested
+delimiter boundaries, suffixes after missing fields and quotes, repeated-author
+headings, row-only wrappers, label fonts, source preservation and all publication
+backends. A 32-macro chain exercises the dedicated small recursive walker;
+container decoration is evaluated after child traversal to avoid accumulating
+large inline-formatting frames. Existing display-field and evaluation budgets
+remain in force. The full suite passes 1,248 tests. Nested display geometry and
+wrapper case/quote transformations remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
