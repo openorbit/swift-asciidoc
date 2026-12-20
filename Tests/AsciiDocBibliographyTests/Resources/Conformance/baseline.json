@@ -2230,9 +2230,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "5cc849f44f68bd96",
       "id" : "label_PluralWithCommaLocalizedAnd",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6f56adef05d016d4",
@@ -2241,9 +2242,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "cce44ffae5b57abc",
       "id" : "label_PluralWithLocalizedAnd",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "689dea9dcebe13b1",
@@ -4059,9 +4061,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "cf7da38ad4ab0315",
       "id" : "number_StrangeError",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "532a2480a8ae8ba7",
@@ -4118,9 +4121,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "43b255bf75d5826a",
       "id" : "page_WithLocaleAndWeirdDelimiter",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f2f8fd9a78488360",

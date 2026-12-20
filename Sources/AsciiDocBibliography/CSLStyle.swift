@@ -43,6 +43,7 @@ public struct CSLStyle: Sendable {
 
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
     static let bundledLocales: Set<String> = ["en-GB","fr-FR","de-DE"]
+    static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE"]
 
     public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
         root = try CSLXML.parse(xml)
@@ -60,6 +61,7 @@ public struct CSLStyle: Sendable {
         self.citation = citation; self.bibliography = bibliography
         self.citationClass = citationClass
         let locale = locale ?? root["default-locale"] ?? "en-US"
+        let dialect = Self.primaryDialects[locale] ?? locale
         self.locale = locale
         var macros: [String: CSLNode] = [:]
         for macro in root.children where macro.name == "macro" {
@@ -73,23 +75,23 @@ public struct CSLStyle: Sendable {
         var externalLocale: CSLNode?
         let selectedLocaleXML: String?
         if let localeXML { selectedLocaleXML = localeXML }
-        else if Self.bundledLocales.contains(locale) {
-            guard let url = Bundle.module.url(forResource:"locales-\(locale)",withExtension:"xml",subdirectory:"Locales") else {
-                throw CSLError("Bundled CSL locale \(locale) is missing.")
+        else if Self.bundledLocales.contains(dialect) {
+            guard let url = Bundle.module.url(forResource:"locales-\(dialect)",withExtension:"xml",subdirectory:"Locales") else {
+                throw CSLError("Bundled CSL locale \(dialect) is missing.")
             }
             selectedLocaleXML = try String(contentsOf:url,encoding:.utf8)
         } else { selectedLocaleXML = nil }
         if let localeXML = selectedLocaleXML {
             let node = try CSLXML.parse(localeXML)
             externalLocale = node
-            guard node.name == "locale", node["xml:lang"] == locale else { throw CSLError("CSL locale XML must match \(locale).") }
+            guard node.name == "locale", node["xml:lang"] == locale || node["xml:lang"] == dialect else { throw CSLError("CSL locale XML must match \(locale).") }
             try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
         } else if locale != "en-US" && locale != "en" {
-            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.sorted().joined(separator:", ")).")
+            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.sorted().joined(separator:", ")). Language aliases: \(Self.primaryDialects.keys.sorted().joined(separator:", ")).")
         }
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.
-        for language in [nil, locale.split(separator:"-").first.map(String.init), Optional(locale)] {
+        for language in [nil, dialect.split(separator:"-").first.map(String.init), Optional(dialect)] {
             for node in root.children where node.name == "locale" && node["xml:lang"] == language {
                 try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
             }

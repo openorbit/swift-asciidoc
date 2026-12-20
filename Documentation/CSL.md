@@ -1029,6 +1029,11 @@ The interpreter supports:
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
+  Language-only selections `en`, `fr` and `de` resolve to `en-US`, `fr-FR`
+  and `de-DE` for loading and exact in-style override matching, following
+  [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
+  `CSLStyle.locale` retains the requested selection. A supplied XML file may
+  match either that language selection or its resolved primary dialect.
   Other locales require an explicitly supplied local XML file (`csl-locale`
   and `csl-locale-file`). Explicit locale XML takes precedence over bundled
   selection; style-local generic, language and dialect overrides apply afterward.
@@ -2556,6 +2561,26 @@ style choice independent of the localized conjunction. The full suite passes
 1,380 tests. The official German XML is bundled unchanged at the same pinned
 revision as British English and French, with its contributor attribution and
 CC BY-SA 3.0 license. Other locale tags still require supplied XML.
+
+Language-only primary-dialect resolution enables three further corpus passes:
+`label_PluralWithCommaLocalizedAnd`, `label_PluralWithLocalizedAnd` and
+`page_WithLocaleAndWeirdDelimiter`. The corpus now has 704 passes,
+68 mismatches, 65 unsupported and 8 unadapted cases, with no unexpected errors.
+Every previously passing case and compared output is unchanged. The newly
+evaluated `number_StrangeError` retains the established range-punctuation
+difference: it expects a nonbreaking hyphen without a page-range option, while
+the supplied hyphen is preserved. These four status/output transitions are
+recorded in the baseline; no adapter, fixture or comparison-rule changes are
+involved.
+
+Seven additional Swift Testing regressions cover default and forced language
+selection, primary-dialect override precedence for terms/date templates/options,
+explicit empty terms, external XML language/dialect matching, rejection of
+unrelated XML and unavailable locales, alias/dialect output equivalence, source
+preservation and all publication backends. The full suite passes 1,387 tests.
+The requested `CSLStyle.locale` value remains intact. Language-only `en`, `fr`
+and `de` select their primary dialect for loading and exact in-style overrides;
+this increment does not add fallback for unbundled secondary dialects.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -26,3 +26,8 @@ adaptations of the locale data are subject to its ShareAlike terms.
 The project-authored en-US/en fallback remains in `CSLStyle.swift`. Explicit
 caller-supplied locale XML overrides bundled locale selection. Style-local
 generic, language and dialect overrides are applied afterward.
+Language-only selections `fr` and `de` load the corresponding `fr-FR` and
+`de-DE` files; `en` selects the project-authored `en-US` fallback. The resolved
+primary dialect also selects exact in-style overrides, while the public locale
+selection remains unchanged. Explicit XML can match the requested language or
+its resolved primary dialect. Unbundled secondary dialects require supplied XML.
