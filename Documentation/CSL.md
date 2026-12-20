@@ -1023,7 +1023,8 @@ The interpreter supports:
   apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   US English (`en-US`, also selected by `en`) uses the project-authored fallback.
-  British English (`en-GB`) and French (`fr-FR`) load pinned, bundled locales from the
+  British English (`en-GB`), French (`fr-FR`) and German (`de-DE`) load pinned,
+  bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
@@ -2536,6 +2537,25 @@ preservation and all publication backends. The full suite passes 1,374 tests.
 The official French XML is bundled unchanged at the same pinned revision as
 British English, with its contributor attribution and CC BY-SA 3.0 license.
 Other locale tags still require supplied XML.
+
+Bundled German (`de-DE`) enables five further corpus passes:
+`bugreports_MissingItemInJoin`, `display_LostSuffix`,
+`name_BibliographyNameFormNeverShrinks`, `substitute_SharedMacro` and
+`textcase_TitleCaseNonEnglish2`. The corpus now has 701 passes, 67 mismatches,
+69 unsupported and 8 unadapted cases, with no unexpected errors. Every
+previously passing case and compared output is unchanged. The five
+unsupported-to-pass transitions are recorded in the baseline; no adapter,
+fixture or comparison-rule changes are involved.
+
+Six additional Swift Testing regressions cover default/explicit German
+selection, ordinal and numeric dates, date ranges and partial dates, nested
+quotes, the non-English title-case gate, conjunctions and nonbreaking et-al
+spacing, inline/external override precedence, locale isolation, source
+preservation and all publication backends. Name-list punctuation remains a
+style choice independent of the localized conjunction. The full suite passes
+1,380 tests. The official German XML is bundled unchanged at the same pinned
+revision as British English and French, with its contributor attribution and
+CC BY-SA 3.0 license. Other locale tags still require supplied XML.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -42,7 +42,7 @@ public struct CSLStyle: Sendable {
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
-    static let bundledLocales: Set<String> = ["en-GB","fr-FR"]
+    static let bundledLocales: Set<String> = ["en-GB","fr-FR","de-DE"]
 
     public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
         root = try CSLXML.parse(xml)

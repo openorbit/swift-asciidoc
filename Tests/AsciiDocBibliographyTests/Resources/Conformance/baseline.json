@@ -311,9 +311,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "50dcf4791565975b",
       "id" : "bugreports_MissingItemInJoin",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "98c247da4364dfdc",
@@ -1811,9 +1812,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a1ca4ab89fc314a7",
       "id" : "display_LostSuffix",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d39c9e5a7efd90e2",
@@ -2759,9 +2761,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "a7cccf6400619152",
       "id" : "name_BibliographyNameFormNeverShrinks",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "82be148ee61e5ce3",
@@ -4715,9 +4718,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "5ad3cdf41d0675aa",
       "id" : "substitute_SharedMacro",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "af63dc4c8601ec8c",
@@ -4876,9 +4880,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "1220c3baec5e6bf2",
       "id" : "textcase_TitleCaseNonEnglish2",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "140dfa6273da2948",
