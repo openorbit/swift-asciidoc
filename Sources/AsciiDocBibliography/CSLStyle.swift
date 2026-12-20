@@ -42,6 +42,7 @@ public struct CSLStyle: Sendable {
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
+    static let bundledLocales: Set<String> = ["en-GB","fr-FR"]
 
     public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
         root = try CSLXML.parse(xml)
@@ -72,9 +73,9 @@ public struct CSLStyle: Sendable {
         var externalLocale: CSLNode?
         let selectedLocaleXML: String?
         if let localeXML { selectedLocaleXML = localeXML }
-        else if locale == "en-GB" {
-            guard let url = Bundle.module.url(forResource:"locales-en-GB",withExtension:"xml",subdirectory:"Locales") else {
-                throw CSLError("Bundled CSL locale en-GB is missing.")
+        else if Self.bundledLocales.contains(locale) {
+            guard let url = Bundle.module.url(forResource:"locales-\(locale)",withExtension:"xml",subdirectory:"Locales") else {
+                throw CSLError("Bundled CSL locale \(locale) is missing.")
             }
             selectedLocaleXML = try String(contentsOf:url,encoding:.utf8)
         } else { selectedLocaleXML = nil }
@@ -84,7 +85,7 @@ public struct CSLStyle: Sendable {
             guard node.name == "locale", node["xml:lang"] == locale else { throw CSLError("CSL locale XML must match \(locale).") }
             try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
         } else if locale != "en-US" && locale != "en" {
-            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en) and en-GB.")
+            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.sorted().joined(separator:", ")).")
         }
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.

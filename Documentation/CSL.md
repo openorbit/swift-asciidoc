@@ -1023,8 +1023,8 @@ The interpreter supports:
   apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   US English (`en-US`, also selected by `en`) uses the project-authored fallback.
-  British English (`en-GB`) loads a pinned, bundled locale from the
-  [CSL project](https://citationstyles.org/), including its terms, date templates
+  British English (`en-GB`) and French (`fr-FR`) load pinned, bundled locales from the
+  [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
@@ -2507,6 +2507,35 @@ The full suite passes 1,367 tests. The remaining
 `disambiguate_InitializeWithButNoDisambiguation` fixture difference is retained:
 its expected implicit suffix reordering conflicts with the specified behavior
 without a citation sort.
+
+Bundled French (`fr-FR`) enables nine further corpus passes:
+`bugreports_AccidentalAllCaps`, `bugreports_AllCapsLeakage`,
+`bugreports_DoubleEncodedAngleBraces`, `bugreports_FrenchApostrophe`,
+`bugreports_LegislationCrash`, `disambiguate_WithOriginalYear`,
+`locale_TitleCaseEmptyLangNonEnglishLocale`,
+`locale_TitleCaseGarbageLangNonEnglishLocale` and `name_DelimiterAfterInverted`.
+The corpus now has 696 passes, 67 mismatches, 74 unsupported and 8 unadapted
+cases, with no unexpected errors. Every previously passing case and compared
+output is unchanged. All 16 formerly locale-blocked cases now reach comparison;
+their status/output transitions are recorded in the baseline. No adapter,
+fixture or comparison-rule changes are involved.
+
+Seven of those newly evaluated cases retain compatibility differences: three
+expect automatic range punctuation replacement without a page-range option,
+three expect superscript Unicode characters to become explicit superscript
+markup, and `number_LimitOrdinalsToDayOne` embeds its date metadata in a note
+rather than a structured date field. The latter remains ordinary note prose.
+Structured French date fields already honor ordinal gender and the first-day
+limit, as verified by the local regressions.
+
+Seven additional Swift Testing regressions cover default/explicit French
+selection, text/numeric dates, first-day ordinal gender, nested quotes and
+nonbreaking spacing, localized conjunctions/labels, the non-English title-case
+gate, inline and external override precedence, locale isolation, source
+preservation and all publication backends. The full suite passes 1,374 tests.
+The official French XML is bundled unchanged at the same pinned revision as
+British English, with its contributor attribution and CC BY-SA 3.0 license.
+Other locale tags still require supplied XML.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

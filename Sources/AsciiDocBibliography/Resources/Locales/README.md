@@ -1,12 +1,16 @@
 # Bundled CSL locale data
 
-`locales-en-GB.xml` is an unmodified British English locale from the
+The unmodified British English and French locale files come from the
 [Citation Style Language locales repository](https://github.com/citation-style-language/locales),
 maintained by the [CSL project](https://citationstyles.org/), pinned to commit
-[`1d8cae8dcf374f0afc637d4b2085ccba99efde97`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-en-GB.xml).
+[`1d8cae8dcf374f0afc637d4b2085ccba99efde97`](https://github.com/citation-style-language/locales/tree/1d8cae8dcf374f0afc637d4b2085ccba99efde97).
 
-The file credits Andrew Dunning, Sebastian Karcher and Rintze M. Zelle and
-retains its upstream attribution and revision metadata.
+- [`locales-en-GB.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-en-GB.xml)
+  credits Andrew Dunning, Sebastian Karcher and Rintze M. Zelle.
+- [`locales-fr-FR.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-fr-FR.xml)
+  credits Grégoire Colly and Collectif Zotero francophone.
+
+Both files retain their upstream attribution and revision metadata.
 
 The locale data is licensed under
 [Creative Commons Attribution-ShareAlike 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/).
