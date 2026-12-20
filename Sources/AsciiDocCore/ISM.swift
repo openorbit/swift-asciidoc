@@ -339,6 +339,8 @@ public struct AdocBibliographyPart: Sendable, Equatable {
 /// A processed bibliography separates its destination, visible label, and
 /// citation text. Authored triple-bracket lists keep their original defaults.
 public struct AdocBibliographyPresentation: Sendable, Equatable {
+    public enum Alignment: String, Sendable, Equatable { case flush, margin }
+    public var alignment: Alignment?
     public var label: [AdocInline]
     public var citation: [AdocInline]
     public var parts: [AdocBibliographyPart]
@@ -346,9 +348,9 @@ public struct AdocBibliographyPresentation: Sendable, Equatable {
     public var lineSpacing: Double
     public var entrySpacing: Double
     public init(label: [AdocInline], citation: [AdocInline], hangingIndent: Bool = false,
-                lineSpacing: Double = 1, entrySpacing: Double = 1, parts: [AdocBibliographyPart] = []) {
+                lineSpacing: Double = 1, entrySpacing: Double = 1, parts: [AdocBibliographyPart] = [], alignment: Alignment? = nil) {
         self.label = label; self.citation = citation; self.hangingIndent = hangingIndent
-        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing; self.parts = parts
+        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing; self.parts = parts; self.alignment = alignment
     }
 }
 

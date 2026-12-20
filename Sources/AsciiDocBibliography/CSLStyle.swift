@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mattias Holm
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import AsciiDocCore
 #if canImport(FoundationXML)
 import FoundationXML
 #endif
@@ -35,6 +36,7 @@ public struct CSLStyle: Sendable {
     public let locale: String
     public let citationClass: CitationClass
     public var hasBibliography: Bool { bibliography != nil }
+    public var alignment: AdocBibliographyPresentation.Alignment? { bibliography?["second-field-align"].flatMap(AdocBibliographyPresentation.Alignment.init(rawValue:)) }
     public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
     public var lineSpacing: Double { Double(bibliography?["line-spacing"] ?? "1")! }
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
@@ -102,7 +104,7 @@ public struct CSLStyle: Sendable {
             let result = containsBlock(macro); blockCache[name] = result
             return result
         }
-        guard containsBlock(layout) else { return nil }
+        guard containsBlock(layout) || bibliography["second-field-align"] == "margin" else { return nil }
         guard Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]) else {
             throw CSLError("CSL block layouts require supported layout fonts, affixes, casing and quotes.")
         }
@@ -167,7 +169,7 @@ public struct CSLStyle: Sendable {
                 }
             }
         }
-        if bibliography["second-field-align"] == "flush" {
+        if bibliography["second-field-align"] != nil {
             guard let first = layout.children.first, !containsDisplay(first), !result.isEmpty else {
                 throw CSLError("CSL second-field-align with display blocks requires an inline first layout field.")
             }
@@ -311,7 +313,7 @@ public struct CSLStyle: Sendable {
         let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
             "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year","year-suffix","year-suffix-ranged"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["block","left-margin","right-inline","indent"],
-            "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
+            "second-field-align":["flush","margin"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
         for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }

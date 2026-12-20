@@ -303,7 +303,7 @@ private struct CSLFormatter {
                     (index == 0 ? [] : [AdocInline.text("\n",span:nil)]) + part.label +
                     (part.label.isEmpty ? [] : [.text(" ",span:nil)]) + part.body
                 })
-            } else if bibliography["second-field-align"] == "flush" {
+            } else if bibliography["second-field-align"] != nil {
                 guard let first = layout.children.first else { throw CSLError("CSL second-field-align needs a first field.") }
                 let label = try render(first,item:item,options:nameDefaults(bibliography)).nodes
                 value = try children(Array(layout.children.dropFirst()),item:item,options:nameDefaults(bibliography))
@@ -325,7 +325,7 @@ private struct CSLFormatter {
         var parts: [AdocBibliographyPart] = [], values: [CSLFragment] = [], pending = CSLFragment()
         var pendingExplicitDisplay = false
         var pendingAlignedRow = false
-        var awaitingAlignedBody = style.bibliography?["second-field-align"] == "flush"
+        var awaitingAlignedBody = style.bibliography?["second-field-align"] != nil
         func flush() {
             if !pending.nodes.isEmpty || !pending.label.isEmpty {
                 let labelOnly = pending.nodes.isEmpty

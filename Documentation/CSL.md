@@ -1198,8 +1198,21 @@ The interpreter supports:
   Existing layout font, affix, quote and word-case scopes include the aligned
   label and remaining regions. Ambiguous combinations with a displayed first
   layout field or additional explicit left-margin fields are rejected at style
-  load, including unselected branches. `second-field-align="margin"` and actual
-  nested display geometry remain explicitly unsupported.
+  load, including unselected branches.
+  `second-field-align="margin"` uses the same inline-first-field plan but puts
+  the label outside the text column. The body and continuation lines retain the
+  normal left edge; hanging indentation does not move them. Indented annotations
+  retain their independent inset. Plain layouts use the same structured plan
+  so layout affixes, quotes and casing also apply to the margin label.
+  `AdocBibliographyPresentation.alignment` carries the optional `flush`/`margin`
+  setting to publication renderers, with a default of `nil` for existing callers.
+  HTML positions the label outside its entry-body container; LaTeX uses a
+  zero-width label box. DocBook emits `csl-margin` rows with separate label/body
+  phrases, and package-owned XSLTng/FO customizations preserve their geometry.
+  The FO label is positioned within the entry's reference area, retaining its
+  first-line baseline while the body paginates normally. This follows the
+  [CSL margin alignment rule](https://docs.citationstyles.org/en/stable/specification.html#whitespace).
+  Actual nested display geometry remains explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
   evaluation limits. Compilation and evaluation use explicit task stacks for
   nested wrappers; wrapper evaluation is charged to the same execution budget.
@@ -2335,6 +2348,27 @@ An entirely unlabeled group suppresses the empty HTML column gap. The full suite
 passes 1,319 tests. Displayed first layout fields, additional explicit margin
 labels combined with automatic alignment, margin alignment and actual nested
 display geometry remain separate work.
+
+Margin alignment retains the same 678 passes, 62 mismatches, 97 unsupported and
+8 unadapted cases, with no unexpected errors. Every corpus status and compared
+output is unchanged. No adapter, fixture, baseline or comparison-rule changes
+are involved.
+
+Seven additional Swift Testing regressions cover plain/display layouts, semantic
+alignment metadata and compatible defaults, labels outside the native text
+column, normal body edges across page breaks, hanging-indent precedence,
+independent annotation insets, missing labels, publication templates and anchors,
+source preservation and layout decoration of the first field. Plain margin
+layouts share the structured-row formatter rather than the older label path.
+The full suite passes 1,326 tests.
+
+Manual Saxon/XSLTng, xsltproc/FO and pdfLaTeX checks exercise the package-owned
+conversion paths. PDF text coordinates confirm that FO labels share the body's
+first baseline outside its normal left edge, and that LaTeX restores the normal
+body margin while retaining the annotation inset. A three-page FO sample retains
+its final word and prints its margin label once without layout overflow warnings.
+Displayed first layout fields, additional explicit margin labels combined with
+automatic alignment, and actual nested display geometry remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

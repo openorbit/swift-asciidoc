@@ -514,7 +514,7 @@ struct Paginator {
         }
         let indents = blocks.map { block in
             block.listPath.reduce(0.0) { $0 + gutters[$1.id]! } + Double(block.generatedEntry?.depth ?? 0) * style.generatedListIndent + (block.endnote.map { endnoteGutters[$0.scopeID]! } ?? 0)
-                + (block.bibliography.map { $0.indented ? 2 * style[.bibliography as NativePDFTextRole].size : $0.fullWidth ? 0 : bibliographyGutters[$0.groupID]! + (labeledBibliographies.contains($0.groupID) || $0.presentation == nil ? style.bibliographyLabelGap : 0) } ?? 0)
+                + (block.bibliography.map { $0.indented ? 2 * style[.bibliography as NativePDFTextRole].size : $0.fullWidth || $0.presentation?.alignment == .margin ? 0 : bibliographyGutters[$0.groupID]! + (labeledBibliographies.contains($0.groupID) || $0.presentation == nil ? style.bibliographyLabelGap : 0) } ?? 0)
         }
         let prepared = try blocks.enumerated().map { index, block -> [PreparedLine] in
             if block.kind.isBreak || block.kind == .table { return [] }
@@ -530,7 +530,7 @@ struct Paginator {
             }
             if block.kind == .bibliography {
                 var lines = try breaker.detailed(block.runs, size: textStyle(block).size, width: width, hyphenator: hyphenator)
-                if let item = block.bibliography, !item.fullWidth, !item.indented, item.presentation?.hangingIndent == true,
+                if let item = block.bibliography, !item.fullWidth, !item.indented, item.presentation?.alignment != .margin, item.presentation?.hangingIndent == true,
                    !labeledBibliographies.contains(item.groupID), block.id == item.id, !lines.isEmpty {
                     lines[0].extraIndent = -indents[index]
                 }

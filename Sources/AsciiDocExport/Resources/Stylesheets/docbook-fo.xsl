@@ -23,4 +23,18 @@
       <xsl:apply-templates mode="bibliomixed.mode"/>
     </fo:block>
   </xsl:template>
+  <xsl:template match="d:bibliomixed[@role='csl-margin']">
+    <fo:block-container start-indent="0pt" text-indent="0pt">
+      <xsl:attribute name="id"><xsl:call-template name="object.id"/></xsl:attribute>
+      <fo:block-container absolute-position="absolute" top="0pt"
+                          left="0pt - ({normalize-space($page.margin.inner)})"
+                          width="{$page.margin.inner}">
+        <fo:block wrap-option="no-wrap" text-align="end">
+          <xsl:apply-templates select="d:phrase[@role='csl-label']/node()"/>
+          <fo:leader leader-pattern="space" leader-length="0.75em"/>
+        </fo:block>
+      </fo:block-container>
+      <fo:block><xsl:apply-templates select="d:phrase[@role='csl-body']/node()"/></fo:block>
+    </fo:block-container>
+  </xsl:template>
 </xsl:stylesheet>

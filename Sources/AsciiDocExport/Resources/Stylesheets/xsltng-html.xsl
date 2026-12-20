@@ -15,4 +15,13 @@
   <xsl:template match="d:bibliomixed[@role='csl-indent']" mode="m:docbook">
     <div class="csl-indent" style="margin-left:2em"><xsl:next-match/></div>
   </xsl:template>
+  <xsl:template match="d:bibliomixed[@role='csl-margin']" mode="m:docbook">
+    <div class="csl-margin-row" style="position:relative">
+      <xsl:if test="@xml:id"><xsl:attribute name="id" select="@xml:id"/></xsl:if>
+      <span class="csl-left-margin" style="position:absolute;right:calc(100% + .75em);white-space:nowrap">
+        <xsl:apply-templates select="d:phrase[@role='csl-label']/node()" mode="m:docbook"/>
+      </span>
+      <div class="csl-right-inline"><xsl:apply-templates select="d:phrase[@role='csl-body']/node()" mode="m:docbook"/></div>
+    </div>
+  </xsl:template>
 </xsl:stylesheet>

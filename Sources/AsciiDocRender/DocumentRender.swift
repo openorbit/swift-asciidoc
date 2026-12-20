@@ -621,6 +621,7 @@ public final class DocumentRenderer {
             "hasBibliographyLabels": list.items.contains { item in
                 item.bibliography.map { !$0.label.isEmpty || $0.parts.contains { !$0.label.isEmpty } } ?? false
             },
+            "hasBibliographyMarginAlignment": list.items.contains { $0.bibliography?.alignment == .margin },
             "hasBibliographyParts": list.items.contains { $0.bibliography?.parts.isEmpty == false },
             "items": items,
             "titleHTML": title.html,
@@ -663,6 +664,7 @@ public final class DocumentRenderer {
             ctx["bibliographyLineSpacing"] = bibliography.lineSpacing
             ctx["bibliographyEntrySpacing"] = bibliography.entrySpacing
             ctx["bibliographyHangingIndent"] = bibliography.hangingIndent
+            ctx["bibliographyMarginAligned"] = bibliography.alignment == .margin
         }
         return ctx
     }
