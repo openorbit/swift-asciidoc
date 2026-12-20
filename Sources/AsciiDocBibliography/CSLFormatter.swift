@@ -339,20 +339,37 @@ private struct CSLFormatter {
         }
         return parts
     }
-    /// Container evaluation stays off the recursive inline renderer's stack.
-    /// A wrapper's presence is evaluated once, before applying its formatting.
+    /// Evaluate only selected branches, finishing each scope after its children.
+    /// Explicit tasks avoid accumulating renderer frames for deep macro chains.
     mutating func bibliographyPieces(_ plans: [CSLBibliographyLayoutNode], item: CSLCitationItem, options: [String:String]) throws -> [CSLBibliographyPiece] {
+        enum Task {
+            case visit(CSLBibliographyLayoutNode)
+            case finish(CSLNode, Set<String>, Int)
+        }
+        var tasks = plans.reversed().map { Task.visit($0) }
         var result: [CSLBibliographyPiece] = []
-        for plan in plans {
-            switch plan {
-            case .field(let node):
+        while let task = tasks.popLast() {
+            switch task {
+            case .visit(.field(let node)):
                 result.append(.init(display:node["display"],value:try render(node,item:item,options:options)))
-            case .container(let node,let children):
+            case .visit(.conditional(let node,let branches)):
                 steps += 1
                 guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
-                let previousSuppression = suppressedVariables
-                let pieces = try bibliographyPieces(children,item:item,options:options)
-                result += try bibliographyContainer(pieces,node:node,item:item,previousSuppression:previousSuppression)
+                tasks.append(.finish(node,suppressedVariables,result.count))
+                for (branch,children) in branches {
+                    if branch.name == "else" || matches(branch,item:item) {
+                        tasks += children.reversed().map { .visit($0) }
+                        break
+                    }
+                }
+            case .visit(.container(let node,let children)):
+                steps += 1
+                guard steps < 1_000_000 else { throw CSLError("CSL formatting evaluation limit exceeded.") }
+                tasks.append(.finish(node,suppressedVariables,result.count))
+                tasks += children.reversed().map { .visit($0) }
+            case .finish(let node,let previousSuppression,let start):
+                let pieces = try bibliographyContainer(Array(result[start...]),node:node,item:item,previousSuppression:previousSuppression)
+                result.replaceSubrange(start...,with:pieces)
             }
         }
         return result

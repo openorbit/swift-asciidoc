@@ -18,6 +18,7 @@ struct CSLNode: Sendable {
 indirect enum CSLBibliographyLayoutNode {
     case field(CSLNode)
     case container(CSLNode, [CSLBibliographyLayoutNode])
+    case conditional(CSLNode, [(CSLNode, [CSLBibliographyLayoutNode])])
 }
 
 /// An in-process CSL 1.0 style interpreter. Unsupported rules are rejected on
@@ -90,7 +91,7 @@ public struct CSLStyle: Sendable {
         try checkMacros(root, stack: [], checked: &checked)
         _ = try bibliographyBlockNodes()
     }
-    /// Compile bounded display fields while retaining group and macro scopes.
+    /// Compile bounded display fields, retaining group, macro and branch scopes.
     func bibliographyBlockNodes() throws -> [CSLBibliographyLayoutNode]? {
         guard let bibliography, let layout = bibliography.child("layout") else { return nil }
         var blockCache: [String:Bool] = [:], displayCache: [String:Bool] = [:]
@@ -113,31 +114,61 @@ public struct CSLStyle: Sendable {
             let result = containsDisplay(macro); displayCache[name] = result
             return result
         }
-        var fieldSteps = 0
-        func fields(_ node: CSLNode) throws -> [CSLBibliographyLayoutNode] {
-            fieldSteps += 1
-            guard fieldSteps <= 20_000 else { throw CSLError("CSL bibliography display-field expansion limit exceeded.") }
-            if node["display"] != nil {
-                guard !node.children.contains(where:containsDisplay),
-                      !(node["macro"].flatMap { macros[$0] }.map(containsDisplay) ?? false) else {
-                    throw CSLError("Nested CSL bibliography blocks are not supported.")
-                }
-                return [.field(node)]
-            }
-            let wrapsDisplay = (node.name == "group" || (node.name == "text" && node["macro"] != nil)) && containsDisplay(node)
-            guard containsBlock(node) || wrapsDisplay else { return [.field(node)] }
-            let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align"]
-            if node.name == "text", Set(node.attributes.keys).isSubset(of:formatting.union(["macro"])),
-               let macro = node["macro"].flatMap({ macros[$0] }) {
-                let children = try macro.children.flatMap(fields)
-                return [.container(node,[.container(macro,children)])]
-            }
-            if node.name == "group", Set(node.attributes.keys).isSubset(of:formatting.union(["delimiter"])) {
-                return [.container(node,try node.children.flatMap(fields))]
-            }
-            throw CSLError("CSL bibliography block wrappers support group/macro fonts, affixes and delimiters, without wrapper case, quote or period transformations.")
+        // Macro expansion can be much deeper than the source XML tree.
+        // Finish containers on an explicit stack instead of the thread stack.
+        enum Task {
+            case visit(CSLNode)
+            case container(CSLNode, Int)
+            case conditional(CSLNode, Int)
         }
-        return try layout.children.flatMap(fields)
+        let conditionalNames: Set<String> = ["choose","if","else-if","else"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align"]
+        let conditions: Set<String> = ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"]
+        var tasks = layout.children.reversed().map { Task.visit($0) }
+        var result: [CSLBibliographyLayoutNode] = []
+        var fieldSteps = 0
+        while let task = tasks.popLast() {
+            switch task {
+            case .container(let node,let start):
+                let children = Array(result[start...])
+                result.replaceSubrange(start...,with:[.container(node,children)])
+            case .conditional(let node,let start):
+                // Every visited branch produces exactly one scoped plan.
+                let branches = zip(node.children,result[start...]).map { ($0,[$1]) }
+                result.replaceSubrange(start...,with:[.conditional(node,branches)])
+            case .visit(let node):
+                fieldSteps += 1
+                guard fieldSteps <= 20_000 else { throw CSLError("CSL bibliography display-field expansion limit exceeded.") }
+                if node["display"] != nil {
+                    guard !node.children.contains(where:containsDisplay),
+                          !(node["macro"].flatMap { macros[$0] }.map(containsDisplay) ?? false) else {
+                        throw CSLError("Nested CSL bibliography blocks are not supported.")
+                    }
+                    result.append(.field(node))
+                    continue
+                }
+                let wrapsDisplay = (node.name == "group" || conditionalNames.contains(node.name) || (node.name == "text" && node["macro"] != nil)) && containsDisplay(node)
+                guard containsBlock(node) || wrapsDisplay else { result.append(.field(node)); continue }
+                if node.name == "choose", Set(node.attributes.keys).isSubset(of:formatting) {
+                    tasks.append(.conditional(node,result.count))
+                    tasks += node.children.reversed().map { .visit($0) }
+                } else if ["if","else-if","else"].contains(node.name), Set(node.attributes.keys).isSubset(of:formatting.union(conditions)) {
+                    tasks.append(.container(node,result.count))
+                    tasks += node.children.reversed().map { .visit($0) }
+                } else if node.name == "text", Set(node.attributes.keys).isSubset(of:formatting.union(["macro"])),
+                          let macro = node["macro"].flatMap({ macros[$0] }) {
+                    tasks.append(.container(node,result.count))
+                    tasks.append(.container(macro,result.count))
+                    tasks += macro.children.reversed().map { .visit($0) }
+                } else if node.name == "group", Set(node.attributes.keys).isSubset(of:formatting.union(["delimiter"])) {
+                    tasks.append(.container(node,result.count))
+                    tasks += node.children.reversed().map { .visit($0) }
+                } else {
+                    throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes and group delimiters, without wrapper case, quote or period transformations.")
+                }
+            }
+        }
+        return result
     }
 
     /// Includes conditions, sort keys and reachable macros, rather than unused

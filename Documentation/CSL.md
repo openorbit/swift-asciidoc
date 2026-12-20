@@ -1117,11 +1117,19 @@ The interpreter supports:
   existing group rules. Empty wrappers do not leave orphan parts. Child quote
   metadata remains available for terminal affix punctuation, and wrappers around
   margin/body rows retain label formatting and boundary affixes.
-  Actual nested display fields, conditional display containers, wrapper-level
+  Conditional display containers select the first matching `if`/`else-if` or
+  the `else` branch using the ordinary condition evaluator. Only that branch
+  renders, preserving disambiguation, repeated-author and variable-consumption
+  state. Branches retain their fonts/affixes and propagate group-presence flags
+  without themselves acting as groups. Conditional blocks and margin/body rows
+  work through macros and all publication backends; all branches are validated
+  at style load time, including branches that an item never selects.
+  Actual nested display fields, wrapper-level
   case/quote/period transformations, layout-level case/quotes, `second-field-align`
   combined with blocks, and `display="indent"` remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
-  evaluation limits. Wrapper evaluation is charged to the same execution budget.
+  evaluation limits. Compilation and evaluation use explicit task stacks for
+  nested wrappers; wrapper evaluation is charged to the same execution budget.
   Ordered semantic parts are available through `CSLFormattedEntry.parts` and
   `AdocBibliographyPresentation.parts`; the entry's flat body remains a readable
   fallback, and its citation helper still uses the citation layout.
@@ -2125,6 +2133,21 @@ container decoration is evaluated after child traversal to avoid accumulating
 large inline-formatting frames. Existing display-field and evaluation budgets
 remain in force. The full suite passes 1,248 tests. Nested display geometry and
 wrapper case/quote transformations remain separate work.
+
+Conditional bibliography display containers retain the same 677 passes,
+62 mismatches, 98 unsupported and 8 unadapted cases, with no unexpected errors.
+Every corpus status and compared output is unchanged. No adapter, fixture,
+baseline or comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover first-match and fallback
+selection, all/any/none conditions, absent branches, branch font/affix scopes,
+group-presence propagation, margin/body rows through macros, unselected
+repeated-author state, progressive disambiguation, validation of unreachable
+branches and all publication backends. Compilation and evaluation now use
+explicit task stacks: a 32-macro conditional chain renders without exhausting
+the thread stack, while excessive expansion in an unselected branch still
+fails at style load. The full suite passes 1,257 tests. Actual nested display
+geometry and wrapper case/quote/period transformations remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
