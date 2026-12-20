@@ -43,7 +43,9 @@ struct CSLDialectLocaleTests {
     @Test func explicitPartialDialectXMLRetainsPrimaryFallbackAndEmptyTerms() throws {
         let external = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="fr-CA"><terms><term name="editor">custom</term><term name="page"/></terms></locale>"#
         let rule = #"<date variable="issued" form="text"><date-part name="day" form="ordinal"/></date><text term="editor" prefix=" / "/><text term="page" prefix=" / "/><text variable="title" quotes="true" prefix=" / " suffix="."/>"#
-        #expect(try output(style(rule,external:external),day:1).citations[0].plainText() == "1ᵉʳ janvier 2024 / custom / «\u{00a0}A title\u{00a0}».")
+        let nodes = try output(style(rule,external:external),day:1).citations[0]
+        #expect(nodes.plainText() == "1er janvier 2024 / custom / «\u{00a0}A title\u{00a0}».")
+        #expect(HtmlInlineRenderer().render(nodes,context:.init()).contains("1<sup>e</sup><sup>r</sup> janvier 2024"))
         for tag in ["fr-FR","de-DE"] {
             #expect(throws:CSLError.self) { try style(rule,external:external.replacingOccurrences(of:"fr-CA",with:tag)) }
         }

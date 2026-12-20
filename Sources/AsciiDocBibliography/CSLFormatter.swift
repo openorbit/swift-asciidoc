@@ -282,7 +282,7 @@ private struct CSLFormatter {
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         try disambiguate(order)
         var rendered: [[AdocInline]] = []
-        for citation in citations { rendered.append(AdocInlineAlignment.resolved(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex))) }
+        for citation in citations { rendered.append(CSLUnicodeSuperscripts.publication(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex))) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
@@ -315,9 +315,9 @@ private struct CSLFormatter {
             renderingBibliography = false
             for index in parts.indices {
                 parts[index].label = AdocInlineAlignment.resolved(parts[index].label)
-                parts[index].body = AdocInlineAlignment.resolved(parts[index].body)
+                parts[index].body = CSLUnicodeSuperscripts.publication(parts[index].body)
             }
-            entries.append(.init(id:id,label:AdocInlineAlignment.resolved(value.label),body:AdocInlineAlignment.resolved(value.nodes),citation:AdocInlineAlignment.resolved(try renderCitation([item],linked:false)),parts:parts))
+            entries.append(.init(id:id,label:AdocInlineAlignment.resolved(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts))
         }
         return .init(citations:rendered,bibliography:entries)
     }

@@ -38,6 +38,9 @@ The bundled English, French and German CSL dialect locales are provided by the
 https://citationstyles.org/[CSL project] under CC BY-SA 3.0 Unported;
 link:Sources/AsciiDocBibliography/Resources/Locales/README.md[locale provenance and licensing]
 records the pinned source, contributor credits and accompanying license text.
+Derived Unicode superscript mappings retain the Unicode License v3;
+link:Sources/AsciiDocBibliography/Resources/Unicode/README.md[Unicode data provenance]
+records the pinned version, source digest, license and regeneration command.
 
 == Build
 

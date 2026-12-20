@@ -34,10 +34,12 @@ struct CSLFrenchLocaleTests {
             #expect(result.bibliography[0].body.plainText() == "2 juin 2024 / 02/06/2024")
         }
     }
-    @Test(arguments:[(1,"1ᵉʳ juin 2024"),(2,"2 juin 2024"),(11,"11 juin 2024")])
+    @Test(arguments:[(1,"1er juin 2024"),(2,"2 juin 2024"),(11,"11 juin 2024")])
     func ordinalDaysHonorMonthGenderAndFirstDayLimit(_ example: (Int,String)) throws {
         let rule = #"<date variable="issued" form="text"><date-part name="day" form="ordinal"/></date>"#
-        #expect(try output(style(rule),day:example.0).citations[0].plainText() == example.1)
+        let nodes = try output(style(rule),day:example.0).citations[0]
+        #expect(nodes.plainText() == example.1)
+        if example.0 == 1 { #expect(HtmlInlineRenderer().render(nodes,context:.init()) == "1<sup>e</sup><sup>r</sup> juin 2024") }
     }
     @Test func nestedQuotesPreserveNonbreakingSpacesAndOutsidePunctuation() throws {
         let rule = #"<group quotes="true" suffix="."><text variable="title" quotes="true"/></group>"#

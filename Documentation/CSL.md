@@ -1129,6 +1129,19 @@ The interpreter supports:
   General HTML/CSS and additional font properties remain unsupported. Native PDF
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
+- Unicode superscript compatibility characters in generated citation and
+  bibliography text become semantic superscript nodes, including ordinal
+  suffixes and style affixes. A pinned Unicode 16.0.0 table supplies only the
+  249 `<super>` decomposition mappings; accents, ligatures, subscripts and
+  other compatibility forms retain their supplied text. Following combining
+  marks stay within the generated superscript. Projection happens after
+  formatting, retaining fonts, case protection and source records. Link targets,
+  explicit script/code scopes, math and opaque payloads keep their source text.
+  Plain bibliography column labels retain their original glyphs under the
+  native renderer's existing plain-label contract. The compiled table has no
+  runtime processor, download or platform compatibility-normalization call. Its pinned
+  source, digest, regeneration command and Unicode License v3 are documented in
+  [Unicode data provenance](../Sources/AsciiDocBibliography/Resources/Unicode/README.md).
 - `vertical-align="baseline"` restores normal text position and size inside
   inherited superscript/subscript scopes. Surrounding scripts resume afterward;
   fonts, links, plain text and source records are retained. HTML, DocBook and
@@ -2639,6 +2652,30 @@ all publication backends. The full suite passes 1,404 tests. Shared alignment
 resolution runs before backend rendering; CSL results also resolve before
 semantic bibliography-label validation. Footnote bodies resolve in their own
 alignment context.
+
+Unicode superscript projection fixes `bugreports_NumberAffixEscape`,
+`number_NewOrdinalsEdition`, `number_NewOrdinalsWithGenderChange` and
+`number_SeparateOrdinalNamespaces`, bringing the corpus to 709 passes,
+65 mismatches, 63 unsupported and 8 unadapted cases, with no unexpected errors.
+Every previously passing case and compared output is unchanged.
+`magic_SuperscriptChars` also improves: its only remaining differences are the
+legacy mappings for U+02C0, U+02C1, U+06E5 and U+06E6, which have no `<super>`
+decomposition in the pinned Unicode data and retain their supplied characters.
+All five status/output transitions are recorded in the baseline; no adapter,
+fixture or comparison-rule changes are involved.
+
+Eight additional Swift Testing regressions cover representative Unicode forms
+including supplementary-plane mappings, combining marks, untouched unrelated
+compatibility characters, numeric affixes and French ordinal terms, fonts and
+case protection, unchanged link destinations, explicit script/code/math/opaque
+scopes, single entity decoding without markup reparsing, structured and legacy
+plain column labels, idempotent projection, source preservation and all
+publication backends. Native layout checks verify raised, reduced-size ordinal
+text independently of run coalescing. Existing French ordinal regressions now
+check semantic superscript output as well as readable plain text. The full suite
+passes 1,412 tests. The generated 249-entry table reproduces byte-for-byte from
+the pinned source, with its source digest, generator, attribution and Unicode
+License v3 included in the repository and package resources.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

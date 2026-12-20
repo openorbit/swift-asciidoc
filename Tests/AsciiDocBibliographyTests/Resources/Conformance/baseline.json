@@ -341,10 +341,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "af2d3f0a1efcaa5a",
+      "actualFingerprint" : "1112f40d90253ecc",
       "id" : "bugreports_NumberAffixEscape",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7ff4a16bd28f094f",
@@ -2627,7 +2627,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "79c2c81c98f64c57",
+      "actualFingerprint" : "be2d6fb326e587db",
       "id" : "magic_SuperscriptChars",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -3986,16 +3986,16 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "b958965a58244766",
+      "actualFingerprint" : "dc14747f97039883",
       "id" : "number_NewOrdinalsEdition",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "6c9300db290736fc",
+      "actualFingerprint" : "5c7ba78a7db7311b",
       "id" : "number_NewOrdinalsWithGenderChange",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c4a9d8248a21a76a",
@@ -4027,10 +4027,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "bab8840b0ee7b572",
+      "actualFingerprint" : "c573aa2284f94d2e",
       "id" : "number_SeparateOrdinalNamespaces",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "07ee7e07b4b19223",

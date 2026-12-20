@@ -120,7 +120,7 @@ let package = Package(
             dependencies: ["AsciiDocCore", "AsciiDocBibliography", .product(name: "SwiftPDF", package: "swift-pdf")],
             resources: [.copy("Resources")]
         ),
-        .target(name: "AsciiDocBibliography", dependencies: ["AsciiDocCore"], resources: [.copy("Resources/Locales")]),
+        .target(name: "AsciiDocBibliography", dependencies: ["AsciiDocCore"], resources: [.copy("Resources/Locales"), .copy("Resources/Unicode")]),
         .testTarget(name: "AsciiDocBibliographyTests", dependencies: ["AsciiDocBibliography", "AsciiDocCore", "AsciiDocRender", "AsciiDocNativePDF"], resources: [.copy("Resources")]),
 
         // CLI executable that the TCK will invoke
