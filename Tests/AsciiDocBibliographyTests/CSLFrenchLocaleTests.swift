@@ -54,7 +54,7 @@ struct CSLFrenchLocaleTests {
         let external = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="fr-FR"><terms><term name="editor">custom</term></terms></locale>"#
         #expect(try output(style(#"<text term="editor"/>"#,external:external)).citations[0].plainText() == "custom")
         #expect(throws:CSLError.self) { try style(rule,external:external.replacingOccurrences(of:"fr-FR",with:"en-GB")) }
-        #expect(throws:CSLError.self) { try style(rule,locale:"fr-CA") }
+        #expect(throws:CSLError.self) { try style(rule,locale:"zz-ZZ") }
     }
     @Test func localeInstancesRemainIndependentAndPreserveCatalogData() throws {
         let source = try item(), original = source.fields

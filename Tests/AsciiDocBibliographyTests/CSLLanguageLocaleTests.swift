@@ -53,7 +53,7 @@ struct CSLLanguageLocaleTests {
             let external = "<locale xmlns=\"http://purl.org/net/xbiblio/csl\" xml:lang=\"\(tag)\"/>"
             #expect(throws:CSLError.self) { try style(rule,external:external) }
         }
-        for language in ["fr-CA","de-CH","zz",""] {
+        for language in ["fr-Latn-CA","de-CH-x-private","zz",""] {
             #expect(throws:CSLError.self) { try style(rule,language:language) }
         }
     }

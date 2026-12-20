@@ -42,7 +42,7 @@ public struct CSLStyle: Sendable {
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
-    static let bundledLocales: Set<String> = ["en-GB","fr-FR","de-DE"]
+    static let bundledLocales: Set<String> = ["en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH"]
     static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE"]
 
     public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
@@ -72,22 +72,31 @@ public struct CSLStyle: Sendable {
         var terms = Self.englishTerms
         var dateFormats = Self.englishDates
         var localeRules = CSLLocaleRules()
-        var externalLocale: CSLNode?
-        let selectedLocaleXML: String?
-        if let localeXML { selectedLocaleXML = localeXML }
-        else if Self.bundledLocales.contains(dialect) {
-            guard let url = Bundle.module.url(forResource:"locales-\(dialect)",withExtension:"xml",subdirectory:"Locales") else {
-                throw CSLError("Bundled CSL locale \(dialect) is missing.")
-            }
-            selectedLocaleXML = try String(contentsOf:url,encoding:.utf8)
-        } else { selectedLocaleXML = nil }
-        if let localeXML = selectedLocaleXML {
+        let language = dialect.split(separator:"-").first.map(String.init) ?? dialect
+        let primary = Self.primaryDialects[language]
+        let regionSelection = dialect.range(of:#"\A[a-z]{2,3}-[A-Z]{2}\z"#,options:.regularExpression) != nil
+        var localeSources: [CSLNode] = []
+        let selectedLocale: CSLNode?
+        if let localeXML {
             let node = try CSLXML.parse(localeXML)
-            externalLocale = node
             guard node.name == "locale", node["xml:lang"] == locale || node["xml:lang"] == dialect else { throw CSLError("CSL locale XML must match \(locale).") }
-            try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
-        } else if locale != "en-US" && locale != "en" {
+            selectedLocale = node
+        } else if Self.bundledLocales.contains(dialect) {
+            selectedLocale = try Self.bundledLocale(dialect)
+        } else if dialect == "en-US" || (regionSelection && primary != nil) {
+            selectedLocale = nil
+        } else {
             throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.sorted().joined(separator:", ")). Language aliases: \(Self.primaryDialects.keys.sorted().joined(separator:", ")).")
+        }
+        // A dialect's missing units inherit from its primary locale. An
+        // explicit dialect file replaces the bundled dialect, retaining this
+        // primary fallback; an explicit primary file replaces that primary.
+        if let primary, primary != dialect, Self.bundledLocales.contains(primary) {
+            localeSources.append(try Self.bundledLocale(primary))
+        }
+        if let selectedLocale { localeSources.append(selectedLocale) }
+        for node in localeSources {
+            try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
         }
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.
@@ -101,7 +110,9 @@ public struct CSLStyle: Sendable {
         self.localeRules = localeRules
         try validate(root)
         for date in dateFormats.values { try validate(date,parent:"locale") }
-        for date in externalLocale?.children.filter({ $0.name == "date" }) ?? [] { try validate(date,parent:"locale") }
+        for node in localeSources {
+            for date in node.children where date.name == "date" { try validate(date,parent:"locale") }
+        }
         var checked = Set<String>()
         try checkMacros(root, stack: [], checked: &checked)
         _ = try bibliographyBlockNodes()
@@ -385,6 +396,14 @@ public struct CSLStyle: Sendable {
             if !forms.contains(form) { throw CSLError("Unsupported CSL text form.") }
         }
         for child in node.children { try validate(child,parent:node.name) }
+    }
+    private static func bundledLocale(_ dialect: String) throws -> CSLNode {
+        guard let url = Bundle.module.url(forResource:"locales-\(dialect)",withExtension:"xml",subdirectory:"Locales") else {
+            throw CSLError("Bundled CSL locale \(dialect) is missing.")
+        }
+        let node = try CSLXML.parse(String(contentsOf:url,encoding:.utf8))
+        guard node.name == "locale", node["xml:lang"] == dialect else { throw CSLError("Bundled CSL locale XML must match \(dialect).") }
+        return node
     }
     private static func readLocale(_ node: CSLNode, terms: inout [String:String], dates: inout [String:CSLNode], localeRules: inout CSLLocaleRules) throws {
         guard node.children.allSatisfy({ ["terms","date","info","style-options"].contains($0.name) }) else { throw CSLError("CSL locales support terms, date templates, and grammar options only.") }

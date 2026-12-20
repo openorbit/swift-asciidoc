@@ -1,6 +1,6 @@
 # Bundled CSL locale data
 
-The unmodified British English, French and German locale files come from the
+The unmodified English, French and German dialect locale files come from the
 [Citation Style Language locales repository](https://github.com/citation-style-language/locales),
 maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 [`1d8cae8dcf374f0afc637d4b2085ccba99efde97`](https://github.com/citation-style-language/locales/tree/1d8cae8dcf374f0afc637d4b2085ccba99efde97).
@@ -12,6 +12,15 @@ maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 
 - [`locales-de-DE.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-de-DE.xml)
   credits Till A. Heilmann, Ulrich, Rintze M. Zelle, Sebastian Karcher, jakov,
+  Patrick O'Brien and Nicolas Chachereau.
+
+- [`locales-fr-CA.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-fr-CA.xml)
+  credits Grégoire Colly and Collectif Zotero francophone.
+- [`locales-de-AT.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-de-AT.xml)
+  credits Till A. Heilmann, Georg Duffner, Sebastian Karcher, Sylvester Keil,
+  jakov, Frank Bennett, Patrick O'Brien and Nicolas Chachereau.
+- [`locales-de-CH.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-de-CH.xml)
+  credits Till A. Heilmann, Sylvester Keil, jakov, Sebastian Karcher,
   Patrick O'Brien and Nicolas Chachereau.
 
 All files retain their upstream attribution and revision metadata.
@@ -30,4 +39,9 @@ Language-only selections `fr` and `de` load the corresponding `fr-FR` and
 `de-DE` files; `en` selects the project-authored `en-US` fallback. The resolved
 primary dialect also selects exact in-style overrides, while the public locale
 selection remains unchanged. Explicit XML can match the requested language or
-its resolved primary dialect. Unbundled secondary dialects require supplied XML.
+its resolved primary dialect. Region selections with an English, French or
+German primary language inherit missing units from that primary. Bundled
+secondary files (en-GB, fr-CA, de-AT and de-CH), or explicit XML for the chosen
+dialect, override the primary data; explicit empty terms remain empty. A supplied
+primary-locale file replaces that primary rather than merging with its bundled
+copy. Other languages and script/private-extension tags require supplied XML.

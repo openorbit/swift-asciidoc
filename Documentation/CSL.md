@@ -1023,8 +1023,8 @@ The interpreter supports:
   apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   US English (`en-US`, also selected by `en`) uses the project-authored fallback.
-  British English (`en-GB`), French (`fr-FR`) and German (`de-DE`) load pinned,
-  bundled locales from the
+  British English (`en-GB`), French (`fr-FR`, `fr-CA`) and German (`de-DE`,
+  `de-AT`, `de-CH`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
@@ -1034,9 +1034,14 @@ The interpreter supports:
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
   match either that language selection or its resolved primary dialect.
-  Other locales require an explicitly supplied local XML file (`csl-locale`
-  and `csl-locale-file`). Explicit locale XML takes precedence over bundled
-  selection; style-local generic, language and dialect overrides apply afterward.
+  Canonical language-region selections for English, French and German inherit
+  missing terms, date templates and options from their primary locale; the
+  built-in US English data remains the final fallback. An unbundled region
+  such as `fr-BE` uses that primary data. Other languages and script/private-
+  extension tags require supplied XML (`csl-locale` and `csl-locale-file`).
+  Explicit XML for the chosen dialect replaces its bundled file, retaining
+  primary fallback; an explicit primary-locale file replaces that primary.
+  Style-local generic, language and chosen-dialect overrides apply afterward.
   Locale XML supports terms, date templates and both locale grammar options.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
@@ -2581,6 +2586,27 @@ preservation and all publication backends. The full suite passes 1,387 tests.
 The requested `CSLStyle.locale` value remains intact. Language-only `en`, `fr`
 and `de` select their primary dialect for loading and exact in-style overrides;
 this increment does not add fallback for unbundled secondary dialects.
+
+Secondary-dialect locale support retains 704 corpus passes, 68 mismatches,
+65 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved. `bugreports_StyleError001` now gets past
+its missing French Canadian locale but remains unsupported because it uses
+`vertical-align="baseline"`.
+
+Eight additional Swift Testing regressions cover French Canadian terms,
+Austrian January names, Swiss quotations, real terms absent from secondary
+files, primary fallback for region selections without a bundled exact file,
+partial caller-supplied dialect XML, empty terms, inherited date/ordinal/quote
+rules, exact in-style override precedence without primary-style leakage,
+validation of overridden external date templates, unsupported-tag boundaries,
+source preservation and all publication backends. The full suite passes
+1,395 tests. The three new dialect files are bundled unchanged at the existing
+pinned revision with their contributor attribution and CC BY-SA 3.0 license.
+Missing units follow the US English → primary locale → chosen dialect →
+generic/language/exact in-style override chain. Explicit primary-locale XML
+still replaces its bundled primary file; explicit secondary XML replaces its
+bundled secondary file while retaining primary fallback.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
