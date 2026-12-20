@@ -129,6 +129,7 @@ private struct CSLFragment {
     // Grapheme offset of the first cased character in a leading term.
     var initialTerm: Int?
     var replacesCitationDelimiter = false
+    var replacesFollowingDelimiterPunctuation = false
     // Provenance of visible values; role labels alone do not consume their data.
     var renderedVariables = Set<String>()
     var bibliographyNameIdentity: CSLBibliographyNameIdentity?
@@ -1094,6 +1095,7 @@ private struct CSLFormatter {
             if !item.suffix.isEmpty {
                 let suffix = try citationAffix(item.suffix)
                 append(suffix.plain,to:&value,styleSpace:false,source:suffix)
+                value.replacesFollowingDelimiterPunctuation = CSLCitationSuffix.replacesDelimiterPunctuation(suffix.plain)
             }
             if linked { value.nodes = [.xref(target:.init(raw:destination(item.id)),text:value.nodes,span:nil)] }
         }
@@ -1351,7 +1353,8 @@ private struct CSLFormatter {
         var result = CSLFragment()
         var sortParts: [String] = [], hasSortParts = false
         for (index,value) in values.enumerated() {
-            let separator = delimiters[index] ?? delimiter
+            let originalSeparator = delimiters[index] ?? delimiter
+            let separator = result.replacesFollowingDelimiterPunctuation ? CSLCitationSuffix.followingDelimiter(originalSeparator) : originalSeparator
             sortParts += value.sortKey ?? (value.plain.isEmpty ? [] : [value.plain])
             hasSortParts = hasSortParts || value.sortKey != nil
             if result.bibliographyNameIdentity == nil { result.bibliographyNameIdentity = value.bibliographyNameIdentity }
@@ -1372,6 +1375,7 @@ private struct CSLFormatter {
             }
             if !value.nodes.isEmpty && !value.plain.isEmpty {
                 var value = value
+                result.replacesFollowingDelimiterPunctuation = value.replacesFollowingDelimiterPunctuation
                 if result.nodes.isEmpty {
                     result.initialTerm = value.initialTerm
                     result.leadingStyleSpace = value.leadingStyleSpace

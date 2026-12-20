@@ -444,6 +444,19 @@ The interpreter supports:
   citation-item prefixes/suffixes, nonbreaking spaces and line breaks keep their
   supplied whitespace. This is a boundary rule rather than a global whitespace
   normalization pass.
+- A citation-item suffix whose last visible character is a period, comma or
+  semicolon displaces an immediately adjoining automatic period, comma or
+  semicolon at the next citation boundary. The remainder of the chosen delimiter
+  stays intact: a supplied `source,` followed by the layout delimiter `; `
+  becomes `source, next`, retaining the separating space. No spacing is invented
+  for an empty delimiter. Trailing suffix whitespace and delimiters beginning
+  with whitespace or other characters retain their supplied behavior.
+  Rich suffixes use visible semantic text; punctuation fonts, case protection,
+  quote placement and citation links survive. The rule follows actual visible
+  order after sorting/grouping/collapse and skips suppressed occurrences.
+  Explicit next-item prefix punctuation still takes precedence, without
+  deduplicating punctuation supplied in both affixes. Ordinary style/body
+  punctuation is unaffected.
 - Layout affixes participate in the layout's formatting, casing, quotes and
   period stripping, as required by the [CSL affix rule](https://docs.citationstyles.org/en/stable/specification.html#affixes).
   Other elements' own affixes remain outside those transformations.
@@ -2394,6 +2407,21 @@ names, invalid numeric options, source preservation and all publication
 backends. The full suite passes 1,335 tests. Zero use-first values are accepted
 for ordinary/subsequent et-al options; minimum thresholds and sort-key
 `names-use-first` retain their existing positive bounds.
+
+Citation-suffix delimiter precedence fixes `affix_WithCommas`, bringing the
+corpus to 680 passes, 61 mismatches, 96 unsupported and 8 unadapted cases, with
+no unexpected errors. Every previously passing case and compared output is
+unchanged. The single mismatch-to-pass transition is recorded in the baseline;
+no adapter, fixture or comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover terminal period/comma/semicolon
+suffixes, untouched suffix endings and delimiter spacing, rich text and protected
+case, style quotes under both punctuation policies, citation links, explicit
+prefix/suffix punctuation, ordinary body punctuation, sorted/hidden occurrences,
+numeric range collapse, source preservation and all publication backends.
+The full suite passes 1,344 tests. Boundary provenance travels with the rendered
+occurrence, so delimiter selection uses actual visible citation order rather
+than source-array positions.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
