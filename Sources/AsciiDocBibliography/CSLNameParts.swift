@@ -8,8 +8,26 @@ enum CSLNameParts {
     static func parsed(_ source: [String:CSLValue]) -> [String:CSLValue] {
         let flag = source["parse-names"]
         let enabled = flag == .bool(true) || flag == .number(1) || ["true","1"].contains(flag?.string?.lowercased() ?? "")
-        guard enabled, source["literal"]?.string == nil else { return source }
+        guard source["literal"]?.string == nil, flag == nil || enabled else { return source }
         var name = source
+        // Legacy CSL input can put a suffix after a single comma in "given".
+        // Explicit structured fields and parsing opt-outs remain authoritative.
+        if source["suffix"] == nil,
+           let family = source["family"]?.string, !family.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+           let given = source["given"]?.string, !given.contains("<"), !given.contains(where:{ "\"“”".contains($0) }),
+           let comma = given.firstIndex(of:","), !given[given.index(after:comma)...].contains(",") {
+            let first = String(given[..<comma]).trimmingCharacters(in:.whitespacesAndNewlines)
+            var suffix = String(given[given.index(after:comma)...]).trimmingCharacters(in:.whitespacesAndNewlines)
+            let commaSuffix = suffix.first == "!"
+            if commaSuffix { suffix = String(suffix.dropFirst()).trimmingCharacters(in:.whitespacesAndNewlines) }
+            if !first.isEmpty, !suffix.isEmpty {
+                name["given"] = .string(first)
+                name["suffix"] = .string(suffix)
+                if source["comma-suffix"] == nil, commaSuffix { name["comma-suffix"] = .bool(true) }
+            }
+        }
+        // Particle inference remains an explicit opt-in.
+        guard enabled else { return name }
         if let raw = source["family"]?.string, !raw.contains("<") {
             let family = raw.trimmingCharacters(in:.whitespacesAndNewlines)
             if family.count >= 2 && family.first == "\"" && family.last == "\"" {
@@ -24,7 +42,7 @@ enum CSLNameParts {
                 }
             }
         }
-        if source["dropping-particle"]?.string == nil, let given = source["given"]?.string,
+        if source["dropping-particle"]?.string == nil, let given = name["given"]?.string,
            !given.contains("<"), !given.contains(",") {
             let words = given.split(whereSeparator: \.isWhitespace).map(String.init)
             var start = words.count

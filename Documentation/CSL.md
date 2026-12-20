@@ -716,18 +716,29 @@ The interpreter supports:
   without an extra space. Literal corporate names remain intact for display;
   English leading articles are omitted from their sort keys. By default,
   particles embedded in `family` stay part of that field.
-- Optional personal-name input rescue is enabled per name with `parse-names`:
+- Optional personal-name particle inference is enabled per name with `parse-names`:
   boolean `true`, numeric `1`, or string `"true"`/`"1"`. It derives lowercase
   family prefixes before an uppercase family component and trailing lowercase
   given-name words as particle fields, including apostrophe/hyphen boundaries.
   Explicit particle strings, including empty strings, take precedence. Matching
   outer double quotes protect a family from splitting and are removed only in
   this opt-in view. All-lowercase families, markup-bearing fields, comma-delimited
-  given names and literal institutions are not heuristically split. Suffixes
-  remain supplied metadata. This is a limited
+  given names and literal institutions are not heuristically split into particles.
+  This is a limited
   [input-rescue extension](https://github.com/Juris-M/citeproc-js/blob/master/attic/citeproc-doc.rst#input-data-rescue),
   separate from CSL's structured-name rules. Both direct and macro sorts use
   the same derived view; the original records and flags remain intact.
+- Legacy suffix syntax in a plain personal-name `given` field is recognized in
+  the derived view: `John, III` becomes given `John` plus suffix `III`, while
+  `John,! Jr.` additionally requests a comma before the suffix. This requires
+  a nonempty family name, one comma, and nonempty given/suffix components.
+  Explicit `suffix` fields (including an empty string) and `comma-suffix`
+  choices take precedence; parsing opt-outs leave the entire input untouched.
+  Marked-up, double-quoted, multi-comma, given-only and literal institution
+  inputs are not guessed. Particle inference remains opt-in and can run after
+  suffix extraction. Display, initialization, part affixes, direct/macro sorts
+  and repeated-author identity share this preparation, without changing source
+  CSL-JSON or inferring new name text.
 - Personal-name display normalizes straight apostrophes adjacent to letters to
   typographic apostrophes, including given names and explicit particles. Literal
   institutions retain their supplied text; markup tag attributes are not edited.
@@ -2422,6 +2433,21 @@ numeric range collapse, source preservation and all publication backends.
 The full suite passes 1,344 tests. Boundary provenance travels with the rendered
 occurrence, so delimiter selection uses actual visible citation order rather
 than source-array positions.
+
+Legacy personal-name suffix parsing fixes `magic_NameSuffixNoComma` and
+`magic_NameSuffixWithComma`, bringing the corpus to 682 passes, 59 mismatches,
+96 unsupported and 8 unadapted cases, with no unexpected errors. Every
+previously passing case and compared output is unchanged. The two
+mismatch-to-pass transitions are recorded in the baseline; no adapter, fixture
+or comparison-rule changes are involved.
+
+Eight additional Swift Testing regressions cover plain and comma-separated
+suffixes, initialization, short and inverted forms, family-name affixes,
+explicit-field precedence, parsing opt-outs, ambiguous input, composition with
+opt-in particle inference, sorting, repeated-author identity, source preservation
+and all publication backends. The full suite passes 1,352 tests. Suffix rescue
+uses a derived name view; it does not rewrite catalog records or broaden
+automatic particle inference.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

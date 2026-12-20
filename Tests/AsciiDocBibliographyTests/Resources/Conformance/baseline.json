@@ -2476,16 +2476,16 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "68c34859253fcb75",
+      "actualFingerprint" : "be30d45624c02ec5",
       "id" : "magic_NameSuffixNoComma",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
-      "actualFingerprint" : "5dc1d0c8aa32f6a5",
+      "actualFingerprint" : "ddcd6b0ec7e5bca2",
       "id" : "magic_NameSuffixWithComma",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "4579b218182afe30",
