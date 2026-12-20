@@ -409,6 +409,9 @@ enum SemanticFlow {
     }
 
     static func runs(_ nodes: [AdocInline], style: FontStyle, footnotes: FootnoteCollector? = nil, fontState: AdocInlineStyle.State? = nil) throws -> [StyledRun] {
+        try resolvedRuns(AdocInlineAlignment.resolved(nodes),style:style,footnotes:footnotes,fontState:fontState)
+    }
+    private static func resolvedRuns(_ nodes: [AdocInline], style: FontStyle, footnotes: FootnoteCollector? = nil, fontState: AdocInlineStyle.State? = nil) throws -> [StyledRun] {
         var state = fontState ?? .init()
         if fontState == nil { state.bold = style == .bold || style == .boldItalic; state.italic = style == .italic || style == .boldItalic }
         func face(_ next: AdocInlineStyle.State) -> FontStyle {
@@ -417,12 +420,12 @@ enum SemanticFlow {
         func restyled(_ children: [AdocInline], as next: FontStyle) throws -> [StyledRun] {
             if next == .code || style == .code {
                 guard style == .regular || style == next else { throw NativePDFError.unsupported("Monospace cannot be combined with proportional font emphasis.") }
-                return try runs(children,style:next,footnotes:footnotes,fontState:state)
+                return try resolvedRuns(children,style:next,footnotes:footnotes,fontState:state)
             }
             var inherited = state
             if next == .bold { inherited.bold = true }
             if next == .italic { inherited.italic = true }
-            return try runs(children,style:face(inherited),footnotes:footnotes,fontState:inherited)
+            return try resolvedRuns(children,style:face(inherited),footnotes:footnotes,fontState:inherited)
         }
         return try nodes.flatMap { node -> [StyledRun] in
             switch node {
@@ -436,30 +439,30 @@ enum SemanticFlow {
             case .styled(let children, let change, _):
                 let next = change.resolved(over:state)
                 guard style != .code else { throw NativePDFError.unsupported("Font overrides inside monospace text are unsupported.") }
-                return try runs(children,style:face(next),footnotes:footnotes,fontState:next)
+                return try resolvedRuns(children,style:face(next),footnotes:footnotes,fontState:next)
             case .strong(let children, _): return try restyled(children, as: .bold)
             case .emphasis(let children, _): return try restyled(children, as: .italic)
             case .mono(let children, _): return try restyled(children, as: .code)
             case .superscript(let children, _), .subscript(let children, _):
                 let script: StyledRun.Script
                 if case .superscript = node { script = .superscript } else { script = .subscript }
-                return try runs(children,style:style,footnotes:footnotes,fontState:state).map { run in
+                return try resolvedRuns(children,style:style,footnotes:footnotes,fontState:state).map { run in
                     guard run.script == nil else { throw NativePDFError.unsupported("Nested superscript/subscript text is unsupported.") }
                     var run = run; run.script = script; return run
                 }
             case .inlineMacro(let name, let target, let body, let span) where ["http", "https", "mailto"].contains(name):
-                return try runs([.link(target: name + ":" + (target ?? ""),
+                return try resolvedRuns([.link(target: name + ":" + (target ?? ""),
                     text: AdocText(plain: body).inlines, span: span)], style: style, footnotes: footnotes,fontState:state)
             case .link(let target, let text, _):
                 let link = try LinkTarget.link(target)
-                let values = text.isEmpty ? [StyledRun(text: target, style: style,smallCaps:state.smallCaps ? true : nil)] : try runs(text, style: style, footnotes: footnotes,fontState:state)
+                let values = text.isEmpty ? [StyledRun(text: target, style: style,smallCaps:state.smallCaps ? true : nil)] : try resolvedRuns(text, style: style, footnotes: footnotes,fontState:state)
                 return try values.map { run in
                     guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
                     var run = run; run.link = link; return run
                 }
             case .xref(let target, let text, _):
                 let link = try LinkTarget.local(target.raw)
-                let values = text.isEmpty ? [StyledRun(text: "", style: style,smallCaps:state.smallCaps ? true : nil)] : try runs(text, style: style, footnotes: footnotes,fontState:state)
+                let values = text.isEmpty ? [StyledRun(text: "", style: style,smallCaps:state.smallCaps ? true : nil)] : try resolvedRuns(text, style: style, footnotes: footnotes,fontState:state)
                 return try values.map { run in
                     guard run.link == nil else { throw NativePDFError.unsupported("Nested links are unsupported.") }
                     var run = run; run.link = link; return run

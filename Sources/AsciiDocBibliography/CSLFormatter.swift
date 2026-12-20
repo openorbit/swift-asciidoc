@@ -282,7 +282,7 @@ private struct CSLFormatter {
         numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
         try disambiguate(order)
         var rendered: [[AdocInline]] = []
-        for citation in citations { rendered.append(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex)) }
+        for citation in citations { rendered.append(AdocInlineAlignment.resolved(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex))) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
@@ -313,7 +313,11 @@ private struct CSLFormatter {
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
             previousBibliographyNames = currentBibliographyNames
             renderingBibliography = false
-            entries.append(.init(id:id,label:value.label,body:value.nodes,citation:try renderCitation([item],linked:false),parts:parts))
+            for index in parts.indices {
+                parts[index].label = AdocInlineAlignment.resolved(parts[index].label)
+                parts[index].body = AdocInlineAlignment.resolved(parts[index].body)
+            }
+            entries.append(.init(id:id,label:AdocInlineAlignment.resolved(value.label),body:AdocInlineAlignment.resolved(value.nodes),citation:AdocInlineAlignment.resolved(try renderCitation([item],linked:false)),parts:parts))
         }
         return .init(citations:rendered,bibliography:entries)
     }
@@ -2361,6 +2365,7 @@ private struct CSLFormatter {
         if let variant = node["font-variant"] { value.nodes = [.styled(value.nodes,style:.init(smallCaps:variant == "small-caps" ? .on : .off),span:nil)] }
         if node["font-style"] == "italic" { value.nodes = [.emphasis(value.nodes,span:nil)] }
         if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }
+        if node["vertical-align"] == "baseline" { value.nodes = [.styled(value.nodes,style:.init(verticalAlignment:.baseline),span:nil)] }
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
         if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
         if !sortingNames, node["quotes"] == "true" {

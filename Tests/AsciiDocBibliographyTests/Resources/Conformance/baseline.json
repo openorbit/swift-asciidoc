@@ -429,9 +429,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "fe67cc62dce207e2",
       "id" : "bugreports_StyleError001",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "afc73cfd654c5779",
@@ -1339,9 +1340,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "0dddc27639b08c6a",
       "id" : "decorations_Baseline",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "171af8dcf13e78a0",

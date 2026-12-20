@@ -1129,6 +1129,17 @@ The interpreter supports:
   General HTML/CSS and additional font properties remain unsupported. Native PDF
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
+- `vertical-align="baseline"` restores normal text position and size inside
+  inherited superscript/subscript scopes. Surrounding scripts resume afterward;
+  fonts, links, plain text and source records are retained. HTML, DocBook and
+  LaTeX split the surrounding script containers around the reset; native PDF
+  uses ordinary-sized, unshifted runs for that region. A new script can start
+  inside a baseline region. Unrelated nested scripts retain native PDF's existing
+  unsupported boundary. Baseline-only bibliography labels normalize to plain
+  text before native label validation.
+  `AdocInlineStyle.verticalAlignment` carries baseline/superscript/subscript
+  intent through semantic/ASG metadata; older style JSON remains compatible.
+  Existing script-only trees retain their structure.
 - Italic, bold, superscript/subscript semantic inlines, strip-periods, uppercase,
   lowercase, capitalize-first, capitalize-all, legacy sentence case and English
   title-case text transformations. `capitalize-all` capitalizes each lowercase
@@ -2607,6 +2618,27 @@ Missing units follow the US English → primary locale → chosen dialect →
 generic/language/exact in-style override chain. Explicit primary-locale XML
 still replaces its bundled primary file; explicit secondary XML replaces its
 bundled secondary file while retaining primary fallback.
+
+Baseline alignment enables `bugreports_StyleError001`, bringing the corpus to
+705 passes, 69 mismatches, 63 unsupported and 8 unadapted cases, with no
+unexpected errors. Every previously passing case and compared output is
+unchanged. The newly evaluated `decorations_Baseline` differs in HTML structure:
+the fixture expects `<sup>...<span style="baseline">normal</span>...</sup>`,
+while output closes the script before normal text and resumes it afterward.
+This restores normal size and position without keeping the reset inside a
+shifted parent. Both status/output transitions are recorded in the baseline;
+no adapter, fixture or comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover sup/sub resets and restoration,
+normal native size/baseline coordinates, nested explicit scripts after a reset,
+font and link preservation, empty-link fallbacks, semantic/ASG metadata and
+older style JSON, idempotent resolution, unchanged script-only trees and the
+native nested-script boundary, word-case protection across reset scopes,
+macro/display containers, plain bibliography labels, source preservation and
+all publication backends. The full suite passes 1,404 tests. Shared alignment
+resolution runs before backend rendering; CSL results also resolve before
+semantic bibliography-label validation. Footnote bodies resolve in their own
+alignment context.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

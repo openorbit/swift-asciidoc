@@ -57,22 +57,26 @@ public struct AdocRange: Sendable, Equatable {
     }
 }
 
-/// Font changes on a semantic span. Toggle is used for in-field emphasis that
-/// reverses the surrounding decoration, independently for each font property.
+/// Font and alignment changes on a semantic span. Toggle reverses surrounding
+/// decoration independently for each font property.
 public struct AdocInlineStyle: Sendable, Equatable, Codable {
+    public enum VerticalAlignment: String, Sendable, Codable { case baseline, superscript, `subscript` }
     public enum Value: String, Sendable, Codable { case on, off, toggle
         public func resolve(_ inherited: Bool) -> Bool { self == .toggle ? !inherited : self == .on }
     }
     public var italic: Value?
     public var bold: Value?
     public var smallCaps: Value?
-    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil) {
+    public var verticalAlignment: VerticalAlignment?
+    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil, verticalAlignment: VerticalAlignment? = nil) {
         self.italic = italic; self.bold = bold; self.smallCaps = smallCaps
+        self.verticalAlignment = verticalAlignment
     }
     public struct State: Sendable, Equatable {
         public var italic = false, bold = false, smallCaps = false
         public init() {}
     }
+    /// Resolve font flags; AdocInlineAlignment handles vertical positioning.
     public func resolved(over inherited: State) -> State {
         var state = inherited
         if let italic { state.italic = italic.resolve(state.italic) }

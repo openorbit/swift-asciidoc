@@ -11,7 +11,7 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for inline in inlines {
+        for inline in AdocInlineAlignment.resolved(inlines) {
             render(node: inline, into: &out)
         }
         return out

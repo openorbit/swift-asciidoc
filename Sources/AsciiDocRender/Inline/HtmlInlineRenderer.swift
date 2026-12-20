@@ -13,7 +13,7 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for n in inlines {
+        for n in AdocInlineAlignment.resolved(inlines) {
             render(node: n, context: context, into: &out)
         }
         return out

@@ -35,7 +35,7 @@ enum CSLWordCase {
                 }
             }
         }
-        collect(result)
+        collect(AdocInlineAlignment.resolved(result))
         var offset = 0
         let editable = chars.indices.map { index -> Bool in
             let count = String(chars[index]).unicodeScalars.count

@@ -10,7 +10,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for n in inlines {
+        for n in AdocInlineAlignment.resolved(inlines) {
             render(node: n, into: &out)
         }
         return out
