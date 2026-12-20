@@ -1023,18 +1023,19 @@ The interpreter supports:
   apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   US English (`en-US`, also selected by `en`) uses the project-authored fallback.
-  British English (`en-GB`), French (`fr-FR`, `fr-CA`) and German (`de-DE`,
-  `de-AT`, `de-CH`) load pinned, bundled locales from the
+  British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
+  `de-AT`, `de-CH`), Danish (`da-DK`), Greek (`el-GR`), Romanian (`ro-RO`)
+  and Portuguese (`pt-PT`, `pt-BR`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
-  Language-only selections `en`, `fr` and `de` resolve to `en-US`, `fr-FR`
-  and `de-DE` for loading and exact in-style override matching, following
+  Language-only selections `en`, `fr`, `de`, `da`, `el`, `ro` and `pt` resolve
+  to their primary dialect for loading and exact in-style override matching, following
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
   match either that language selection or its resolved primary dialect.
-  Canonical language-region selections for English, French and German inherit
+  Canonical language-region selections for these supported languages inherit
   missing terms, date templates and options from their primary locale; the
   built-in US English data remains the final fallback. An unbundled region
   such as `fr-BE` uses that primary data. Other languages and script/private-
@@ -2676,6 +2677,26 @@ check semantic superscript output as well as readable plain text. The full suite
 passes 1,412 tests. The generated 249-entry table reproduces byte-for-byte from
 the pinned source, with its source digest, generator, attribution and Unicode
 License v3 included in the repository and package resources.
+
+Bundled Danish, Greek, Romanian and Portuguese locales enable four further
+corpus passes: `bugreports_GreekStyleProblems`, `bugreports_GreekStyleTwoEditors`,
+`name_RomanianTwo` and `sort_LeadingA`. The corpus now has 713 passes,
+66 mismatches, 58 unsupported and 8 unadapted cases, with no unexpected errors.
+Every previously passing case and compared output is unchanged. The newly
+evaluated `fullstyles_ABdNT` differs only in issue/page range punctuation:
+`3-4` and `159-181` versus en-dash forms. All five status/output transitions
+are recorded in the baseline; no adapter, fixture or comparison-rule changes
+are involved.
+
+Six additional Swift Testing regressions cover language aliases and primary
+dialects, localized date formats and conjunctions, the non-English title-case
+gate, Portuguese/Brazilian quotation and first-day ordinal differences,
+Portuguese region fallback, partial explicit XML, exact in-style override
+precedence, instance isolation, source preservation and all publication
+backends, including native Greek text. The full suite passes 1,418 tests.
+The five new XML files are bundled unchanged at the existing pinned revision,
+with contributor attribution and the CC BY-SA 3.0 license. Bare `pt` selects
+`pt-PT`; `pt-BR` retains its own dialect rules.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -278,14 +278,16 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "4b18eb4259f6b43c",
       "id" : "bugreports_GreekStyleProblems",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "d142a6546e37ad9d",
       "id" : "bugreports_GreekStyleTwoEditors",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "2d1f1699c9d8e49c",
@@ -1983,9 +1985,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "8e9db09be5de09af",
       "id" : "fullstyles_ABdNT",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "3ce1da53406dac46",
@@ -3171,9 +3174,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "fcf4780e9e7cffd0",
       "id" : "name_RomanianTwo",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d2c42018b9dcc77c",
@@ -4575,9 +4579,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "7f98f2b1f83d327f",
       "id" : "sort_LeadingA",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "05bf16f00478fee5",

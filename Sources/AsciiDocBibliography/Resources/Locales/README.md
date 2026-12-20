@@ -1,6 +1,6 @@
 # Bundled CSL locale data
 
-The unmodified English, French and German dialect locale files come from the
+The unmodified bundled locale files come from the
 [Citation Style Language locales repository](https://github.com/citation-style-language/locales),
 maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 [`1d8cae8dcf374f0afc637d4b2085ccba99efde97`](https://github.com/citation-style-language/locales/tree/1d8cae8dcf374f0afc637d4b2085ccba99efde97).
@@ -23,6 +23,18 @@ maintained by the [CSL project](https://citationstyles.org/), pinned to commit
   credits Till A. Heilmann, Sylvester Keil, jakov, Sebastian Karcher,
   Patrick O'Brien and Nicolas Chachereau.
 
+- [`locales-da-DK.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-da-DK.xml)
+  credits Niels Erik Wille, Jonas Nyrup, hafnius and mufalab.
+- [`locales-el-GR.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-el-GR.xml)
+  credits thanasis57, dimtamb and Patrick O'Brien.
+- [`locales-ro-RO.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-ro-RO.xml)
+  credits Nicolae Turcan, Alin Andrei Bălașa and Dorin Jorea.
+- [`locales-pt-PT.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-pt-PT.xml)
+  credits Jonadabe PT and André Luiz Appel.
+- [`locales-pt-BR.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-pt-BR.xml)
+  credits José Antonio Meira da Rocha, Meira da Rocha, Renato Cirino,
+  André Luiz Appel and Isabelly Silva.
+
 All files retain their upstream attribution and revision metadata.
 
 The locale data is licensed under
@@ -35,13 +47,14 @@ adaptations of the locale data are subject to its ShareAlike terms.
 The project-authored en-US/en fallback remains in `CSLStyle.swift`. Explicit
 caller-supplied locale XML overrides bundled locale selection. Style-local
 generic, language and dialect overrides are applied afterward.
-Language-only selections `fr` and `de` load the corresponding `fr-FR` and
-`de-DE` files; `en` selects the project-authored `en-US` fallback. The resolved
+Language-only selections `fr`, `de`, `da`, `el`, `ro` and `pt` load `fr-FR`,
+`de-DE`, `da-DK`, `el-GR`, `ro-RO` and `pt-PT`, respectively;
+`en` selects the project-authored `en-US` fallback. The resolved
 primary dialect also selects exact in-style overrides, while the public locale
 selection remains unchanged. Explicit XML can match the requested language or
-its resolved primary dialect. Region selections with an English, French or
-German primary language inherit missing units from that primary. Bundled
-secondary files (en-GB, fr-CA, de-AT and de-CH), or explicit XML for the chosen
+its resolved primary dialect. Region selections with a supported primary
+language inherit missing units from that primary. Bundled
+secondary files (en-GB, fr-CA, de-AT, de-CH and pt-BR), or explicit XML for the chosen
 dialect, override the primary data; explicit empty terms remain empty. A supplied
 primary-locale file replaces that primary rather than merging with its bundled
 copy. Other languages and script/private-extension tags require supplied XML.
