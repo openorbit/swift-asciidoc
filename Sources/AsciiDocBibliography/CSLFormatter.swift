@@ -324,21 +324,36 @@ private struct CSLFormatter {
         if layout["quotes"] == "true" { quoteDepth += 1 }
         var parts: [AdocBibliographyPart] = [], values: [CSLFragment] = [], pending = CSLFragment()
         var pendingExplicitDisplay = false
+        var pendingAlignedRow = false
+        var awaitingAlignedBody = style.bibliography?["second-field-align"] == "flush"
         func flush() {
             if !pending.nodes.isEmpty || !pending.label.isEmpty {
                 let labelOnly = pending.nodes.isEmpty
                 parts.append(.init(label:labelOnly ? [] : pending.label,
                                    body:labelOnly ? pending.label : pending.nodes,
                                    fullWidth:labelOnly || pending.label.isEmpty,
-                                   display:!pendingExplicitDisplay && pending.label.isEmpty ? .flow : nil))
+                                   display:pendingAlignedRow ? .row : !pendingExplicitDisplay && pending.label.isEmpty ? .flow : nil))
                 values.append(labelOnly ? bibliographyLabel(pending) : pending)
+                awaitingAlignedBody = false
             }
             pending = .init()
             pendingExplicitDisplay = false
+            pendingAlignedRow = false
         }
         for piece in try bibliographyPieces(nodes,item:item,options:options) {
-            if piece.display == "block" || piece.display == "indent" { flush() }
             var value = piece.value
+            if awaitingAlignedBody, piece.display == "block", pending.plain.isEmpty {
+                // A displayed first body is the second field, rather than a
+                // new full-width paragraph that strands its automatic label.
+                if !value.plain.isEmpty {
+                    pending = join([pending,value],delimiter:"")
+                    pendingExplicitDisplay = true
+                    pendingAlignedRow = true
+                    flush()
+                }
+                continue
+            }
+            if piece.display == "block" || piece.display == "indent" { flush() }
             if piece.display == "left-margin", parts.isEmpty, pending.empty,
                value.leadingStyleSpace, value.label.plainText().first == " " {
                 // An omitted heading leaves this row at the entry boundary.
@@ -352,6 +367,10 @@ private struct CSLFormatter {
             } else {
                 if piece.display != nil, !value.plain.isEmpty || !value.label.plainText().isEmpty { pendingExplicitDisplay = true }
                 pending = join([pending,value],delimiter:piece.continuesContainer ? "" : layout["delimiter"] ?? "")
+                if !pending.plain.isEmpty {
+                    if awaitingAlignedBody { pendingAlignedRow = true }
+                    awaitingAlignedBody = false
+                }
                 if piece.display == "right-inline" { flush() }
             }
         }

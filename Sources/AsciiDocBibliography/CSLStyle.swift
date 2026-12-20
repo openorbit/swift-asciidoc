@@ -103,9 +103,8 @@ public struct CSLStyle: Sendable {
             return result
         }
         guard containsBlock(layout) else { return nil }
-        guard bibliography["second-field-align"] == nil,
-              Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]) else {
-            throw CSLError("CSL block layouts support layout fonts, affixes and casing, without second-field-align.")
+        guard Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]) else {
+            throw CSLError("CSL block layouts require supported layout fonts, affixes, casing and quotes.")
         }
         func containsDisplay(_ node: CSLNode) -> Bool {
             if node["display"] != nil || node.children.contains(where:containsDisplay) { return true }
@@ -167,6 +166,25 @@ public struct CSLStyle: Sendable {
                     throw CSLError("CSL bibliography block wrappers support group/macro/conditional fonts, affixes, casing, period stripping and group delimiters.")
                 }
             }
+        }
+        if bibliography["second-field-align"] == "flush" {
+            guard let first = layout.children.first, !containsDisplay(first), !result.isEmpty else {
+                throw CSLError("CSL second-field-align with display blocks requires an inline first layout field.")
+            }
+            var marginCache: [String:Bool] = [:]
+            func containsMargin(_ node: CSLNode) -> Bool {
+                if node["display"] == "left-margin" || node.children.contains(where:containsMargin) { return true }
+                guard let name = node["macro"], let macro = macros[name] else { return false }
+                if let cached = marginCache[name] { return cached }
+                let result = containsMargin(macro); marginCache[name] = result
+                return result
+            }
+            guard !layout.children.dropFirst().contains(where:containsMargin) else {
+                throw CSLError("CSL second-field-align cannot also declare explicit left-margin fields.")
+            }
+            var attributes = first.attributes
+            attributes["display"] = "left-margin"
+            result[0] = .field(.init(name:first.name,attributes:attributes,children:first.children,text:first.text))
         }
         return result
     }

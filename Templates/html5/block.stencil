@@ -56,7 +56,7 @@
   <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>
     {% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}
     {% if block.hasBibliographyParts %}
-    <div style="display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.75em">
+    <div style="display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:{% if block.hasBibliographyLabels %}.75em{% else %}0{% endif %}">
     {% for item in block.items %}
       <div class="csl-entry" style="display:contents;line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
       {% if item.bibliographyParts %}

@@ -1187,8 +1187,19 @@ The interpreter supports:
   The existing `fullWidth` and `indented` initializers/accessors remain available,
   derived from the display kind. Missing explicit fields do not reclassify
   visible implicit text.
-  Actual nested display fields and `second-field-align`
-  combined with blocks remain explicitly unsupported.
+  `second-field-align="flush"` also works with block/indented display layouts
+  when the first layout field is inline. That field becomes the alignment label,
+  rendered once with its normal formatting, name-substitution and variable-
+  consumption state. The first inline or full-width body region joins its row;
+  later independent blocks and indented annotations retain their own geometry.
+  Missing/repeated-author labels keep the body in the shared gutter, while an
+  entirely unlabeled group does not reserve an empty HTML column gap. A missing
+  body leaves a standalone label before any indented annotation.
+  Existing layout font, affix, quote and word-case scopes include the aligned
+  label and remaining regions. Ambiguous combinations with a displayed first
+  layout field or additional explicit left-margin fields are rejected at style
+  load, including unselected branches. `second-field-align="margin"` and actual
+  nested display geometry remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
   evaluation limits. Compilation and evaluation use explicit task stacks for
   nested wrappers; wrapper evaluation is charged to the same execution budget.
@@ -2308,6 +2319,22 @@ the existing geometry initializers and accessors. The full suite passes
 1,310 tests. This resolves the implicit-flow serialization gap described above;
 nested display geometry and second-field alignment combined with blocks remain
 separate work.
+
+Flush alignment with an inline first field and subsequent display regions
+retains the same 678 passes, 62 mismatches, 97 unsupported and 8 unadapted cases,
+with no unexpected errors. Every corpus status and compared output is unchanged;
+this increment covers combinations absent from the pinned fixtures. No adapter,
+fixture, baseline or comparison-rule changes are involved.
+
+Nine additional Swift Testing regressions cover a displayed first body, inline
+body flow before later independent blocks, missing labels sharing the native
+gutter, repeated-author omission, label substitution consumption, layout scopes,
+validation of conflicting display labels on unselected branches, standalone
+labels before annotations, all publication backends and annotation geometry.
+An entirely unlabeled group suppresses the empty HTML column gap. The full suite
+passes 1,319 tests. Displayed first layout fields, additional explicit margin
+labels combined with automatic alignment, margin alignment and actual nested
+display geometry remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
