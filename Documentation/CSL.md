@@ -1167,8 +1167,19 @@ The interpreter supports:
   restored across branches, later entries and citation helpers. Independent
   label quote metadata survives joins, promotion to body text and layout suffix
   punctuation. It also composes with period stripping and shared word casing.
-  Actual nested display fields, `second-field-align`
-  combined with blocks, and `display="indent"` remain explicitly unsupported.
+  `display="indent"` produces a separate inset block, including in layouts
+  with no full-width heading. Ordered semantic parts expose `indented`; the
+  built-in HTML, LaTeX and native PDF renderers use a two-em inset independent
+  of label gutters and hanging indentation. Native line breaking uses the
+  reduced width and retains the inset across page breaks. DocBook emits
+  `bibliomixed role="csl-indent"`; package-owned XSLTng HTML and FO customizations
+  preserve the inset without changing bundled upstream stylesheets.
+  Empty annotations disappear, while conditional/macro, font, affix, quote and
+  word-case scopes retain their normal behavior. The indent follows the
+  [CSL display model](https://docs.citationstyles.org/en/stable/specification.html#display);
+  the specification leaves its standard amount to the renderer.
+  Actual nested display fields and `second-field-align`
+  combined with blocks remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
   evaluation limits. Compilation and evaluation use explicit task stacks for
   nested wrappers; wrapper evaluation is charged to the same execution budget.
@@ -2251,6 +2262,26 @@ enlarging recursive rendering frames. The full suite passes 1,295 tests,
 including the existing deep name/macro regressions. Nested display geometry,
 indented blocks and second-field alignment combined with blocks remain separate
 work.
+
+Indented bibliography displays leave 677 cases passing, with 63 mismatches,
+97 unsupported and 8 unadapted cases, and no unexpected errors. Every prior
+status and compared output is unchanged. The newly enabled
+`display_DisplayBlock` fixture renders its indented annotations correctly but
+remains a strict mismatch: implicit text before an annotation receives an extra
+`csl-block` wrapper. This remaining implicit-flow serialization gap is recorded
+in the baseline; the comparator and upstream fixtures are unchanged. The adapter
+now serializes semantic indented parts as `csl-indent`.
+
+Eight additional Swift Testing regressions cover indent-only layouts, source
+order among headings/rows/annotations, missing fields, conditional macros and
+formatting scopes, shared word decisions, invalid nested geometry, publication
+templates and anchors, independence from native gutters/hanging indentation,
+and native pagination without text loss. The full suite passes 1,303 tests.
+Manual Saxon/XSLTng and xsltproc/FO checks verify the package customizations;
+a CLI-generated LaTeX document compiles with pdfLaTeX, and PDF text coordinates
+confirm distinct paragraphs, a two-em annotation inset and a normal following
+paragraph. Nested display geometry and second-field alignment combined with
+blocks remain separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

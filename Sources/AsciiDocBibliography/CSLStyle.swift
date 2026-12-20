@@ -96,7 +96,7 @@ public struct CSLStyle: Sendable {
         guard let bibliography, let layout = bibliography.child("layout") else { return nil }
         var blockCache: [String:Bool] = [:], displayCache: [String:Bool] = [:]
         func containsBlock(_ node: CSLNode) -> Bool {
-            if node["display"] == "block" || node.children.contains(where:containsBlock) { return true }
+            if ["block","indent"].contains(node["display"] ?? "") || node.children.contains(where:containsBlock) { return true }
             guard let name = node["macro"], let macro = macros[name] else { return false }
             if let cached = blockCache[name] { return cached }
             let result = containsBlock(macro); blockCache[name] = result
@@ -292,7 +292,7 @@ public struct CSLStyle: Sendable {
         }
         let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
             "vertical-align":["sup","sub"], "quotes":["true","false"],"strip-periods":["true","false"],
-            "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year","year-suffix","year-suffix-ranged"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["block","left-margin","right-inline"],
+            "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year","year-suffix","year-suffix-ranged"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["block","left-margin","right-inline","indent"],
             "second-field-align":["flush"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]

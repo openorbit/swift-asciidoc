@@ -12,6 +12,7 @@ struct BibliographyItem {
     let label: String?
     let presentation: AdocBibliographyPresentation?
     var fullWidth = false
+    var indented = false
 }
 
 enum BibliographyFlow {
@@ -78,7 +79,8 @@ enum BibliographyFlow {
             for (index, paragraph) in paragraphs.enumerated() {
                 let partLabel = parts.isEmpty ? (index == 0 ? label : nil) : (parts[index].label.isEmpty ? nil : parts[index].label.plainText())
                 let metadata = BibliographyItem(id:entryID,groupID:startID,key:key,label:partLabel,presentation:item.bibliography,
-                                                fullWidth:parts.isEmpty ? false : parts[index].fullWidth)
+                                                fullWidth:parts.isEmpty ? false : parts[index].fullWidth,
+                                                indented:parts.isEmpty ? false : parts[index].indented)
                 let runs = try SemanticFlow.runs(paragraph.inlines, style: .regular, footnotes: footnotes)
                 guard runs.contains(where: { $0.footnote != nil || !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
                     throw NativePDFError.unsupported("Bibliography entries need nonempty paragraphs.")

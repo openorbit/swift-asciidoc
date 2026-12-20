@@ -61,7 +61,7 @@
       <div class="csl-entry" style="display:contents;line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
       {% if item.bibliographyParts %}
       {% for part in item.bibliographyParts %}
-        {% if part.fullWidth %}<div class="csl-block" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1 / -1;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>
+        {% if part.fullWidth %}<div class="{% if part.indented %}csl-indent{% else %}csl-block{% endif %}" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1 / -1;{% if part.indented %}margin-left:2em;{% endif %}{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>
         {% else %}<div class="csl-left-margin" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1;text-align:right;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.label }}</div><div class="csl-right-inline" style="grid-column:2;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>{% endif %}
       {% endfor %}
       {% else %}

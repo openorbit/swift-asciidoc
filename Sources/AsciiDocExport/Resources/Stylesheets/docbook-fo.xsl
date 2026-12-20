@@ -17,4 +17,10 @@
       <xsl:apply-templates/>
     </fo:inline>
   </xsl:template>
+  <xsl:template match="d:bibliomixed[@role='csl-indent']">
+    <fo:block start-indent="2em" text-indent="0pt">
+      <xsl:attribute name="id"><xsl:call-template name="object.id"/></xsl:attribute>
+      <xsl:apply-templates mode="bibliomixed.mode"/>
+    </fo:block>
+  </xsl:template>
 </xsl:stylesheet>

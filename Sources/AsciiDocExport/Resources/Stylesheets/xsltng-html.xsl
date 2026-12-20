@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Package customization; upstream stylesheets remain unchanged. -->
-<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:d="http://docbook.org/ns/docbook" xmlns="http://www.w3.org/1999/xhtml" exclude-result-prefixes="d" version="3.0">
+<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:d="http://docbook.org/ns/docbook" xmlns:m="http://docbook.org/ns/docbook/modes" xmlns="http://www.w3.org/1999/xhtml" exclude-result-prefixes="d m" version="3.0">
   <xsl:import href="docbook-xsltng-2.7.1/xslt/docbook.xsl"/>
   <xsl:param name="resource-base-uri" select="'asciidoc-xsltng-2.7.1/'"/>
   <xsl:template match="d:emphasis[@role=('italic','normal','normal-weight','smallcaps','normal-variant')]">
@@ -11,5 +11,8 @@
         else if (@role='smallcaps') then 'font-variant:small-caps;' else 'font-variant:normal;'"/>
       <xsl:apply-templates/>
     </span>
+  </xsl:template>
+  <xsl:template match="d:bibliomixed[@role='csl-indent']" mode="m:docbook">
+    <div class="csl-indent" style="margin-left:2em"><xsl:next-match/></div>
   </xsl:template>
 </xsl:stylesheet>

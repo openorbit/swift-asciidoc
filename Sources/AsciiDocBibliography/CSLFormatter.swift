@@ -334,7 +334,7 @@ private struct CSLFormatter {
             pending = .init()
         }
         for piece in try bibliographyPieces(nodes,item:item,options:options) {
-            if piece.display == "block" { flush() }
+            if piece.display == "block" || piece.display == "indent" { flush() }
             var value = piece.value
             if piece.display == "left-margin", parts.isEmpty, pending.empty,
                value.leadingStyleSpace, value.label.plainText().first == " " {
@@ -344,8 +344,8 @@ private struct CSLFormatter {
                 value.labelProtectedCase = Set(value.labelProtectedCase.filter { $0 > 0 }.map { $0-1 })
                 value.leadingStyleSpace = false
             }
-            if piece.display == "block" {
-                if !value.empty { parts.append(.init(body:value.nodes,fullWidth:true)); values.append(value) }
+            if piece.display == "block" || piece.display == "indent" {
+                if !value.empty { parts.append(.init(body:value.nodes,fullWidth:true,indented:piece.display == "indent")); values.append(value) }
             } else {
                 pending = join([pending,value],delimiter:piece.continuesContainer ? "" : layout["delimiter"] ?? "")
                 if piece.display == "right-inline" { flush() }
@@ -559,7 +559,7 @@ private struct CSLFormatter {
         var regions: [CSLCaseRegion] = [], locations: [(Int,Bool)] = []
         var boundary = false, labelPending = false
         for (index,piece) in input.enumerated() {
-            if piece.display == "block" { boundary = true; labelPending = false }
+            if piece.display == "block" || piece.display == "indent" { boundary = true; labelPending = false }
             if !piece.value.label.plainText().isEmpty {
                 regions.append(.init(nodes:piece.value.label,protectedCase:piece.value.labelProtectedCase,separator:boundary ? "\n" : ""))
                 locations.append((index,true))
@@ -570,7 +570,7 @@ private struct CSLFormatter {
                 locations.append((index,false))
                 boundary = false; labelPending = false
             }
-            if piece.display == "block" || piece.display == "right-inline" { boundary = true; labelPending = false }
+            if piece.display == "block" || piece.display == "indent" || piece.display == "right-inline" { boundary = true; labelPending = false }
         }
         let language = catalog[item.id]?["language"]?.string
         let enabled = form != .title || CSLWordCase.isEnglish(language:language,defaultLocale:style.root["default-locale"])

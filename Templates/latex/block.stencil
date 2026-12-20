@@ -48,7 +48,7 @@
 {% if item.bibliographyParts %}
 \item[] \label{ {{ item.id }} }
 {% for part in item.bibliographyParts %}
-\par\noindent {% if part.label %}{{ part.label }}\quad {% endif %}{{ part.body }}
+{% if part.indented %}\par{\leftskip=2em\relax\parindent=0pt\noindent {{ part.body }}\par}{% else %}\par\noindent {% if part.label %}{{ part.label }}\quad {% endif %}{{ part.body }}{% endif %}
 {% endfor %}
 {% else %}
 \item[{{ item.bibliographyLabel }}] \label{ {{ item.id }} } {{ item.principalHTML }}
