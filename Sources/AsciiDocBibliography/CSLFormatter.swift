@@ -323,15 +323,18 @@ private struct CSLFormatter {
         defer { quoteDepth = depth }
         if layout["quotes"] == "true" { quoteDepth += 1 }
         var parts: [AdocBibliographyPart] = [], values: [CSLFragment] = [], pending = CSLFragment()
+        var pendingExplicitDisplay = false
         func flush() {
             if !pending.nodes.isEmpty || !pending.label.isEmpty {
                 let labelOnly = pending.nodes.isEmpty
                 parts.append(.init(label:labelOnly ? [] : pending.label,
                                    body:labelOnly ? pending.label : pending.nodes,
-                                   fullWidth:labelOnly || pending.label.isEmpty))
+                                   fullWidth:labelOnly || pending.label.isEmpty,
+                                   display:!pendingExplicitDisplay && pending.label.isEmpty ? .flow : nil))
                 values.append(labelOnly ? bibliographyLabel(pending) : pending)
             }
             pending = .init()
+            pendingExplicitDisplay = false
         }
         for piece in try bibliographyPieces(nodes,item:item,options:options) {
             if piece.display == "block" || piece.display == "indent" { flush() }
@@ -347,6 +350,7 @@ private struct CSLFormatter {
             if piece.display == "block" || piece.display == "indent" {
                 if !value.empty { parts.append(.init(body:value.nodes,fullWidth:true,indented:piece.display == "indent")); values.append(value) }
             } else {
+                if piece.display != nil, !value.plain.isEmpty || !value.label.plainText().isEmpty { pendingExplicitDisplay = true }
                 pending = join([pending,value],delimiter:piece.continuesContainer ? "" : layout["delimiter"] ?? "")
                 if piece.display == "right-inline" { flush() }
             }

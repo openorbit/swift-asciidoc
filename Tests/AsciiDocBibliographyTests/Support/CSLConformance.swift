@@ -196,7 +196,8 @@ enum CSLConformance {
             let body: String
             if !entry.parts.isEmpty {
                 body = entry.parts.map { part in
-                    part.fullWidth ? "<div class=\""+(part.indented ? "csl-indent" : "csl-block")+"\">"+html(part.body)+"</div>" :
+                    if part.display == .flow { return html(part.body) }
+                    return part.fullWidth ? "<div class=\""+(part.indented ? "csl-indent" : "csl-block")+"\">"+html(part.body)+"</div>" :
                         "<div class=\"csl-left-margin\">"+html(part.label)+"</div><div class=\"csl-right-inline\">"+html(part.body)+"</div>"
                 }.joined()
             } else if !entry.label.isEmpty {

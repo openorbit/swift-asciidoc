@@ -657,7 +657,7 @@ public final class DocumentRenderer {
         if let bibliography = item.bibliography {
             ctx["bibliographyParts"] = bibliography.parts.enumerated().map { index, part -> [String:Any] in
                 ["label":renderInlines(part.label,context:context),"body":renderInlines(part.body,context:context),
-                 "fullWidth":part.fullWidth,"indented":part.indented,"first":index == 0,"last":index == bibliography.parts.count-1]
+                 "fullWidth":part.fullWidth,"indented":part.indented,"flow":part.display == .flow,"first":index == 0,"last":index == bibliography.parts.count-1]
             }
             ctx["bibliographyLabel"] = renderInlines(bibliography.label, context:context)
             ctx["bibliographyLineSpacing"] = bibliography.lineSpacing

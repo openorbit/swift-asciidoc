@@ -1178,6 +1178,15 @@ The interpreter supports:
   word-case scopes retain their normal behavior. The indent follows the
   [CSL display model](https://docs.citationstyles.org/en/stable/specification.html#display);
   the specification leaves its standard amount to the renderer.
+  Semantic parts distinguish `display: .flow`, `.block`, `.indent` and `.row`.
+  Ordinary text surrounding display regions retains `.flow` instead of acquiring
+  an explicit block directive. HTML places it in an entry-body layout container
+  without the `csl-block` class, and DocBook omits the explicit block role.
+  The conformance serializer emits its plain inline content. Native PDF and
+  LaTeX retain the existing full-width paragraph geometry and anchors.
+  The existing `fullWidth` and `indented` initializers/accessors remain available,
+  derived from the display kind. Missing explicit fields do not reclassify
+  visible implicit text.
   Actual nested display fields and `second-field-align`
   combined with blocks remain explicitly unsupported.
   Macro display-field expansion is bounded, in addition to the existing XML and
@@ -2282,6 +2291,23 @@ a CLI-generated LaTeX document compiles with pdfLaTeX, and PDF text coordinates
 confirm distinct paragraphs, a two-em annotation inset and a normal following
 paragraph. Nested display geometry and second-field alignment combined with
 blocks remain separate work.
+
+Preserving implicit flow fixes `display_DisplayBlock`, bringing the corpus to
+678 passes, 62 mismatches, 97 unsupported and 8 unadapted cases, with no unexpected
+errors. Every previously passing case and compared output is unchanged. The
+single mismatch-to-pass transition is recorded in the baseline. The adapter now
+serializes the formatter's flow provenance; comparison rules and upstream
+fixtures are unchanged.
+
+Seven additional Swift Testing regressions cover implicit groups before
+annotations, interleaved explicit/implicit regions, missing explicit fields,
+conditional macro provenance, quote/word-case scopes, entry anchors, source
+preservation, all publication backends and unchanged native geometry. The
+semantic display kind distinguishes flow, block, indent and row while retaining
+the existing geometry initializers and accessors. The full suite passes
+1,310 tests. This resolves the implicit-flow serialization gap described above;
+nested display geometry and second-field alignment combined with blocks remain
+separate work.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

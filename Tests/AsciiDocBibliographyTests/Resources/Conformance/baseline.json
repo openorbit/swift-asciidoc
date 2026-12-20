@@ -1795,10 +1795,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "1f75e3c9021e7674",
+      "actualFingerprint" : "deb643e4d01a479c",
       "id" : "display_DisplayBlock",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "id" : "display_LostSuffix",

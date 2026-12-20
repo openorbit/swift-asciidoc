@@ -43,7 +43,7 @@
     <bibliodiv role="csl-entry" xml:id="{{ item.id }}">
       {% if item.bibliographyParts %}
       {% for part in item.bibliographyParts %}
-      {% if part.fullWidth %}<bibliomixed role="{% if part.indented %}csl-indent{% else %}csl-block{% endif %}">{{ part.body }}</bibliomixed>{% else %}<bibliomixed><phrase role="csl-label">{{ part.label }}</phrase> {{ part.body }}</bibliomixed>{% endif %}
+      {% if part.fullWidth %}<bibliomixed{% if part.flow %}{% else %} role="{% if part.indented %}csl-indent{% else %}csl-block{% endif %}"{% endif %}>{{ part.body }}</bibliomixed>{% else %}<bibliomixed><phrase role="csl-label">{{ part.label }}</phrase> {{ part.body }}</bibliomixed>{% endif %}
       {% endfor %}
       {% else %}<bibliomixed>{% if item.bibliographyLabel %}<phrase role="csl-label">{{ item.bibliographyLabel }}</phrase> {% endif %}{{ item.principalHTML }}</bibliomixed>{% endif %}
     </bibliodiv>

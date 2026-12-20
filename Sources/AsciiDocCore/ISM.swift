@@ -310,12 +310,29 @@ public enum AdocListKind: Sendable, Equatable {
 
 /// One full-width/indented bibliography block or a label/body row, in source order.
 public struct AdocBibliographyPart: Sendable, Equatable {
+    public enum Display: Sendable, Equatable {
+        case flow, block, indent, row
+    }
     public var label: [AdocInline]
     public var body: [AdocInline]
-    public var fullWidth: Bool
-    public var indented: Bool
-    public init(label: [AdocInline] = [], body: [AdocInline], fullWidth: Bool = false, indented: Bool = false) {
-        self.label = label; self.body = body; self.fullWidth = fullWidth || indented; self.indented = indented
+    public var display: Display
+    public var fullWidth: Bool {
+        get { display != .row }
+        set {
+            if !newValue { display = .row }
+            else if display == .row { display = .block }
+        }
+    }
+    public var indented: Bool {
+        get { display == .indent }
+        set {
+            if newValue { display = .indent }
+            else if display == .indent { display = .block }
+        }
+    }
+    public init(label: [AdocInline] = [], body: [AdocInline], fullWidth: Bool = false, indented: Bool = false, display: Display? = nil) {
+        self.label = label; self.body = body
+        self.display = display ?? (indented ? .indent : fullWidth ? .block : .row)
     }
 }
 
