@@ -73,6 +73,13 @@ struct CSLYearCollapseTests {
         let rule = #"<group delimiter=" "><names variable="author"><name form="short" initialize-with=". "/></names><date variable="issued"><date-part name="year"/></date></group>"#
         #expect(try helper.format(authors,style:style(rule,options:#"disambiguate-add-givenname="true""#)).citations[0].plainText() == "A. Gray 2000, 2000; B. Gray 2000")
     }
+    @Test func suffixAssignmentUsesBibliographyOrderWhileUnsortedCitesKeepInputOrder() throws {
+        let records = try [helper.item("b"),helper.item("a")]
+        let xml = #"<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text"><citation collapse="year" disambiguate-add-year-suffix="true"><layout delimiter="; "><group delimiter=" "><names variable="author"><name form="short"/></names><date variable="issued"><date-part name="year"/></date></group></layout></citation><bibliography><sort><key variable="title"/></sort><layout><text variable="title"/></layout></bibliography></style>"#
+        let result = try helper.format(records,style:CSLStyle(xml:xml))
+        #expect(result.citations[0].plainText() == "Gray 2000b, 2000a")
+        #expect(result.bibliography.map(\.id) == ["a","b"])
+    }
     @Test func suppressedDateFallbackDoesNotConsumeTheFirstVisibleYearSuffix() throws {
         let original: CSLValue = .object(["date-parts":.array([.array([.number(2001)])])])
         let records = try [helper.item("a",extra:["author":.array([]),"original-date":original]),helper.item("b",extra:["author":.array([]),"original-date":original])]

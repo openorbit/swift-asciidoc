@@ -41,6 +41,8 @@ public struct CSLStyle: Sendable {
     public var lineSpacing: Double { Double(bibliography?["line-spacing"] ?? "1")! }
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
+    static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
+
     public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
         root = try CSLXML.parse(xml)
         guard root.name == "style", root["version"] == "1.0",
@@ -325,7 +327,7 @@ public struct CSLStyle: Sendable {
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
             "names-use-last":["true","false"],"et-al-use-last":["true","false"],"delimiter-precedes-et-al":["always","never","contextual","after-inverted-name"],"delimiter-precedes-last":["always","never","contextual","after-inverted-name"],"plural":["always","never","contextual","true","false"]]
         for (key, values) in enums where !(node.name == "term" && key == "match") { if let value = node[key], !values.contains(value) { throw CSLError("Unsupported CSL \(key)=\(value).") } }
-        for key in ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"] {
+        for key in Self.boundedIntegerOptions {
             if let raw = node[key] {
                 let allowsZero = ["entry-spacing","et-al-use-first","et-al-subsequent-use-first"].contains(key)
                 guard let value = Int(raw), value >= (allowsZero ? 0 : 1), value <= 100 else { throw CSLError("Invalid CSL \(key).") }
@@ -484,6 +486,8 @@ public struct CSLStyle: Sendable {
 }
 
 private final class CSLXML: NSObject, XMLParserDelegate {
+    private static let integerOptions = Set(CSLStyle.boundedIntegerOptions).union(["near-note-distance"])
+    private static let xmlWhitespace = CharacterSet(charactersIn:" \t\r\n")
     var stack: [CSLNode] = []
     var root: CSLNode?
     var failure: String?
@@ -500,6 +504,13 @@ private final class CSLXML: NSObject, XMLParserDelegate {
         if stack.count >= 64 || count > 20_000 { failure = "CSL XML nesting or node limit exceeded."; parser.abortParsing(); return }
         if namespaceURI != "http://purl.org/net/xbiblio/csl", !stack.contains(where: { $0.name == "info" }) {
             failure = "CSL XML requires the CSL namespace."; parser.abortParsing(); return
+        }
+        // XML Schema integer values collapse XML whitespace. Normalize the
+        // numeric options once so validation, inheritance and rendering agree;
+        // literal values, affixes and term text keep their supplied spacing.
+        var attributes = attributes
+        for key in Self.integerOptions {
+            if let raw = attributes[key] { attributes[key] = raw.trimmingCharacters(in:Self.xmlWhitespace) }
         }
         stack.append(.init(name:name,attributes:attributes))
     }

@@ -156,6 +156,13 @@ The interpreter supports:
 - Independent `version="1.0"`, `class="in-text"` and `class="note"` styles, a required
   citation layout and optional bibliography layout, named macros, and variable/macro
   sort keys with ascending/descending order.
+- Integer style options accept surrounding XML whitespace (space, tab, carriage
+  return and line feed), including character references. The loader normalizes
+  these options once, so validation, inherited name limits, sort-key overrides,
+  note distance and bibliography spacing use the same value. Existing bounds
+  still apply; internal whitespace, fractional values and non-XML whitespace
+  such as nonbreaking spaces are rejected. Literal text, affixes, delimiters,
+  locale terms and imported CSL-JSON retain their supplied spacing.
 - Missing/empty whole sort keys follow populated keys in both ascending and
   descending sorts, for direct variables and macros. When both keys are empty,
   comparison continues to the next key; complete ties retain citation/input
@@ -376,6 +383,11 @@ The interpreter supports:
   conditions alone do not disable automatic placement. Direct and macro citation
   sort keys for suffixes follow assignment order beyond `z`. Generated values take precedence
   over any input `year-suffix` field.
+  Assignment does not sort cites: without a citation `sort`, input order is
+  retained through grouping/collapse, even when it yields `2000b, 2000a` after
+  suffixes are assigned in bibliography order. This follows the
+  [CSL sorting rule](https://docs.citationstyles.org/en/stable/specification.html#sorting)
+  rather than silently imposing an ascending suffix sort.
   Ambiguity confined to ibid/near-note-specific branches remains outside this
   increment. HTML, DocBook and native PDF use
   the same generated inlines.
@@ -2477,6 +2489,24 @@ unchanged US English defaults, instance isolation, source preservation and all
 publication backends. The full suite passes 1,359 tests. The official en-GB XML
 is bundled unchanged with its pinned provenance, contributor attribution and
 CC BY-SA 3.0 license text; other locales still require supplied XML.
+
+Integer-option XML whitespace normalization enables
+`quotes_QuotesUnderQuotesFalse`, bringing the corpus to 687 passes,
+60 mismatches, 90 unsupported and 8 unadapted cases, with no unexpected errors.
+Every previously passing case and compared output is unchanged. The single
+unsupported-to-pass transition is recorded in the baseline; no adapter, fixture
+or comparison-rule changes are involved.
+
+Eight additional Swift Testing regressions cover XML whitespace character
+references, inherited/local/subsequent name limits, zero retained names,
+macro-sort overrides, bibliography spacing, note-distance boundaries, invalid
+integers on unused branches, untouched prose/affixes/terms, source preservation
+and all publication backends. They also preserve unsorted citation input order
+when bibliography-based suffix assignment yields descending suffix labels.
+The full suite passes 1,367 tests. The remaining
+`disambiguate_InitializeWithButNoDisambiguation` fixture difference is retained:
+its expected implicit suffix reordering conflicts with the specified behavior
+without a citation sort.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
