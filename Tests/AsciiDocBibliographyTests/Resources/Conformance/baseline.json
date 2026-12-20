@@ -1404,9 +1404,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "5d37d92282234d10",
       "id" : "disambiguate_AllNamesWithInitialsBibliography",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "8a7d7392a38245b2",
@@ -1565,9 +1566,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9b35f4e4d947a04d",
       "id" : "disambiguate_DisambiguateTrueAndYearSuffixOne",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "7f9c03025ae057d3",
@@ -1630,9 +1632,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "409986c3d2ccd411",
       "id" : "disambiguate_InitializeWithButNoDisambiguation",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "3d1bf013e177d5d4",
@@ -1671,9 +1674,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "257f32b5a76169da",
       "id" : "disambiguate_SetsOfNames",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "9f321951b005d07f",
@@ -2779,9 +2783,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "fc6fbd96c5884126",
       "id" : "name_CiteGroupDelimiterWithYearCollapse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "f1b2da845b8b1fa0",

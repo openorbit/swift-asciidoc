@@ -34,6 +34,10 @@ Project code is licensed under the Apache License, Version 2.0.
 Bundled third-party stylesheets and browser assets retain their own licenses;
 see <<bundled-stylesheets>>. Bundled native PDF fonts, hyphenation data, and
 `swift-pdf` retain their own licenses; see link:Documentation/NativePDF.md#provenance-and-licenses[native PDF provenance].
+The bundled British English CSL locale is provided by the
+https://citationstyles.org/[CSL project] under CC BY-SA 3.0 Unported;
+link:Sources/AsciiDocBibliography/Resources/Locales/README.md[locale provenance and licensing]
+records the pinned source, contributor credits and accompanying license text.
 
 == Build
 

@@ -68,13 +68,21 @@ public struct CSLStyle: Sendable {
         var dateFormats = Self.englishDates
         var localeRules = CSLLocaleRules()
         var externalLocale: CSLNode?
-        if let localeXML {
+        let selectedLocaleXML: String?
+        if let localeXML { selectedLocaleXML = localeXML }
+        else if locale == "en-GB" {
+            guard let url = Bundle.module.url(forResource:"locales-en-GB",withExtension:"xml",subdirectory:"Locales") else {
+                throw CSLError("Bundled CSL locale en-GB is missing.")
+            }
+            selectedLocaleXML = try String(contentsOf:url,encoding:.utf8)
+        } else { selectedLocaleXML = nil }
+        if let localeXML = selectedLocaleXML {
             let node = try CSLXML.parse(localeXML)
             externalLocale = node
             guard node.name == "locale", node["xml:lang"] == locale else { throw CSLError("CSL locale XML must match \(locale).") }
             try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
         } else if locale != "en-US" && locale != "en" {
-            throw CSLError("Supply locale XML for CSL locale \(locale). Only en-US terms are built in.")
+            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en) and en-GB.")
         }
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.
@@ -388,7 +396,7 @@ public struct CSLStyle: Sendable {
             terms[key+":plural"] = term.child("multiple")?.text ?? term.text
         }
     }
-    // Project-authored minimal English formats; no locale file is bundled.
+    // Project-authored minimal US English fallback formats.
     static let englishDates: [String:CSLNode] = [
         "text": .init(name:"date",attributes:["form":"text","delimiter":" "],children:[
             .init(name:"date-part",attributes:["name":"month"]),

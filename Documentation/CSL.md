@@ -1010,8 +1010,16 @@ The interpreter supports:
   within the suffix remains in its supplied position. Both affix quote passes
   apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
-  English terms are built in. Other locales require an explicitly supplied local
-  XML file (`csl-locale` and `csl-locale-file`); locale XML supports terms, date templates, and both locale grammar options.
+  US English (`en-US`, also selected by `en`) uses the project-authored fallback.
+  British English (`en-GB`) loads a pinned, bundled locale from the
+  [CSL project](https://citationstyles.org/), including its terms, date templates
+  and punctuation rules. The unmodified locale data is licensed under CC BY-SA
+  3.0; provenance, attribution and the license text are bundled in
+  [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
+  Other locales require an explicitly supplied local XML file (`csl-locale`
+  and `csl-locale-file`). Explicit locale XML takes precedence over bundled
+  selection; style-local generic, language and dialect overrides apply afterward.
+  Locale XML supports terms, date templates and both locale grammar options.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
   alongside page and volume. Numeric metadata labels include chapter-number,
@@ -2448,6 +2456,27 @@ opt-in particle inference, sorting, repeated-author identity, source preservatio
 and all publication backends. The full suite passes 1,352 tests. Suffix rescue
 uses a derived name view; it does not rewrite catalog records or broaden
 automatic particle inference.
+
+Bundled British English enables four further corpus passes:
+`disambiguate_AllNamesWithInitialsBibliography`,
+`disambiguate_DisambiguateTrueAndYearSuffixOne`, `disambiguate_SetsOfNames`
+and `name_CiteGroupDelimiterWithYearCollapse`. The corpus now has 686 passes,
+60 mismatches, 91 unsupported and 8 unadapted cases, with no unexpected errors.
+Every previously passing case and compared output is unchanged. The newly
+evaluated `disambiguate_InitializeWithButNoDisambiguation` exposes a year-suffix
+ordering mismatch (`1965b, 1965a` rather than `1965a, 1965b`);
+`quotes_QuotesUnderQuotesFalse` remains unsupported because its whitespace-bearing
+`et-al-use-first="3 "` is rejected by the current numeric validation. These five
+status/output transitions are recorded in the baseline;
+no adapter, fixture or comparison-rule changes are involved.
+
+Seven additional Swift Testing regressions cover locale selection, text/numeric
+dates, nested quotes, punctuation placement, generic/language/dialect override
+precedence, explicit empty terms, external XML precedence and language checks,
+unchanged US English defaults, instance isolation, source preservation and all
+publication backends. The full suite passes 1,359 tests. The official en-GB XML
+is bundled unchanged with its pinned provenance, contributor attribution and
+CC BY-SA 3.0 license text; other locales still require supplied XML.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
