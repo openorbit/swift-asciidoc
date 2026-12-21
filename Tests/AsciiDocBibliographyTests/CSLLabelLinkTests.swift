@@ -78,7 +78,7 @@ struct CSLLabelLinkTests {
         #expect(source.fields == original)
     }
     @Test func unsupportedTargetsAndNestedLinksStillFail() throws {
-        for target in ["#local","relative.pdf","javascript:alert(1)","https://example.com\n"] {
+        for target in ["#missing","relative.pdf","javascript:alert(1)","https://example.com\n"] {
             #expect(throws:NativePDFError.self) { try layout([.link(target:target,text:[.text("REF",span:nil)],span:nil)]) }
         }
         let nested: [AdocInline] = [.link(target:"https://example.com",text:[.link(target:"https://example.org",text:[.text("REF",span:nil)],span:nil)],span:nil)]

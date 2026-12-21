@@ -85,8 +85,10 @@ Labels are single-line styled text and may contain HTTP(S)/mailto links.
 Linked fragments retain their fonts and scripts, paint with the link color and
 underline, and receive annotations over their measured gutter positions. Plain
 prefixes/suffixes remain outside the annotations. Empty link text displays the
-URI. Local cross-references, nested links, math, notes, opaque content and
-control characters in labels are unsupported. Custom font sets need a
+URI. Local explicit block references also receive annotations. Empty `xref`
+text resolves to the target label before the gutter is measured; explicit text
+keeps its font/script styling. Missing targets, cross-document references, nested
+links, math, notes, opaque content and control characters in labels are unsupported. Custom font sets need a
 `boldItalic` face when label styling combines bold and italic.
 
 Underline decoration follows font/script scopes and supports explicit resets.

@@ -394,7 +394,15 @@ enum SemanticFlow {
         let noteNumbers = try counters.apply(to: &result)
         result = CaptionPolicies.relocate(result)
         let labels = try NavigationResolver.labels(result)
-        for index in result.indices { result[index].runs = try NavigationResolver.resolve(result[index].runs, labels: labels) }
+        for index in result.indices {
+            result[index].runs = try NavigationResolver.resolve(result[index].runs, labels: labels)
+            if let runs = result[index].bibliography?.labelRuns {
+                let resolved = try BibliographyFlow.resolveLabel(runs,labels:labels)
+                result[index].bibliography?.labelRuns = resolved.runs
+                result[index].bibliography?.label = resolved.text
+                result[index].marker = resolved.text
+            }
+        }
         let definitions = try footnotes.definitions(labels: labels)
         let numbered: [FootnoteDefinition]
         if noteNumbers.isEmpty { numbered = definitions }

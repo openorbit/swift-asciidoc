@@ -9,7 +9,7 @@ struct BibliographyItem {
     let id: Int
     let groupID: Int
     let key: String?
-    let label: String?
+    var label: String?
     let presentation: AdocBibliographyPresentation?
     var fullWidth = false
     var indented = false
@@ -98,6 +98,15 @@ enum BibliographyFlow {
         }
         return result
     }
+    static func resolveLabel(_ runs: [StyledRun], labels: [String:String]) throws -> (text:String,runs:[StyledRun]) {
+        let resolved = try NavigationResolver.resolve(runs,labels:labels)
+        let text = resolved.map(\.logicalText).joined()
+        guard !text.isEmpty, !text.contains(where: \.isNewline),
+              !text.unicodeScalars.contains(where:{ $0.properties.generalCategory == .control }) else {
+            throw NativePDFError.unsupported("Resolved bibliography labels require nonempty single-line text without control characters.")
+        }
+        return (text,resolved)
+    }
     private static func preparedLabel(_ source: [AdocInline]) throws -> (text: String?, runs: [StyledRun]?) {
         func supported(_ nodes: [AdocInline]) -> Bool {
             nodes.allSatisfy { node in
@@ -105,23 +114,20 @@ enum BibliographyFlow {
                 case .text: return true
                 case .styled(let children,_,_), .strong(let children,_), .emphasis(let children,_),
                      .mono(let children,_), .superscript(let children,_), .subscript(let children,_): return supported(children)
-                case .link(_,let children,_): return supported(children)
+                case .link(_,let children,_), .xref(_,let children,_): return supported(children)
                 default: return false
                 }
             }
         }
-        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text and URI links; cross-references, math, notes and opaque content are unsupported.") }
+        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text and links; math, notes and opaque content are unsupported.") }
         let nodes = AdocInlineAlignment.resolved(source)
         let plain = nodes.allSatisfy { if case .text = $0 { true } else { false } }
         let runs = plain ? nil : try SemanticFlow.runs(nodes,style:.regular)
-        guard runs?.allSatisfy({ $0.link == nil || $0.link?.kind == .uri }) ?? true else {
-            throw NativePDFError.unsupported("Bibliography label links require an absolute HTTP(S)/mailto URI.")
-        }
         let text = runs?.map(\.logicalText).joined() ?? nodes.plainText()
         guard !text.contains(where: \.isNewline), !text.unicodeScalars.contains(where:{ $0.properties.generalCategory == .control }) else {
             throw NativePDFError.unsupported("Native bibliography labels require single-line text without control characters.")
         }
-        guard !text.isEmpty else { return (nil,nil) }
+        guard !text.isEmpty || runs?.contains(where:{ $0.link?.kind == .internalID }) == true else { return (nil,nil) }
         return (text,runs)
     }
 }

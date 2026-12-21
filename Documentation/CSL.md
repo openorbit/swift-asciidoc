@@ -1369,8 +1369,11 @@ single-line font styling, synthesized small caps, code text and script/baseline
 changes, with widths measured from the actual styled runs. Label HTTP(S)/mailto
 links paint and receive annotations in the measured gutter, including styled and
 script fragments. Presentation clients supply semantic link nodes; ordinary CSL
-URL fields retain their existing text behavior. Empty link text uses the URI. Local cross-references, nested
-links, math, notes, opaque content and control characters produce explicit errors.
+URL fields retain their existing text behavior. Empty URI-link text uses the URI.
+Local explicit block references are resolved before gutter measurement; an empty
+`xref` uses its target label. Explicit reference text keeps its styles. Missing
+targets, cross-document references, nested links, math, notes, opaque content and
+control characters produce explicit errors.
 
 ## Library API
 
@@ -2835,6 +2838,20 @@ The full suite passes 1,455 tests. Label painting retains font/script styles and
 uses the native link color and underline. Ordinary CSL URL fields keep their
 existing text behavior; presentation clients supply semantic links. Math,
 notes, opaque content and local cross-references remain unsupported in labels.
+
+Local native bibliography label cross-references retain 717 corpus passes,
+65 mismatches, 55 unsupported and 8 unadapted cases, with no unexpected errors.
+Every status and compared output is unchanged, so no baseline, adapter, fixture
+or comparison-rule changes are involved.
+
+Four additional Swift Testing regressions cover forward references with empty
+text, flush/margin measurement and annotations, PDF destinations, consistent
+marker/entry metadata, source preservation, explicitly styled reference text,
+local links, unresolved/cross-document targets, and empty or control-bearing
+resolved labels. The full suite passes 1,459 tests. Label runs resolve through
+the existing explicit block registry before gutter measurement. An empty `xref`
+uses the target label; supplied text retains its styling. Nested links, math,
+notes and opaque label content remain unsupported.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
