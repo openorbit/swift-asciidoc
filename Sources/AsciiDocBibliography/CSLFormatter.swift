@@ -23,10 +23,6 @@ public struct CSLCitation: Sendable, Equatable {
     var noteHasMultipleCites = false
     public init(items: [CSLCitationItem], noteIndex: Int = 0) { self.items = items; self.noteIndex = noteIndex }
 }
-public enum CSLBibliographyDiagnostic: Sendable, Equatable {
-    /// A numbered style reserved a slot but produced no label or body text.
-    case noPrintedForm(citationNumber: Int)
-}
 public struct CSLFormattedEntry: Sendable, Equatable {
     public let id: String
     public let label: [AdocInline]
@@ -40,12 +36,15 @@ public struct CSLFormattedEntry: Sendable, Equatable {
     var publicationForm: CSLFormattedEntry? {
         guard !isOmitted else { return nil }
         guard case .noPrintedForm(let number) = diagnostic else { return self }
-        return .init(id:id,label:[],body:[.text("\(number). [CSL STYLE ERROR: reference with no printed form.]",span:nil)],citation:citation,diagnostic:diagnostic)
+        return .init(id:id,label:[],body:[.text("\(number). \(CSLDiagnosticRendering.noPrintedForm)",span:nil)],citation:citation,diagnostic:diagnostic)
     }
 }
 public struct CSLResult: Sendable, Equatable {
     public let citations: [[AdocInline]]
     public let bibliography: [CSLFormattedEntry]
+    /// Aligned with raw citations; diagnostic text belongs to the publication view.
+    public var citationDiagnostics: [CSLCitationDiagnostic?] { citations.map(CSLDiagnosticRendering.diagnostic) }
+    public var visibleCitations: [[AdocInline]] { citations.map(CSLDiagnosticRendering.citation) }
     public var visibleBibliography: [CSLFormattedEntry] { bibliography.compactMap(\.publicationForm) }
 }
 

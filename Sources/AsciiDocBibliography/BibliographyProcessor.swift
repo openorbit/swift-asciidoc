@@ -90,13 +90,14 @@ public struct BibliographyProcessor: Sendable {
                 includeBibliography:requested.contains(index),
                 destination: { Self.anchor(context.category,$0) })
             formatted[index] = result
+            let publicationCitations = result.visibleCitations
             for (local,occurrence) in occurrences.enumerated() {
                 if cited[occurrence].name == "bibitem" {
                     let id = cited[occurrence].citation.items[0].id
                     let raw = result.bibliography.first { $0.id == id }!
                     let entry = raw.publicationForm ?? raw
                     byOccurrence[occurrence] = entry.label + (entry.label.isEmpty ? [] : [.text(" ",span:nil)]) + entry.body
-                } else { byOccurrence[occurrence] = result.citations[local] }
+                } else { byOccurrence[occurrence] = publicationCitations[local] }
             }
         }
         var occurrence = 0

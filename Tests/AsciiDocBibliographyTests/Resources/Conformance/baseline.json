@@ -796,10 +796,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "cbf29ce484222325",
+      "actualFingerprint" : "b9e8285dcedf42be",
       "id" : "date_DateNoDateNoTest",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e807e2e7dcc38a0e",

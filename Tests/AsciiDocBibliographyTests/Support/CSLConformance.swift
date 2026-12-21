@@ -164,15 +164,16 @@ enum CSLConformance {
                 let update = last!
                 if mode == "citation" {
                     let changed = Set(update.changes.map(\.id))
+                    let visible = update.result.visibleCitations
                     actual = update.order.enumerated().map { index, reference in
-                        (changed.contains(reference.id) ? ">>" : "..") + "[\(index)] " + html(update.result.citations[index])
+                        (changed.contains(reference.id) ? ">>" : "..") + "[\(index)] " + html(visible[index])
                     }.joined(separator:"\n")
                 } else { actual = bibliography(update.result) }
             } else {
                 let clusters = fixture.clusters ?? [.init(items:items.map { .init(id:$0.id) })]
                 let result = try style.format(items:items,citations:clusters,includeUncited:true,
                                               includeBibliography:mode == "bibliography",linkCitations:false)
-                if mode == "citation" { actual = result.citations.map(html).joined(separator:"\n") }
+                if mode == "citation" { actual = result.visibleCitations.map(html).joined(separator:"\n") }
                 else { actual = bibliography(result) }
             }
             stage = "comparison"

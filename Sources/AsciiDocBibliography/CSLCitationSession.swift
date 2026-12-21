@@ -12,6 +12,8 @@ public struct CSLCitationReference: Sendable, Equatable {
 public struct CSLCitationChange: Sendable, Equatable {
     public let id: String
     public let index: Int
+    /// Publication text, including missing-form diagnostics. Raw text remains
+    /// available in the update result's citations array.
     public let inlines: [AdocInline]
 }
 
@@ -87,12 +89,13 @@ public struct CSLCitationSession: Sendable {
             for id in Set(old.keys).union(new.keys) where old[id] != new[id] { changedFirstNotes.insert(id) }
         }
         let oldIndices = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element.id,$0.offset) })
+        let previousVisible = result.visibleCitations, visible = formatted.visibleCitations
         let changes = references.enumerated().compactMap { index, reference -> CSLCitationChange? in
             let old = oldIndices[reference.id]
             let dependencyChanged = !changedFirstNotes.isEmpty && reference.noteIndex > 0 && candidate[reference.id]!.recordsHistory
                 && candidate[reference.id]!.items.contains { changedFirstNotes.contains($0.id) }
-            guard reference.id == editedID || old == nil || dependencyChanged || old.map({ result.citations[$0] != formatted.citations[index] }) == true else { return nil }
-            return .init(id:reference.id,index:index,inlines:formatted.citations[index])
+            guard reference.id == editedID || old == nil || dependencyChanged || old.map({ previousVisible[$0] != visible[index] }) == true else { return nil }
+            return .init(id:reference.id,index:index,inlines:visible[index])
         }
         let active = Set(references.map(\.id))
         let update = CSLCitationUpdate(order:references,result:formatted,changes:changes,

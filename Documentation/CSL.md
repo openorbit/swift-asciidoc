@@ -1540,6 +1540,22 @@ the same fallback; citation text and links keep their existing behavior, with a
 real target at the diagnostic row. Visible label-only entries remain printable
 forms, and unnumbered omissions do not acquire numbered diagnostics.
 
+Completely empty citation clusters receive an aligned optional
+`CSLCitationDiagnostic.noPrintedForm` in `CSLResult.citationDiagnostics`.
+`CSLResult.citations` retains the raw formatted arrays; `visibleCitations` supplies
+`[CSL STYLE ERROR: reference with no printed form.]` for an empty cluster. The
+document processor, incremental session change text and conformance serializer
+use that same publication view. Session snapshots retain raw citations, and
+`CSLCitationChange.inlines` is ready for publication. A session with no citations
+has no diagnostics or placeholder citation.
+
+This fallback is applied after formatting, keeping ambiguity probes, sorting,
+year-suffix assignment and note history unchanged. Nonempty output retains its
+fonts and links, and literal whitespace is preserved. The diagnostic has no
+invented bibliography link. This is a whole-cluster diagnostic: an otherwise
+printed cluster does not gain a separate warning for an item that contributes
+no text. Individual bibliography-entry citation helpers remain raw output.
+
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
 DocBook uses `link`, `bibliolist`, and `bibliomixed`; structured block entries use
 `bibliography`/`bibliodiv` groups with ordered `bibliomixed` parts, preserving the formatted text,
@@ -1623,7 +1639,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 723 passes, 60 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
+baseline is 724 passes, 59 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3333,6 +3349,28 @@ conversion passes.
 other observation is unchanged. The source fixtures and output comparator were
 not altered. Empty-citation diagnostics are separate from bibliography-entry
 missing forms and remain outside this increment.
+
+Completely empty citation clusters now expose an aligned
+`CSLCitationDiagnostic.noPrintedForm` and a shared `visibleCitations` publication
+view. Raw citation arrays remain empty for inspection and ambiguity probes;
+publication adds the standard missing-form message only after formatting. The
+document processor, incremental session change text and conformance serializer
+consume that same projection. Nonempty clusters, including partially printed
+clusters and authored literal whitespace, retain their exact output. No diagnostic
+is invented for a session with no citations, and entry citation helpers remain raw.
+
+Five additional Swift Testing regressions cover raw/visible diagnostics, source
+isolation, unchanged nonempty output, ambiguity isolation, incremental transitions
+between empty and printed output, empty sessions and both note/in-text styles
+across every publication backend. The full suite passes 1,557 tests. Real CLI
+exports in both style classes pass for HTML, DocBook, LaTeX and native PDF;
+native text extraction and two-pass pdfLaTeX retain the diagnostic.
+
+`date_DateNoDateNoTest` now passes, reaching 724 passed, 59 mismatch,
+54 unsupported, 8 unadapted and 0 errors. Every prior pass and every other
+observation is unchanged. The source fixtures and output comparator were not
+altered. Diagnostics currently apply to completely empty clusters; individual
+empty items inside a partially printed cluster do not receive separate messages.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
