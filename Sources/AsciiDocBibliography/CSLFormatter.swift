@@ -172,6 +172,9 @@ private struct CSLAmbiguityItem {
 private typealias CSLAmbiguityGroup = [String:CSLAmbiguityItem]
 
 private struct CSLFormatter {
+    // Display planning decorates label/body pieces separately. Keep the
+    // inherited inline attributes in one set so both paths retain the scope.
+    private static let bibliographyInlineAttributes: Set<String> = ["font-style","font-weight","font-variant","text-decoration","vertical-align","strip-periods","text-case"]
     let style: CSLStyle
     let items: [CSLItem]
     let destination: (String) -> String
@@ -399,7 +402,7 @@ private struct CSLFormatter {
             }
             if index != parts.startIndex { attributes.removeValue(forKey:"prefix") }
             if index != parts.index(before:parts.endIndex) { attributes.removeValue(forKey:"suffix") }
-            var labelStyles = attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
+            var labelStyles = attributes.filter { Self.bibliographyInlineAttributes.contains($0.key) }
             if !parts[index].label.isEmpty, let prefix = attributes.removeValue(forKey:"prefix") {
                 // A margin label is the entry's first visible text.
                 // Layout affixes participate in its font and period scope.
@@ -505,7 +508,7 @@ private struct CSLFormatter {
                 previous = index
             }
         }
-        var attributes = node.attributes.filter { ["font-style","font-weight","font-variant","vertical-align","strip-periods","text-case"].contains($0.key) }
+        var attributes = node.attributes.filter { Self.bibliographyInlineAttributes.contains($0.key) }
         if let wordForm = node["text-case"].flatMap(CSLWordCase.Form.init(rawValue:)) {
             pieces = bibliographyWordCase(pieces,form:wordForm,stripPeriods:node["strip-periods"] == "true",item:item)
             attributes.removeValue(forKey:"text-case")

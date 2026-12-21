@@ -1187,7 +1187,9 @@ The interpreter supports:
   and script/baseline positioning. Element affixes retain their normal scope;
   layout affixes participate in the layout's decoration. Publication projection
   splits underline scopes around resets, rather than relying on a child CSS
-  declaration to cancel an ancestor's line. HTML uses decorated spans; DocBook
+  declaration to cancel an ancestor's line. Structured bibliography planning
+  retains decoration on separate label/body pieces, including inherited group,
+  macro and layout scopes; child resets keep their own boundaries. HTML uses decorated spans; DocBook
   uses the `underline` emphasis role, mapped by the package-owned HTML/FO
   wrappers; LaTeX uses breakable `\uline` from `ulem`, loaded with `normalem` in
   the bundled template. Custom LaTeX templates need the same package. Native
@@ -2962,6 +2964,19 @@ painter, and layout JSON equation records now include labels. Linked-equation
 underlines clear the complete box in both regions, with row spacing reserving
 their stroke bounds. Presentation clients supply semantic math nodes; ordinary
 CSL strings retain their existing handling.
+
+Structured bibliography underline inheritance retains 717 corpus passes,
+65 mismatches, 55 unsupported and 8 unadapted cases, with no unexpected errors.
+Every status and compared output is unchanged, so no baseline, adapter, fixture
+or comparison-rule changes are involved.
+
+Four additional Swift Testing regressions cover layout decoration on margin
+labels and affixes, group/macro scopes across displayed block/indent parts,
+child resets and re-enabled decoration, all publication backends including
+native marker runs, and source preservation. The full suite passes 1,490 tests.
+The display planner now uses one shared inherited-inline-attribute set for
+separate label/body pieces, retaining `text-decoration` in both paths. Existing
+first-field and nested-display validation remains intact.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
