@@ -1156,8 +1156,8 @@ The interpreter supports:
   British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
   `de-AT`, `de-CH`), Danish (`da-DK`), Swedish (`sv-SE`), Norwegian Bokmål
   (`nb-NO`), Norwegian Nynorsk (`nn-NO`), Finnish (`fi-FI`), Icelandic (`is-IS`),
-  Greek (`el-GR`), Romanian (`ro-RO`), Portuguese (`pt-PT`, `pt-BR`) and
-  Chinese (`zh-CN`, `zh-TW`) and Khmer (`km-KH`) load pinned, bundled locales from the
+  Greek (`el-GR`), Romanian (`ro-RO`), Portuguese (`pt-PT`, `pt-BR`),
+  Chinese (`zh-CN`, `zh-TW`), Khmer (`km-KH`) and Arabic (`ar`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
@@ -1187,6 +1187,12 @@ The interpreter supports:
   slash-separated numeric dates. The unmodified pinned file still has English
   placeholders for some general terms. Khmer dates reach shared semantic inlines;
   native painting requires a font with the appropriate glyph coverage.
+  Arabic loads its language-level locale directly; region selections such as
+  `ar-EG` inherit from it. Its text dates preserve the Arabic comma and month
+  names, while numeric dates use unpadded slash-separated parts. Arabic terms
+  and text dates reach shared semantic inlines and HTML/DocBook/LaTeX emission;
+  native Arabic painting still requires suitable fonts and bidirectional layout.
+  ASCII numeric dates work with the bundled native fonts.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
   alongside page and volume. Numeric metadata labels include chapter-number,
@@ -1639,7 +1645,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 724 passes, 59 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
+baseline is 725 passes, 59 mismatches, 53 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3371,6 +3377,30 @@ native text extraction and two-pass pdfLaTeX retain the diagnostic.
 observation is unchanged. The source fixtures and output comparator were not
 altered. Diagnostics currently apply to completely empty clusters; individual
 empty items inside a partially printed cluster do not receive separate messages.
+
+The unmodified Arabic language locale is bundled at the existing upstream
+locale pin, with its four named translators, CC BY-SA 3.0 rights and SHA-256
+inventory retained. Arabic `ar` loads that language-level file; canonical region
+selections such as `ar-EG` inherit its data. Explicit primary XML replaces the
+bundled primary, while regional XML and style-local overrides retain the existing
+fallback order and explicit empty terms.
+
+Four additional Swift Testing regressions cover all six date forms with
+schema-valid records, regional fallback, abbreviated Arabic name-list terms,
+source isolation, explicit locale precedence, empty terms, non-English title-case
+behavior, shared semantic lowering and every publication backend. The full suite
+passes 1,561 tests, and all 20 bundled locale checksums match. Real CLI Arabic
+text-date exports pass for HTML, DocBook and LaTeX source; ASCII numeric dates
+also pass native PDF extraction and two-pass pdfLaTeX. Arabic text painting in
+native PDF remains dependent on suitable fonts and bidirectional layout; this
+increment adds locale data, not those layout capabilities.
+
+`bugreports_ArabicLocale` now passes, reaching 725 passed, 59 mismatch,
+53 unsupported, 8 unadapted and 0 errors. Every prior pass and every other
+status and compared output is unchanged. Diagnostics for unavailable locales
+now list Arabic among the bundled choices. Source fixtures and the comparator
+were not altered; localized-date fixtures missing the required item `type`
+remain explicit input rejections.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

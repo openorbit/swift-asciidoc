@@ -79,9 +79,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "ee412e77e590d7ab",
       "id" : "bugreports_ArabicLocale",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "cbee9874cf3c9c66",
