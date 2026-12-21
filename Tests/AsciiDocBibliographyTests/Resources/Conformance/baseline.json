@@ -120,9 +120,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "d34d71155952cf38",
       "id" : "bugreports_BadDelimiterBeforeCollapse",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5a0ad60a79341551",

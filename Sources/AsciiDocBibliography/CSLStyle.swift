@@ -129,7 +129,7 @@ public struct CSLStyle: Sendable {
             return result
         }
         guard containsBlock(layout) || bibliography["second-field-align"] == "margin" else { return nil }
-        guard Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]) else {
+        guard Set(layout.attributes.keys).isSubset(of:["prefix","suffix","delimiter","font-style","font-weight","font-variant","text-decoration","vertical-align","strip-periods","text-case","quotes"]) else {
             throw CSLError("CSL block layouts require supported layout fonts, affixes, casing and quotes.")
         }
         func containsDisplay(_ node: CSLNode) -> Bool {
@@ -147,7 +147,7 @@ public struct CSLStyle: Sendable {
             case conditional(CSLNode, Int)
         }
         let conditionalNames: Set<String> = ["choose","if","else-if","else"]
-        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","vertical-align","strip-periods","text-case","quotes"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-weight","font-variant","text-decoration","vertical-align","strip-periods","text-case","quotes"]
         let conditions: Set<String> = ["type","variable","is-numeric","is-uncertain-date","disambiguate","locator","position","match"]
         var tasks = layout.children.reversed().map { Task.visit($0) }
         var result: [CSLBibliographyLayoutNode] = []
@@ -281,7 +281,7 @@ public struct CSLStyle: Sendable {
             }
             return
         }
-        let formatting: Set<String> = ["prefix","suffix","font-style","font-variant","font-weight","vertical-align","quotes","strip-periods","text-case","display"]
+        let formatting: Set<String> = ["prefix","suffix","font-style","font-variant","font-weight","text-decoration","vertical-align","quotes","strip-periods","text-case","display"]
         let nameOptions = Self.nameOptions
         let specific: [String: Set<String>] = [
             "style": Set(["xmlns","version","class","default-locale","demote-non-dropping-particle","initialize-with-hyphen","page-range-format"]).union(Self.inheritedNameOptions), "macro": ["name"],
@@ -300,7 +300,7 @@ public struct CSLStyle: Sendable {
             throw CSLError("Unsupported CSL element or attribute on \(node.name): \(node.attributes.keys.sorted().joined(separator:", ")).")
         }
         if node.name == "name-part" {
-            let allowed: Set<String> = ["name","prefix","suffix","font-style","font-variant","font-weight","vertical-align","text-case"]
+            let allowed: Set<String> = ["name","prefix","suffix","font-style","font-variant","font-weight","text-decoration","vertical-align","text-case"]
             guard ["given","family"].contains(node["name"] ?? ""), Set(node.attributes.keys).isSubset(of:allowed) else {
                 throw CSLError("CSL name-part requires given/family and supported formatting or affixes.")
             }
@@ -335,7 +335,7 @@ public struct CSLStyle: Sendable {
             throw CSLError("Unsupported child element in CSL \(node.name).")
         }
         let enums: [String: Set<String>] = ["initialize":["true","false"],"initialize-with-hyphen":["true","false"],"name-form":["long","short","count"],"demote-non-dropping-particle":["never","sort-only","display-and-sort"],"font-style":["italic","normal"],"font-variant":["small-caps","normal"],"font-weight":["bold","normal"],
-            "vertical-align":["sup","sub","baseline"], "quotes":["true","false"],"strip-periods":["true","false"],
+            "text-decoration":["none","underline"], "vertical-align":["sup","sub","baseline"], "quotes":["true","false"],"strip-periods":["true","false"],
             "disambiguate":["true"],"disambiguate-add-year-suffix":["true","false"],"disambiguate-add-names":["true","false"],"disambiguate-add-givenname":["true","false"],"givenname-disambiguation-rule":["by-cite","all-names","all-names-with-initials","primary-name","primary-name-with-initials"],"subsequent-author-substitute-rule":["complete-all","complete-each","partial-each","partial-first"],"collapse":["citation-number","year","year-suffix","year-suffix-ranged"],"text-case":["lowercase","uppercase","capitalize-first","capitalize-all","sentence","title"],"display":["block","left-margin","right-inline","indent"],
             "second-field-align":["flush","margin"],"hanging-indent":["true","false"],"sort":["ascending","descending"],
             "match":["all","any","none"],"and":["text","symbol"],"name-as-sort-order":["first","all"],
@@ -368,7 +368,7 @@ public struct CSLStyle: Sendable {
             let variables = node["variable"]!.split(whereSeparator: \.isWhitespace)
             guard !variables.isEmpty, Set(variables).count == variables.count else { throw CSLError("CSL names requires a nonempty list of distinct variables.") }
         }
-        if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-variant","font-weight","vertical-align"]) {
+        if node.name == "et-al", !Set(node.attributes.keys).isSubset(of:["term","font-style","font-variant","font-weight","text-decoration","vertical-align"]) {
             throw CSLError("Unsupported formatting on CSL et-al.")
         }
         if node.name == "et-al", let term = node["term"], !["et-al","and others"].contains(term) { throw CSLError("Invalid CSL et-al term.") }

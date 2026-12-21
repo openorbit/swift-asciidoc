@@ -7,7 +7,7 @@ import AsciiDocCore
 /// markup reparsing occurs.
 enum CSLUnicodeSuperscripts {
     static func publication(_ nodes: [AdocInline]) -> [AdocInline] {
-        expand(AdocInlineAlignment.resolved(nodes))
+        expand(AdocInlineDecoration.resolved(AdocInlineAlignment.resolved(nodes)))
     }
     static func expand(_ nodes: [AdocInline]) -> [AdocInline] {
         func text(_ text: String, span: AdocRange?) -> [AdocInline] {

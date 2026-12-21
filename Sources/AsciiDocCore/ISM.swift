@@ -67,13 +67,15 @@ public struct AdocInlineStyle: Sendable, Equatable, Codable {
     public var italic: Value?
     public var bold: Value?
     public var smallCaps: Value?
+    public var underline: Value?
     public var verticalAlignment: VerticalAlignment?
-    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil, verticalAlignment: VerticalAlignment? = nil) {
+    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil, underline: Value? = nil, verticalAlignment: VerticalAlignment? = nil) {
         self.italic = italic; self.bold = bold; self.smallCaps = smallCaps
+        self.underline = underline
         self.verticalAlignment = verticalAlignment
     }
     public struct State: Sendable, Equatable {
-        public var italic = false, bold = false, smallCaps = false
+        public var italic = false, bold = false, smallCaps = false, underline = false
         public init() {}
     }
     /// Resolve font flags; AdocInlineAlignment handles vertical positioning.
@@ -82,6 +84,7 @@ public struct AdocInlineStyle: Sendable, Equatable, Codable {
         if let italic { state.italic = italic.resolve(state.italic) }
         if let bold { state.bold = bold.resolve(state.bold) }
         if let smallCaps { state.smallCaps = smallCaps.resolve(state.smallCaps) }
+        if let underline { state.underline = underline.resolve(state.underline) }
         return state
     }
 }

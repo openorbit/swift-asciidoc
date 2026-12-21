@@ -10,7 +10,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for n in AdocInlineAlignment.resolved(inlines) {
+        for n in AdocInlineDecoration.resolved(AdocInlineAlignment.resolved(inlines)) {
             render(node: n, into: &out)
         }
         return out
@@ -27,6 +27,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
             if change.italic != nil && (next.italic || style.italic) { roles.append(next.italic ? "italic" : "normal") }
             if change.bold != nil && (next.bold || style.bold) { roles.append(next.bold ? "strong" : "normal-weight") }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { roles.append(next.smallCaps ? "smallcaps" : "normal-variant") }
+            if change.underline != nil && next.underline { roles.append("underline") }
             for role in roles { out += "<emphasis role=\"\(role)\">" }
             xs.forEach { render(node:$0,into:&out,style:next) }
             for _ in roles { out += "</emphasis>" }

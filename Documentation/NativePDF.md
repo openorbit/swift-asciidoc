@@ -76,7 +76,7 @@ citations, and notes, with citations also supported inside tables and all three
 note placements. Final PDF destinations target the start of each labeled entry.
 
 Processed CSL/presentation labels retain bold, italic, combined emphasis,
-small caps, monospace and superscript/subscript/baseline styling. Their measured
+small caps, underline, monospace and superscript/subscript/baseline styling. Their measured
 run widths determine flush gutters and margin-label positions; the first row's
 height and entry destination include label script geometry. Markers paint once
 and keep logical text for PDF extraction. Layout JSON includes optional styled
@@ -84,6 +84,13 @@ marker `runs`; ordinary plain markers retain their previous representation.
 Labels are single-line styled text; links, math, notes, opaque content and
 control characters in labels are unsupported. Custom font sets need a
 `boldItalic` face when label styling combines bold and italic.
+
+Underline decoration follows font/script scopes and supports explicit resets.
+Native rules span the measured text width, including expanded spaces and
+inserted hyphens, and continue on subsequent lines. Script rules follow their
+shifted baselines; equation rules sit below the complete equation box. Rule
+bounds contribute to row height. Layout JSON records decoration through the
+optional `underline` flag on styled runs, including bibliography markers.
 
 Through the Swift API, the `.bibliography` text role controls size, leading, and
 entry spacing. `bibliographyMinimumLabelWidth`, `bibliographyLabelGap`, and

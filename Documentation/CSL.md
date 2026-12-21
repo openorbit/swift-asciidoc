@@ -1130,6 +1130,22 @@ The interpreter supports:
   General HTML/CSS and additional font properties remain unsupported. Native PDF
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
+- `text-decoration="underline"` underlines generated text; `"none"` ends an
+  inherited underline within its own scope, and surrounding text resumes it.
+  Decoration is independent of font changes, small capitals, case protection
+  and script/baseline positioning. Element affixes retain their normal scope;
+  layout affixes participate in the layout's decoration. Publication projection
+  splits underline scopes around resets, rather than relying on a child CSS
+  declaration to cancel an ancestor's line. HTML uses decorated spans; DocBook
+  uses the `underline` emphasis role, mapped by the package-owned HTML/FO
+  wrappers; LaTeX uses breakable `\uline` from `ulem`, loaded with `normalem` in
+  the bundled template. Custom LaTeX templates need the same package. Native
+  PDF paints rules from measured run widths, including justified spaces and
+  hyphenated fragments; rules follow script baselines and clear equation boxes.
+  Rule bounds contribute to row height. Bibliography label columns carry the
+  same decoration. Optional semantic `underline` and native run metadata retain
+  compatibility with older JSON; source records remain unchanged. These rules
+  govern CSL decoration; ordinary hyperlink styling follows the selected backend.
 - Unicode superscript compatibility characters in generated citation and
   bibliography text become semantic superscript nodes, including ordinal
   suffixes and style affixes. A pinned Unicode 16.0.0 table supplies only the
@@ -2717,6 +2733,27 @@ Label geometry contributes to first-row height and entry destinations. Unicode
 superscript projection now applies consistently to column labels as well as
 body/citation text. Links, math, notes, opaque content and multiline labels
 remain unsupported in native label columns.
+
+Underline decoration makes `bugreports_BadDelimiterBeforeCollapse` runnable
+and passing, reaching 714 corpus passes, 66 mismatches, 57 unsupported and
+8 unadapted cases, with no unexpected errors. Its prior blocker was an explicit
+`text-decoration="none"`. All other statuses and compared outputs are unchanged;
+the single improvement is recorded without adapter, fixture or comparison-rule
+changes.
+
+Ten additional Swift Testing regressions cover inherited underline resets and
+restoration, nested font/script scopes, element/layout affix boundaries,
+name-part/date/number rules, invalid decoration values, links/code and independent
+note bodies, idempotent projection, semantic/ASG and older native JSON,
+hyphenated fragments and merging boundaries, unchanged measured text widths,
+flush/margin labels, structured bibliography parts across all publication
+backends, source preservation, and script/equation rule bounds. The full suite
+passes 1,435 tests. Real Saxon, FOP and pdfLaTeX conversions pass; the native CLI
+also emits underlined labels and wrapped bodies with intact extracted text.
+The Saxon check exposed and corrected the package-owned inline role template's
+missing xslTNG rendering mode, covering existing font resets as well as underline.
+The bundled LaTeX template now loads `ulem` with `normalem` for breakable rules.
+Upstream stylesheet files and checksums remain unchanged.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

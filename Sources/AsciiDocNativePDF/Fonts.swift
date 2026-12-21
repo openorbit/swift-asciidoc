@@ -34,6 +34,14 @@ final class FontCatalog {
         if let value = run.equation { return equation(value, size: run.fontSize(size)).width }
         return run.textSegments(size).reduce(0) { $0 + self[run.style].pdf.width(of:$1.text,size:$1.size) }
     }
+    /// Distance below the run's (possibly shifted) baseline and stroke width.
+    /// Equations reserve the complete box descent before drawing the line.
+    func underline(_ run: StyledRun, size: Double) -> (offset: Double, thickness: Double)? {
+        guard run.underline == true else { return nil }
+        let actualSize = run.fontSize(size)
+        let descent = run.equation.map { equation($0,size:actualSize).descent } ?? 0
+        return (descent + actualSize * 0.12, max(0.35,actualSize * 0.05))
+    }
     func equation(_ value: Equation, size: Double) -> MathBox {
         let key = EquationKey(source: value.source, syntax: value.syntax.rawValue, display: value.display, size: size)
         if let existing = equations[key] { return existing }

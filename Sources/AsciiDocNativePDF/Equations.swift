@@ -411,6 +411,9 @@ struct TextRowMetrics {
     init(_ runs: [StyledRun], size: Double, leading: Double, fonts: FontCatalog) {
         var above = size, below = leading-size
         for run in runs {
+            if let rule = fonts.underline(run,size:size) {
+                below = max(below,run.baseline(0,size:size)+rule.offset+rule.thickness/2)
+            }
             if let equation = run.equation {
                 let box = fonts.equation(equation, size: run.fontSize(size))
                 let shift = -run.baseline(0,size:size)

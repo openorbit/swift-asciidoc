@@ -11,7 +11,7 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for inline in AdocInlineAlignment.resolved(inlines) {
+        for inline in AdocInlineDecoration.resolved(AdocInlineAlignment.resolved(inlines)) {
             render(node: inline, into: &out)
         }
         return out
@@ -24,12 +24,17 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
 
         case .styled(let xs, let change, _):
             let next = change.resolved(over:style)
-            out += "{\\normalfont "
-            if next.italic { out += "\\itshape " }
-            if next.bold { out += "\\bfseries " }
-            if next.smallCaps { out += "\\scshape " }
+            let fontChange = change.italic != nil || change.bold != nil || change.smallCaps != nil
+            if fontChange {
+                out += "{\\normalfont "
+                if next.italic { out += "\\itshape " }
+                if next.bold { out += "\\bfseries " }
+                if next.smallCaps { out += "\\scshape " }
+            }
+            if change.underline != nil && next.underline { out += "\\uline{" }
             xs.forEach { render(node:$0,into:&out,style:next) }
-            out += "}"
+            if change.underline != nil && next.underline { out += "}" }
+            if fontChange { out += "}" }
 
         case .strong(let xs, _):
             var next = style; next.bold = true

@@ -13,7 +13,7 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for n in AdocInlineAlignment.resolved(inlines) {
+        for n in AdocInlineDecoration.resolved(AdocInlineAlignment.resolved(inlines)) {
             render(node: n, context: context, into: &out)
         }
         return out
@@ -30,6 +30,7 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
             if change.italic != nil && (next.italic || style.italic) { wrappers.append(next.italic ? ("<em>","</em>") : ("<span style=\"font-style:normal;\">","</span>")) }
             if change.bold != nil && (next.bold || style.bold) { wrappers.append(next.bold ? ("<strong>","</strong>") : ("<span style=\"font-weight:normal;\">","</span>")) }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { wrappers.append(("<span style=\"font-variant:\(next.smallCaps ? "small-caps" : "normal");\">","</span>")) }
+            if change.underline != nil && next.underline { wrappers.append(("<span style=\"text-decoration:underline;\">","</span>")) }
             for wrapper in wrappers { out += wrapper.0 }
             xs.forEach { render(node:$0,context:context,into:&out,style:next) }
             for wrapper in wrappers.reversed() { out += wrapper.1 }

@@ -2365,6 +2365,7 @@ private struct CSLFormatter {
         if let variant = node["font-variant"] { value.nodes = [.styled(value.nodes,style:.init(smallCaps:variant == "small-caps" ? .on : .off),span:nil)] }
         if node["font-style"] == "italic" { value.nodes = [.emphasis(value.nodes,span:nil)] }
         if node["font-weight"] == "bold" { value.nodes = [.strong(value.nodes,span:nil)] }
+        if let decoration = node["text-decoration"] { value.nodes = [.styled(value.nodes,style:.init(underline:decoration == "underline" ? .on : .off),span:nil)] }
         if node["vertical-align"] == "baseline" { value.nodes = [.styled(value.nodes,style:.init(verticalAlignment:.baseline),span:nil)] }
         if node["vertical-align"] == "sup" { value.nodes = [.superscript(value.nodes,span:nil)] }
         if node["vertical-align"] == "sub" { value.nodes = [.subscript(value.nodes,span:nil)] }
