@@ -1043,12 +1043,12 @@ The interpreter supports:
   US English (`en-US`, also selected by `en`) uses the project-authored fallback.
   British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
   `de-AT`, `de-CH`), Danish (`da-DK`), Greek (`el-GR`), Romanian (`ro-RO`)
-  and Portuguese (`pt-PT`, `pt-BR`) load pinned, bundled locales from the
+  Portuguese (`pt-PT`, `pt-BR`) and Chinese (`zh-CN`, `zh-TW`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
-  Language-only selections `en`, `fr`, `de`, `da`, `el`, `ro` and `pt` resolve
+  Language-only selections `en`, `fr`, `de`, `da`, `el`, `ro`, `pt` and `zh` resolve
   to their primary dialect for loading and exact in-style override matching, following
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
@@ -2800,6 +2800,23 @@ markup, mixed-script/romanized/Greek/Cyrillic names, and preservation of explici
 particles, suffixes and literals. The full suite passes 1,446 tests. HTML,
 DocBook and LaTeX retain the semantic order and formatting; native lowering
 retains the same styled runs. Native glyph coverage remains a font requirement.
+
+Bundled Simplified and Traditional Chinese locales enable `name_EtAlKanji`
+and `name_EtAlWithCombined`. The first passes; the second differs only by the
+ordinary et-al separator before `等` after a romanized name (`Ziggy Zither 等`
+versus `Ziggy Zither等`). The corpus reaches 717 passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every previously
+evaluated output and status is unchanged. Both newly evaluated transitions are
+recorded without adapter, fixture or comparison-rule changes.
+
+Five additional Swift Testing regressions cover the `zh` primary alias,
+localized text/numeric dates, Simplified/Traditional terms and quotation marks,
+the non-English title-case gate, region fallback, explicit XML and exact in-style
+overrides, et-al terms, source/instance isolation, HTML/DocBook/LaTeX output and
+native semantic lowering. The full suite passes 1,451 tests. Both XML files are
+bundled unchanged at the existing pinned revision with contributor attribution
+and the CC BY-SA 3.0 license. Bare `zh` selects `zh-CN`; `zh-TW` retains its
+own dialect data. Native glyph coverage remains a font requirement.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

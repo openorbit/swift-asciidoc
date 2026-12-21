@@ -2871,9 +2871,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "effbc72ea96c1fe4",
       "id" : "name_EtAlKanji",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "3a90d790b7f07569",
@@ -2882,9 +2883,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "9e54238fdc020378",
       "id" : "name_EtAlWithCombined",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "af1468635046c267",

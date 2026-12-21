@@ -35,6 +35,11 @@ maintained by the [CSL project](https://citationstyles.org/), pinned to commit
   credits José Antonio Meira da Rocha, Meira da Rocha, Renato Cirino,
   André Luiz Appel and Isabelly Silva.
 
+- [`locales-zh-CN.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-CN.xml)
+  credits rongls, sati-bodhi, Heromyth, Zeping Lee, 韩小土 and 韩敏义.
+- [`locales-zh-TW.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-TW.xml)
+  credits sati-bodhi.
+
 All files retain their upstream attribution and revision metadata.
 
 The locale data is licensed under
@@ -47,14 +52,14 @@ adaptations of the locale data are subject to its ShareAlike terms.
 The project-authored en-US/en fallback remains in `CSLStyle.swift`. Explicit
 caller-supplied locale XML overrides bundled locale selection. Style-local
 generic, language and dialect overrides are applied afterward.
-Language-only selections `fr`, `de`, `da`, `el`, `ro` and `pt` load `fr-FR`,
-`de-DE`, `da-DK`, `el-GR`, `ro-RO` and `pt-PT`, respectively;
+Language-only selections `fr`, `de`, `da`, `el`, `ro`, `pt` and `zh` load `fr-FR`,
+`de-DE`, `da-DK`, `el-GR`, `ro-RO`, `pt-PT` and `zh-CN`, respectively;
 `en` selects the project-authored `en-US` fallback. The resolved
 primary dialect also selects exact in-style overrides, while the public locale
 selection remains unchanged. Explicit XML can match the requested language or
 its resolved primary dialect. Region selections with a supported primary
 language inherit missing units from that primary. Bundled
-secondary files (en-GB, fr-CA, de-AT, de-CH and pt-BR), or explicit XML for the chosen
+secondary files (en-GB, fr-CA, de-AT, de-CH, pt-BR and zh-TW), or explicit XML for the chosen
 dialect, override the primary data; explicit empty terms remain empty. A supplied
 primary-locale file replaces that primary rather than merging with its bundled
 copy. Other languages and script/private-extension tags require supplied XML.
