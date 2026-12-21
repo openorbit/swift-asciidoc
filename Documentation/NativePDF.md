@@ -98,6 +98,15 @@ Presentation clients supply semantic math nodes; ordinary CSL strings are not
 reparsed as equations. Custom font sets need a
 `boldItalic` face when label styling combines bold and italic.
 
+Oblique text uses a 12-degree synthetic shear of the upright regular or bold
+face. Advance widths and vertical metrics are retained; link rectangles expand
+horizontally to cover the shear's overhang. Adjacent linked runs merge by their
+union, avoiding duplicated overhang at style boundaries. Slant works in body
+text and bibliography markers, including scripts, small caps and hyphenated
+fragments. Italic retains its configured font faces, and normal resets end either
+style within their scope. No separate oblique face is needed; monospace/slant
+combinations remain unsupported. Layout runs carry an optional `oblique` flag.
+
 Underline decoration follows font/script scopes and supports explicit resets.
 Native rules span the measured text width, including expanded spaces and
 inserted hyphens, and continue on subsequent lines. Script rules follow their

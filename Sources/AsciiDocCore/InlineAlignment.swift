@@ -54,7 +54,7 @@ public enum AdocInlineAlignment {
                         style.verticalAlignment = nil
                     }
                     let pieces = walk(children,frames:next)
-                    if style.italic == nil && style.bold == nil && style.smallCaps == nil && style.underline == nil { append(pieces) }
+                    if style.slant == nil && style.italic == nil && style.bold == nil && style.smallCaps == nil && style.underline == nil { append(pieces) }
                     else { append(pieces.map { .init(frames:$0.frames,nodes:[.styled($0.nodes,style:style,span:span)]) }) }
                 case .strong(let children,let span):
                     append(container(children) { .strong($0,span:span) })

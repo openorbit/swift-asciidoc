@@ -1181,6 +1181,22 @@ The interpreter supports:
   General HTML/CSS and additional font properties remain unsupported. Native PDF
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
+- `font-style="oblique"` carries a distinct slant through semantic inlines and
+  structured bibliography labels, groups and macros. `normal` restores upright
+  text and `italic` selects italic styling within that scope; surrounding oblique
+  styling resumes afterward. Input italic spans select/toggle italic styling
+  using the existing markup rules. HTML uses `font-style:oblique`; DocBook uses
+  the `oblique` emphasis role, mapped by the package-owned HTML/FO wrappers;
+  LaTeX emits `\slshape` with the selected fonts' slanted shape.
+  Native PDF synthesizes a deterministic 12-degree shear of the upright regular
+  or bold face, retaining ordinary glyph advances and vertical metrics. It
+  combines with synthesized small caps, scripts and underline in text and labels.
+  Link rectangles include horizontal overhang, coalescing shared edges without
+  counting that overhang twice. Hyphenated fragments preserve slant and logical
+  source text. No additional oblique font file is required. Native monospace
+  combinations retain their explicit unsupported boundary. The optional
+  `AdocInlineStyle.slant` and native run `oblique` metadata preserve old JSON;
+  legacy italic changes take precedence if a span supplies both style fields.
 - `text-decoration="underline"` underlines generated text; `"none"` ends an
   inherited underline within its own scope, and surrounding text resumes it.
   Decoration is independent of font changes, small capitals, case protection
@@ -2977,6 +2993,24 @@ native marker runs, and source preservation. The full suite passes 1,490 tests.
 The display planner now uses one shared inherited-inline-attribute set for
 separate label/body pieces, retaining `text-decoration` in both paths. Existing
 first-field and nested-display validation remains intact.
+
+Oblique font styling retains 717 corpus passes, 65 mismatches, 55 unsupported
+and 8 unadapted cases, with no unexpected errors. Every status and compared
+output is unchanged, so no baseline, adapter, fixture or comparison-rule changes
+are involved.
+
+Eight additional Swift Testing regressions cover distinct oblique backend output,
+normal/italic overrides and restored outer scopes, input italic toggles, combined
+bold/small-cap/script/underline flags, unchanged native advances and baselines,
+ASG/JSON compatibility and normalization, hyphenated fragments and logical text,
+link overhang unions, structured labels/macros across all publication backends,
+source preservation and unsupported monospace combinations. The full suite
+passes 1,498 tests. An old invalid-locale regression now uses an actually invalid
+font style instead of the newly supported oblique value. Real native PDF,
+Saxon, FOP and pdfLaTeX conversions pass; the native content stream contains the
+expected shear transforms and extracted text remains intact. No PDF dependency
+change or additional font resource is required. Only package-owned stylesheet
+wrappers changed; vendored files and checksums remain unchanged.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

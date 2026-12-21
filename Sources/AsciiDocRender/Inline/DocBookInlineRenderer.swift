@@ -24,7 +24,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
         case .styled(let xs, let change, _):
             let next = change.resolved(over:style)
             var roles: [String] = []
-            if change.italic != nil && (next.italic || style.italic) { roles.append(next.italic ? "italic" : "normal") }
+            if (change.italic != nil || change.slant != nil) && (next.slant != .normal || style.slant != .normal) { roles.append(next.slant.rawValue) }
             if change.bold != nil && (next.bold || style.bold) { roles.append(next.bold ? "strong" : "normal-weight") }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { roles.append(next.smallCaps ? "smallcaps" : "normal-variant") }
             if change.underline != nil && next.underline { roles.append("underline") }

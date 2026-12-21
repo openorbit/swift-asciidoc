@@ -49,7 +49,7 @@ struct CSLDialectLocaleTests {
         for tag in ["fr-FR","de-DE"] {
             #expect(throws:CSLError.self) { try style(rule,external:external.replacingOccurrences(of:"fr-CA",with:tag)) }
         }
-        let invalid = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="fr-CA"><date form="text"><date-part name="day" font-style="oblique"/></date></locale>"#
+        let invalid = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="fr-CA"><date form="text"><date-part name="day" font-style="sideways"/></date></locale>"#
         let override = #"<locale xml:lang="fr-CA"><date form="text"><date-part name="year"/></date></locale>"#
         #expect(throws:CSLError.self) { try style(rule,extra:override,external:invalid) }
     }

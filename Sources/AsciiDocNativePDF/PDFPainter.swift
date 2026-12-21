@@ -4,6 +4,25 @@ import Foundation
 import SwiftPDF
 
 enum PDFPainter {
+    private static func paintText(_ run: StyledRun, size: Double, x: Double, baseline: Double, height: Double,
+                                  context: DrawingContext, fonts: FontCatalog) {
+        func segments(x: Double, y: Double) {
+            var cursor = x
+            for segment in run.textSegments(size) {
+                context.setFont(fonts[run.style].pdf,size:segment.size)
+                context.show(segment.text,at:.init(x:cursor,y:y))
+                cursor += fonts[run.style].pdf.width(of:segment.text,size:segment.size)
+            }
+        }
+        if run.oblique == true {
+            context.withState {
+                context.translate(x:x,y:height-baseline)
+                context.concatenate(.init(a:1,b:0,c:StyledRun.obliqueShear,d:1,tx:0,ty:0))
+                segments(x:0,y:0)
+            }
+        } else { segments(x:x,y:height-baseline) }
+    }
+
     private static func paintEquation(_ box: MathBox, x: Double, baseline: Double, height: Double,
                                       context: DrawingContext, fonts: FontCatalog, stroke: PDFColor) {
         for glyph in box.glyphs {
@@ -148,11 +167,8 @@ enum PDFPainter {
                                         paintEquation(box,x:markerX,baseline:baseline,height:layout.height,context:context,fonts:fonts,stroke:run.link == nil ? ink : teal)
                                         markerX += box.width
                                     } else {
-                                        for segment in run.textSegments(line.size) {
-                                            context.setFont(fonts[run.style].pdf,size:segment.size)
-                                            context.show(segment.text,at:.init(x:markerX,y:layout.height-baseline))
-                                            markerX += fonts[run.style].pdf.width(of:segment.text,size:segment.size)
-                                        }
+                                        paintText(run,size:line.size,x:markerX,baseline:baseline,height:layout.height,context:context,fonts:fonts)
+                                        markerX += fonts.width(run,size:line.size)
                                     }
                                     let labelRule = fonts.underline(run,size:line.size) ?? (run.link == nil ? nil : fonts.linkUnderline(run,size:line.size))
                                     if let rule = labelRule {
@@ -178,12 +194,7 @@ enum PDFPainter {
                                 let box = fonts.equation(equation, size: size)
                                 paintEquation(box,x:x,baseline:baseline,height:layout.height,context:context,fonts:fonts,stroke:run.link == nil ? ink : teal)
                             } else {
-                                var segmentX = x
-                                for segment in run.textSegments(line.size) {
-                                    context.setFont(fonts[run.style].pdf,size:segment.size)
-                                    context.show(segment.text,at:.init(x:segmentX,y:layout.height-baseline))
-                                    segmentX += fonts[run.style].pdf.width(of:segment.text,size:segment.size)
-                                }
+                                paintText(run,size:line.size,x:x,baseline:baseline,height:layout.height,context:context,fonts:fonts)
                             }
                             if let rule = fonts.underline(run,size:line.size) {
                                 context.setStrokeColor((run.link != nil && !generated) || (run.style == .code && !line.kind.isVerbatim) ? teal : ink)

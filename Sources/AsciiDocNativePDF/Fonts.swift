@@ -42,6 +42,11 @@ final class FontCatalog {
         let descent = run.equation.map { equation($0,size:actualSize).descent } ?? 0
         return (descent + actualSize * 0.12, max(0.35,actualSize * 0.05))
     }
+    func linkOverhang(_ run: StyledRun, size: Double) -> (left:Double,right:Double) {
+        guard run.oblique == true else { return (0,0) }
+        let font = self[run.style].pdf, size = run.fontSize(size)
+        return (font.descent(forSize:size)*StyledRun.obliqueShear,font.ascent(forSize:size)*StyledRun.obliqueShear)
+    }
     func linkUnderline(_ run: StyledRun, size: Double) -> (offset:Double,thickness:Double) {
         let actualSize = run.fontSize(size)
         let descent = run.equation.map { equation($0,size:actualSize).descent } ?? 0

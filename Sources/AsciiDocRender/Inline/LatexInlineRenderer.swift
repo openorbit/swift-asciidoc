@@ -24,9 +24,10 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
 
         case .styled(let xs, let change, _):
             let next = change.resolved(over:style)
-            let fontChange = change.italic != nil || change.bold != nil || change.smallCaps != nil
+            let fontChange = change.slant != nil || change.italic != nil || change.bold != nil || change.smallCaps != nil
             if fontChange {
                 out += "{\\normalfont "
+                if next.slant == .oblique { out += "\\slshape " }
                 if next.italic { out += "\\itshape " }
                 if next.bold { out += "\\bfseries " }
                 if next.smallCaps { out += "\\scshape " }

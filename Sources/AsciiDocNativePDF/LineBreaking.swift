@@ -22,7 +22,7 @@ struct LineBreaker {
                 let newline = char.isNewline
                 let whitespace = char.isWhitespace && char != "\u{00A0}" && char != "\u{202F}"
                 let value = char == "\t" ? "    " : String(char)
-                let fragment = StyledRun(text: value, style: run.style, link: run.link, script: run.script, smallCaps:run.smallCaps,underline:run.underline)
+                let fragment = StyledRun(text: value, style: run.style, link: run.link, script: run.script, smallCaps:run.smallCaps,oblique:run.oblique,underline:run.underline)
                 if !newline, let last = tokens.indices.last, !tokens[last].newline, tokens[last].whitespace == whitespace {
                     Self.append(fragment, to: &tokens[last].runs)
                 } else { tokens.append(([fragment], whitespace, newline)) }
@@ -44,7 +44,7 @@ struct LineBreaker {
                 for position in positions.reversed() {
                     let (prefix, suffix) = Self.split(remaining, at: position)
                     guard let last = prefix.last else { continue }
-                    let hyphen = StyledRun(text: "-", style: last.style, link: last.link, script: last.script, smallCaps:last.smallCaps, underline:last.underline, sourceText: "")
+                    let hyphen = StyledRun(text: "-", style: last.style, link: last.link, script: last.script, smallCaps:last.smallCaps, oblique:last.oblique, underline:last.underline, sourceText: "")
                     if fonts.width(Self.merged(Self.merged(line, gap), prefix + [hyphen]), size: size) <= width {
                         chosen = (prefix + [hyphen], suffix, position); break
                     }
@@ -131,7 +131,7 @@ struct LineBreaker {
         return result
     }
     static func append(_ run: StyledRun, to runs: inout [StyledRun]) {
-        if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link, runs[last].script == run.script, runs[last].smallCaps == run.smallCaps, runs[last].underline == run.underline,
+        if let last = runs.indices.last, runs[last].style == run.style, runs[last].link == run.link, runs[last].script == run.script, runs[last].smallCaps == run.smallCaps, runs[last].oblique == run.oblique, runs[last].underline == run.underline,
            runs[last].footnote == run.footnote, runs[last].equation == nil, run.equation == nil, runs[last].sourceText == nil, run.sourceText == nil { runs[last].text += run.text }
         else { runs.append(run) }
     }

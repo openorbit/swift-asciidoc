@@ -27,7 +27,9 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
         case .styled(let xs, let change, _):
             let next = change.resolved(over:style)
             var wrappers: [(String,String)] = []
-            if change.italic != nil && (next.italic || style.italic) { wrappers.append(next.italic ? ("<em>","</em>") : ("<span style=\"font-style:normal;\">","</span>")) }
+            if (change.italic != nil || change.slant != nil) && (next.slant != .normal || style.slant != .normal) {
+                wrappers.append(next.slant == .italic ? ("<em>","</em>") : ("<span style=\"font-style:\(next.slant.rawValue);\">","</span>"))
+            }
             if change.bold != nil && (next.bold || style.bold) { wrappers.append(next.bold ? ("<strong>","</strong>") : ("<span style=\"font-weight:normal;\">","</span>")) }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { wrappers.append(("<span style=\"font-variant:\(next.smallCaps ? "small-caps" : "normal");\">","</span>")) }
             if change.underline != nil && next.underline { wrappers.append(("<span style=\"text-decoration:underline;\">","</span>")) }

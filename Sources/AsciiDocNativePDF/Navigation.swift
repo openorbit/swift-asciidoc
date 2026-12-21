@@ -165,14 +165,22 @@ enum NavigationResolver {
                         layout.noteDestinations.append(.init(id: "back-" + reference.occurrenceID, label: run.text, blockID: line.blockID,
                             page: line.page, column: line.column, x: x, top: top))
                     }
+                    let overhang = fonts.linkOverhang(run,size:line.size)
+                    let linkX = x-overhang.left, linkWidth = width+overhang.left+overhang.right
                     if let index = previous, layout.links[index].target == target,
                        abs(layout.links[index].top - top) < 0.00001,
                        abs(layout.links[index].height - (bottom - top)) < 0.00001 {
-                        layout.links[index].width += width
+                        if overhang.left == 0 && overhang.right == 0 && layout.links[index].x+layout.links[index].width <= x+0.00001 {
+                            layout.links[index].width += width
+                        } else {
+                            let right = max(layout.links[index].x+layout.links[index].width,linkX+linkWidth)
+                            layout.links[index].x = min(layout.links[index].x,linkX)
+                            layout.links[index].width = right-layout.links[index].x
+                        }
                         layout.links[index].text += run.text
                     } else {
                         layout.links.append(.init(target: target, page: line.page, column: line.column,
-                            x: x, top: top, width: width, height: bottom - top, text: run.text))
+                            x: linkX, top: top, width: linkWidth, height: bottom - top, text: run.text))
                         previous = layout.links.count - 1
                     }
                 }
