@@ -30,7 +30,9 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
             if (change.italic != nil || change.slant != nil) && (next.slant != .normal || style.slant != .normal) {
                 wrappers.append(next.slant == .italic ? ("<em>","</em>") : ("<span style=\"font-style:\(next.slant.rawValue);\">","</span>"))
             }
-            if change.bold != nil && (next.bold || style.bold) { wrappers.append(next.bold ? ("<strong>","</strong>") : ("<span style=\"font-weight:normal;\">","</span>")) }
+            if (change.bold != nil || change.weight != nil) && (next.weight != .normal || style.weight != .normal) {
+                wrappers.append(next.bold ? ("<strong>","</strong>") : ("<span style=\"font-weight:\(next.weight == .light ? "300" : "normal");\">","</span>"))
+            }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { wrappers.append(("<span style=\"font-variant:\(next.smallCaps ? "small-caps" : "normal");\">","</span>")) }
             if change.underline != nil && next.underline { wrappers.append(("<span style=\"text-decoration:underline;\">","</span>")) }
             for wrapper in wrappers { out += wrapper.0 }

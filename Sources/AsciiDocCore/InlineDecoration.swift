@@ -34,7 +34,7 @@ public enum AdocInlineDecoration {
                     let origin = style.underline == nil ? span : source
                     style.underline = nil
                     let result = walk(values,underline:active,span:origin)
-                    if style.slant == nil && style.italic == nil && style.bold == nil && style.smallCaps == nil && style.verticalAlignment == nil { return result }
+                    if style.weight == nil && style.slant == nil && style.italic == nil && style.bold == nil && style.smallCaps == nil && style.verticalAlignment == nil { return result }
                     return [.styled(result,style:style,span:source)]
                 case .strong(let values,let source): return [.strong(children(values),span:source)]
                 case .emphasis(let values,let source): return [.emphasis(children(values),span:source)]

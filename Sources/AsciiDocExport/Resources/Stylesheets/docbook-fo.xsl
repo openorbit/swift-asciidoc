@@ -5,9 +5,10 @@
                 xmlns:d="http://docbook.org/ns/docbook"
                 xmlns:fo="http://www.w3.org/1999/XSL/Format" version="1.0">
   <xsl:import href="docbook-xsl-ns-1.79.2/fo/docbook.xsl"/>
-  <xsl:template match="d:emphasis[@role='oblique' or @role='italic' or @role='normal' or @role='normal-weight' or @role='smallcaps' or @role='normal-variant' or @role='underline']">
+  <xsl:template match="d:emphasis[@role='light' or @role='oblique' or @role='italic' or @role='normal' or @role='normal-weight' or @role='smallcaps' or @role='normal-variant' or @role='underline']">
     <fo:inline>
       <xsl:choose>
+        <xsl:when test="@role='light'"><xsl:attribute name="font-weight">300</xsl:attribute></xsl:when>
         <xsl:when test="@role='oblique'"><xsl:attribute name="font-style">oblique</xsl:attribute></xsl:when>
         <xsl:when test="@role='italic'"><xsl:attribute name="font-style">italic</xsl:attribute></xsl:when>
         <xsl:when test="@role='normal'"><xsl:attribute name="font-style">normal</xsl:attribute></xsl:when>

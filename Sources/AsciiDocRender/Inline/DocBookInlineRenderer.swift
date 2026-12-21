@@ -25,7 +25,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
             let next = change.resolved(over:style)
             var roles: [String] = []
             if (change.italic != nil || change.slant != nil) && (next.slant != .normal || style.slant != .normal) { roles.append(next.slant.rawValue) }
-            if change.bold != nil && (next.bold || style.bold) { roles.append(next.bold ? "strong" : "normal-weight") }
+            if (change.bold != nil || change.weight != nil) && (next.weight != .normal || style.weight != .normal) { roles.append(next.bold ? "strong" : next.weight == .light ? "light" : "normal-weight") }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { roles.append(next.smallCaps ? "smallcaps" : "normal-variant") }
             if change.underline != nil && next.underline { roles.append("underline") }
             for role in roles { out += "<emphasis role=\"\(role)\">" }

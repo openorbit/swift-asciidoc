@@ -60,6 +60,7 @@ public struct AdocRange: Sendable, Equatable {
 /// Font and alignment changes on a semantic span. Toggle reverses surrounding
 /// decoration independently for each font property.
 public struct AdocInlineStyle: Sendable, Equatable, Codable {
+    public enum Weight: String, Sendable, Codable { case normal, bold, light }
     public enum Slant: String, Sendable, Codable { case normal, italic, oblique }
     public enum VerticalAlignment: String, Sendable, Codable { case baseline, superscript, `subscript` }
     public enum Value: String, Sendable, Codable { case on, off, toggle
@@ -69,11 +70,12 @@ public struct AdocInlineStyle: Sendable, Equatable, Codable {
     public var bold: Value?
     public var smallCaps: Value?
     public var underline: Value?
+    public var weight: Weight?
     public var slant: Slant?
     public var verticalAlignment: VerticalAlignment?
-    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil, underline: Value? = nil, slant: Slant? = nil, verticalAlignment: VerticalAlignment? = nil) {
+    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil, underline: Value? = nil, weight: Weight? = nil, slant: Slant? = nil, verticalAlignment: VerticalAlignment? = nil) {
         self.italic = italic; self.bold = bold; self.smallCaps = smallCaps
-        self.underline = underline; self.slant = slant
+        self.underline = underline; self.weight = weight; self.slant = slant
         self.verticalAlignment = verticalAlignment
     }
     public struct State: Sendable, Equatable {
@@ -82,13 +84,19 @@ public struct AdocInlineStyle: Sendable, Equatable, Codable {
             get { slant == .italic }
             set { slant = newValue ? .italic : .normal }
         }
-        public var bold = false, smallCaps = false, underline = false
+        public var weight: Weight = .normal
+        public var bold: Bool {
+            get { weight == .bold }
+            set { weight = newValue ? .bold : .normal }
+        }
+        public var smallCaps = false, underline = false
         public init() {}
     }
     /// Resolve font flags; AdocInlineAlignment handles vertical positioning.
     public func resolved(over inherited: State) -> State {
         var state = inherited
         if let slant { state.slant = slant }
+        if let weight { state.weight = weight }
         if let italic { state.italic = italic.resolve(state.italic) }
         if let bold { state.bold = bold.resolve(state.bold) }
         if let smallCaps { state.smallCaps = smallCaps.resolve(state.smallCaps) }

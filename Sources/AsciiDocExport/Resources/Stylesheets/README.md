@@ -34,6 +34,7 @@ paths in `ExternalRenderer`, and run both real conversion pipelines. The HTML
 renderer copies the browser resources beside its output under a versioned name.
 
 The package-owned wrappers also map the emitted inline emphasis roles for small
-capitals, oblique styling, individual font resets and underline decoration to explicit CSS/XSL-FO
+capitals, light weights, oblique styling, individual font resets and underline
+decoration to explicit CSS/XSL-FO
 properties. The HTML inline customizations run in xslTNG’s DocBook mode. Upstream
 files and their checksums remain unchanged.

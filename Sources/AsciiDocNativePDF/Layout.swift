@@ -426,9 +426,14 @@ enum SemanticFlow {
     }
     private static func resolvedRuns(_ nodes: [AdocInline], style: FontStyle, footnotes: FootnoteCollector? = nil, fontState: AdocInlineStyle.State? = nil) throws -> [StyledRun] {
         var state = fontState ?? .init()
-        if fontState == nil { state.bold = style == .bold || style == .boldItalic; state.italic = style == .italic || style == .boldItalic }
+        if fontState == nil {
+            state.bold = style == .bold || style == .boldItalic
+            state.italic = style == .italic || style == .boldItalic || style == .lightItalic
+            if style == .light || style == .lightItalic { state.weight = .light }
+        }
         func face(_ next: AdocInlineStyle.State) -> FontStyle {
-            next.bold ? (next.italic ? .boldItalic : .bold) : (next.italic ? .italic : .regular)
+            if next.weight == .light { return next.italic ? .lightItalic : .light }
+            return next.bold ? (next.italic ? .boldItalic : .bold) : (next.italic ? .italic : .regular)
         }
         func restyled(_ children: [AdocInline], as next: FontStyle) throws -> [StyledRun] {
             if next == .code || style == .code {
@@ -454,7 +459,7 @@ enum SemanticFlow {
                 return [run]
             case .styled(let children, let change, _):
                 let next = change.resolved(over:state)
-                guard style != .code || (change.slant == nil && change.italic == nil && change.bold == nil && change.smallCaps == nil) else { throw NativePDFError.unsupported("Font overrides inside monospace text are unsupported.") }
+                guard style != .code || (change.weight == nil && change.slant == nil && change.italic == nil && change.bold == nil && change.smallCaps == nil) else { throw NativePDFError.unsupported("Font overrides inside monospace text are unsupported.") }
                 return try resolvedRuns(children,style:style == .code ? .code : face(next),footnotes:footnotes,fontState:next)
             case .strong(let children, _): return try restyled(children, as: .bold)
             case .emphasis(let children, _): return try restyled(children, as: .italic)

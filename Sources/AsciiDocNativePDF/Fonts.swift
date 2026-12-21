@@ -3,7 +3,7 @@
 import Foundation
 import SwiftPDF
 
-enum FontStyle: String, Codable, CaseIterable, Sendable { case regular, bold, italic, boldItalic, code, math }
+enum FontStyle: String, Codable, CaseIterable, Sendable { case regular, bold, italic, boldItalic, light, lightItalic, code, math }
 
 final class FontFace {
     let pdf: TrueTypeFont
@@ -24,6 +24,8 @@ final class FontCatalog {
             .italic: FontFace(data: Data(contentsOf: files.italic)),
             .code: FontFace(data: Data(contentsOf: files.monospace))]
         if let combined = files.boldItalic { loaded[.boldItalic] = try FontFace(data:Data(contentsOf:combined)) }
+        if let light = files.light { loaded[.light] = try FontFace(data:Data(contentsOf:light)) }
+        if let lightItalic = files.lightItalic { loaded[.lightItalic] = try FontFace(data:Data(contentsOf:lightItalic)) }
         faces = loaded
     }
     subscript(_ style: FontStyle) -> FontFace { faces[style]! }
@@ -63,7 +65,10 @@ final class FontCatalog {
         for block in blocks {
             let runs = block.runs + (block.bibliography?.labelRuns ?? []) + block.footnotes.flatMap(\.runs) + (block.table?.cellRuns?.flatMap { $0.flatMap { $0 } } ?? [])
             for run in runs {
-                guard faces[run.style] != nil else { throw NativePDFError.invalidStyle("Custom fonts require a boldItalic face for combined emphasis.") }
+                guard faces[run.style] != nil else {
+                    if run.style == .boldItalic { throw NativePDFError.invalidStyle("Custom fonts require a boldItalic face for combined emphasis.") }
+                    throw NativePDFError.invalidStyle("Custom fonts require a \(run.style.rawValue) face for the selected text styling.")
+                }
                 guard let value = run.equation else { continue }
                 let box = equation(value, size: style[block.kind].size > 0 ? style[block.kind].size : style[.body].size)
                 for glyph in box.glyphs {

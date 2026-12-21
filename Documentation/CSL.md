@@ -1181,6 +1181,20 @@ The interpreter supports:
   General HTML/CSS and additional font properties remain unsupported. Native PDF
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
+- `font-weight="light"` carries a distinct weight through semantic inlines and
+  structured bibliography labels, groups and macros. `normal` and `bold` override
+  it within their scopes; the surrounding light weight resumes afterward. Slant,
+  small capitals, scripts and underline remain independent. HTML emits CSS
+  `font-weight:300`; DocBook emits the `light` emphasis role, mapped to weight 300
+  by the package-owned HTML/FO wrappers. Other DocBook consumers need equivalent
+  role handling. LaTeX emits `\fontseries{l}\selectfont`; actual light rendering
+  requires a selected font family with that series. Browser and FO output likewise
+  depend on available fonts. Native PDF uses bundled Noto Serif Light and Light
+  Italic faces; oblique shears the upright Light face. Custom font sets require
+  `light` or `lightItalic` URLs when the corresponding style is used; missing faces
+  fail before measurement. Native monospace combinations remain unsupported.
+  Optional `AdocInlineStyle.weight` metadata preserves old JSON. Legacy `bold`
+  changes take precedence when a span supplies both fields.
 - `font-style="oblique"` carries a distinct slant through semantic inlines and
   structured bibliography labels, groups and macros. `normal` restores upright
   text and `italic` selects italic styling within that scope; surrounding oblique
@@ -3011,6 +3025,21 @@ Saxon, FOP and pdfLaTeX conversions pass; the native content stream contains the
 expected shear transforms and extracted text remains intact. No PDF dependency
 change or additional font resource is required. Only package-owned stylesheet
 wrappers changed; vendored files and checksums remain unchanged.
+
+Light font weights now reach HTML, DocBook, LaTeX and native PDF, including
+structured bibliography labels. Seven additional Swift Testing regressions cover
+backend output, normal/bold overrides and restored outer scopes, independent
+slant/caps/scripts/underline, ASG/JSON compatibility, label geometry and source
+preservation, missing custom faces and unsupported monospace combinations. The
+full suite passes 1,505 tests. The pinned corpus remains at 717 passed, 65 mismatch,
+55 unsupported, 8 unadapted and 0 errors, with no changed observations. Native
+PDF smoke output embeds the real Light and Light Italic fonts and preserves
+extracted text. Saxon, xsltproc/FOP and pdfLaTeX conversions exercise the emitted
+weight properties; downstream font availability determines their light appearance.
+The smoke test’s default FOP serif and Computer Modern LaTeX fonts substitute
+regular faces because light faces are unavailable.
+The two unmodified Noto faces share the existing source pin and SIL OFL license;
+provenance and checksums are recorded with the bundled fonts.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

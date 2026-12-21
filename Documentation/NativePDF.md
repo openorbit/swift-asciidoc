@@ -107,6 +107,13 @@ fragments. Italic retains its configured font faces, and normal resets end eithe
 style within their scope. No separate oblique face is needed; monospace/slant
 combinations remain unsupported. Layout runs carry an optional `oblique` flag.
 
+Light text uses the bundled Noto Serif Light and Light Italic faces. It combines
+with small caps, scripts and underline; oblique shears the upright Light face.
+Normal and bold overrides restore the surrounding weight when their scopes end.
+Custom `NativePDFFontSet` values can supply optional `light` and `lightItalic`
+URLs; using a missing face fails before layout measurement. Native monospace
+combinations remain unsupported.
+
 Underline decoration follows font/script scopes and supports explicit resets.
 Native rules span the measured text width, including expanded spaces and
 inserted hyphens, and continue on subsequent lines. Script rules follow their
@@ -1667,12 +1674,14 @@ work. Linux and Windows execution remain unverified.
   plus logical text scopes, complete image identity, font descent metrics,
   Link annotations, Unicode outlines, and viewer page-label number trees.
   It is fetched by the main package without a local override.
-- Bundled fonts are unmodified Noto Serif Regular/Bold/Italic/BoldItalic and Noto Sans Mono
+- Bundled fonts are unmodified Noto Serif Regular/Bold/Italic/BoldItalic/Light/LightItalic and Noto Sans Mono
   Regular from [notofonts/noto-fonts](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac),
   pinned to `ffebf8c1ee449e544955a7e813c54f9b73848eac`. Source paths are
-  `hinted/ttf/NotoSerif/NotoSerif-{Regular,Bold,Italic,BoldItalic}.ttf` and
+  `hinted/ttf/NotoSerif/NotoSerif-{Regular,Bold,Italic,BoldItalic,Light,LightItalic}.ttf` and
   `hinted/ttf/NotoSansMono/NotoSansMono-Regular.ttf`. Copyright 2018 The Noto Project
-  Authors; SIL Open Font License 1.1. The original full license and file checksums
+  Authors; SIL Open Font License 1.1. The Light and Light Italic files also retain
+  their embedded “Copyright 2015-2021 Google LLC. All Rights Reserved.” notice.
+  The original full license and file checksums
   are in `Sources/AsciiDocNativePDF/Resources/Fonts/LICENSE` and `SHA256SUMS`.
 - The unmodified STIX Two Math TrueType font comes from
   [STIX Fonts v2.13b171](https://github.com/stipub/stixfonts/tree/744a22a4dd626cd14d75728aef34fc8ad7c85db0),
