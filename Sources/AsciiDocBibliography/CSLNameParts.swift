@@ -4,6 +4,13 @@ import Foundation
 
 /// Structured particles remain distinct from the family name for display and sorting.
 enum CSLNameParts {
+    /// Chinese/Japanese abbreviation terms attach without an invented space.
+    /// A term's supplied leading whitespace is already its own separator.
+    /// Explicit name delimiters are selected separately by the name-list rules.
+    static func etAlSpace(_ term: String) -> String {
+        term.range(of:#"\A[\p{Han}\p{Hiragana}\p{Katakana}\s]"#,options:.regularExpression) == nil ? " " : ""
+    }
+
     /// Optional input rescue is a derived view, never a rewrite of CSL-JSON.
     static func parsed(_ source: [String:CSLValue]) -> [String:CSLValue] {
         let flag = source["parse-names"]

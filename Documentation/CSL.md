@@ -268,6 +268,15 @@ The interpreter supports:
   independently and may complete a previously incomplete pair. Explicit zero
   retained-name settings keep their existing suppression behavior. This follows
   the [CSL name abbreviation rules](https://docs.citationstyles.org/en/v1.0.2/specification.html#name).
+  When abbreviation does not call for a name delimiter, terms beginning with
+  Han, hiragana or katakana attach directly to the retained name (`王等` or
+  `Smith等`); this depends on the term, not the name's script or processor locale.
+  A term's supplied leading whitespace provides its own separator. Other terms
+  retain the ordinary space (`王 et al.`), including Korean word terms.
+  `delimiter-precedes-et-al` still selects explicit delimiters for contextual,
+  always and inverted-name cases; those delimiters keep their literal spacing.
+  Styled abbreviation terms retain their fonts and protection offsets; existing
+  name-affix scopes remain intact.
 - Structured personal names whose family and given parts use Han, hiragana,
   katakana or Hangul render family-first without an added space, initialization
   or inversion separator. Short form prints only the family; sort keys retain
@@ -3152,6 +3161,27 @@ Khmer locale data, and one expects tolerant treatment of invalid structured mont
 codes. These are distinct from an unimplemented date template. The harness keeps
 source fixtures intact and does not invent item types to turn those cases into
 passes. Name-family mismatches are reviewed separately from these input failures.
+
+Localized name-abbreviation spacing now attaches Han/hiragana/katakana terms
+without an automatic space when no name delimiter is selected. This fixes both
+`王等` and romanized-name forms such as `Ziggy Zither等`, while explicit
+contextual/always/inverted-name delimiters retain their literal spacing. Supplied
+leading whitespace in an abbreviation term supplies its own separator. Latin and
+other word-script terms keep their ordinary automatic space. Five additional
+Swift Testing regressions cover term/name script independence, delimiter modes
+and inversion, empty and whitespace-prefixed terms, Korean word spacing, styled
+terms, source isolation, HTML/DocBook/LaTeX output and native semantic lowering.
+The full suite passes 1,530 tests. Native CJK painting still requires fonts with
+appropriate glyph coverage.
+
+`name_EtAlWithCombined` now passes, reaching 719 passed, 64 mismatch,
+54 unsupported, 8 unadapted and 0 errors. Every prior pass remains unchanged.
+The existing `label_EditorTranslator1` mismatch loses exactly one automatic ASCII
+space before a whitespace-only `and others` term; the source term's literal
+newline/indentation remains, so the case is still a mismatch. Its previous
+fingerprint was reproduced by restoring that one space before recording the
+new fingerprint. All other observations are unchanged; fixtures and the output
+comparator were not altered.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

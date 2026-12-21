@@ -2022,12 +2022,11 @@ private struct CSLFormatter {
             list = rendered.isEmpty ? last : join([join(rendered,delimiter:delimiter),plainName(delimiter+"… "),last],delimiter:"")
         } else if abbreviate {
             list = join(rendered,delimiter:delimiter)
-            let separator = needsDelimiter(opts["delimiter-precedes-et-al"] ?? "contextual",count:rendered.count,inverted:inverted.last ?? false) ? delimiter : " "
             let rule = node.child("et-al") ?? CSLNode(name:"et-al",attributes:[:])
             let termText = try term(rule["term"] ?? "et-al")
             if !termText.isEmpty {
                 etAl = try decorated(.init(nodes:[.text(termText,span:nil)]),node:rule,item:item)
-                etAlSeparator = separator
+                etAlSeparator = needsDelimiter(opts["delimiter-precedes-et-al"] ?? "contextual",count:rendered.count,inverted:inverted.last ?? false) ? delimiter : CSLNameParts.etAlSpace(termText)
             }
         } else if rendered.count > 1, let and = opts["and"] {
             let last = rendered.removeLast()

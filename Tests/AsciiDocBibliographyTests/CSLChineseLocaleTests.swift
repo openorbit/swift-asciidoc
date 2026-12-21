@@ -44,7 +44,7 @@ struct CSLChineseLocaleTests {
         let rule = #"<names variable="author"><name form="short" et-al-min="3" et-al-use-first="1"/></names>"#
         for locale in ["zh-CN","zh-TW","en-US","zh-TW"] {
             let result = try style(rule,locale:locale).format(items:[source],citations:[.init(items:[.init(id:"a")])],linkCitations:false)
-            #expect(result.citations[0].plainText() == (locale == "en-US" ? "王 et al." : "王 等"))
+            #expect(result.citations[0].plainText() == (locale == "en-US" ? "王 et al." : "王等"))
         }
         #expect(source.fields == original)
     }

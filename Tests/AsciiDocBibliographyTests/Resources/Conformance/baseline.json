@@ -2154,7 +2154,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "f2324de93a9d4024",
+      "actualFingerprint" : "ae7f23dd8124f124",
       "id" : "label_EditorTranslator1",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -2884,10 +2884,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "9e54238fdc020378",
+      "actualFingerprint" : "8924292a420872a2",
       "id" : "name_EtAlWithCombined",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "af1468635046c267",
