@@ -27,5 +27,5 @@ data/pin update.
 CSL output projects these characters into semantic superscript nodes after
 formatting. Following combining marks stay with the superscript. Explicit
 script/code scopes, opaque payloads and link destinations keep their supplied
-text. Plain bibliography column labels retain their original glyphs, preserving
-the native renderer's existing plain-label contract.
+text. Bibliography column labels use the same projection; native PDF retains
+font and script styling in those labels.

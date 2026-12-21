@@ -314,10 +314,10 @@ private struct CSLFormatter {
             previousBibliographyNames = currentBibliographyNames
             renderingBibliography = false
             for index in parts.indices {
-                parts[index].label = AdocInlineAlignment.resolved(parts[index].label)
+                parts[index].label = CSLUnicodeSuperscripts.publication(parts[index].label)
                 parts[index].body = CSLUnicodeSuperscripts.publication(parts[index].body)
             }
-            entries.append(.init(id:id,label:AdocInlineAlignment.resolved(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts))
+            entries.append(.init(id:id,label:CSLUnicodeSuperscripts.publication(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts))
         }
         return .init(citations:rendered,bibliography:entries)
     }

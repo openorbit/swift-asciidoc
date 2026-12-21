@@ -112,7 +112,7 @@ enum NavigationResolver {
     struct Start { let page: Int; let column: Int; let x: Double; let top: Double }
     static func start(_ id: Int, layout: PageLayout, fonts: FontCatalog) -> Start? {
         var values = layout.lines.filter { $0.blockID == id }.map { line in
-            let ascent = line.runs.map { run in
+            let ascent = (line.runs + (line.marker?.runs ?? [])).map { run in
                 let size = run.fontSize(line.size)
                 return (run.equation.map { fonts.equation($0, size: size).ascent } ?? fonts[run.style].pdf.ascent(forSize: size)) + line.baseline - run.baseline(line.baseline, size: line.size)
             }.max() ?? line.size

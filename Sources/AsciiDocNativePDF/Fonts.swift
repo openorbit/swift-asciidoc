@@ -43,7 +43,7 @@ final class FontCatalog {
     }
     func validateEquations(_ blocks: [FlowBlock], style: NativePDFStyle) throws {
         for block in blocks {
-            let runs = block.runs + block.footnotes.flatMap(\.runs) + (block.table?.cellRuns?.flatMap { $0.flatMap { $0 } } ?? [])
+            let runs = block.runs + (block.bibliography?.labelRuns ?? []) + block.footnotes.flatMap(\.runs) + (block.table?.cellRuns?.flatMap { $0.flatMap { $0 } } ?? [])
             for run in runs {
                 guard faces[run.style] != nil else { throw NativePDFError.invalidStyle("Custom fonts require a boldItalic face for combined emphasis.") }
                 guard let value = run.equation else { continue }

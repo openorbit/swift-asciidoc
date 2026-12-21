@@ -1138,8 +1138,7 @@ The interpreter supports:
   marks stay within the generated superscript. Projection happens after
   formatting, retaining fonts, case protection and source records. Link targets,
   explicit script/code scopes, math and opaque payloads keep their source text.
-  Plain bibliography column labels retain their original glyphs under the
-  native renderer's existing plain-label contract. The compiled table has no
+  Bibliography column labels use the same semantic projection. The compiled table has no
   runtime processor, download or platform compatibility-normalization call. Its pinned
   source, digest, regeneration command and Unicode License v3 are documented in
   [Unicode data provenance](../Sources/AsciiDocBibliography/Resources/Unicode/README.md).
@@ -1331,8 +1330,10 @@ entry ID; final page typography belongs to its receiving
 stylesheet. Native PDF uses the same content and measured bibliography geometry,
 including per-list line/entry spacing, combined emphasis, font resets, synthesized
 small caps and superscript/subscript text. Proportional/monospace combinations and
-nested text scripts remain unsupported, and margin labels currently require plain
-text. These constraints produce explicit errors.
+nested text scripts remain unsupported. Native flush and margin labels support
+single-line font styling, synthesized small caps, code text and script/baseline
+changes, with widths measured from the actual styled runs. Label links, math,
+notes, opaque content and control characters produce explicit errors.
 
 ## Library API
 
@@ -2697,6 +2698,25 @@ backends, including native Greek text. The full suite passes 1,418 tests.
 The five new XML files are bundled unchanged at the existing pinned revision,
 with contributor attribution and the CC BY-SA 3.0 license. Bare `pt` selects
 `pt-PT`; `pt-BR` retains its own dialect rules.
+
+Formatted native bibliography labels retain 713 corpus passes, 66 mismatches,
+58 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved.
+
+Seven additional Swift Testing regressions cover flush/margin labels, bold
+italic and small-cap faces in measured widths and painted font resources,
+Unicode/explicit scripts and baseline resets, first-row script bounds, shared
+gutters and multi-page bodies without repeated markers, structured row labels
+across all publication backends, source preservation, unchanged plain-marker
+representation and older layout JSON, explicit rejection of unsupported label
+payloads/controls, and validation of a missing combined font used only by a
+label. The full suite passes 1,425 tests. Native marker records now carry
+optional styled runs; plain markers keep their previous representation.
+Label geometry contributes to first-row height and entry destinations. Unicode
+superscript projection now applies consistently to column labels as well as
+body/citation text. Links, math, notes, opaque content and multiline labels
+remain unsupported in native label columns.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

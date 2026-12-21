@@ -83,6 +83,7 @@ struct PositionedMarker: Codable {
     let text: String
     var x: Double
     let width: Double
+    var runs: [StyledRun]? = nil
 }
 
 struct PositionedLine: Codable {
@@ -503,7 +504,7 @@ struct Paginator {
         let labeledBibliographies = Set(blocks.compactMap { block in block.bibliography.flatMap { $0.label != nil ? $0.groupID : nil } })
         for block in blocks {
             guard let item = block.bibliography else { continue }
-            let width = item.label.map { fonts[.regular].pdf.width(of: $0, size: style[.bibliography as NativePDFTextRole].size) } ?? 0
+            let width = item.labelRuns.map { fonts.width($0,size:style[.bibliography as NativePDFTextRole].size) } ?? item.label.map { fonts[.regular].pdf.width(of: $0, size: style[.bibliography as NativePDFTextRole].size) } ?? 0
             let minimum = item.presentation == nil || labeledBibliographies.contains(item.groupID) || item.presentation?.hangingIndent == true ? style.bibliographyMinimumLabelWidth : 0
             bibliographyGutters[item.groupID] = max(bibliographyGutters[item.groupID] ?? minimum, width)
         }
@@ -557,7 +558,10 @@ struct Paginator {
             return lines.map { PreparedLine(runs: $0) }
         }
         let rowMetrics = prepared.enumerated().map { index, lines in
-            lines.map { TextRowMetrics($0.runs, size: textStyle(blocks[index]).size, leading: textStyle(blocks[index]).leading, fonts: fonts) }
+            lines.enumerated().map { row, line in
+                let marker = row == 0 ? blocks[index].bibliography?.labelRuns ?? [] : []
+                return TextRowMetrics(line.runs+marker, size: textStyle(blocks[index]).size, leading: textStyle(blocks[index]).leading, fonts: fonts)
+            }
         }
         let rowHeights = rowMetrics.map { rows in
             rows.reduce(into: [0.0]) { $0.append($0.last! + $1.height) }
@@ -946,9 +950,10 @@ struct Paginator {
                     let x = output.columnX(column) + indent
                     var marker: PositionedMarker?
                     if index == 0, offset == 0, let text = block.marker {
-                        let width = fonts[.regular].pdf.width(of: text, size: textStyle(block).size)
+                        let labelRuns = block.bibliography?.labelRuns
+                        let width = labelRuns.map { fonts.width($0,size:textStyle(block).size) } ?? fonts[.regular].pdf.width(of: text, size: textStyle(block).size)
                         let gap = block.bibliography == nil ? style.listMarkerGap : style.bibliographyLabelGap
-                        marker = .init(text: text, x: x - gap - width, width: width)
+                        marker = .init(text: text, x: x - gap - width, width: width,runs:labelRuns)
                     }
                     let available = output.columnWidth - indent - padding - (block.generatedEntry.map { $0.numberColumnWidth + style.generatedListPageGap } ?? 0)
                     let paragraph = block.kind == .paragraph ? ParagraphGeometry.resolve(line, width: available, size: textStyle(block).size, fonts: fonts, style: style) : nil

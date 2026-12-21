@@ -13,6 +13,7 @@ struct BibliographyItem {
     let presentation: AdocBibliographyPresentation?
     var fullWidth = false
     var indented = false
+    var labelRuns: [StyledRun]? = nil
 }
 
 enum BibliographyFlow {
@@ -43,13 +44,14 @@ enum BibliographyFlow {
                 }
             }
             let label: String?
+            var labelRuns: [StyledRun]?
             if let presentation = item.bibliography {
-                guard presentation.label.allSatisfy({ if case .text = $0 { true } else { false } }),
-                      presentation.lineSpacing.isFinite, (1...100).contains(presentation.lineSpacing),
+                guard presentation.lineSpacing.isFinite, (1...100).contains(presentation.lineSpacing),
                       presentation.entrySpacing.isFinite, (0...100).contains(presentation.entrySpacing) else {
-                    throw NativePDFError.unsupported("Native CSL bibliography labels currently require plain text and valid spacing.")
+                    throw NativePDFError.unsupported("Native CSL bibliographies require valid spacing.")
                 }
-                label = presentation.label.isEmpty ? nil : presentation.label.plainText()
+                let prepared = try preparedLabel(presentation.label)
+                label = prepared.text; labelRuns = prepared.runs
             } else if let key {
                 let text = (item.reftext ?? item.meta.reftext)?.inlines.nativeLabelText ?? key
                 guard !text.isEmpty, text == text.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -63,9 +65,7 @@ enum BibliographyFlow {
             if !parts.isEmpty, !item.blocks.isEmpty {
                 throw NativePDFError.unsupported("Structured CSL bibliography entries cannot also have paragraph continuations.")
             }
-            for part in parts where !part.label.allSatisfy({ if case .text = $0 { true } else { false } }) {
-                throw NativePDFError.unsupported("Native CSL bibliography row labels currently require plain text.")
-            }
+            let partLabels = try parts.map { try preparedLabel($0.label) }
             var paragraphs = parts.isEmpty ? [item.principal] : parts.map { AdocText(inlines:$0.body) }
             for block in item.blocks {
                 guard case .paragraph(let paragraph) = block, paragraph.title == nil,
@@ -77,10 +77,11 @@ enum BibliographyFlow {
             }
             let entryID = startID+result.count
             for (index, paragraph) in paragraphs.enumerated() {
-                let partLabel = parts.isEmpty ? (index == 0 ? label : nil) : (parts[index].label.isEmpty ? nil : parts[index].label.plainText())
+                let prepared: (text: String?, runs: [StyledRun]?) = parts.isEmpty ? (index == 0 ? (label,labelRuns) : (nil,nil)) : partLabels[index]
+                let partLabel = prepared.text
                 let metadata = BibliographyItem(id:entryID,groupID:startID,key:key,label:partLabel,presentation:item.bibliography,
                                                 fullWidth:parts.isEmpty ? false : parts[index].fullWidth,
-                                                indented:parts.isEmpty ? false : parts[index].indented)
+                                                indented:parts.isEmpty ? false : parts[index].indented,labelRuns:prepared.runs)
                 let runs = try SemanticFlow.runs(paragraph.inlines, style: .regular, footnotes: footnotes)
                 guard runs.contains(where: { $0.footnote != nil || !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
                     throw NativePDFError.unsupported("Bibliography entries need nonempty paragraphs.")
@@ -96,6 +97,26 @@ enum BibliographyFlow {
             }
         }
         return result
+    }
+    private static func preparedLabel(_ source: [AdocInline]) throws -> (text: String?, runs: [StyledRun]?) {
+        func supported(_ nodes: [AdocInline]) -> Bool {
+            nodes.allSatisfy { node in
+                switch node {
+                case .text: return true
+                case .styled(let children,_,_), .strong(let children,_), .emphasis(let children,_),
+                     .mono(let children,_), .superscript(let children,_), .subscript(let children,_): return supported(children)
+                default: return false
+                }
+            }
+        }
+        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text; links, math, notes and opaque content are unsupported.") }
+        let nodes = AdocInlineAlignment.resolved(source), text = nodes.plainText()
+        guard !text.contains(where: \.isNewline), !text.unicodeScalars.contains(where:{ $0.properties.generalCategory == .control }) else {
+            throw NativePDFError.unsupported("Native bibliography labels require single-line text without control characters.")
+        }
+        guard !text.isEmpty else { return (nil,nil) }
+        let plain = nodes.allSatisfy { if case .text = $0 { true } else { false } }
+        return (text,plain ? nil : try SemanticFlow.runs(nodes,style:.regular))
     }
 }
 

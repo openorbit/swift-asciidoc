@@ -57,17 +57,17 @@ struct CSLUnicodeSuperscriptTests {
         #expect(try html(result("&amp;#xB2;").bibliography[0].body) == "&amp;#xB2;")
         #expect(try html(result("&lt;sup&gt;²&lt;/sup&gt;").bibliography[0].body) == "&lt;sup&gt;<sup>2</sup>&lt;/sup&gt;")
     }
-    @Test func bibliographyPartsProjectBodiesAndKeepPlainColumnLabels() throws {
+    @Test func bibliographyPartsProjectBodiesAndColumnLabels() throws {
         let source = try CSLInputMarkupTests().item("Title²")
         let rule = #"<text value="ª" display="left-margin"/><text variable="title" display="right-inline"/><text value="annotation" display="block"/>"#
         let style = try CSLTests().style(#"<text variable="title"/>"#,bibliography:rule)
         let result = try style.format(items:[source],citations:[.init(items:[.init(id:"a")])])
         let part = try #require(result.bibliography[0].parts.first)
-        #expect(part.label == [.text("ª",span:nil)])
+        #expect(html(part.label) == "<sup>a</sup>")
         #expect(html(part.body) == "Title<sup>2</sup>")
         let legacy = try CSLTests().style(#"<text variable="title"/>"#,bibliography:#"<text value="ª"/><text variable="title"/>"#,bibOptions:#"second-field-align="flush""#)
         let legacyResult = try legacy.format(items:[source],citations:[.init(items:[.init(id:"a")])])
-        #expect(legacyResult.bibliography[0].label == [.text("ª",span:nil)])
+        #expect(html(legacyResult.bibliography[0].label) == "<sup>a</sup>")
         let document = try CSLBlockLayoutTests().document([source],style:style)
         _ = try NativePDFRenderer().render(document)
     }

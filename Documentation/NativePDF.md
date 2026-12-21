@@ -75,6 +75,16 @@ first entry. Entries can contain ordinary inline styles, equations, links,
 citations, and notes, with citations also supported inside tables and all three
 note placements. Final PDF destinations target the start of each labeled entry.
 
+Processed CSL/presentation labels retain bold, italic, combined emphasis,
+small caps, monospace and superscript/subscript/baseline styling. Their measured
+run widths determine flush gutters and margin-label positions; the first row's
+height and entry destination include label script geometry. Markers paint once
+and keep logical text for PDF extraction. Layout JSON includes optional styled
+marker `runs`; ordinary plain markers retain their previous representation.
+Labels are single-line styled text; links, math, notes, opaque content and
+control characters in labels are unsupported. Custom font sets need a
+`boldItalic` face when label styling combines bold and italic.
+
 Through the Swift API, the `.bibliography` text role controls size, leading, and
 entry spacing. `bibliographyMinimumLabelWidth`, `bibliographyLabelGap`, and
 `bibliographyParagraphSpacing` control the label gutter and continuation spacing

@@ -115,8 +115,20 @@ enum PDFPainter {
                     let paint: (DrawingContext) -> Void = { context in
                         if let marker = line.marker {
                             context.setFillColor(ink)
-                            context.setFont(fonts[.regular].pdf, size: line.size)
-                            context.show(marker.text, at: .init(x: marker.x, y: layout.height - line.baseline))
+                            if let runs = marker.runs {
+                                var markerX = marker.x
+                                for run in runs {
+                                    let baseline = run.baseline(line.baseline,size:line.size)
+                                    for segment in run.textSegments(line.size) {
+                                        context.setFont(fonts[run.style].pdf,size:segment.size)
+                                        context.show(segment.text,at:.init(x:markerX,y:layout.height-baseline))
+                                        markerX += fonts[run.style].pdf.width(of:segment.text,size:segment.size)
+                                    }
+                                }
+                            } else {
+                                context.setFont(fonts[.regular].pdf, size: line.size)
+                                context.show(marker.text, at: .init(x: marker.x, y: layout.height - line.baseline))
+                            }
                         }
                         var x = line.x
                         for run in line.runs {
