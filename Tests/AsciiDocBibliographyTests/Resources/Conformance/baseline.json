@@ -533,7 +533,7 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "26b5d0ba3c49d221",
+      "actualFingerprint" : "07a9edee2f14a415",
       "id" : "bugreports_parseName",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -3142,10 +3142,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "a536dda0a3757fbc",
+      "actualFingerprint" : "60e46d61a19399d4",
       "id" : "name_ParticleCaps3",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6a1db5f61587a2fe",

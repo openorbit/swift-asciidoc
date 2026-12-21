@@ -23,6 +23,18 @@ enum CSLNameParts {
         let enabled = flag == .bool(true) || flag == .number(1) || ["true","1"].contains(flag?.string?.lowercased() ?? "")
         guard source["literal"]?.string == nil, flag == nil || enabled else { return source }
         var name = source
+        // An explicit legacy quote wrapper protects the entire surname even
+        // when particle inference is disabled by default. Opt-outs above keep
+        // the original text, and markup-bearing fields retain their own syntax.
+        var protectedFamily = false
+        if let raw = source["family"]?.string, !raw.contains("<") {
+            let family = raw.trimmingCharacters(in:.whitespacesAndNewlines)
+            if family.count >= 2 && family.first == "\"" && family.last == "\"" {
+                name["family"] = .string(String(family.dropFirst().dropLast()))
+                if source["non-dropping-particle"]?.string == nil { name["non-dropping-particle"] = .string("") }
+                protectedFamily = true
+            }
+        }
         // Legacy CSL input can put a suffix after a single comma in "given".
         // Explicit structured fields and parsing opt-outs remain authoritative.
         if source["suffix"] == nil,
@@ -41,18 +53,14 @@ enum CSLNameParts {
         }
         // Particle inference remains an explicit opt-in.
         guard enabled else { return name }
-        if let raw = source["family"]?.string, !raw.contains("<") {
+        if !protectedFamily, source["non-dropping-particle"]?.string == nil,
+           let raw = source["family"]?.string, !raw.contains("<") {
             let family = raw.trimmingCharacters(in:.whitespacesAndNewlines)
-            if family.count >= 2 && family.first == "\"" && family.last == "\"" {
-                name["family"] = .string(String(family.dropFirst().dropLast()))
-                if source["non-dropping-particle"]?.string == nil { name["non-dropping-particle"] = .string("") }
-            } else if source["non-dropping-particle"]?.string == nil {
-                let expression = try! NSRegularExpression(pattern:#"^((?:['’]?[\p{Ll}\p{M}]+(?:['’\-]|\s+))+)(?=\p{Lu})"#)
-                if let match = expression.firstMatch(in:family,range:NSRange(family.startIndex...,in:family)),
-                   let prefix = Range(match.range(at:1),in:family) {
-                    name["non-dropping-particle"] = .string(String(family[prefix]).trimmingCharacters(in:.whitespacesAndNewlines))
-                    name["family"] = .string(String(family[prefix.upperBound...]))
-                }
+            let expression = try! NSRegularExpression(pattern:#"^((?:['’]?[\p{Ll}\p{M}]+(?:['’\-]|\s+))+)(?=\p{Lu})"#)
+            if let match = expression.firstMatch(in:family,range:NSRange(family.startIndex...,in:family)),
+               let prefix = Range(match.range(at:1),in:family) {
+                name["non-dropping-particle"] = .string(String(family[prefix]).trimmingCharacters(in:.whitespacesAndNewlines))
+                name["family"] = .string(String(family[prefix.upperBound...]))
             }
         }
         if source["dropping-particle"]?.string == nil, let given = name["given"]?.string,

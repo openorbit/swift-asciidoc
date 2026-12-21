@@ -812,14 +812,24 @@ The interpreter supports:
   boolean `true`, numeric `1`, or string `"true"`/`"1"`. It derives lowercase
   family prefixes before an uppercase family component and trailing lowercase
   given-name words as particle fields, including apostrophe/hyphen boundaries.
-  Explicit particle strings, including empty strings, take precedence. Matching
-  outer double quotes protect a family from splitting and are removed only in
-  this opt-in view. All-lowercase families, markup-bearing fields, comma-delimited
+  Explicit particle strings, including empty strings, take precedence.
+  All-lowercase families, markup-bearing fields, comma-delimited
   given names and literal institutions are not heuristically split into particles.
   This is a limited
   [input-rescue extension](https://github.com/Juris-M/citeproc-js/blob/master/attic/citeproc-doc.rst#input-data-rescue),
   separate from CSL's structured-name rules. Both direct and macro sorts use
   the same derived view; the original records and flags remain intact.
+- Matching outer straight double quotes in a plain `family` value are a legacy
+  protection marker for the entire surname. The derived view removes the pair
+  with `parse-names` absent or enabled, without requiring particle inference.
+  For example, `"\"van Vale\""` renders as `van Vale` and stays one family field.
+  Explicit parsing opt-outs retain the original quotes. Literal institutions,
+  unbalanced/curly quotes and markup-bearing family fields keep their own syntax.
+  Explicit particle strings retain priority. Initialization, name-part formatting,
+  suffix rescue, direct/macro sorts, disambiguation and repeated-author identity
+  share this preparation, while source fields stay unchanged. This follows the
+  [legacy family-quote convention](https://github.com/Juris-M/citeproc-js/blob/master/attic/citeproc-doc.rst#particles-as-part-of-the-last-name);
+  ordinary unquoted names still require opt-in for particle inference.
 - Legacy suffix syntax in a plain personal-name `given` field is recognized in
   the derived view: `John, III` becomes given `John` plus suffix `III`, while
   `John,! Jr.` additionally requests a comma before the suffix. This requires
@@ -1584,7 +1594,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 720 passes, 63 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
+baseline is 721 passes, 62 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3222,6 +3232,26 @@ now expose this input problem. Of 40 unsupported date-family cases, 39 fail inpu
 validation and one expects tolerant handling of invalid structured month codes.
 Source fixtures and the comparator remain intact. The current-baseline summary
 and runtime locale-provenance paragraph above are updated to match this state.
+
+Legacy outer straight-quote family markers now work with `parse-names` absent
+as well as explicitly enabled. The derived view removes the marker and protects
+the entire surname; ordinary unquoted names still require opt-in for particle
+inference, and explicit parsing opt-outs retain the original input. Six new Swift
+Testing regressions cover flag modes, protection without inference, unchanged
+literal/curly/unbalanced/markup input, explicit particles, suffix and part-font
+scopes, direct/macro sorts, repeated-author identity, source isolation and all
+publication backends. The full suite passes 1,543 tests. Real CLI HTML, DocBook,
+LaTeX and native PDF output prints `Dick Van Dyke` without marker quotes, while
+the source JSON retains its quoted family field.
+
+`name_ParticleCaps3` now passes, reaching 721 passed, 62 mismatch,
+54 unsupported, 8 unadapted and 0 errors. Every prior pass is unchanged.
+`bugreports_parseName` remains a mismatch because its unmarked `von Hoppel`
+family does not opt into particle inference; its output improves only by removing
+the explicit quote markers around `van Happel`. The prior fingerprint was
+reproduced by restoring exactly those two encoded quotes before recording the
+new fingerprint. All other observations are unchanged. Source fixtures and the
+comparator were not altered.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
