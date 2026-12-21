@@ -222,6 +222,17 @@ The interpreter supports:
   independently and may complete a previously incomplete pair. Explicit zero
   retained-name settings keep their existing suppression behavior. This follows
   the [CSL name abbreviation rules](https://docs.citationstyles.org/en/v1.0.2/specification.html#name).
+- Structured personal names whose family and given parts use Han, hiragana,
+  katakana or Hangul render family-first without an added space, initialization
+  or inversion separator. Short form prints only the family; sort keys retain
+  the full given part. Name-part formatting and affixes stay with their own
+  components. Recognition uses decoded name text rather than the processor
+  locale; romanized and mixed-script names retain existing order rules. Names
+  with particles, suffixes or a literal field retain the existing rendering path
+  so those fields are preserved. This bounded handling follows the
+  [CSL name-part order rules](https://docs.citationstyles.org/en/v1.0.2/specification.html#name-part-order).
+  All publication backends receive the same semantic order; native PDF still
+  requires fonts with glyph coverage for the supplied scripts.
 - `name form="count"` (also inherited via `name-form`) returns the number of
   rendered names after et-al truncation, including a retained last name but not
   et-al terms or ellipses. Empty lists remain empty and allow substitutes or
@@ -2775,6 +2786,20 @@ local settings, citation/bibliography independence, independently resolved
 subsequent overrides, full and explicitly zero name counts, all publication
 backends and source preservation. The full suite passes 1,441 tests. Existing
 zero-name, sort-key and disambiguation regressions remain passing.
+
+Script-based family-first name rendering fixes `name_AsianGlyphs`, reaching
+716 corpus passes, 64 mismatches, 57 unsupported and 8 unadapted cases, with no
+unexpected errors. Every other status and compared output is unchanged. The
+single mismatch-to-pass transition is recorded without adapter, fixture or
+comparison-rule changes.
+
+Five additional Swift Testing regressions cover Han, hiragana, katakana and
+Hangul names, initialization/inversion overrides, short forms, name-part fonts
+and affixes, full given-name sort keys, source preservation, recognized input
+markup, mixed-script/romanized/Greek/Cyrillic names, and preservation of explicit
+particles, suffixes and literals. The full suite passes 1,446 tests. HTML,
+DocBook and LaTeX retain the semantic order and formatting; native lowering
+retains the same styled runs. Native glyph coverage remains a font requirement.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

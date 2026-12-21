@@ -2060,7 +2060,7 @@ private struct CSLFormatter {
         return result
     }
     func invertedName(_ value: [String:CSLValue], options: [String:String], index: Int) -> Bool {
-        options["form"] != "short" && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty &&
+        options["form"] != "short" && !CSLNameParts.familyFirst(value) && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty &&
             (options["name-as-sort-order"] == "all" || (index == 0 && options["name-as-sort-order"] == "first"))
     }
     mutating func recordGivenName(_ value: [String:CSLValue], name: CSLNode, options: [String:String], slot: CSLGivenSlot, index: Int, item: CSLCitationItem, current: CSLFragment) throws {
@@ -2121,6 +2121,11 @@ private struct CSLFormatter {
         let dropping = value["dropping-particle"]?.string ?? ""
         let suffix = value["suffix"]?.string ?? ""
         let familyPart = try part(family,familyRule), particlePart = try part(particle,familyRule)
+        if CSLNameParts.familyFirst(value) {
+            let surname = try affixed(familyPart,familyRule)
+            if options["form"] == "short" { return surname }
+            return try join([surname,affixed(part(given,givenRule),givenRule)],delimiter:"")
+        }
         if options["form"] == "short" { return try affixed(combine([particlePart,familyPart]),familyRule) }
         var givenPart = try richLiteral(given)
         if !family.isEmpty, let terminator = options["initialize-with"] {

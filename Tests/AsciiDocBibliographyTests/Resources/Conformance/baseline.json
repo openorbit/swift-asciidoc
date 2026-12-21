@@ -2733,10 +2733,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "9898408f380fd980",
+      "actualFingerprint" : "c890d770f3cdebd0",
       "id" : "name_AsianGlyphs",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "2b69a6349671e39d",

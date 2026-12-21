@@ -71,6 +71,20 @@ enum CSLNameParts {
         return name
     }
 
+    /// Recognize unambiguously East Asian structured names without inferring
+    /// order from the processor locale or a romanized spelling.
+    static func familyFirst(_ name: [String:CSLValue]) -> Bool {
+        guard name["literal"]?.string == nil,
+              ["suffix","dropping-particle","non-dropping-particle"].allSatisfy({ (name[$0]?.string ?? "").isEmpty }) else { return false }
+        let family = CSLInputMarkup.plain(name["family"]?.string ?? "")
+        let given = CSLInputMarkup.plain(name["given"]?.string ?? "")
+        func asian(_ text: String) -> Bool {
+            text.range(of:#"\A[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{M}\s・·ー]+\z"#,options:.regularExpression) != nil &&
+                text.range(of:#"[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]"#,options:.regularExpression) != nil
+        }
+        return asian(family) && (given.isEmpty || asian(given))
+    }
+
     static func joined(_ parts: [String], tightParticles: Bool = true) -> String {
         parts.filter { !$0.isEmpty }.reduce("") { result, part in
             guard let last = result.last else { return part }
@@ -83,6 +97,10 @@ enum CSLNameParts {
             var value = CSLInputMarkup.plain(literal)
             for article in ["the ","an ","a "] where value.lowercased().hasPrefix(article) { value = String(value.dropFirst(article.count)); break }
             return [comparisonText(value),"","",""]
+        }
+        if familyFirst(name) {
+            return [comparisonText(CSLInputMarkup.plain(name["family"]?.string ?? "")),"",
+                    short ? "" : comparisonText(CSLInputMarkup.plain(name["given"]?.string ?? "")),""]
         }
         let particle = CSLInputMarkup.plain(name["non-dropping-particle"]?.string ?? "")
         let family = CSLInputMarkup.plain(name["family"]?.string ?? "")
