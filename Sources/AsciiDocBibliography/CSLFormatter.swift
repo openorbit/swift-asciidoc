@@ -2154,7 +2154,7 @@ private struct CSLFormatter {
 
     mutating func date(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {
         guard let date = catalog[item.id]?[node["variable"]!]?.object else { return .init(variable:true) }
-        if let literal = date["literal"]?.string {
+        if let literal = CSLDateContent.literalForRendering(date) {
             return literal.isEmpty ? .init(variable:true) : .init(nodes:[.text(literal,span:nil)],variable:true,present:true)
         }
         if CSLDateContent.emptyForRendering(date) { return .init(variable:true) }

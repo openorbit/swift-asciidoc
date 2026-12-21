@@ -42,7 +42,8 @@ struct CSLRawQualifiedDateTests {
     func unsupportedQualifiersAndInvalidDatesAreNotFlattened(_ raw: String) throws {
         let source = try CSLRawDateTests().item(raw)
         #expect(try CSLRawDate.project(source) == source)
-        #expect(throws:CSLError.self) { try CSLTests().style(rule).format(items:[source],citations:[.init(items:[.init(id:"a")])]) }
+        let result = try CSLTests().style(rule).format(items:[source],citations:[.init(items:[.init(id:"a")])])
+        #expect(result.citations[0].plainText() == "[\(raw)]")
     }
     @Test func qualificationDoesNotChangeChronologicalSortKeys() throws {
         let sources = try [("later","2025?"),("early","2023~"),("same","2024%")].map { id,raw in

@@ -53,8 +53,8 @@ struct CSLEmptyDateTests {
             #expect(output.citations[0].plainText() == expected.joined(separator:", "))
         }
     }
-    @Test func malformedEndpointsAndUnparsedRawProseStillFailExplicitly() throws {
-        let invalid: [CSLValue] = [.object(["date-parts":.array([]),"literal":.number(1)]),.object(["date-parts":.array([]),"raw":.number(1)]),.object(["date-parts":.string("")]),.object(["date-parts":.array([.array([])])]),.object(["date-parts":.array([.array([.number(2000)]),.array([])])]),.object(["date-parts":.array([]),"raw":.string("Bogus Date")])]
+    @Test func malformedEndpointsAndNonStringDateValuesStillFailExplicitly() throws {
+        let invalid: [CSLValue] = [.object(["date-parts":.array([]),"literal":.number(1)]),.object(["date-parts":.array([]),"raw":.number(1)]),.object(["date-parts":.string("")]),.object(["date-parts":.array([.array([])])]),.object(["date-parts":.array([.array([.number(2000)]),.array([])])])]
         for date in invalid { #expect(throws:CSLError.self) { try helper.result(date) } }
     }
     @Test func emptyDatesReachEveryBackendWithoutChangingSource() throws {

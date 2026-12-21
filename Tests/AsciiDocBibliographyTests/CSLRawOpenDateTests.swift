@@ -25,9 +25,8 @@ struct CSLRawOpenDateTests {
         #expect(CSLRawDate.parts(raw) == nil)
         let source = try CSLRawDateTests().item(raw)
         #expect(try CSLRawDate.project(source) == source)
-        #expect(throws:CSLError.self) {
-            try CSLTests().style(CSLRawDateTests().rule).format(items:[source],citations:[.init(items:[.init(id:"a")])])
-        }
+        let result = try CSLTests().style(CSLRawDateTests().rule).format(items:[source],citations:[.init(items:[.init(id:"a")])])
+        #expect(result.citations[0].plainText() == "[\(raw)]")
     }
     @Test(arguments:[false,true])
     func directAndMacroSortsRetainUnboundedOrdering(_ descending: Bool) throws {

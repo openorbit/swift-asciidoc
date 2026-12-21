@@ -951,9 +951,10 @@ The interpreter supports:
   representations emit no date text, affixes or descriptive groups. This is
   import tolerance: the current [CSL-JSON schema](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)
   requires at least one endpoint. Malformed endpoints such as
-  `[[]]` and `[[2000], []]` remain rejected. Nonempty raw dates outside the
-  bounded ISO subset below remain explicitly unsupported rather than being
-  silently dropped. Literal dates keep precedence.
+  `[[]]` and `[[2000], []]` remain rejected. A nonempty string `raw` value falls
+  back to verbatim date text when it has no structured representation, or only
+  `date-parts: []`, and is not projected by the bounded ISO parser below.
+  Explicit `literal` values, including an empty literal, keep precedence.
   Empty representations test false in date-variable presence conditions; a
   populated date still tests true even when its selected month/day is absent.
   Auxiliary source metadata such as `circa` retains its existing presence and
@@ -965,12 +966,18 @@ The interpreter supports:
   follows the proleptic Gregorian calendar, including leap years. A derived
   per-formatting view supplies equivalent `date-parts` to the existing renderer,
   conditions, sort keys and disambiguation; imported records retain their raw
-  strings and auxiliary metadata. Supplied `date-parts` or `literal` keys take
-  precedence, including empty representations. No localized prose, timestamps,
+  strings and auxiliary metadata. Supplied `date-parts` or `literal` keys prevent
+  structured projection, including empty representations; literal display fallback
+  follows the rules above. No localized prose, timestamps,
   time zones, unspecified digits, unknown empty bounds, signed/expanded
-  years or broader EDTF forms are inferred. Unknown raw text keeps its existing explicit
-  error when date rendering requires it. This parser has no platform calendar,
-  locale-dependent date formatter or external processor dependency.
+  years or broader EDTF forms are inferred. Unparsed raw text uses the literal
+  display fallback: date parts do not truncate it or add part affixes, while the
+  date element's fonts, case conversion, quotes and affixes retain their normal
+  scope. It is not reparsed as input markup or AsciiDoc. No chronological parts
+  or uncertainty flags are guessed; sorting follows existing explicit-literal
+  behavior. Nonempty or malformed structured representations are never replaced
+  by the raw fallback. This parser has no platform calendar, locale-dependent
+  date formatter or external processor dependency.
   Explicit [EDTF open intervals](https://www.loc.gov/standards/datetime/) also
   accept `YYYY/..` and `../YYYY`, with month/day precision on the finite endpoint
   supported too. Exactly one endpoint must be finite. These project to the same
@@ -3125,6 +3132,26 @@ its named month. All 18 bundled locale XML files have verified checksums; source
 links, translator credits and the existing CC BY-SA 3.0 license remain with the
 data. The supported-subset summary now reflects dependent styles and the font
 properties implemented in preceding increments.
+
+Unparsed nonempty raw dates now use literal date display when structured parts
+are absent or `date-parts` is empty. Explicit literal/structured representations
+retain priority, and raw text cannot mask malformed endpoint structures. Six
+additional Swift Testing regressions cover all six date variables, date-part
+selection and affixes, representation priority, explicit uncertainty flags,
+source presence/substitution, existing literal sort behavior, escaped input
+markup and all publication backends. Previous raw-date boundary regressions still
+assert that invalid/unsupported ISO, open-bound, qualified and seasonal forms
+acquire no derived structure; they now also assert verbatim fallback output.
+The full suite passes 1,525 tests. `date_String` moves from unsupported to passed,
+reaching 718 passed, 65 mismatch, 54 unsupported, 8 unadapted and 0 errors; all
+other corpus observations remain unchanged.
+
+Of the 40 date-family fixtures still unsupported at this point, 38 omit the
+required item `type` and fail input validation before date formatting. One needs
+Khmer locale data, and one expects tolerant treatment of invalid structured month
+codes. These are distinct from an unimplemented date template. The harness keeps
+source fixtures intact and does not invent item types to turn those cases into
+passes. Name-family mismatches are reviewed separately from these input failures.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

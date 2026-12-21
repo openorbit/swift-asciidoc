@@ -43,7 +43,7 @@ struct CSLRawSeasonTests {
     func invalidAndUnsupportedSeasonalFormsAreNotGuessed(_ raw: String) throws {
         let source = try CSLRawDateTests().item(raw)
         #expect(try CSLRawDate.project(source) == source)
-        #expect(throws:CSLError.self) { try result(raw) }
+        #expect(try result(raw).citations[0].plainText() == "[\(raw)]")
     }
     @Test func sortingDoesNotInventCalendarMonthsForSeasons() throws {
         let source = try [("z-spring","2024-21"),("a-winter","2024-24"),("earlier","2023-24")].map { id,raw in

@@ -1255,9 +1255,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "85e19c2daa4077c3",
       "id" : "date_String",
-      "stage" : "format",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "09a7473b22d8d819",

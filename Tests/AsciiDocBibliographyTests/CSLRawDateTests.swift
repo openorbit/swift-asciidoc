@@ -28,9 +28,8 @@ struct CSLRawDateTests {
     func ambiguousUnsupportedAndInvalidDatesAreNotGuessed(_ raw: String) throws {
         #expect(CSLRawDate.parts(raw) == nil)
         #expect(try CSLRawDate.project(item(raw)).fields == item(raw).fields)
-        #expect(throws:CSLError.self) {
-            try CSLTests().style(rule).format(items:[item(raw)],citations:[.init(items:[.init(id:"a")])])
-        }
+        let result = try CSLTests().style(rule).format(items:[item(raw)],citations:[.init(items:[.init(id:"a")])])
+        #expect(result.citations[0].plainText() == "[\(raw)]")
     }
     @Test func explicitRepresentationsAndAuxiliaryMetadataKeepTheirPriority() throws {
         let literal = try item("2024",extra:["literal":.string("forthcoming")])
