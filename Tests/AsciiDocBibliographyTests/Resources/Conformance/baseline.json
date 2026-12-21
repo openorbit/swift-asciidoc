@@ -3589,10 +3589,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "673b421e75b4b306",
+      "actualFingerprint" : "df2765f9c1a09a3d",
       "id" : "nameattr_EtAlUseFirstOnCitationInBibliography",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "15bd301e71af3142",

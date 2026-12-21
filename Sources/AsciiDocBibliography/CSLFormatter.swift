@@ -1957,8 +1957,11 @@ private struct CSLFormatter {
         return subsequentCitation ? later : first
     }
     func abbreviatedNames(_ values: [[String:CSLValue]], options: [String:String], subsequent: Bool, itemID: String, role: String) -> (values: [[String:CSLValue]], abbreviated: Bool) {
-        let minimum = Int((subsequent ? options["et-al-subsequent-min"] : nil) ?? options["et-al-min"] ?? "0") ?? 0
-        let requested = Int((subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"] ?? "1") ?? 1
+        // Abbreviation requires both resolved settings. A threshold alone must
+        // not invent a one-name truncation, including in bibliography probes.
+        let minimumValue = (subsequent ? options["et-al-subsequent-min"] : nil) ?? options["et-al-min"]
+        let firstValue = (subsequent ? options["et-al-subsequent-use-first"] : nil) ?? options["et-al-use-first"]
+        guard let minimum = minimumValue.flatMap(Int.init), let requested = firstValue.flatMap(Int.init) else { return (values,false) }
         // An explicit zero suppresses leading names even if another names
         // element for this role requests disambiguation expansion.
         let firstCount = requested == 0 ? 0 : max(requested,sortingNames ? 0 : expandedNameCounts[itemID]?[role] ?? 0)

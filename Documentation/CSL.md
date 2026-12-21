@@ -215,6 +215,13 @@ The interpreter supports:
   keys follow this rule, including ascending/descending and short-form keys.
   Raw-family particle extraction remains opt-in through `parse-names`; explicit
   particle fields, including empty strings, keep their existing priority.
+- Et-al abbreviation requires both a minimum list length and a retained-name
+  count after inheritance and local overrides. A lone `et-al-min` does not
+  implicitly retain one name. Citation and bibliography settings remain
+  independent. Subsequent-citation overrides replace each corresponding setting
+  independently and may complete a previously incomplete pair. Explicit zero
+  retained-name settings keep their existing suppression behavior. This follows
+  the [CSL name abbreviation rules](https://docs.citationstyles.org/en/v1.0.2/specification.html#name).
 - `name form="count"` (also inherited via `name-form`) returns the number of
   rendered names after et-al truncation, including a retained last name but not
   et-al terms or ellipses. Empty lists remain empty and allow substitutes or
@@ -2754,6 +2761,20 @@ The Saxon check exposed and corrected the package-owned inline role template's
 missing xslTNG rendering mode, covering existing font resets as well as underline.
 The bundled LaTeX template now loads `ulem` with `normalem` for breakable rules.
 Upstream stylesheet files and checksums remain unchanged.
+
+Requiring a complete resolved et-al option pair fixes
+`nameattr_EtAlUseFirstOnCitationInBibliography`, bringing the corpus to
+715 passes, 65 mismatches, 57 unsupported and 8 unadapted cases, with no
+unexpected errors. The bibliography no longer invents a retained-name count
+when only its minimum threshold is set. Every other status and compared output
+is unchanged; only this reviewed mismatch-to-pass transition is recorded, with
+no adapter, fixture or comparison-rule changes.
+
+Six additional Swift Testing regressions cover incomplete pairs, inherited and
+local settings, citation/bibliography independence, independently resolved
+subsequent overrides, full and explicitly zero name counts, all publication
+backends and source preservation. The full suite passes 1,441 tests. Existing
+zero-name, sort-key and disambiguation regressions remain passing.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
