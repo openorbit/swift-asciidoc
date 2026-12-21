@@ -105,18 +105,24 @@ enum BibliographyFlow {
                 case .text: return true
                 case .styled(let children,_,_), .strong(let children,_), .emphasis(let children,_),
                      .mono(let children,_), .superscript(let children,_), .subscript(let children,_): return supported(children)
+                case .link(_,let children,_): return supported(children)
                 default: return false
                 }
             }
         }
-        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text; links, math, notes and opaque content are unsupported.") }
-        let nodes = AdocInlineAlignment.resolved(source), text = nodes.plainText()
+        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text and URI links; cross-references, math, notes and opaque content are unsupported.") }
+        let nodes = AdocInlineAlignment.resolved(source)
+        let plain = nodes.allSatisfy { if case .text = $0 { true } else { false } }
+        let runs = plain ? nil : try SemanticFlow.runs(nodes,style:.regular)
+        guard runs?.allSatisfy({ $0.link == nil || $0.link?.kind == .uri }) ?? true else {
+            throw NativePDFError.unsupported("Bibliography label links require an absolute HTTP(S)/mailto URI.")
+        }
+        let text = runs?.map(\.logicalText).joined() ?? nodes.plainText()
         guard !text.contains(where: \.isNewline), !text.unicodeScalars.contains(where:{ $0.properties.generalCategory == .control }) else {
             throw NativePDFError.unsupported("Native bibliography labels require single-line text without control characters.")
         }
         guard !text.isEmpty else { return (nil,nil) }
-        let plain = nodes.allSatisfy { if case .text = $0 { true } else { false } }
-        return (text,plain ? nil : try SemanticFlow.runs(nodes,style:.regular))
+        return (text,runs)
     }
 }
 

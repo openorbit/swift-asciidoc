@@ -146,31 +146,35 @@ enum NavigationResolver {
             }
         }
         for line in layout.lines {
-            var x = line.x
-            var previous: Int?
-            for run in line.runs {
-                let font = fonts[run.style].pdf
-                let size = run.fontSize(line.size)
-                let baseline = run.baseline(line.baseline, size: line.size)
-                let width = fonts.width(run, size: line.size) + run.extraWidth(line.wordSpacing)
-                defer { x += width }
-                guard let target = run.link, width > 0 else { previous = nil; continue }
-                let equation = run.equation.map { fonts.equation($0, size: size) }
-                let top = max(0, baseline - (equation?.ascent ?? font.ascent(forSize: size)))
-                let bottom = min(layout.height, baseline + (equation?.descent ?? font.descent(forSize: size)))
-                if let reference = run.footnote, !layout.noteDestinations.contains(where: { $0.id == "back-" + reference.occurrenceID }) {
-                    layout.noteDestinations.append(.init(id: "back-" + reference.occurrenceID, label: run.text, blockID: line.blockID,
-                        page: line.page, column: line.column, x: x, top: top))
-                }
-                if let index = previous, layout.links[index].target == target,
-                   abs(layout.links[index].top - top) < 0.00001,
-                   abs(layout.links[index].height - (bottom - top)) < 0.00001 {
-                    layout.links[index].width += width
-                    layout.links[index].text += run.text
-                } else {
-                    layout.links.append(.init(target: target, page: line.page, column: line.column,
-                        x: x, top: top, width: width, height: bottom - top, text: run.text))
-                    previous = layout.links.count - 1
+            var regions: [(runs:[StyledRun],x:Double,spacing:Double)] = [(line.runs,line.x,line.wordSpacing)]
+            if let marker = line.marker, let runs = marker.runs { regions.append((runs,marker.x,0)) }
+            for region in regions {
+                var x = region.x
+                var previous: Int?
+                for run in region.runs {
+                    let font = fonts[run.style].pdf
+                    let size = run.fontSize(line.size)
+                    let baseline = run.baseline(line.baseline, size: line.size)
+                    let width = fonts.width(run, size: line.size) + run.extraWidth(region.spacing)
+                    defer { x += width }
+                    guard let target = run.link, width > 0 else { previous = nil; continue }
+                    let equation = run.equation.map { fonts.equation($0, size: size) }
+                    let top = max(0, baseline - (equation?.ascent ?? font.ascent(forSize: size)))
+                    let bottom = min(layout.height, baseline + (equation?.descent ?? font.descent(forSize: size)))
+                    if let reference = run.footnote, !layout.noteDestinations.contains(where: { $0.id == "back-" + reference.occurrenceID }) {
+                        layout.noteDestinations.append(.init(id: "back-" + reference.occurrenceID, label: run.text, blockID: line.blockID,
+                            page: line.page, column: line.column, x: x, top: top))
+                    }
+                    if let index = previous, layout.links[index].target == target,
+                       abs(layout.links[index].top - top) < 0.00001,
+                       abs(layout.links[index].height - (bottom - top)) < 0.00001 {
+                        layout.links[index].width += width
+                        layout.links[index].text += run.text
+                    } else {
+                        layout.links.append(.init(target: target, page: line.page, column: line.column,
+                            x: x, top: top, width: width, height: bottom - top, text: run.text))
+                        previous = layout.links.count - 1
+                    }
                 }
             }
         }

@@ -81,7 +81,11 @@ run widths determine flush gutters and margin-label positions; the first row's
 height and entry destination include label script geometry. Markers paint once
 and keep logical text for PDF extraction. Layout JSON includes optional styled
 marker `runs`; ordinary plain markers retain their previous representation.
-Labels are single-line styled text; links, math, notes, opaque content and
+Labels are single-line styled text and may contain HTTP(S)/mailto links.
+Linked fragments retain their fonts and scripts, paint with the link color and
+underline, and receive annotations over their measured gutter positions. Plain
+prefixes/suffixes remain outside the annotations. Empty link text displays the
+URI. Local cross-references, nested links, math, notes, opaque content and
 control characters in labels are unsupported. Custom font sets need a
 `boldItalic` face when label styling combines bold and italic.
 

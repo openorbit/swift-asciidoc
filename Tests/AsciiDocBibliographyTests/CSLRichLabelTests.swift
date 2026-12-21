@@ -100,7 +100,7 @@ struct CSLRichLabelTests {
     }
     @Test func unsupportedLabelContentAndControlsFailWithoutLosingTheirMeaning() throws {
         let labels: [[AdocInline]] = [
-            [.link(target:"https://example.com",text:[.text("link",span:nil)],span:nil)],
+            [.link(target:"javascript:alert(1)",text:[.text("link",span:nil)],span:nil)],
             [.math(kind:.latex,body:"x",display:false,span:nil)],
             [.footnote(content:[.text("note",span:nil)],ref:nil,id:nil,span:nil)],
             [.text("two\nlines",span:nil)], [.text("a\tb",span:nil)]

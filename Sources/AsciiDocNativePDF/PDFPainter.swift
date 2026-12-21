@@ -119,14 +119,16 @@ enum PDFPainter {
                                 var markerX = marker.x
                                 for run in runs {
                                     let startX = markerX
+                                    context.setFillColor(run.link == nil ? ink : teal)
                                     let baseline = run.baseline(line.baseline,size:line.size)
                                     for segment in run.textSegments(line.size) {
                                         context.setFont(fonts[run.style].pdf,size:segment.size)
                                         context.show(segment.text,at:.init(x:markerX,y:layout.height-baseline))
                                         markerX += fonts[run.style].pdf.width(of:segment.text,size:segment.size)
                                     }
-                                    if let rule = fonts.underline(run,size:line.size) {
-                                        context.setStrokeColor(ink)
+                                    let labelRule = fonts.underline(run,size:line.size) ?? (run.link == nil ? nil : (offset:run.fontSize(line.size)*0.12,thickness:0.5))
+                                    if let rule = labelRule {
+                                        context.setStrokeColor(run.link == nil ? ink : teal)
                                         context.setLineWidth(rule.thickness)
                                         let y = layout.height-baseline-rule.offset
                                         context.stroke(.line(from:.init(x:startX,y:y),to:.init(x:markerX,y:y)))

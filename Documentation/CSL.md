@@ -1366,8 +1366,11 @@ including per-list line/entry spacing, combined emphasis, font resets, synthesiz
 small caps and superscript/subscript text. Proportional/monospace combinations and
 nested text scripts remain unsupported. Native flush and margin labels support
 single-line font styling, synthesized small caps, code text and script/baseline
-changes, with widths measured from the actual styled runs. Label links, math,
-notes, opaque content and control characters produce explicit errors.
+changes, with widths measured from the actual styled runs. Label HTTP(S)/mailto
+links paint and receive annotations in the measured gutter, including styled and
+script fragments. Presentation clients supply semantic link nodes; ordinary CSL
+URL fields retain their existing text behavior. Empty link text uses the URI. Local cross-references, nested
+links, math, notes, opaque content and control characters produce explicit errors.
 
 ## Library API
 
@@ -2817,6 +2820,21 @@ native semantic lowering. The full suite passes 1,451 tests. Both XML files are
 bundled unchanged at the existing pinned revision with contributor attribution
 and the CC BY-SA 3.0 license. Bare `zh` selects `zh-CN`; `zh-TW` retains its
 own dialect data. Native glyph coverage remains a font requirement.
+
+Native bibliography label URI links retain 717 corpus passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved.
+
+Four additional Swift Testing regressions cover HTTP(S)/mailto annotations in
+the measured gutter, bold and superscript geometry, PDF URI emission, unlinked
+prefix/suffix exclusion, empty-link URI fallback, flush/margin labels through
+presentation metadata, multi-page bodies without repeated markers/annotations,
+source preservation and explicit rejection of local, invalid and nested links.
+The full suite passes 1,455 tests. Label painting retains font/script styles and
+uses the native link color and underline. Ordinary CSL URL fields keep their
+existing text behavior; presentation clients supply semantic links. Math,
+notes, opaque content and local cross-references remain unsupported in labels.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
