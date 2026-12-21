@@ -23,6 +23,10 @@ public struct CSLCitation: Sendable, Equatable {
     var noteHasMultipleCites = false
     public init(items: [CSLCitationItem], noteIndex: Int = 0) { self.items = items; self.noteIndex = noteIndex }
 }
+public enum CSLBibliographyDiagnostic: Sendable, Equatable {
+    /// A numbered style reserved a slot but produced no label or body text.
+    case noPrintedForm(citationNumber: Int)
+}
 public struct CSLFormattedEntry: Sendable, Equatable {
     public let id: String
     public let label: [AdocInline]
@@ -32,11 +36,17 @@ public struct CSLFormattedEntry: Sendable, Equatable {
     /// The style prints no entry in an unnumbered bibliography. The record is
     /// retained for inspection and inline bibitem lookup, but is not published.
     public var isOmitted = false
+    public var diagnostic: CSLBibliographyDiagnostic? = nil
+    var publicationForm: CSLFormattedEntry? {
+        guard !isOmitted else { return nil }
+        guard case .noPrintedForm(let number) = diagnostic else { return self }
+        return .init(id:id,label:[],body:[.text("\(number). [CSL STYLE ERROR: reference with no printed form.]",span:nil)],citation:citation,diagnostic:diagnostic)
+    }
 }
 public struct CSLResult: Sendable, Equatable {
     public let citations: [[AdocInline]]
     public let bibliography: [CSLFormattedEntry]
-    public var visibleBibliography: [CSLFormattedEntry] { bibliography.filter { !$0.isOmitted } }
+    public var visibleBibliography: [CSLFormattedEntry] { bibliography.compactMap(\.publicationForm) }
 }
 
 extension CSLStyle {
@@ -320,14 +330,15 @@ private struct CSLFormatter {
                 value.label = label
                 value = try decorated(value,node:layout,item:item)
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
-            let omitted = !numbered && value.plain.isEmpty && value.label.plainText().isEmpty
+            let empty = value.plain.isEmpty && value.label.plainText().isEmpty
+            let omitted = !numbered && empty
             previousBibliographyNames = currentBibliographyNames
             renderingBibliography = false
             for index in parts.indices {
                 parts[index].label = CSLUnicodeSuperscripts.publication(parts[index].label)
                 parts[index].body = CSLUnicodeSuperscripts.publication(parts[index].body)
             }
-            entries.append(.init(id:id,label:CSLUnicodeSuperscripts.publication(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts,isOmitted:omitted))
+            entries.append(.init(id:id,label:CSLUnicodeSuperscripts.publication(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts,isOmitted:omitted,diagnostic:numbered && empty ? .noPrintedForm(citationNumber:numbers[id]!) : nil))
         }
         let omittedTargets: Set<String> = linkCitations ? Set(entries.filter(\.isOmitted).map { destination($0.id) }) : []
         if !omittedTargets.isEmpty {

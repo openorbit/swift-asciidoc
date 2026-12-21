@@ -1525,9 +1525,20 @@ A bibliography with selected records but no visible rows is valid, including in
 native PDF; a bibliography with no selected records retains its selection error.
 Styles that render `citation-number` in a reachable citation/bibliography layout
 or macro retain their existing numbered slots. Sort-only keys and unused macros
-do not opt into numbered handling. Numbered missing-form diagnostics remain
-future work; omission does not renumber the underlying selection or change its
-citation/disambiguation membership.
+do not opt into numbered handling. Omission does not renumber the underlying
+selection or change its citation/disambiguation membership.
+
+A fully empty entry in a numbered style retains its slot and receives
+`CSLFormattedEntry.diagnostic = .noPrintedForm(citationNumber: n)`. Its raw label,
+body and parts remain available unchanged in `CSLResult.bibliography`.
+The publication view supplies a plain diagnostic body,
+`n. [CSL STYLE ERROR: reference with no printed form.]`, using the assigned number
+after bibliography sorting. This explicit fallback uses decimal numbering rather
+than inventing a missing style branch's typography. The diagnostic remains
+inspectable on the publication entry too. `bibitem` and all built-in backends use
+the same fallback; citation text and links keep their existing behavior, with a
+real target at the diagnostic row. Visible label-only entries remain printable
+forms, and unnumbered omissions do not acquire numbered diagnostics.
 
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
 DocBook uses `link`, `bibliolist`, and `bibliomixed`; structured block entries use
@@ -1612,7 +1623,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 722 passes, 61 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
+baseline is 723 passes, 60 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3300,6 +3311,28 @@ was reproduced from exactly those two empty wrappers. All other observations
 are unchanged. Source fixtures and the comparator were not altered; the fixture
 serializer now uses the same public publication view as the document processor.
 Numbered missing-form diagnostics remain outside this increment.
+
+Numbered bibliography entries with no printed label or body now carry a
+structured `.noPrintedForm(citationNumber:)` diagnostic. Raw records preserve
+their empty style output, while the shared per-entry publication projection
+supplies the reserved number and the standard visible missing-form message.
+Both `visibleBibliography` and inline `bibitem` use that projection, so numbered
+citations retain a real bibliography target. Unnumbered omissions and visible
+label-only entries retain their prior behavior.
+
+Four additional Swift Testing regressions cover raw/visible diagnostics,
+number preservation after bibliography sorting, structured layouts, label-only
+entries, unnumbered omissions, source isolation, inline `bibitem` and every
+publication backend. The full suite passes 1,552 tests. Four real CLI exports
+contain the diagnostic in the bibliography and inline; the HTML citation target
+is present, native PDF extraction retains both messages, and two-pass pdfLaTeX
+conversion passes.
+
+`sort_OmittedBibRefMixedNumericStyle` now passes, reaching 723 passed,
+60 mismatch, 54 unsupported, 8 unadapted and 0 errors. Every prior pass and every
+other observation is unchanged. The source fixtures and output comparator were
+not altered. Empty-citation diagnostics are separate from bibliography-entry
+missing forms and remain outside this increment.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
