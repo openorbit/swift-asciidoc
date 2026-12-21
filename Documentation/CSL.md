@@ -32,11 +32,56 @@ explicitly. A semicolon is part of a filename, not a list separator.
 Multiple sources merge in declaration order. Duplicate IDs fail with both
 source names, including duplicates within a single file. Files and styles resolve
 relative to the document file; stdin uses the current directory. `csl-style`
-selects a local independent `.csl` style. There is no implicit style download.
+selects a local independent or dependent `.csl` style. There is no implicit style
+download.
 A bibliography layout and `bibliography::[]` directive are optional. Without a
 directive, citations create no links to absent bibliography entries. A directive
 requires a style with a bibliography layout.
 Errors occur before the CLI replaces an existing output.
+
+### Dependent styles
+
+A dependent style delegates formatting to its `independent-parent` link and may
+supply an overriding `default-locale`. Set `csl-parent-style` to an explicit local
+copy of that independent parent:
+
+```asciidoc
+:csl-style: journal.csl
+:csl-parent-style: parent.csl
+```
+
+A bibliography directive can override the parent with
+`bibliography::[style=journal.csl,parent-style=parent.csl]`, including in separate
+category contexts. Both paths resolve relative to the document, just like
+`csl-style`. The parent URI in the dependent file is an identifier; the document
+loader uses the explicitly selected parent file and does not download the URI or
+infer a filename from it. The caller is responsible for selecting the matching
+parent. Independent styles ignore the parent-file setting without reading it.
+
+Library clients can resolve parent identifiers from their own catalog:
+
+```swift
+let style = try CSLStyle(xml: journalXML, parentStyleResolver: { uri in
+    try localStyleCatalog.xml(for: uri)
+})
+```
+
+The resolver receives the link's `href` unchanged and is called once during
+initialization; the resulting `CSLStyle` stores only the parsed style data. Missing
+resolvers, lookup failures, duplicate/empty parent links, dependent formatting
+instructions, template links and parents that are themselves dependent fail
+explicitly. A parent must be an independent CSL 1.0 style, so cycles and chains
+cannot recurse. XML parsing and unsupported-format checks apply to the parent
+as they do to a directly selected style.
+
+The dependent style inherits the parent's class, macros, formatting options,
+locale overrides and bibliography layout. Its `default-locale` overrides the
+parent's default; other dependent root options are ignored, as required by the
+[CSL specification](https://docs.citationstyles.org/en/stable/specification.html#dependent-styles).
+An explicit processor/document locale still selects localization data, while the
+effective style default controls whether items without `language` metadata receive
+English title case. Resolving a parent is shared by HTML, DocBook, LaTeX and
+native PDF, including note-style citations.
 
 Each external data file remains a standard CSL-JSON item array, rather than JSON5.
 Items require `id` (string or number)
@@ -155,7 +200,8 @@ The interpreter supports:
 
 - Independent `version="1.0"`, `class="in-text"` and `class="note"` styles, a required
   citation layout and optional bibliography layout, named macros, and variable/macro
-  sort keys with ascending/descending order.
+  sort keys with ascending/descending order. Dependent styles use an explicitly
+  resolved independent parent and optional overriding default locale.
 - Integer style options accept surrounding XML whitespace (space, tab, carriage
   return and line feed), including character references. The loader normalizes
   these options once, so validation, inherited name limits, sort-key overrides,
@@ -3040,6 +3086,20 @@ The smoke test’s default FOP serif and Computer Modern LaTeX fonts substitute
 regular faces because light faces are unavailable.
 The two unmodified Noto faces share the existing source pin and SIL OFL license;
 provenance and checksums are recorded with the bundled fonts.
+
+Dependent styles now resolve an independent parent through a caller-supplied
+in-process resolver, or an explicitly configured local `csl-parent-style` file.
+Per-bibliography `parent-style` selection supports separate category contexts.
+The parent supplies class, macros and layout; only the dependent default locale
+is overlaid. Seven additional Swift Testing regressions cover one-shot resolution,
+locale/title-case precedence, inherited note/in-text behavior, all publication
+backends, lazy parent-file reads, per-directive overrides, resolver and file errors,
+invalid dependent structures and unsupported parents. The full suite passes 1,512
+tests. Real CLI HTML, DocBook, LaTeX and native PDF conversions resolve the local
+parent; a missing-parent failure preserves existing output. The pinned corpus
+remains at 717 passed, 65 mismatch, 55 unsupported, 8 unadapted and 0 errors, with
+no changed observations. No stylesheet download, parent-chain recursion or new
+dependency is introduced.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

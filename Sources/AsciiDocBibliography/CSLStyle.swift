@@ -45,8 +45,10 @@ public struct CSLStyle: Sendable {
     static let bundledLocales: Set<String> = ["en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH","da-DK","el-GR","ro-RO","pt-PT","pt-BR","zh-CN","zh-TW"]
     static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE","da":"da-DK","el":"el-GR","ro":"ro-RO","pt":"pt-PT","zh":"zh-CN"]
 
-    public init(xml: String, locale: String? = nil, localeXML: String? = nil) throws {
-        root = try CSLXML.parse(xml)
+    /// Resolve a dependent style's parent URI through caller-supplied data.
+    /// The resolver is called once, only for dependent styles; no I/O is implicit.
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil, parentStyleResolver: ((String) throws -> String)? = nil) throws {
+        root = try Self.resolvedRoot(xml:xml,parentStyleResolver:parentStyleResolver)
         guard root.name == "style", root["version"] == "1.0",
               let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),
               root.children.filter({ $0.name == "citation" }).count == 1,
@@ -116,6 +118,33 @@ public struct CSLStyle: Sendable {
         var checked = Set<String>()
         try checkMacros(root, stack: [], checked: &checked)
         _ = try bibliographyBlockNodes()
+    }
+
+    private static func resolvedRoot(xml: String, parentStyleResolver: ((String) throws -> String)?) throws -> CSLNode {
+        let dependent = try CSLXML.parse(xml)
+        func parentLinks(_ root: CSLNode) -> [CSLNode] {
+            root.children.filter { $0.name == "info" }.flatMap(\.children).filter { $0.name == "link" && $0["rel"] == "independent-parent" }
+        }
+        let links = parentLinks(dependent)
+        guard !links.isEmpty else { return dependent }
+        guard dependent.name == "style", dependent["version"] == "1.0",
+              dependent.children.count == 1, dependent.children[0].name == "info",
+              links.count == 1, let href = links[0]["href"], !href.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+              !dependent.children[0].children.contains(where: { $0.name == "link" && $0["rel"] == "template" }) else {
+            throw CSLError("A dependent CSL style requires version=1.0, only info metadata, and exactly one nonempty independent-parent link; template links are not allowed.")
+        }
+        guard let parentStyleResolver else {
+            throw CSLError("Dependent CSL styles require a parentStyleResolver or a local csl-parent-style file (\(href)).")
+        }
+        let parent = try CSLXML.parse(parentStyleResolver(href))
+        guard parent.name == "style", parent["version"] == "1.0", parentLinks(parent).isEmpty else {
+            throw CSLError("A dependent CSL style's parent must be an independent version=1.0 style; parent chains are not allowed.")
+        }
+        // All child options except default-locale are ignored by CSL. Keep the
+        // parent's formatting tree intact and apply the one permitted override.
+        var attributes = parent.attributes
+        if let locale = dependent["default-locale"] { attributes["default-locale"] = locale }
+        return CSLNode(name:parent.name,attributes:attributes,children:parent.children,text:parent.text)
     }
     /// Compile bounded display fields, retaining group, macro and branch scopes.
     func bibliographyBlockNodes() throws -> [CSLBibliographyLayoutNode]? {

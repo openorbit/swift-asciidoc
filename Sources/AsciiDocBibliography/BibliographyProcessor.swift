@@ -71,9 +71,9 @@ public struct BibliographyProcessor: Sendable {
         }
         var requested = Set<Int>()
         for request in requests {
-            guard Set(request.attributes.keys).isSubset(of:["category","style","include"]), request.target?.isEmpty ?? true,
+            guard Set(request.attributes.keys).isSubset(of:["category","style","parent-style","include"]), request.target?.isEmpty ?? true,
                   let group = groups[Self.key(request.attributes["category"])], requested.insert(group).inserted else {
-                throw CSLError("Each CSL category needs one bibliography::[] location, with category/style/include attributes only.")
+                throw CSLError("Each CSL category needs one bibliography::[] location, with category/style/parent-style/include attributes only.")
             }
             guard contexts[group].style.hasBibliography else { throw CSLError("This CSL style has no bibliography layout; omit bibliography::[].") }
             if let include = request.attributes["include"], !["all","cited"].contains(include) { throw CSLError("CSL bibliography include must be all or cited.") }
@@ -171,7 +171,11 @@ public struct BibliographyProcessor: Sendable {
             guard let path = request?.attributes["style"] ?? document.attributes["csl-style"] ?? nil else { throw CSLError("Set csl-style or a bibliography style attribute to a local .csl file.") }
             let locale = document.attributes["csl-locale"] ?? nil
             let localeXML = try (document.attributes["csl-locale-file"] ?? nil).map { try String(contentsOf:local($0),encoding:.utf8) }
-            let style = try CSLStyle(xml:String(contentsOf:local(path),encoding:.utf8),locale:locale,localeXML:localeXML)
+            let parentPath = request?.attributes["parent-style"] ?? document.attributes["csl-parent-style"] ?? nil
+            let resolver: ((String) throws -> String)? = parentPath.map { path in
+                { _ in try String(contentsOf:local(path),encoding:.utf8) }
+            }
+            let style = try CSLStyle(xml:String(contentsOf:local(path),encoding:.utf8),locale:locale,localeXML:localeXML,parentStyleResolver:resolver)
             return .init(category:request?.attributes["category"],style:style)
         }
         return try Self(catalog:catalog,contexts:contexts).process(document)

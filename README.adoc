@@ -173,8 +173,9 @@ hanging indents, paragraph continuations, and clickable citations from text,
 tables, and notes. Entries retain their source order and labels.
 link:Documentation/CSL.md[CSL bibliography processing] adds multiple CSL-JSON
 sources and an in-process Swift interpreter for an initial CSL style subset.
-It shares formatted citations and entries across HTML, DocBook, and native PDF,
-including category-specific lists and independent AD/RD numbering. Unsupported
+It shares formatted citations and entries across HTML, DocBook, LaTeX, and native PDF,
+including category-specific lists and independent AD/RD numbering. Dependent styles
+can use an explicitly selected local independent parent. Unsupported
 style rules fail explicitly; full CSL conformance and BibTeX imports remain future work.
 Local PNG/JPEG block images fit the current region and retain
 their captions, aspect ratios, transparency, and resource reuse. Rectangular
