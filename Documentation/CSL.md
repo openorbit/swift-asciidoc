@@ -921,10 +921,16 @@ The interpreter supports:
   conditions, sort keys and disambiguation; imported records retain their raw
   strings and auxiliary metadata. Supplied `date-parts` or `literal` keys take
   precedence, including empty representations. No localized prose, timestamps,
-  time zones, uncertain/unspecified dates, open ranges, signed/expanded years or
-  broader EDTF forms are inferred. Unknown raw text keeps its existing explicit
+  time zones, uncertain/unspecified dates, unknown empty bounds, signed/expanded
+  years or broader EDTF forms are inferred. Unknown raw text keeps its existing explicit
   error when date rendering requires it. This parser has no platform calendar,
   locale-dependent date formatter or external processor dependency.
+  Explicit [EDTF open intervals](https://www.loc.gov/standards/datetime/) also
+  accept `YYYY/..` and `../YYYY`, with month/day precision on the finite endpoint
+  supported too. Exactly one endpoint must be finite. These project to the same
+  zero-bound representation as structured open ranges and use its rendering and
+  unbounded sorting. A standalone `..`, `../..` and empty unknown bounds such as
+  `YYYY/` remain unsupported; unknown and open bounds are not conflated.
 - Seasonal dates accept a numeric/string `season` field from 1–4 when a
   structured date lacks a month, plus month codes 13–16 and 21–24. All three
   representations use the same `season-01` through `season-04` locale terms.
@@ -2878,6 +2884,20 @@ source preservation, direct/macro chronological sorting, and all publication
 backends including native PDF. The full suite passes 1,464 tests. Projection
 occurs in a derived per-formatting view and retains raw text in imported items;
 unsupported raw forms keep their existing explicit rendering error.
+
+Explicit raw EDTF open bounds retain 717 corpus passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved.
+
+Five additional Swift Testing regressions cover both open directions at
+year/month/day precision against equivalent structured ranges, rejection of
+unknown empty bounds and malformed intervals, ascending/descending direct and
+macro sorts, every date variable, suppression of unrendered date parts, source
+preservation, and HTML/DocBook/LaTeX/native PDF output. The full suite passes
+1,469 tests. Only explicit `..` bounds paired with a finite supported date are
+projected; entirely unbounded intervals and unknown empty bounds remain outside
+the raw parser's supported subset.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

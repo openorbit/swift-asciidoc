@@ -11,6 +11,7 @@ enum CSLRawDate {
         guard (1...2).contains(endpoints.count) else { return nil }
         var result: [[Int]] = []
         for endpoint in endpoints {
+            if endpoints.count == 2, endpoint == ".." { result.append([0]); continue }
             let fields = endpoint.split(separator:"-",omittingEmptySubsequences:false)
             guard (1...3).contains(fields.count), fields[0].utf8.count == 4,
                   fields.dropFirst().allSatisfy({ $0.utf8.count == 2 }),
@@ -26,7 +27,7 @@ enum CSLRawDate {
             }
             result.append(values)
         }
-        return result
+        return result.contains(where:{ $0 != [0] }) ? result : nil
     }
     static func project(_ item: CSLItem) throws -> CSLItem {
         var fields = item.fields, changed = false
