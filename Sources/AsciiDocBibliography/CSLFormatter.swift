@@ -29,10 +29,14 @@ public struct CSLFormattedEntry: Sendable, Equatable {
     public let body: [AdocInline]
     public let citation: [AdocInline]
     public var parts: [AdocBibliographyPart] = []
+    /// The style prints no entry in an unnumbered bibliography. The record is
+    /// retained for inspection and inline bibitem lookup, but is not published.
+    public var isOmitted = false
 }
 public struct CSLResult: Sendable, Equatable {
     public let citations: [[AdocInline]]
     public let bibliography: [CSLFormattedEntry]
+    public var visibleBibliography: [CSLFormattedEntry] { bibliography.filter { !$0.isOmitted } }
 }
 
 extension CSLStyle {
@@ -291,6 +295,7 @@ private struct CSLFormatter {
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
         let blockNodes = try style.bibliographyBlockNodes()
+        let numbered = style.rendersCitationNumbers()
         for id in order {
             disambiguationConditionCursor = 0
             yearSuffixConsumed = false
@@ -315,13 +320,21 @@ private struct CSLFormatter {
                 value.label = label
                 value = try decorated(value,node:layout,item:item)
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
+            let omitted = !numbered && value.plain.isEmpty && value.label.plainText().isEmpty
             previousBibliographyNames = currentBibliographyNames
             renderingBibliography = false
             for index in parts.indices {
                 parts[index].label = CSLUnicodeSuperscripts.publication(parts[index].label)
                 parts[index].body = CSLUnicodeSuperscripts.publication(parts[index].body)
             }
-            entries.append(.init(id:id,label:CSLUnicodeSuperscripts.publication(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts))
+            entries.append(.init(id:id,label:CSLUnicodeSuperscripts.publication(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts,isOmitted:omitted))
+        }
+        let omittedTargets: Set<String> = linkCitations ? Set(entries.filter(\.isOmitted).map { destination($0.id) }) : []
+        if !omittedTargets.isEmpty {
+            let walk = CSLDocumentWalk(inline: { _,_,_,_ in nil },macro: { _ in nil },reference: { target,children,_ in
+                omittedTargets.contains(target.raw) ? children : nil
+            })
+            rendered = try rendered.map { try walk.nodes($0) }
         }
         return .init(citations:rendered,bibliography:entries)
     }

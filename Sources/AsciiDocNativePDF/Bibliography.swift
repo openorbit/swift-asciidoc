@@ -23,7 +23,7 @@ enum BibliographyFlow {
     }
 
     static func blocks(_ list: AdocList, startID: Int, footnotes: FootnoteCollector, style: NativePDFStyle) throws -> [FlowBlock] {
-        guard case .unordered = list.kind, !list.items.isEmpty, list.meta.options.isEmpty,
+        guard case .unordered = list.kind, list.meta.options.isEmpty,
               Set(list.meta.attributes.keys).isSubset(of: ["style", "1", "collect", "order", "slot"]) else {
             throw NativePDFError.unsupported("Bibliographies require an unordered list with bibliography style and no numbering options.")
         }

@@ -114,13 +114,13 @@ public struct BibliographyProcessor: Sendable {
             var meta = request.meta
             meta.attributes["style"] = "bibliography"
             if meta.attributes["slot"] == nil { meta.attributes["slot"] = "main" }
-            let items = result.bibliography.map { entry in
+            guard !result.bibliography.isEmpty else { throw CSLError("CSL bibliography has no selected entries. Use include=all to include uncited records.") }
+            let items = result.visibleBibliography.map { entry in
                 var item = AdocListItem(marker:"*",principal:.init(inlines:entry.body),id:Self.anchor(context.category,entry.id))
                 item.bibliography = .init(label:entry.label,citation:entry.citation,hangingIndent:context.style.hangingIndent,
                     lineSpacing:context.style.lineSpacing,entrySpacing:context.style.entrySpacing,parts:entry.parts,alignment:context.style.alignment)
                 return item
             }
-            guard !items.isEmpty else { throw CSLError("CSL bibliography has no selected entries. Use include=all to include uncited records.") }
             return .list(.init(kind:.unordered(marker:"*"),items:items,id:request.id,title:request.title,reftext:request.reftext,meta:meta,span:request.span))
         }).document(document)
     }

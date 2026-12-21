@@ -42,6 +42,9 @@
 {{ block.textPlain }}
 \end{verbatim}
 
+{% elif block.kind == "list" and block.isEmptyBibliography %}
+{% if block.id %}\phantomsection\label{ {{ block.id }} }{% endif %}
+{% if block.titleHTML %}\par\noindent\textbf{ {{ block.titleHTML }} }\par{% endif %}
 {% elif block.kind == "list" and block.isCSLBibliography %}
 {% if block.hasBibliographyMarginAlignment %}\begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\labelwidth}{0pt}\setlength{\labelsep}{0pt}\setlength{\itemindent}{0pt}}{% else %}\begin{description}{% endif %}
 {% for item in block.items %}

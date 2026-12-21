@@ -52,6 +52,8 @@
     <pre><code>{{ block.textPlain }}</code></pre>
   </div>
 
+{% elif block.kind == "list" and block.isEmptyBibliography %}
+  <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>{% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}</div>
 {% elif block.kind == "list" and block.isCSLBibliography %}
   <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>
     {% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}

@@ -617,6 +617,9 @@ public final class DocumentRenderer {
         return [
             "kind": "list",
             "listType": listTypeString(list.kind),
+            "isEmptyBibliography": list.items.isEmpty && (
+                (list.meta.attributes["style"] ?? list.meta.attributes["1"])?.lowercased() == "bibliography" ||
+                list.meta.roles.contains { $0.lowercased() == "bibliography" }),
             "isCSLBibliography": list.items.contains { $0.bibliography != nil },
             "hasBibliographyLabels": list.items.contains { item in
                 item.bibliography.map { !$0.label.isEmpty || $0.parts.contains { !$0.label.isEmpty } } ?? false

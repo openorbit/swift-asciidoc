@@ -35,6 +35,8 @@
 {% elif block.kind == "math" %}
   {{ block.mathML }}
 
+{% elif block.kind == "list" and block.isEmptyBibliography %}
+  {% if block.titleHTML %}<formalpara role="csl-bibliography" {% if block.id %}xml:id="{{ block.id }}"{% endif %}><title>{{ block.titleHTML }}</title><para/></formalpara>{% elif block.id %}<para role="csl-bibliography" xml:id="{{ block.id }}"/>{% endif %}
 {% elif block.kind == "list" and block.isCSLBibliography %}
   {% if block.hasBibliographyParts or block.hasBibliographyMarginAlignment %}
   <bibliography role="csl-bibliography" {% if block.id %}xml:id="{{ block.id }}"{% endif %}>

@@ -192,7 +192,7 @@ enum CSLConformance {
         HtmlInlineRenderer().render(nodes,context:.init())
     }
     private static func bibliography(_ result: CSLResult) -> String {
-        let entries = result.bibliography.map { entry in
+        let entries = result.visibleBibliography.map { entry in
             let body: String
             if !entry.parts.isEmpty {
                 body = entry.parts.map { part in

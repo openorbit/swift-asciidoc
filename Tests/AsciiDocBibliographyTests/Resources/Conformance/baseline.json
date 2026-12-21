@@ -3976,7 +3976,7 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "000fd6442c2f7dcc",
+      "actualFingerprint" : "1a3bf8b05a6834fa",
       "id" : "number_LimitOrdinalsToDayOne",
       "stage" : "comparison",
       "status" : "mismatch"
@@ -4643,10 +4643,10 @@
       "status" : "mismatch"
     },
     {
-      "actualFingerprint" : "5bf6e9894ae97514",
+      "actualFingerprint" : "b85b83a61324ec8d",
       "id" : "sort_OmittedBibRefNonNumericStyle",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "cb08f617c4f9dc27",

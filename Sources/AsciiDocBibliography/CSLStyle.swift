@@ -288,6 +288,17 @@ public struct CSLStyle: Sendable {
         }
         return uses(layout)
     }
+    /// Counter use in rendered layouts reserves numbered bibliography slots.
+    /// Sort keys and unused macros do not make a style numbered.
+    func rendersCitationNumbers() -> Bool {
+        var visited = Set<String>()
+        func uses(_ node: CSLNode) -> Bool {
+            if ["text","number"].contains(node.name), node["variable"]?.split(whereSeparator:\.isWhitespace).contains("citation-number") == true { return true }
+            if let name = node["macro"], visited.insert(name).inserted, let macro = macros[name], uses(macro) { return true }
+            return node.children.contains(where:uses)
+        }
+        return [citation,bibliography].compactMap { $0?.child("layout") }.contains(where:uses)
+    }
     private func checkMacros(_ node: CSLNode, stack: [String], checked: inout Set<String>) throws {
         if let name = node["macro"] {
             guard let macro = macros[name] else { throw CSLError("Unknown CSL macro \(name).") }

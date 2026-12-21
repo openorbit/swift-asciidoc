@@ -1511,6 +1511,24 @@ The style/locale XML reader rejects DTDs and custom entity declarations and boun
 tree depth and size; macro cycles
 and excessive evaluation fail explicitly.
 
+Fully empty, unnumbered bibliography entries are omitted from publication.
+`CSLResult.bibliography` retains every selected formatted record for inspection
+and inline `bibitem` lookup; its `CSLFormattedEntry.isOmitted` flag identifies
+omissions, and `CSLResult.visibleBibliography` supplies the publication rows.
+The document processor and conformance serializer use that same view. A nonempty
+label still constitutes an entry, and literal whitespace is not trimmed into
+an omission. Repeated-author grouping retains its selected-record adjacency rules.
+
+Citations to omitted entries retain their formatted text and fonts but lose the
+bibliography link, avoiding an absent target. Other citation links remain intact.
+A bibliography with selected records but no visible rows is valid, including in
+native PDF; a bibliography with no selected records retains its selection error.
+Styles that render `citation-number` in a reachable citation/bibliography layout
+or macro retain their existing numbered slots. Sort-only keys and unused macros
+do not opt into numbered handling. Numbered missing-form diagnostics remain
+future work; omission does not renumber the underlying selection or change its
+citation/disambiguation membership.
+
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
 DocBook uses `link`, `bibliolist`, and `bibliomixed`; structured block entries use
 `bibliography`/`bibliodiv` groups with ordered `bibliomixed` parts, preserving the formatted text,
@@ -1594,7 +1612,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 721 passes, 62 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
+baseline is 722 passes, 61 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3252,6 +3270,36 @@ the explicit quote markers around `van Happel`. The prior fingerprint was
 reproduced by restoring exactly those two encoded quotes before recording the
 new fingerprint. All other observations are unchanged. Source fixtures and the
 comparator were not altered.
+
+Unprinted entries in unnumbered bibliographies now have an explicit omission
+flag and a shared `visibleBibliography` publication view. Raw formatted records
+remain available for inspection and `bibitem` lookup. The document processor
+and conformance serializer consume the same publication view. Citation text
+and font scopes survive removal of links to omitted entries; visible labels,
+numbered slots, sort-only counter keys and selected-record repeated-author
+adjacency retain their existing behavior. Empty selected bibliographies work in
+native PDF, and built-in HTML/DocBook/LaTeX templates avoid empty list structures
+while preserving authored titles. The no-selection error remains distinct.
+
+Five new Swift Testing regressions cover ordinary/structured entry omission,
+link cleanup under nested styling, disabled-link callbacks, counter detection,
+number preservation, selected-record adjacency, label-only entries, source
+isolation, all-omitted lists and inline `bibitem` lookup across publication
+backends. The full suite passes 1,548 tests. Mixed and all-omitted real CLI
+exports pass across HTML, DocBook, LaTeX and native PDF; native text extraction
+keeps the unlinked citation, and two-pass pdfLaTeX conversions pass, including
+an authored title on an all-omitted bibliography. Both cases also pass Saxon HTML
+and xsltproc/FOP conversions.
+
+`sort_OmittedBibRefNonNumericStyle` now passes, reaching 722 passed,
+61 mismatch, 54 unsupported, 8 unadapted and 0 errors. Every prior pass is
+unchanged. `number_LimitOrdinalsToDayOne` remains a mismatch because its date
+metadata exists only in nonstandard note text, which is not imported as fields;
+its two formerly empty entry wrappers are now omitted. The previous fingerprint
+was reproduced from exactly those two empty wrappers. All other observations
+are unchanged. Source fixtures and the comparator were not altered; the fixture
+serializer now uses the same public publication view as the document processor.
+Numbered missing-form diagnostics remain outside this increment.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
