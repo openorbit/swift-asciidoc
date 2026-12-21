@@ -277,6 +277,13 @@ The interpreter supports:
   always and inverted-name cases; those delimiters keep their literal spacing.
   Styled abbreviation terms retain their fonts and protection offsets; existing
   name-affix scopes remain intact.
+- Name-conjunction terms that begin or end with whitespace supply their own
+  padding on both sides. Text and symbol forms retain the exact term, including
+  nonbreaking or punctuation spaces, without automatic extra spaces. Terms with
+  only interior whitespace keep ordinary automatic padding. Explicit
+  `delimiter-precedes-last` choices still insert the requested name delimiter.
+  This lets a locale author control prefix conjunctions, including Hebrew vav,
+  through literal term spacing rather than inferred language rules.
 - Structured personal names whose family and given parts use Han, hiragana,
   katakana or Hangul render family-first without an added space, initialization
   or inversion separator. Short form prints only the family; sort keys retain
@@ -1140,13 +1147,13 @@ The interpreter supports:
   `de-AT`, `de-CH`), Danish (`da-DK`), Swedish (`sv-SE`), Norwegian Bokmål
   (`nb-NO`), Norwegian Nynorsk (`nn-NO`), Finnish (`fi-FI`), Icelandic (`is-IS`),
   Greek (`el-GR`), Romanian (`ro-RO`), Portuguese (`pt-PT`, `pt-BR`) and
-  Chinese (`zh-CN`, `zh-TW`) load pinned, bundled locales from the
+  Chinese (`zh-CN`, `zh-TW`) and Khmer (`km-KH`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
   Language-only selections `en`, `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`,
-  `el`, `ro`, `pt` and `zh` resolve to their primary dialect for loading and exact
+  `el`, `ro`, `pt`, `zh` and `km` resolve to their primary dialect for loading and exact
   in-style override matching, following
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
@@ -1166,6 +1173,10 @@ The interpreter supports:
   language code. All five Nordic files preserve their pinned date templates.
   In particular, the upstream Icelandic numeric template uses a month name;
   a style can override the month part with `form="numeric"` when needed.
+  Khmer date templates retain zero-width spaces between text-date parts and
+  slash-separated numeric dates. The unmodified pinned file still has English
+  placeholders for some general terms. Khmer dates reach shared semantic inlines;
+  native painting requires a font with the appropriate glyph coverage.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
   alongside page and volume. Numeric metadata labels include chapter-number,
@@ -1546,8 +1557,9 @@ document has no citation/bibliography macros to resolve again.
 
 `Tests/AsciiDocBibliographyTests/Resources` contains project-authored data, styles,
 and document specimens. Numeric AD/RD and author-date expectations in `expected.json`
-were independently checked against citeproc-js 2.5.0. No reference processor or
-third-party locale/style files are bundled or used at runtime. The implementation
+were independently checked against citeproc-js 2.5.0. The runtime uses the Swift
+interpreter and pinned locale data with its bundled attribution and license;
+applications supply local CSL styles. The implementation
 follows the [CSL specification](https://docs.citationstyles.org/en/stable/specification.html)
 and [CSL-JSON schema](https://github.com/citation-style-language/schema).
 The project-authored input parser follows the documented
@@ -1572,7 +1584,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 677 passes, 62 mismatches, 98 unsupported, 8 unadapted, and 0 unexpected
+baseline is 720 passes, 63 mismatches, 54 unsupported, 8 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3182,6 +3194,34 @@ newline/indentation remains, so the case is still a mismatch. Its previous
 fingerprint was reproduced by restoring that one space before recording the
 new fingerprint. All other observations are unchanged; fixtures and the output
 comparator were not altered.
+
+Name conjunctions now honor explicitly supplied boundary whitespace in the
+localized term for both text and symbol forms. Automatic padding remains for
+terms without boundary whitespace, and explicit name delimiters keep their
+normal precedence. Four new Swift Testing regressions cover Hebrew prefix terms,
+nonbreaking/punctuation spaces, ordinary and multiword terms, delimiter choices,
+source isolation and all publication backends, including native PDF output with
+Latin names and a spaced symbol. `name_HebrewAnd` now matches exactly.
+
+The unmodified Khmer locale is bundled at the existing source pin, with its
+CC BY-SA 3.0 notice, revision metadata and checksum. Three additional Swift
+Testing regressions verify all six localized date forms with schema-valid data,
+alias/region fallback, override precedence, title-case defaults, source isolation,
+HTML/DocBook/LaTeX output and native semantic lowering. CLI conversions verify
+Khmer text dates in HTML, DocBook and LaTeX; numeric dates work in native PDF with
+the bundled fonts, preserving exact nonbreaking conjunction spaces in extracted
+text. Khmer text painting still needs suitable font coverage. The pinned locale
+retains English placeholders for some general terms; no translations are invented.
+
+The full suite passes 1,537 tests. The corpus reaches 720 passed, 63 mismatch,
+54 unsupported, 8 unadapted and 0 errors. Every prior pass is unchanged. The only
+other observation change is `date_LocalizedDateFormats-kh-KH`, which advances
+from a missing-locale style rejection to the existing required-`type` input
+rejection. That original fixture also omits `type`; all 39 localized-date fixtures
+now expose this input problem. Of 40 unsupported date-family cases, 39 fail input
+validation and one expects tolerant handling of invalid structured month codes.
+Source fixtures and the comparator remain intact. The current-baseline summary
+and runtime locale-provenance paragraph above are updated to match this state.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

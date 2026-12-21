@@ -952,7 +952,7 @@
     },
     {
       "id" : "date_LocalizedDateFormats-kh-KH",
-      "stage" : "style",
+      "stage" : "input",
       "status" : "unsupported"
     },
     {
@@ -2908,10 +2908,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "297cd25a29e8ecda",
+      "actualFingerprint" : "75b6f8156f3ce886",
       "id" : "name_HebrewAnd",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "4cc86ca7f8868651",

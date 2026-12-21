@@ -11,6 +11,12 @@ enum CSLNameParts {
         term.range(of:#"\A[\p{Han}\p{Hiragana}\p{Katakana}\s]"#,options:.regularExpression) == nil ? " " : ""
     }
 
+    /// Boundary whitespace explicitly supplies a conjunction's padding. Keep
+    /// those literal boundaries instead of adding ordinary name-list spaces.
+    static func conjunctionSpace(_ term: String) -> String {
+        term.first?.isWhitespace == true || term.last?.isWhitespace == true ? "" : " "
+    }
+
     /// Optional input rescue is a derived view, never a rewrite of CSL-JSON.
     static func parsed(_ source: [String:CSLValue]) -> [String:CSLValue] {
         let flag = source["parse-names"]

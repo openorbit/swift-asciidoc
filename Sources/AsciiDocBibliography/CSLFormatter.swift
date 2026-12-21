@@ -2030,8 +2030,10 @@ private struct CSLFormatter {
             }
         } else if rendered.count > 1, let and = opts["and"] {
             let last = rendered.removeLast()
-            let separator = needsDelimiter(opts["delimiter-precedes-last"] ?? "contextual",count:rendered.count,inverted:inverted.dropLast().last ?? false) ? delimiter : " "
-            let conjunction = separator+(try term("and",form:and == "symbol" ? "symbol" : "long"))+" "
+            let termText = try term("and",form:and == "symbol" ? "symbol" : "long")
+            let space = CSLNameParts.conjunctionSpace(termText)
+            let separator = needsDelimiter(opts["delimiter-precedes-last"] ?? "contextual",count:rendered.count,inverted:inverted.dropLast().last ?? false) ? delimiter : space
+            let conjunction = separator+termText+space
             list = join([join(rendered,delimiter:delimiter),plainName(conjunction),last],delimiter:"")
         } else { list = join(rendered,delimiter:delimiter) }
         var result: CSLFragment

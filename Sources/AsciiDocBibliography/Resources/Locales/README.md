@@ -57,6 +57,10 @@ maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 - [`locales-is-IS.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-is-IS.xml)
   credits dadamaster, styrmirm and magnimarels.
 
+- [`locales-km-KH.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-km-KH.xml)
+  retains its upstream rights and revision metadata; this pinned file lists no
+  named translator. Some general terms remain in English in the upstream file.
+
 All files retain their upstream attribution and revision metadata. The
 `SHA256SUMS` manifest records the bundled XML file bytes.
 
@@ -71,8 +75,8 @@ The project-authored en-US/en fallback remains in `CSLStyle.swift`. Explicit
 caller-supplied locale XML overrides bundled locale selection. Style-local
 generic, language and dialect overrides are applied afterward.
 Language-only selections `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`, `el`,
-`ro`, `pt` and `zh` load `fr-FR`, `de-DE`, `da-DK`, `sv-SE`, `nb-NO`, `nn-NO`,
-`fi-FI`, `is-IS`, `el-GR`, `ro-RO`, `pt-PT` and `zh-CN`, respectively;
+`ro`, `pt`, `zh` and `km` load `fr-FR`, `de-DE`, `da-DK`, `sv-SE`, `nb-NO`, `nn-NO`,
+`fi-FI`, `is-IS`, `el-GR`, `ro-RO`, `pt-PT`, `zh-CN` and `km-KH`, respectively;
 `en` selects the project-authored `en-US` fallback. The resolved
 primary dialect also selects exact in-style overrides, while the public locale
 selection remains unchanged. Explicit XML can match the requested language or
