@@ -29,13 +29,23 @@ enum CSLRawDate {
         }
         return result.contains(where:{ $0 != [0] }) ? result : nil
     }
+    private static func parsed(_ raw: String) -> (parts:[[Int]],qualified:Bool)? {
+        guard raw.utf8.count <= 22 else { return nil }
+        if let last = raw.last, "?~%".contains(last) {
+            // CSL has one date-level circa flag, not per-endpoint qualifiers.
+            guard !raw.contains("/"), let values = parts(String(raw.dropLast())), values.count == 1 else { return nil }
+            return (values,true)
+        }
+        return parts(raw).map { ($0,false) }
+    }
     static func project(_ item: CSLItem) throws -> CSLItem {
         var fields = item.fields, changed = false
         for variable in CSLDateContent.variables {
             guard var date = fields[variable]?.object,
                   date["date-parts"] == nil, date["literal"] == nil,
-                  let raw = date["raw"]?.string, let parts = parts(raw) else { continue }
-            date["date-parts"] = .array(parts.map { .array($0.map { .number(Decimal($0)) }) })
+                  let raw = date["raw"]?.string, let parsed = parsed(raw) else { continue }
+            date["date-parts"] = .array(parsed.parts.map { .array($0.map { .number(Decimal($0)) }) })
+            if parsed.qualified, date["circa"] == nil { date["circa"] = .bool(true) }
             fields[variable] = .object(date); changed = true
         }
         return changed ? try CSLItem(fields:fields) : item

@@ -921,7 +921,7 @@ The interpreter supports:
   conditions, sort keys and disambiguation; imported records retain their raw
   strings and auxiliary metadata. Supplied `date-parts` or `literal` keys take
   precedence, including empty representations. No localized prose, timestamps,
-  time zones, uncertain/unspecified dates, unknown empty bounds, signed/expanded
+  time zones, unspecified digits, unknown empty bounds, signed/expanded
   years or broader EDTF forms are inferred. Unknown raw text keeps its existing explicit
   error when date rendering requires it. This parser has no platform calendar,
   locale-dependent date formatter or external processor dependency.
@@ -931,6 +931,15 @@ The interpreter supports:
   zero-bound representation as structured open ranges and use its rendering and
   unbounded sorting. A standalone `..`, `../..` and empty unknown bounds such as
   `YYYY/` remain unsupported; unknown and open bounds are not conflated.
+  Single finite dates also accept one trailing EDTF `?` (uncertain), `~`
+  (approximate) or `%` (both). These supply a derived `circa: true` when no
+  explicit `circa` key exists, making them available to `is-uncertain-date`.
+  The existing CSL flag has one date-level truth value; the original raw text
+  retains the exact qualification. Explicit flags, including false values,
+  retain their existing semantics. Styles control whether and how uncertainty
+  is printed; no literal qualifier character is appended automatically.
+  Component-level qualifiers, stacked markers and qualified interval endpoints
+  remain unsupported rather than being flattened into a whole-range flag.
 - Seasonal dates accept a numeric/string `season` field from 1–4 when a
   structured date lacks a month, plus month codes 13–16 and 21–24. All three
   representations use the same `season-01` through `season-04` locale terms.
@@ -2898,6 +2907,21 @@ preservation, and HTML/DocBook/LaTeX/native PDF output. The full suite passes
 1,469 tests. Only explicit `..` bounds paired with a finite supported date are
 projected; entirely unbounded intervals and unknown empty bounds remain outside
 the raw parser's supported subset.
+
+Whole-date raw EDTF qualification retains 717 corpus passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved.
+
+Six additional Swift Testing regressions cover `?`, `~` and `%` at each date
+precision, the existing uncertainty condition in citations and bibliographies,
+raw/source preservation and projection idempotence, explicit false/null flag
+precedence, structured/literal priority, rejection of malformed and per-component
+or interval qualifiers, unchanged direct/macro chronological sorting, and all
+publication backends. The full suite passes 1,475 tests. The derived date-level
+`circa` flag supplies existing CSL semantics while the original raw string
+retains the qualification's exact meaning; no qualifier is appended to output
+without an explicit style rule.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

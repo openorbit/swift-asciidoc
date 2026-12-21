@@ -24,7 +24,7 @@ struct CSLRawDateTests {
         #expect(try formatted(source).bibliography[0].body == formatted(structured).bibliography[0].body)
         #expect(source.fields == original)
     }
-    @Test(arguments:["2023-02-29","1900-02-29","2024-04-31","2024-00","2024-13","2024-01-00","0000","24","2024-1-2","２０２４","2024?","2024/","/2024","2024/2025/2026","2024-01-02T00:00:00Z","March 2024"," 2024"])
+    @Test(arguments:["2023-02-29","1900-02-29","2024-04-31","2024-00","2024-13","2024-01-00","0000","24","2024-1-2","２０２４","2024/","/2024","2024/2025/2026","2024-01-02T00:00:00Z","March 2024"," 2024"])
     func ambiguousUnsupportedAndInvalidDatesAreNotGuessed(_ raw: String) throws {
         #expect(CSLRawDate.parts(raw) == nil)
         #expect(try CSLRawDate.project(item(raw)).fields == item(raw).fields)
