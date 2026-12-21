@@ -40,7 +40,25 @@ maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 - [`locales-zh-TW.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-zh-TW.xml)
   credits sati-bodhi.
 
-All files retain their upstream attribution and revision metadata.
+- [`locales-sv-SE.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-sv-SE.xml)
+  credits torfeur, Sylvester Keil, Sebastian Karcher, Ulf Harnhammar and
+  Julian Lenell.
+
+- [`locales-nb-NO.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-nb-NO.xml)
+  credits Guttorm Flatabø and Stian Øby Johansen.
+
+- [`locales-nn-NO.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-nn-NO.xml)
+  credits Guttorm Flatabø and Stian Øby Johansen.
+
+- [`locales-fi-FI.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-fi-FI.xml)
+  credits Janne Huovari, snissine, villelahtinen, Juhana Venäläinen,
+  Tuomas Hietala, Luukas Pörtfors and Piia Bartos.
+
+- [`locales-is-IS.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-is-IS.xml)
+  credits dadamaster, styrmirm and magnimarels.
+
+All files retain their upstream attribution and revision metadata. The
+`SHA256SUMS` manifest records the bundled XML file bytes.
 
 The locale data is licensed under
 [Creative Commons Attribution-ShareAlike 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/).
@@ -52,8 +70,9 @@ adaptations of the locale data are subject to its ShareAlike terms.
 The project-authored en-US/en fallback remains in `CSLStyle.swift`. Explicit
 caller-supplied locale XML overrides bundled locale selection. Style-local
 generic, language and dialect overrides are applied afterward.
-Language-only selections `fr`, `de`, `da`, `el`, `ro`, `pt` and `zh` load `fr-FR`,
-`de-DE`, `da-DK`, `el-GR`, `ro-RO`, `pt-PT` and `zh-CN`, respectively;
+Language-only selections `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`, `el`,
+`ro`, `pt` and `zh` load `fr-FR`, `de-DE`, `da-DK`, `sv-SE`, `nb-NO`, `nn-NO`,
+`fi-FI`, `is-IS`, `el-GR`, `ro-RO`, `pt-PT` and `zh-CN`, respectively;
 `en` selects the project-authored `en-US` fallback. The resolved
 primary dialect also selects exact in-style overrides, while the public locale
 selection remains unchanged. Explicit XML can match the requested language or

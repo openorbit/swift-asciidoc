@@ -42,8 +42,8 @@ public struct CSLStyle: Sendable {
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
-    static let bundledLocales: Set<String> = ["en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH","da-DK","el-GR","ro-RO","pt-PT","pt-BR","zh-CN","zh-TW"]
-    static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE","da":"da-DK","el":"el-GR","ro":"ro-RO","pt":"pt-PT","zh":"zh-CN"]
+    static let bundledLocales: Set<String> = ["en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH","da-DK","sv-SE","nb-NO","nn-NO","fi-FI","is-IS","el-GR","ro-RO","pt-PT","pt-BR","zh-CN","zh-TW"]
+    static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE","da":"da-DK","sv":"sv-SE","nb":"nb-NO","nn":"nn-NO","fi":"fi-FI","is":"is-IS","el":"el-GR","ro":"ro-RO","pt":"pt-PT","zh":"zh-CN"]
 
     /// Resolve a dependent style's parent URI through caller-supplied data.
     /// The resolver is called once, only for dependent styles; no I/O is implicit.

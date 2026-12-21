@@ -1121,14 +1121,17 @@ The interpreter supports:
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
   US English (`en-US`, also selected by `en`) uses the project-authored fallback.
   British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
-  `de-AT`, `de-CH`), Danish (`da-DK`), Greek (`el-GR`), Romanian (`ro-RO`)
-  Portuguese (`pt-PT`, `pt-BR`) and Chinese (`zh-CN`, `zh-TW`) load pinned, bundled locales from the
+  `de-AT`, `de-CH`), Danish (`da-DK`), Swedish (`sv-SE`), Norwegian Bokmål
+  (`nb-NO`), Norwegian Nynorsk (`nn-NO`), Finnish (`fi-FI`), Icelandic (`is-IS`),
+  Greek (`el-GR`), Romanian (`ro-RO`), Portuguese (`pt-PT`, `pt-BR`) and
+  Chinese (`zh-CN`, `zh-TW`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
-  Language-only selections `en`, `fr`, `de`, `da`, `el`, `ro`, `pt` and `zh` resolve
-  to their primary dialect for loading and exact in-style override matching, following
+  Language-only selections `en`, `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`,
+  `el`, `ro`, `pt` and `zh` resolve to their primary dialect for loading and exact
+  in-style override matching, following
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
   match either that language selection or its resolved primary dialect.
@@ -1141,6 +1144,12 @@ The interpreter supports:
   primary fallback; an explicit primary-locale file replaces that primary.
   Style-local generic, language and chosen-dialect overrides apply afterward.
   Locale XML supports terms, date templates and both locale grammar options.
+  Swedish uses symmetric right-hand quotation marks and `:a`/`:e` ordinals,
+  including the exceptions for 11 and 12. Norwegian Bokmål and Nynorsk retain
+  distinct terms and season names; neither is inferred from the generic `no`
+  language code. All five Nordic files preserve their pinned date templates.
+  In particular, the upstream Icelandic numeric template uses a month name;
+  a style can override the month part with `form="numeric"` when needed.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
   alongside page and volume. Numeric metadata labels include chapter-number,
@@ -1456,11 +1465,10 @@ The interpreter supports:
 
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
-unused branches. Dependent styles,
-narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, general EDTF/raw
-date interpretation, additional input markup, further font
-variants/resets, and advanced name/date/number behavior remain
-outside this subset. Input markup outside the recognized CSL subset stays literal.
+unused branches. Narrative citations, general literal-input typography
+normalization, complete punctuation-collision behavior, general EDTF/raw date
+interpretation, additional input markup, and advanced name/date/number behavior
+remain outside this subset. Input markup outside the recognized CSL subset stays literal.
 Malformed style rules fail rather than falling back to an arbitrary style.
 The style/locale XML reader rejects DTDs and custom entity declarations and bounds
 tree depth and size; macro cycles
@@ -3100,6 +3108,23 @@ parent; a missing-parent failure preserves existing output. The pinned corpus
 remains at 717 passed, 65 mismatch, 55 unsupported, 8 unadapted and 0 errors, with
 no changed observations. No stylesheet download, parent-chain recursion or new
 dependency is introduced.
+
+Swedish, Norwegian Bokmål/Nynorsk, Finnish and Icelandic now load five additional
+unmodified locale files at the existing CSL locale pin. Language aliases and
+canonical region fallback use their primary dialects without conflating the two
+Norwegian written standards. Seven additional Swift Testing regressions cover
+text/numeric date templates, local terms and title-case defaults, nested quotation
+marks and outside punctuation, Swedish ordinal exceptions, distinct Norwegian
+terms/seasons, explicit XML and in-style precedence, source isolation and all
+publication backends. The full suite passes 1,519 tests. CLI HTML, DocBook, LaTeX
+and native PDF emission passes for all five locales; native text extraction keeps
+the localized dates, role terms and Nordic letters. The pinned corpus remains at
+717 passed, 65 mismatch, 55 unsupported, 8 unadapted and 0 errors, with no changed
+observations. The Icelandic numeric template is preserved literally, including
+its named month. All 18 bundled locale XML files have verified checksums; source
+links, translator credits and the existing CC BY-SA 3.0 license remain with the
+data. The supported-subset summary now reflects dependent styles and the font
+properties implemented in preceding increments.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
