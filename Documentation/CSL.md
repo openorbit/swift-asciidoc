@@ -940,6 +940,12 @@ The interpreter supports:
   is printed; no literal qualifier character is appended automatically.
   Component-level qualifiers, stacked markers and qualified interval endpoints
   remain unsupported rather than being flattened into a whole-range flag.
+  Raw year-season forms `YYYY-21` through `YYYY-24` use the existing localized
+  Spring/Summer/Autumn/Winter terms. Seasonal endpoints work in supported closed
+  and explicit-open intervals; single year-season dates accept the whole-date
+  qualifiers above. A season cannot carry a day. Raw legacy codes 13–16 and
+  additional EDTF sub-year codes remain unsupported. Sort keys use the existing
+  season policy rather than inventing calendar months or a hemisphere.
 - Seasonal dates accept a numeric/string `season` field from 1–4 when a
   structured date lacks a month, plus month codes 13–16 and 21–24. All three
   representations use the same `season-01` through `season-04` locale terms.
@@ -949,8 +955,8 @@ The interpreter supports:
   over the fallback season field. Equivalent encodings collapse identically in
   ranges, including supplied range delimiters and locale date order. Locale
   text remains literal inside the month part's formatting. Invalid fallback
-  seasons and unsupported month codes fail explicitly; raw/EDTF strings are not
-  parsed by this feature.
+  seasons and unsupported month codes fail explicitly. Raw year-season strings
+  use the bounded parser described above.
 - Year output appends the locale's `ad` term for years 1–999 and `bc` for
   negative years, using their absolute magnitude. English defaults to `AD`/`BC`;
   locale terms control any spacing and are inserted literally inside the date
@@ -2922,6 +2928,20 @@ publication backends. The full suite passes 1,475 tests. The derived date-level
 `circa` flag supplies existing CSL semantics while the original raw string
 retains the qualification's exact meaning; no qualifier is appended to output
 without an explicit style rule.
+
+Raw EDTF year-season support retains 717 corpus passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved.
+
+Six additional Swift Testing regressions cover all four season codes and
+localized terms, numeric month forms without invented month numbers, source
+preservation, equivalent structured closed/open ranges, whole-date qualifiers,
+actual-season precedence over fallback metadata, locale overrides, invalid raw
+codes and season/day combinations, existing direct/macro season sorting, and
+all publication backends. The full suite passes 1,481 tests. Only raw year-season
+codes 21–24 are accepted; the structured-date compatibility encodings 13–16
+remain outside the raw parser's supported syntax.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -18,6 +18,7 @@ enum CSLRawDate {
                   fields.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy({ (48...57).contains($0) }) }) else { return nil }
             let values = fields.compactMap { Int($0) }
             guard values.count == fields.count, (1...9999).contains(values[0]) else { return nil }
+            if values.count == 2, (21...24).contains(values[1]) { result.append(values); continue }
             if values.count > 1, !(1...12).contains(values[1]) { return nil }
             if values.count > 2 {
                 let year = values[0], month = values[1]
