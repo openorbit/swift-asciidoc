@@ -905,14 +905,26 @@ The interpreter supports:
   representations emit no date text, affixes or descriptive groups. This is
   import tolerance: the current [CSL-JSON schema](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)
   requires at least one endpoint. Malformed endpoints such as
-  `[[]]` and `[[2000], []]` remain rejected. Nonempty raw dates remain explicitly
-  unsupported rather than being silently dropped. Literal dates keep precedence.
+  `[[]]` and `[[2000], []]` remain rejected. Nonempty raw dates outside the
+  bounded ISO subset below remain explicitly unsupported rather than being
+  silently dropped. Literal dates keep precedence.
   Empty representations test false in date-variable presence conditions; a
   populated date still tests true even when its selected month/day is absent.
   Auxiliary source metadata such as `circa` retains its existing presence and
   uncertainty semantics but supplies no invented printable date. Empty direct
   and macro sort keys sort last in either direction, and empty date substitutes
   allow a later fallback. Imported fields are preserved across all backends.
+- Raw date objects support ASCII `YYYY`, `YYYY-MM`, `YYYY-MM-DD` and closed
+  slash-separated ranges of those forms, with years 0001–9999. Month/day validity
+  follows the proleptic Gregorian calendar, including leap years. A derived
+  per-formatting view supplies equivalent `date-parts` to the existing renderer,
+  conditions, sort keys and disambiguation; imported records retain their raw
+  strings and auxiliary metadata. Supplied `date-parts` or `literal` keys take
+  precedence, including empty representations. No localized prose, timestamps,
+  time zones, uncertain/unspecified dates, open ranges, signed/expanded years or
+  broader EDTF forms are inferred. Unknown raw text keeps its existing explicit
+  error when date rendering requires it. This parser has no platform calendar,
+  locale-dependent date formatter or external processor dependency.
 - Seasonal dates accept a numeric/string `season` field from 1–4 when a
   structured date lacks a month, plus month codes 13–16 and 21–24. All three
   representations use the same `season-01` through `season-04` locale terms.
@@ -1346,7 +1358,7 @@ The interpreter supports:
 This is incremental CSL support, **not a conformant general CSL processor**.
 Unsupported style elements/attributes are rejected when loading the style, including
 unused branches. Dependent styles,
-narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, EDTF/raw
+narrative citations, general literal-input typography normalization, complete punctuation-collision behavior, general EDTF/raw
 date interpretation, additional input markup, further font
 variants/resets, and advanced name/date/number behavior remain
 outside this subset. Input markup outside the recognized CSL subset stays literal.
@@ -2852,6 +2864,20 @@ resolved labels. The full suite passes 1,459 tests. Label runs resolve through
 the existing explicit block registry before gutter measurement. An empty `xref`
 uses the target label; supplied text retains its styling. Nested links, math,
 notes and opaque label content remain unsupported.
+
+Bounded raw ISO date projection retains 717 corpus passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved. The legacy `date_String` fixture remains
+outside this strict ISO subset.
+
+Five additional Swift Testing regressions cover year/month/day precision and
+closed intervals against equivalent structured dates, Gregorian leap years and
+invalid days, explicit representation priority, auxiliary metadata and original
+source preservation, direct/macro chronological sorting, and all publication
+backends including native PDF. The full suite passes 1,464 tests. Projection
+occurs in a derived per-formatting view and retains raw text in imported items;
+unsupported raw forms keep their existing explicit rendering error.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
