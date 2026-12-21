@@ -1405,8 +1405,12 @@ script fragments. Presentation clients supply semantic link nodes; ordinary CSL
 URL fields retain their existing text behavior. Empty URI-link text uses the URI.
 Local explicit block references are resolved before gutter measurement; an empty
 `xref` uses its target label. Explicit reference text keeps its styles. Missing
-targets, cross-document references, nested links, math, notes, opaque content and
-control characters produce explicit errors.
+targets, cross-document references, nested links, display math, notes, opaque
+content and control characters produce explicit errors. Presentation labels may
+contain semantic inline equations; these use the native equation typesetter for
+width, first-row height, painting, link boxes and layout JSON equation records.
+Ordinary CSL strings are not reparsed as equations. Equation labels remain
+atomic and must fit their available gutter.
 
 ## Library API
 
@@ -2942,6 +2946,22 @@ codes and season/day combinations, existing direct/macro season sorting, and
 all publication backends. The full suite passes 1,481 tests. Only raw year-season
 codes 21–24 are accepted; the structured-date compatibility encodings 13–16
 remain outside the raw parser's supported syntax.
+
+Native bibliography label equations retain 717 corpus passes, 65 mismatches,
+55 unsupported and 8 unadapted cases, with no unexpected errors. Every status
+and compared output is unchanged, so no baseline, adapter, fixture or
+comparison-rule changes are involved.
+
+Five additional Swift Testing regressions cover LaTeX/AsciiMath label boxes,
+measured gutter widths and first-row bounds, math-font PDF emission, linked
+equation annotations and explicit/implicit underline clearance, script-scaled
+boxes and baselines, structured margin parts across pages without repeated
+equation markers, and rejection of display, malformed and oversized equations.
+The full suite passes 1,486 tests. Labels and body text share the equation
+painter, and layout JSON equation records now include labels. Linked-equation
+underlines clear the complete box in both regions, with row spacing reserving
+their stroke bounds. Presentation clients supply semantic math nodes; ordinary
+CSL strings retain their existing handling.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

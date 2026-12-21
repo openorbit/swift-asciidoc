@@ -112,6 +112,7 @@ enum BibliographyFlow {
             nodes.allSatisfy { node in
                 switch node {
                 case .text: return true
+                case .math(_,_,let display,_): return !display
                 case .styled(let children,_,_), .strong(let children,_), .emphasis(let children,_),
                      .mono(let children,_), .superscript(let children,_), .subscript(let children,_): return supported(children)
                 case .link(_,let children,_), .xref(_,let children,_): return supported(children)
@@ -119,7 +120,7 @@ enum BibliographyFlow {
                 }
             }
         }
-        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text and links; math, notes and opaque content are unsupported.") }
+        guard supported(source) else { throw NativePDFError.unsupported("Native bibliography labels support styled text, inline equations and links; display math, notes and opaque content are unsupported.") }
         let nodes = AdocInlineAlignment.resolved(source)
         let plain = nodes.allSatisfy { if case .text = $0 { true } else { false } }
         let runs = plain ? nil : try SemanticFlow.runs(nodes,style:.regular)

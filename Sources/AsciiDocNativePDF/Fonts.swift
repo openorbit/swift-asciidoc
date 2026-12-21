@@ -42,6 +42,11 @@ final class FontCatalog {
         let descent = run.equation.map { equation($0,size:actualSize).descent } ?? 0
         return (descent + actualSize * 0.12, max(0.35,actualSize * 0.05))
     }
+    func linkUnderline(_ run: StyledRun, size: Double) -> (offset:Double,thickness:Double) {
+        let actualSize = run.fontSize(size)
+        let descent = run.equation.map { equation($0,size:actualSize).descent } ?? 0
+        return (descent+actualSize*0.12,0.5)
+    }
     func equation(_ value: Equation, size: Double) -> MathBox {
         let key = EquationKey(source: value.source, syntax: value.syntax.rawValue, display: value.display, size: size)
         if let existing = equations[key] { return existing }

@@ -411,6 +411,10 @@ struct TextRowMetrics {
     init(_ runs: [StyledRun], size: Double, leading: Double, fonts: FontCatalog) {
         var above = size, below = leading-size
         for run in runs {
+            if run.link != nil, run.equation != nil {
+                let rule = fonts.linkUnderline(run,size:size)
+                below = max(below,run.baseline(0,size:size)+rule.offset+rule.thickness/2)
+            }
             if let rule = fonts.underline(run,size:size) {
                 below = max(below,run.baseline(0,size:size)+rule.offset+rule.thickness/2)
             }
@@ -445,14 +449,18 @@ enum EquationGeometry {
     static func record(in layout: inout PageLayout, fonts: FontCatalog) {
         layout.equations = []
         for line in layout.lines {
-            var x = line.x
-            for run in line.runs {
-                if let value = run.equation {
-                    layout.equations.append(.init(blockID: line.blockID, page: line.page, column: line.column,
-                        source: value.source, syntax: value.syntax, display: value.display, x: x,
-                        baseline: run.baseline(line.baseline,size:line.size), box: fonts.equation(value, size: run.fontSize(line.size))))
+            var regions: [(runs:[StyledRun],x:Double,spacing:Double)] = [(line.runs,line.x,line.wordSpacing)]
+            if let marker = line.marker, let runs = marker.runs { regions.append((runs,marker.x,0)) }
+            for region in regions {
+                var x = region.x
+                for run in region.runs {
+                    if let value = run.equation {
+                        layout.equations.append(.init(blockID: line.blockID, page: line.page, column: line.column,
+                            source: value.source, syntax: value.syntax, display: value.display, x: x,
+                            baseline: run.baseline(line.baseline,size:line.size), box: fonts.equation(value, size: run.fontSize(line.size))))
+                    }
+                    x += fonts.width(run, size: line.size) + run.extraWidth(region.spacing)
                 }
-                x += fonts.width(run, size: line.size) + run.extraWidth(line.wordSpacing)
             }
         }
     }

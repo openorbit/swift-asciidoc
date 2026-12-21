@@ -78,17 +78,24 @@ note placements. Final PDF destinations target the start of each labeled entry.
 Processed CSL/presentation labels retain bold, italic, combined emphasis,
 small caps, underline, monospace and superscript/subscript/baseline styling. Their measured
 run widths determine flush gutters and margin-label positions; the first row's
-height and entry destination include label script geometry. Markers paint once
+height and entry destination include label script/equation geometry. Markers paint once
 and keep logical text for PDF extraction. Layout JSON includes optional styled
 marker `runs`; ordinary plain markers retain their previous representation.
-Labels are single-line styled text and may contain HTTP(S)/mailto links.
+Labels may contain styled text, inline equations and HTTP(S)/mailto links.
 Linked fragments retain their fonts and scripts, paint with the link color and
 underline, and receive annotations over their measured gutter positions. Plain
 prefixes/suffixes remain outside the annotations. Empty link text displays the
 URI. Local explicit block references also receive annotations. Empty `xref`
 text resolves to the target label before the gutter is measured; explicit text
 keeps its font/script styling. Missing targets, cross-document references, nested
-links, math, notes, opaque content and control characters in labels are unsupported. Custom font sets need a
+links, display math, notes, opaque content and control characters in labels are
+unsupported. Inline equations use their typeset boxes for gutter widths, first-row
+height, destinations, painting and link annotations. Layout JSON equation records
+include label equations. Linked-equation underlines clear the complete box in
+labels and body text, and row spacing reserves their stroke bounds. Equation labels
+are atomic; an oversized equation fails instead of wrapping or scaling down.
+Presentation clients supply semantic math nodes; ordinary CSL strings are not
+reparsed as equations. Custom font sets need a
 `boldItalic` face when label styling combines bold and italic.
 
 Underline decoration follows font/script scopes and supports explicit resets.
