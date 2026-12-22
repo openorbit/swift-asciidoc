@@ -3,6 +3,7 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage{graphicx}
+\usepackage[normalem]{ulem} % Breakable underline decoration
 \usepackage{hyperref}
 \usepackage{xcolor}
 \usepackage{amsmath}

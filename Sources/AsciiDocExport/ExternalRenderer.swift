@@ -57,7 +57,7 @@ public struct ExternalRenderer: Sendable {
                 let xml = work.appendingPathComponent("document.xml")
                 try absoluteDocBookImages(source, relativeTo: directory).write(to: xml, atomically: true, encoding: .utf8)
                 let fo = work.appendingPathComponent("document.fo")
-                let stylesheet = try Self.stylesheet("docbook-xsl-ns-1.79.2/fo/docbook.xsl")
+                let stylesheet = try Self.stylesheet("docbook-fo.xsl")
                 let images = try Self.stylesheet("docbook-xsl-ns-1.79.2/images")
                 try await execute(tools["xsltproc"]!, arguments: [
                     "--nonet", "--stringparam", "fop1.extensions", "1",

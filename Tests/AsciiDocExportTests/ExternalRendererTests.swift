@@ -146,7 +146,7 @@ struct ExternalRendererTests {
         let expectedImage = root.appendingPathComponent(imagePath)
         #expect(actualImage.isFileURL)
         #expect(actualImage.standardizedFileURL.path == expectedImage.standardizedFileURL.path)
-        #expect(try String(contentsOf: trace, encoding: .utf8).contains("docbook-xsl-ns-1.79.2/fo/docbook.xsl"))
+        #expect(try String(contentsOf: trace, encoding: .utf8).contains("docbook-fo.xsl"))
         #expect(result.intermediates == nil)
     }
 
@@ -181,7 +181,7 @@ struct ExternalRendererTests {
 
     @Test
     func testBundledFOImportsResolveLocally() throws {
-        let entry = try ExternalRenderer.stylesheet("docbook-xsl-ns-1.79.2/fo/docbook.xsl")
+        let entry = try ExternalRenderer.stylesheet("docbook-fo.xsl")
         let expression = try NSRegularExpression(pattern: #"<xsl:(?:include|import)\s+href=["']([^"']+)["']"#)
         var pending = [entry]
         var visited = Set<URL>()

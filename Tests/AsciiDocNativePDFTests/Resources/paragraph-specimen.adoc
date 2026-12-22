@@ -1,0 +1,31 @@
+= Paragraph typography
+:lang: en-US
+:page.masters: {default:{size:"A5",duplex:true,margins:{top:"48pt",bottom:"42pt",inner:"36pt",outer:"24pt"}}}
+:style: {line:{align:"justify",hyphenate:true}}
+
+== Measured prose
+
+Readable paragraphs depend on more than a collection of correctly positioned letters. Language-aware hyphenation offers useful opportunities when communication, representation, and internationalization reach the edge of a narrow column. Optional justification distributes a small amount of additional space between ordinary words. The measurements used to choose each break also determine the painted line and its clickable regions.
+
+A https://example.com/typography[typographical demonstration with linked communication] keeps its link active across line breaks. Strong *representation* and _internationalization_ retain their font styles when a word is divided. The inserted hyphen belongs to the visual presentation; copied text keeps the complete original word exactly once. An explicit reference to <<continuation>> checks navigation after paragraphs have moved between columns and pages. footnote:[The note and its return link still belong to the region containing the reference.]
+
+The final line of a paragraph remains ragged. Excessively wide word spaces are avoided by a configurable expansion limit. A line with too few spaces can remain ragged rather than producing an uncomfortable gap. Nonbreaking spaces such as New York preserve their ordinary role. Inline `code with spaces` keeps its own spacing and is excluded from automatic hyphenation.
+
+pagebreak::[]
+
+[[continuation]]
+== Continuation and source
+
+The paragraph's line-ending policy survives pagination. A line at the bottom of a column can still be justified when the same paragraph continues in the next region. The actual final line remains ragged. An authored discretionary hint in hy­phenation can supply a break even when an automatic dictionary is not selected. This source also includes office, affinity, and decomposed café to exercise ordinary shaping.
+
+* A list item keeps a stable hanging indent while its paragraph uses the same measured word spacing as surrounding body text.
+* A second item preserves its marker and its complete logical text when representation or communication needs another line.
+
+[source,swift]
+----
+var style = NativePDFStyle()
+style.paragraphAlignment = .justified
+style.hyphenate = true
+----
+
+Listings, literal data, table cells, captions, headings, and note bodies retain their existing alignment policy. Only body paragraphs opt into this initial typography increment. The document language selects the hyphenation patterns; unsupported languages require matching caller-supplied data rather than silently using an unrelated dictionary. footnote:[The final note remains ordinary ragged text, independently of paragraph justification.]

@@ -5,6 +5,7 @@
 
 import Foundation
 import AsciiDocCore
+import AsciiDocBibliography
 import AsciiDocPagedRendering
 
 public struct RenderConfig {
@@ -79,8 +80,10 @@ public final class DocumentRenderer {
         }
     }
 
-    public func render(document: AdocDocument) throws -> String {
+    public func render(document input: AdocDocument) throws -> String {
         calloutSerial = 0
+        let path = input.span?.start.fileStack?.frames.last ?? input.header?.location?.start.file?.last
+        let document = try BibliographyProcessor.prepare(input, sourceURL: path.map { URL(fileURLWithPath:$0) })
         
         // Context setup
         var sourceURL: URL? = nil
@@ -614,6 +617,15 @@ public final class DocumentRenderer {
         return [
             "kind": "list",
             "listType": listTypeString(list.kind),
+            "isEmptyBibliography": list.items.isEmpty && (
+                (list.meta.attributes["style"] ?? list.meta.attributes["1"])?.lowercased() == "bibliography" ||
+                list.meta.roles.contains { $0.lowercased() == "bibliography" }),
+            "isCSLBibliography": list.items.contains { $0.bibliography != nil },
+            "hasBibliographyLabels": list.items.contains { item in
+                item.bibliography.map { !$0.label.isEmpty || $0.parts.contains { !$0.label.isEmpty } } ?? false
+            },
+            "hasBibliographyMarginAlignment": list.items.contains { $0.bibliography?.alignment == .margin },
+            "hasBibliographyParts": list.items.contains { $0.bibliography?.parts.isEmpty == false },
             "items": items,
             "titleHTML": title.html,
             "titlePlain": title.plain,
@@ -633,6 +645,8 @@ public final class DocumentRenderer {
             "marker": item.marker,
             "principalHTML": renderInlines(item.principal.inlines, context: context),
             "principalPlain": item.principal.plain,
+            "bibliographyLineSpacing": 1.0,
+            "bibliographyEntrySpacing": 1.0,
             "titleHTML": title.html,
             "titlePlain": title.plain,
             "blocks": renderBlocks(item.blocks, context: context),
@@ -643,6 +657,17 @@ public final class DocumentRenderer {
                 "number": callout.ordinal,
                 "id": callout.id
             ]
+        }
+        if let bibliography = item.bibliography {
+            ctx["bibliographyParts"] = bibliography.parts.enumerated().map { index, part -> [String:Any] in
+                ["label":renderInlines(part.label,context:context),"body":renderInlines(part.body,context:context),
+                 "fullWidth":part.fullWidth,"indented":part.indented,"flow":part.display == .flow,"first":index == 0,"last":index == bibliography.parts.count-1]
+            }
+            ctx["bibliographyLabel"] = renderInlines(bibliography.label, context:context)
+            ctx["bibliographyLineSpacing"] = bibliography.lineSpacing
+            ctx["bibliographyEntrySpacing"] = bibliography.entrySpacing
+            ctx["bibliographyHangingIndent"] = bibliography.hangingIndent
+            ctx["bibliographyMarginAligned"] = bibliography.alignment == .margin
         }
         return ctx
     }
@@ -1078,7 +1103,7 @@ public final class DocumentRenderer {
         rows.map { row in
             var colOffset = 0
             return row.map { cell in
-                let inlines = parseInlines(cell.text, baseSpan: nil)
+                let inlines = cell.inlines ?? parseInlines(cell.text, baseSpan: nil)
                 let baseRendered = renderInlines(inlines, context: context)
                 let renderedContent: String
                 switch cell.style {

@@ -10,51 +10,67 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
 
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for n in inlines {
+        for n in AdocInlineDecoration.resolved(AdocInlineAlignment.resolved(inlines)) {
             render(node: n, into: &out)
         }
         return out
     }
 
-    private func render(node: AdocInline, into out: inout String) {
+    private func render(node: AdocInline, into out: inout String, style: AdocInlineStyle.State = .init()) {
         switch node {
         case .text(let s, _):
             out += xmlEscape(s)
 
+        case .styled(let xs, let change, _):
+            let next = change.resolved(over:style)
+            var roles: [String] = []
+            if (change.italic != nil || change.slant != nil) && (next.slant != .normal || style.slant != .normal) { roles.append(next.slant.rawValue) }
+            if (change.bold != nil || change.weight != nil) && (next.weight != .normal || style.weight != .normal) { roles.append(next.bold ? "strong" : next.weight == .light ? "light" : "normal-weight") }
+            if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { roles.append(next.smallCaps ? "smallcaps" : "normal-variant") }
+            if change.underline != nil && next.underline { roles.append("underline") }
+            for role in roles { out += "<emphasis role=\"\(role)\">" }
+            xs.forEach { render(node:$0,into:&out,style:next) }
+            for _ in roles { out += "</emphasis>" }
+
         case .strong(let xs, _):
+            var next = style; next.bold = true
             out += "<emphasis role=\"strong\">"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:next) }
             out += "</emphasis>"
 
         case .emphasis(let xs, _):
+            var next = style; next.italic = true
             out += "<emphasis>"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:next) }
             out += "</emphasis>"
 
         case .mono(let xs, _):
             out += "<literal>"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "</literal>"
 
         case .mark(let xs, _):
             out += "<emphasis role=\"mark\">"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "</emphasis>"
 
         case .link(let target, let text, _):
             out += "<link xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\""
             out += xmlEscapeAttr(target)
             out += "\">"
-            text.forEach { render(node: $0, into: &out) }
+            text.forEach { render(node: $0, into: &out, style:style) }
             out += "</link>"
 
         case .xref(let target, let text, _):
             let linkend = target.raw.trimmingCharacters(in: ["#"])
-            out += "<xref linkend=\""
+            // DocBook xref has an empty content model; authored/generated text
+            // belongs in link, which preserves CSL's exact citation formatting.
+            let element = text.isEmpty ? "xref" : "link"
+            out += "<\(element) linkend=\""
             out += xmlEscapeAttr(linkend)
             out += "\">"
-            text.forEach { render(node: $0, into: &out) }
-            out += "</xref>"
+            text.forEach { render(node: $0, into: &out, style:style) }
+            out += "</\(element)>"
 
         case .math(let kind, let body, let display, _):
             let mathML = MathMLRenderer.render(kind: kind, body: body, display: display)
@@ -69,12 +85,12 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
 
         case .superscript(let xs, _):
             out += "<superscript>"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "</superscript>"
 
         case .subscript(let xs, _):
             out += "<subscript>"
-            xs.forEach { render(node: $0, into: &out) }
+            xs.forEach { render(node: $0, into: &out, style:style) }
             out += "</subscript>"
 
         case .inlineMacro(let name, let target, let body, _):
@@ -147,7 +163,7 @@ public struct DocBookInlineRenderer: AdocInlineRenderer {
             } else {
                 let i = id ?? 0
                 out.append("<footnote xml:id=\"_footnotedef_\(i)\"><simpara>")
-                content.forEach { render(node: $0, into: &out) }
+                content.forEach { render(node: $0, into: &out, style:style) }
                 out.append("</simpara></footnote>")
             }
 

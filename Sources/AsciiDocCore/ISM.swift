@@ -57,8 +57,57 @@ public struct AdocRange: Sendable, Equatable {
     }
 }
 
+/// Font and alignment changes on a semantic span. Toggle reverses surrounding
+/// decoration independently for each font property.
+public struct AdocInlineStyle: Sendable, Equatable, Codable {
+    public enum Weight: String, Sendable, Codable { case normal, bold, light }
+    public enum Slant: String, Sendable, Codable { case normal, italic, oblique }
+    public enum VerticalAlignment: String, Sendable, Codable { case baseline, superscript, `subscript` }
+    public enum Value: String, Sendable, Codable { case on, off, toggle
+        public func resolve(_ inherited: Bool) -> Bool { self == .toggle ? !inherited : self == .on }
+    }
+    public var italic: Value?
+    public var bold: Value?
+    public var smallCaps: Value?
+    public var underline: Value?
+    public var weight: Weight?
+    public var slant: Slant?
+    public var verticalAlignment: VerticalAlignment?
+    public init(italic: Value? = nil, bold: Value? = nil, smallCaps: Value? = nil, underline: Value? = nil, weight: Weight? = nil, slant: Slant? = nil, verticalAlignment: VerticalAlignment? = nil) {
+        self.italic = italic; self.bold = bold; self.smallCaps = smallCaps
+        self.underline = underline; self.weight = weight; self.slant = slant
+        self.verticalAlignment = verticalAlignment
+    }
+    public struct State: Sendable, Equatable {
+        public var slant: Slant = .normal
+        public var italic: Bool {
+            get { slant == .italic }
+            set { slant = newValue ? .italic : .normal }
+        }
+        public var weight: Weight = .normal
+        public var bold: Bool {
+            get { weight == .bold }
+            set { weight = newValue ? .bold : .normal }
+        }
+        public var smallCaps = false, underline = false
+        public init() {}
+    }
+    /// Resolve font flags; AdocInlineAlignment handles vertical positioning.
+    public func resolved(over inherited: State) -> State {
+        var state = inherited
+        if let slant { state.slant = slant }
+        if let weight { state.weight = weight }
+        if let italic { state.italic = italic.resolve(state.italic) }
+        if let bold { state.bold = bold.resolve(state.bold) }
+        if let smallCaps { state.smallCaps = smallCaps.resolve(state.smallCaps) }
+        if let underline { state.underline = underline.resolve(state.underline) }
+        return state
+    }
+}
+
 public enum AdocInline: Sendable, Equatable {
     case text(String, span: AdocRange?)           // plain text leaf
+    case styled([AdocInline], style: AdocInlineStyle, span: AdocRange?)
     case strong([AdocInline], span: AdocRange?)   // ** ** or __ __
     case emphasis([AdocInline], span: AdocRange?) // * * or _ _
     case mono([AdocInline], span: AdocRange?)     // `code` (constrained/unconstrained left for later)
@@ -84,7 +133,8 @@ public extension Array where Element == AdocInline {
             case .text(let s, _):
                 out.append(s)
 
-            case .strong(let xs, _),
+            case .styled(let xs, _, _),
+                 .strong(let xs, _),
                  .emphasis(let xs, _),
                  .mono(let xs, _),
                  .mark(let xs, _),
@@ -281,9 +331,56 @@ public enum AdocListKind: Sendable, Equatable {
     case callout
 }
 
+/// One full-width/indented bibliography block or a label/body row, in source order.
+public struct AdocBibliographyPart: Sendable, Equatable {
+    public enum Display: Sendable, Equatable {
+        case flow, block, indent, row
+    }
+    public var label: [AdocInline]
+    public var body: [AdocInline]
+    public var display: Display
+    public var fullWidth: Bool {
+        get { display != .row }
+        set {
+            if !newValue { display = .row }
+            else if display == .row { display = .block }
+        }
+    }
+    public var indented: Bool {
+        get { display == .indent }
+        set {
+            if newValue { display = .indent }
+            else if display == .indent { display = .block }
+        }
+    }
+    public init(label: [AdocInline] = [], body: [AdocInline], fullWidth: Bool = false, indented: Bool = false, display: Display? = nil) {
+        self.label = label; self.body = body
+        self.display = display ?? (indented ? .indent : fullWidth ? .block : .row)
+    }
+}
+
+/// A processed bibliography separates its destination, visible label, and
+/// citation text. Authored triple-bracket lists keep their original defaults.
+public struct AdocBibliographyPresentation: Sendable, Equatable {
+    public enum Alignment: String, Sendable, Equatable { case flush, margin }
+    public var alignment: Alignment?
+    public var label: [AdocInline]
+    public var citation: [AdocInline]
+    public var parts: [AdocBibliographyPart]
+    public var hangingIndent: Bool
+    public var lineSpacing: Double
+    public var entrySpacing: Double
+    public init(label: [AdocInline], citation: [AdocInline], hangingIndent: Bool = false,
+                lineSpacing: Double = 1, entrySpacing: Double = 1, parts: [AdocBibliographyPart] = [], alignment: Alignment? = nil) {
+        self.label = label; self.citation = citation; self.hangingIndent = hangingIndent
+        self.lineSpacing = lineSpacing; self.entrySpacing = entrySpacing; self.parts = parts; self.alignment = alignment
+    }
+}
+
 public struct AdocListItem: Sendable, Equatable {
     public var marker: String // "*", "-", "1.", etc.
     public var principal: AdocText // the item’s first line / principal text
+    public var bibliography: AdocBibliographyPresentation? = nil
     public var blocks: [AdocBlock] = [] // follow-on blocks via continuations
     public var id: String?
     public var title: AdocText?
@@ -1096,6 +1193,8 @@ public enum AdocTableVerticalAlignment: String, Sendable, Equatable {
 
 public struct AdocTableCell: Sendable, Equatable {
     public var text: String
+    /// Optional semantic content produced by shared processing, such as CSL.
+    public var inlines: [AdocInline]? = nil
     public var columnSpan: Int
     public var rowSpan: Int
     public var horizontalAlignment: AdocTableColumnAlignment?
@@ -1429,10 +1528,13 @@ public extension AdocTable {
 
         for ch in line {
             if escaped {
+                // PSV only escapes its separator and the backslash itself.
+                // Preserve TeX commands and other inline escapes for consumers.
+                let prefix = ch == sep || ch == "\\" ? "" : "\\"
                 if collectingContent {
-                    contentBuffer.append(ch)
+                    contentBuffer += prefix; contentBuffer.append(ch)
                 } else {
-                    specBuffer.append(ch)
+                    specBuffer += prefix; specBuffer.append(ch)
                 }
                 escaped = false
                 continue
@@ -1457,6 +1559,11 @@ public extension AdocTable {
             } else {
                 specBuffer.append(ch)
             }
+        }
+
+        if escaped {
+            if collectingContent { contentBuffer.append("\\") }
+            else { specBuffer.append("\\") }
         }
 
         if collectingContent {

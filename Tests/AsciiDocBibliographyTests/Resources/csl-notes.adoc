@@ -1,0 +1,23 @@
+= Citations in notes
+:csl-files: references.json
+:csl-style: note-only.csl
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+
+== Reading with sources
+
+The publication pipeline cite:[paper(21–23)] uses portable semantic content. An existing note can include a citation.footnote:[For background, see cite:[book]]
+
+.A caption with a source cite:[book]
+[cols="1,2"]
+|===
+|Context |Source
+|Publication |See cite:[paper]
+|===
+
+.Source example cite:[book]
+[source,swift]
+----
+let literal = "cite:[paper]"
+----
+
+This style intentionally has no bibliography layout. The document needs no bibliography directive, and its notes contain no dangling bibliography links.

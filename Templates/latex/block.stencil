@@ -42,6 +42,24 @@
 {{ block.textPlain }}
 \end{verbatim}
 
+{% elif block.kind == "list" and block.isEmptyBibliography %}
+{% if block.id %}\phantomsection\label{ {{ block.id }} }{% endif %}
+{% if block.titleHTML %}\par\noindent\textbf{ {{ block.titleHTML }} }\par{% endif %}
+{% elif block.kind == "list" and block.isCSLBibliography %}
+{% if block.hasBibliographyMarginAlignment %}\begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\labelwidth}{0pt}\setlength{\labelsep}{0pt}\setlength{\itemindent}{0pt}}{% else %}\begin{description}{% endif %}
+{% for item in block.items %}
+{% if item.bibliographyParts %}
+\item[] \label{ {{ item.id }} }
+{% for part in item.bibliographyParts %}
+{% if part.indented %}\par{\leftskip=2em\relax\parindent=0pt\noindent {{ part.body }}\par}{% elif item.bibliographyMarginAligned %}\par\noindent\makebox[0pt][r]{ {{ part.label }}\hspace{.75em}}{{ part.body }}{% else %}\par\noindent {% if part.label %}{{ part.label }}\quad {% endif %}{{ part.body }}{% endif %}
+{% endfor %}
+{% elif item.bibliographyMarginAligned %}
+\item[] \label{ {{ item.id }} } \makebox[0pt][r]{ {{ item.bibliographyLabel }}\hspace{.75em}}{{ item.principalHTML }}
+{% else %}
+\item[{{ item.bibliographyLabel }}] \label{ {{ item.id }} } {{ item.principalHTML }}
+{% endif %}
+{% endfor %}
+{% if block.hasBibliographyMarginAlignment %}\end{list}{% else %}\end{description}{% endif %}
 {% elif block.kind == "list" %}
 {% if block.listType == "unordered" %}
 \begin{itemize}
