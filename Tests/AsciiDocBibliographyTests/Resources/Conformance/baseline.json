@@ -200,8 +200,8 @@
     },
     {
       "id" : "bugreports_DemoPageFullCiteCruftOnSubsequent",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "style",
+      "status" : "unsupported"
     },
     {
       "actualFingerprint" : "a46a02fdc9113e01",
@@ -269,9 +269,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "b2084f9d45350261",
       "id" : "bugreports_FourAndFour",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "3c626efa48c5b1ba",
@@ -469,9 +470,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "76263a0820ced080",
       "id" : "bugreports_UndefinedInName3",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e5a5a3c539b5bb69",
@@ -4204,9 +4206,10 @@
       "status" : "mismatch"
     },
     {
+      "actualFingerprint" : "fe4e261543c9dbc3",
       "id" : "position_IbidWithLocator",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "a800003f659eb8de",
@@ -4227,19 +4230,22 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "d594e085b305b447",
       "id" : "position_IfIbidIsTrueThenSubsequentIsTrue",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "54f30abe2b4dc3ce",
       "id" : "position_IfIbidWithLocatorIsTrueThenIbidIsTrue",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
+      "actualFingerprint" : "b6f8dbbca6a87596",
       "id" : "position_NearNoteFalse",
-      "stage" : "fixture",
-      "status" : "unadapted"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "e3a1642b8e075d4e",

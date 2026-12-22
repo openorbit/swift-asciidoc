@@ -111,6 +111,39 @@ shared document note model. Ordered-batch history supports subsequent et-al
 thresholds and all five position conditions, including `near-note`.
 Automatic note punctuation adjustment remains unsupported.
 
+## Host-supplied occurrence context
+
+Library clients that already manage citation history can supply optional context
+on each `CSLCitationItem`:
+
+```swift
+let occurrence = CSLCitationItem(
+    id: "book", locator: "23", position: .ibidWithLocator,
+    nearNote: true, firstReferenceNoteNumber: 7)
+```
+
+`position` accepts `.first`, `.subsequent`, `.ibid` and `.ibidWithLocator`.
+The latter two imply subsequent, and ibid-with-locator also implies ibid.
+`nearNote: true` implies subsequent; an explicit first position combined with
+near-note is rejected. A first-position override clears computed near-note status.
+`nearNote: false` suppresses only that occurrence's near-note condition.
+`firstReferenceNoteNumber`, when supplied, must be positive.
+
+Nil fields retain automatic classification from the ordered batch. Overrides
+apply to the supplied occurrence without changing the source record or the
+history used by later automatic occurrences. They are not document attributes
+and are not inferred from CSL-JSON records. Bibliography rendering, registration
+helpers and generic ambiguity probes remain independent of supplied occurrence
+context. Sort conditions remain position-neutral; an explicit first-reference
+note number is available to citation sort keys just like a computed one.
+Incremental updates retain these fields until the host replaces the occurrence;
+hosts that renumber external history must update their supplied numbers too.
+
+The conformance adapter honors the legacy fixture protocol's numeric position
+codes 0–3, boolean `near-note` and integer `first-reference-note-number` through
+this same API. Unknown position codes and malformed context remain explicit
+rejections, and competing transaction/cluster protocols are not discarded.
+
 ## Citation updates
 
 Library clients can keep a `CSLCitationSession` per bibliography context. Supply
@@ -1645,7 +1678,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 725 passes, 59 mismatches, 53 unsupported, 8 unadapted, and 0 unexpected
+baseline is 730 passes, 60 mismatches, 54 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3401,6 +3434,38 @@ status and compared output is unchanged. Diagnostics for unavailable locales
 now list Arabic among the bundled choices. Source fixtures and the comparator
 were not altered; localized-date fixtures missing the required item `type`
 remain explicit input rejections.
+
+Library hosts can now supply optional position, near-note status and first
+reference note numbers on citation occurrences. A typed position preserves the
+ibid/subsequent implications; explicit near-note implies subsequent, contradictory
+first/near-note context is rejected, and supplied first-note numbers must be
+positive. Automatic classification remains the default. Overrides affect only the
+current occurrence, leaving the automatic history and source records unchanged.
+Registration helpers and bibliography output stay neutral, generic ambiguity
+probes ignore supplied context, and citation sort keys can use an explicit note
+number. Session edits can set or remove overrides without losing atomic failure
+behavior.
+
+Eight additional Swift Testing regressions cover position implications in both
+style classes, independent history and note registries, near-note overrides,
+registration/bibliography and sort isolation, explicit-number sorting, ambiguity
+probe isolation, session edits and validation, semantic fonts in HTML/DocBook/
+LaTeX/native lowering, and strict fixture-context validation. The full suite
+passes 1,569 tests. The adapter now honors legacy fixture position codes 0–3,
+boolean near-note and integer first-note metadata through the same public API;
+unknown fields and codes are still rejected, with no fixture or comparator edits.
+
+Five formerly unadapted cases now pass: `bugreports_UndefinedInName3`,
+`position_IbidWithLocator`, `position_IfIbidIsTrueThenSubsequentIsTrue`,
+`position_IfIbidWithLocatorIsTrueThenIbidIsTrue` and `position_NearNoteFalse`.
+The baseline reaches 730 passed, 60 mismatch, 54 unsupported, 1 unadapted and
+0 errors. Every prior pass and every other compared output is unchanged.
+`bugreports_FourAndFour` advances to comparison and exposes only its existing
+straight-versus-curly apostrophe difference in titles; this increment does not
+change title punctuation. `bugreports_DemoPageFullCiteCruftOnSubsequent` advances
+to an explicit unsupported private-locale selection. `bugreports_EnvAndUrb`
+remains unadapted because it supplies competing cluster and transaction protocols;
+neither is silently discarded.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

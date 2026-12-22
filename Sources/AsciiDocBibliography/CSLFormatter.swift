@@ -3,14 +3,36 @@
 import Foundation
 import AsciiDocCore
 
+/// A host-supplied occurrence position when the host owns citation history.
+public enum CSLCitationPosition: String, Sendable, Equatable {
+    case first, subsequent, ibid
+    case ibidWithLocator = "ibid-with-locator"
+
+    var conditions: Set<String> {
+        switch self {
+        case .first: return ["first"]
+        case .subsequent: return ["subsequent"]
+        case .ibid: return ["subsequent","ibid"]
+        case .ibidWithLocator: return ["subsequent","ibid","ibid-with-locator"]
+        }
+    }
+}
+
 public struct CSLCitationItem: Sendable, Equatable {
     public var id: String
     public var locator: String?
     public var label: String
     public var prefix: String
     public var suffix: String
-    public init(id: String, locator: String? = nil, label: String = "page", prefix: String = "", suffix: String = "") {
+    /// Optional host context; nil retains automatic ordered-batch classification.
+    /// Overrides affect this occurrence, without rewriting the batch's history.
+    public var position: CSLCitationPosition?
+    public var nearNote: Bool?
+    public var firstReferenceNoteNumber: Int?
+    public init(id: String, locator: String? = nil, label: String = "page", prefix: String = "", suffix: String = "",
+                position: CSLCitationPosition? = nil, nearNote: Bool? = nil, firstReferenceNoteNumber: Int? = nil) {
         self.id = id; self.locator = locator; self.label = label; self.prefix = prefix; self.suffix = suffix
+        self.position = position; self.nearNote = nearNote; self.firstReferenceNoteNumber = firstReferenceNoteNumber
     }
 }
 public struct CSLCitation: Sendable, Equatable {
@@ -287,6 +309,12 @@ private struct CSLFormatter {
             }
             for item in citation.items {
                 guard lookup[item.id] != nil else { throw CSLError("Unknown CSL reference \(item.id).") }
+                if let number = item.firstReferenceNoteNumber, number <= 0 {
+                    throw CSLError("CSL firstReferenceNoteNumber must be positive.")
+                }
+                if item.position == .first, item.nearNote == true {
+                    throw CSLError("CSL first position cannot also be near-note.")
+                }
                 if seen.insert(item.id).inserted { order.append(item.id) }
                 if citation.recordsHistory, citation.noteIndex > 0 {
                     firstCitedNote[item.id] = min(firstCitedNote[item.id] ?? citation.noteIndex,citation.noteIndex)
@@ -1059,12 +1087,24 @@ private struct CSLFormatter {
                     result.insert("ibid-with-locator")
                 }
             }
+            if let position = item.position {
+                let near = result.contains("near-note") && position != .first
+                result = position.conditions
+                if near { result.insert("near-note") }
+            }
+            if let near = item.nearNote {
+                if near {
+                    result.remove("first"); result.formUnion(["subsequent","near-note"])
+                } else { result.remove("near-note") }
+            }
             return result
         }
         // The entire ordered batch is available, including forward named note
-        // definitions. A number is visible only from a strictly later note.
+        // definitions. Automatic numbers are visible only from a strictly later
+        // note; explicit host context can describe history outside this batch.
         let firstNotes = items.map { item -> Int? in
             if probingAmbiguity { return probingNoteReferences ? firstCitedNote[item.id] : nil }
+            if recordHistory, let number = item.firstReferenceNoteNumber { return number }
             guard recordHistory, style.citationClass == .note, noteIndex > 0,
                   let first = firstCitedNote[item.id], first < noteIndex else { return nil }
             return first

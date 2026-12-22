@@ -124,16 +124,30 @@ enum CSLConformance {
             } else { transactions = nil }
         }
         static func item(_ value: CSLValue) throws -> CSLCitationItem {
-            let keys: Set<String> = ["id","locator","label","prefix","suffix"]
+            let keys: Set<String> = ["id","locator","label","prefix","suffix","position","near-note","first-reference-note-number"]
             guard let object = value.object, Set(object.keys).isSubset(of:keys), let id = object["id"]?.scalar else {
-                throw NotAdapted(message:"Citation item fields exceed the current id/locator/label/prefix/suffix API.")
+                throw NotAdapted(message:"Unsupported citation item fields or missing ID.")
             }
             for field in ["label","prefix","suffix"] {
                 if let value = object[field], value.string == nil { throw NotAdapted(message:"Citation \(field) must be a string.") }
             }
             if let locator = object["locator"], locator.scalar == nil { throw NotAdapted(message:"Citation locator must be string/numeric.") }
+            let position: CSLCitationPosition?
+            if let value = object["position"] {
+                let positions: [CSLCitationPosition] = [.first,.subsequent,.ibid,.ibidWithLocator]
+                let number = try Transaction.noteIndex(value)
+                guard positions.indices.contains(number) else { throw NotAdapted(message:"Unsupported citation position code.") }
+                position = positions[number]
+            } else { position = nil }
+            var nearNote: Bool?
+            if let value = object["near-note"] {
+                guard case .bool(let flag) = value else { throw NotAdapted(message:"Citation near-note must be a boolean.") }
+                nearNote = flag
+            }
+            let firstNote = try object["first-reference-note-number"].map(Transaction.noteIndex)
             return .init(id:id,locator:object["locator"]?.scalar,label:object["label"]?.string ?? "page",
-                         prefix:object["prefix"]?.string ?? "",suffix:object["suffix"]?.string ?? "")
+                         prefix:object["prefix"]?.string ?? "",suffix:object["suffix"]?.string ?? "",
+                         position:position,nearNote:nearNote,firstReferenceNoteNumber:firstNote)
         }
     }
     static func run(id: String, data: Data) -> CSLConformanceObservation {
