@@ -1193,14 +1193,15 @@ The interpreter supports:
   British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
   `de-AT`, `de-CH`), Danish (`da-DK`), Swedish (`sv-SE`), Norwegian Bokmål
   (`nb-NO`), Norwegian Nynorsk (`nn-NO`), Finnish (`fi-FI`), Icelandic (`is-IS`),
-  Greek (`el-GR`), Romanian (`ro-RO`), Portuguese (`pt-PT`, `pt-BR`),
+  Greek (`el-GR`), Romanian (`ro-RO`), Spanish (`es-ES`), Italian (`it-IT`),
+  Dutch (`nl-NL`), Portuguese (`pt-PT`, `pt-BR`),
   Chinese (`zh-CN`, `zh-TW`), Khmer (`km-KH`) and Arabic (`ar`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
   and punctuation rules. The unmodified locale data is licensed under CC BY-SA
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
   Language-only selections `en`, `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`,
-  `el`, `ro`, `pt`, `zh` and `km` resolve to their primary dialect for loading and exact
+  `el`, `ro`, `es`, `it`, `nl`, `pt`, `zh` and `km` resolve to their primary dialect for loading and exact
   in-style override matching, following
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
@@ -1230,6 +1231,11 @@ The interpreter supports:
   and text dates reach shared semantic inlines and HTML/DocBook/LaTeX emission;
   native Arabic painting still requires suitable fonts and bidirectional layout.
   ASCII numeric dates work with the bundled native fonts.
+  Spanish text dates preserve `de` separators and Spanish/Italian numeric dates
+  use zero-padded slash-separated parts. Dutch numeric dates use unpadded parts
+  separated by hyphens; day/month ranges retain the pinned template’s slash
+  range delimiter. All three locales retain their own name-list terms and
+  quotation marks. Their localized dates work with the bundled native fonts.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
   alongside page and volume. Numeric metadata labels include chapter-number,
@@ -3495,6 +3501,31 @@ that its simultaneous `CITATION-ITEMS` and `CITATIONS` sections violate the
 [pinned upstream fixture protocol](https://github.com/citation-style-language/test-suite/blob/6eefc5b07c6969ab8999e48542acbcc131cba864/README.rst#citation-items),
 which permits only one. The adapter continues to reject this malformed
 combination.
+
+Spanish, Italian and Dutch now load unmodified bundled locale files from the
+existing pinned upstream revision. The source translators, CC BY-SA 3.0 rights
+and SHA-256 inventory are retained. Language aliases `es`, `it` and `nl` select
+`es-ES`, `it-IT` and `nl-NL`; canonical regional selections inherit the primary
+locale, and caller XML and in-style overrides retain the established precedence.
+Spanish text dates keep their `de` separators, Spanish/Italian numeric dates keep
+leading zeros, and Dutch numeric dates keep hyphens and slash range delimiters.
+Name conjunctions, abbreviation terms, role labels and quotes use each locale's
+own data. Non-English title-case behavior remains controlled by item language.
+
+Six additional Swift Testing regressions exercise all six date forms per locale,
+language/dialect equality, plural role labels and abbreviated names, punctuation,
+English item overrides, regional fallback, explicit and empty locale overrides,
+Dutch numeric ranges, source isolation and every publication backend. The full
+suite passes 1,581 tests, and all 23 bundled locale checksums match. Each language
+passes real CLI HTML, DocBook, LaTeX and native PDF exports, native text extraction
+and two-pass pdfLaTeX with the bundled fonts.
+
+The pinned corpus remains at 731 passed, 59 mismatch, 54 unsupported, 1 unadapted
+and 0 errors. All statuses, stages and compared output fingerprints are unchanged;
+missing-locale diagnostics now include the new bundled choices. The localized-date
+fixtures embed their own date templates and still omit the required record type,
+so this runtime locale coverage does not change their explicit input rejections.
+Source fixtures, the comparator and the observed baseline were not altered.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
