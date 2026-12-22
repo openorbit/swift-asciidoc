@@ -1111,7 +1111,10 @@ The interpreter supports:
   separate fields and style literal values are independent. Catalog records
   retain their original text.
 - Prose `text variable` output converts a straight apostrophe between Unicode
-  letters to `’` (`Let's` becomes `Let’s`). This applies to title/short-title,
+  letters to `’` (`Let's` becomes `Let’s`). It also converts a trailing apostrophe
+  after an alphabetic word ending in `s`/`S` at a whitespace, terminal-punctuation
+  or end-of-field boundary (`authors'` becomes `authors’`). Single-letter and
+  numeric-prefixed endings remain literal. This applies to title/short-title,
   container/collection/original/reviewed/volume titles, abstracts, notes, genres,
   publisher/archive/event descriptions and their place fields, references,
   sources, keywords, media, authorities, jurisdictions and status text.
@@ -1125,8 +1128,9 @@ The interpreter supports:
   comparison keys described above.
   URL/identifier fields, locators, name records, literal date text, style literals
   and citation-item affixes keep their separate existing policies. Leading
-  elisions, numeric apostrophes, trailing possessives, existing curly marks and
-  unpaired quotes are not guessed by this word-internal rule. It is not a general
+  elisions, numeric apostrophes, other unmatched word endings and existing curly
+  marks retain their existing handling. Balanced quotation pairs continue to use
+  locale quote terms, including pairs whose quoted word ends in `s`. This is not a general
   smart-punctuation or language-aware apostrophe engine. HTML, DocBook and native
   PDF share the resulting inlines.
 - Prose fields also normalize balanced straight, curly and guillemet quote pairs
@@ -1678,7 +1682,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 730 passes, 60 mismatches, 54 unsupported, 1 unadapted, and 0 unexpected
+baseline is 731 passes, 59 mismatches, 54 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3466,6 +3470,31 @@ change title punctuation. `bugreports_DemoPageFullCiteCruftOnSubsequent` advance
 to an explicit unsupported private-locale selection. `bugreports_EnvAndUrb`
 remains unadapted because it supplies competing cluster and transaction protocols;
 neither is silently discarded.
+
+Prose typography now normalizes a trailing straight apostrophe after an
+alphabetic word ending in `s`/`S` at a recognized boundary, including `authors'`,
+`James'` and the fixture's `his' Years`. Single-letter/numeric-prefixed endings,
+other unmatched endings, identifiers, locators, style literals, occurrence affixes,
+corporate literal names and source records keep their existing handling. Balanced
+quote pairs still use locale quote levels; rich delimiter fonts and case-protected
+characters survive the one-glyph replacement.
+
+Six additional Swift Testing regressions cover bounded possessives, numeric and
+unmatched exceptions, quote nesting, rich spans/entities/case protection, separate
+identifier/name/affix policies, short aliases, ambiguity probes, source isolation
+and every publication backend. Two existing possessive expectations now reflect
+the intended display behavior. The full suite passes 1,575 tests. Real CLI exports
+pass for HTML, DocBook, LaTeX and native PDF; native extraction and two-pass
+pdfLaTeX retain both displayed possessives while input JSON remains unchanged.
+
+`bugreports_FourAndFour` now passes, reaching 731 passed, 59 mismatch,
+54 unsupported, 1 unadapted and 0 errors. Every prior pass and every other
+observation is unchanged. Source fixtures and the output comparator were not
+altered. Investigation of the remaining `bugreports_EnvAndUrb` case confirmed
+that its simultaneous `CITATION-ITEMS` and `CITATIONS` sections violate the
+[pinned upstream fixture protocol](https://github.com/citation-style-language/test-suite/blob/6eefc5b07c6969ab8999e48542acbcc131cba864/README.rst#citation-items),
+which permits only one. The adapter continues to reject this malformed
+combination.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

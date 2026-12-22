@@ -30,8 +30,19 @@ enum CSLTextTypography {
         guard chars.count >= 3 else { return nodes }
         var positions = Set<Int>(), offset = 0
         for index in chars.indices {
-            if chars[index] == "'", index > 0, index+1 < chars.count,
-               chars[index-1].isLetter, chars[index+1].isLetter { positions.insert(offset) }
+            if chars[index] == "'", index > 0, chars[index-1].isLetter {
+                let internalMark = index+1 < chars.count && chars[index+1].isLetter
+                let after = index+1 < chars.count ? chars[index+1] : nil
+                let boundary = after == nil || after!.isWhitespace || ".,;:!?)]}\"”’»›—–…".contains(after!)
+                // A trailing s-apostrophe in an alphabetic word is a bounded
+                // possessive spelling. Numeric and unmatched other endings
+                // retain their literal meaning; quotation pairing runs next.
+                var start = index-1
+                while start > 0 && chars[start-1].isLetter { start -= 1 }
+                let possessive = boundary && chars[index-1].lowercased() == "s"
+                    && index-start > 1 && (start == 0 || !chars[start-1].isNumber)
+                if internalMark || possessive { positions.insert(offset) }
+            }
             offset += chars[index].unicodeScalars.count
         }
         guard !positions.isEmpty else { return nodes }
