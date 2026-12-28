@@ -62,6 +62,43 @@ struct CSLRichNumberFormTests {
         #expect(try result("<b>2</b>-<i>4</i>",variable:"locator",extra:locale).citations[0].plainText() == "2nd via 42 & <i> 4th")
     }
 
+    @Test(arguments:["edition","volume","page","locator"])
+    func numericConditionsUseTheSameVisibleInputAsNumberForms(_ variable: String) throws {
+        let rule = "<choose><if is-numeric=\"\(variable)\"><text value=\"numeric: \"/><number variable=\"\(variable)\" form=\"ordinal\"/></if><else><text value=\"literal\"/></else></choose>"
+        let style = try CSLEnglishLabelTests().style(rule)
+        for (value,expected) in [
+            ("<b>2</b>","numeric: 2nd"),
+            ("<i>2</i>, <b>3</b>","numeric: 2nd, 3rd"),
+            ("&#50;&amp;3","numeric: 2nd & 3rd"),
+            ("<span class='nocase'>2</span>","numeric: 2nd"),
+            ("2<i>nd edition</i>","literal"),
+            ("&lt;b&gt;2&lt;/b&gt;","literal"),
+            ("<b>2</i>","literal"),
+            ("2<script></script>","literal"),
+            ("<b>2 and 3</b>","literal")
+        ] {
+            let item = try CSLItem(fields:["id":.string("a"),"type":.string("book"),variable:.string(value)])
+            let result = try style.format(items:[item],citations:[.init(items:[.init(id:"a",locator:value)])],linkCitations:false)
+            #expect(result.citations[0].plainText() == expected)
+            if variable != "locator" { #expect(result.bibliography[0].body.plainText() == expected) }
+            #expect(item[variable] == .string(value))
+        }
+    }
+
+    @Test func numericFormsKeepZeroPaddingAndTheSourceSeparatorFonts() throws {
+        let value = "  <b>02</b> <i>-</i> <b>04</b> , <i>07</i>  "
+        let expected = "<strong>02</strong><em>–</em><strong>04</strong>, <em>07</em>"
+        #expect(try html(value,form:"numeric") == expected)
+        let item = try CSLItem(fields:["id":.string("a"),"type":.string("book"),"edition":.string(value)])
+        let selected = try CSLEnglishLabelTests().style(#"<number variable="edition"/>"#)
+        let output = try selected.format(items:[item],citations:[.init(items:[.init(id:"a")])],linkCitations:false)
+        #expect(HtmlInlineRenderer().render(output.citations[0],context:.init()) == expected)
+        let locale = #"<locale><terms><term name="and" form="symbol">99 &lt;i&gt; &amp;amp;</term></terms></locale>"#
+        let literal = try result("<b>2</b> &amp; <i>3</i>",form:"numeric",extra:locale)
+        #expect(literal.citations[0].plainText() == "2 99 <i> &amp; 3")
+        #expect(HtmlInlineRenderer().render(literal.citations[0],context:.init()).contains("99 &lt;i&gt; &amp;amp;"))
+    }
+
     @Test func nonnumericContentAndEncodedTagsAreNotReparsed() throws {
         #expect(try html("2<i>nd edition</i>") == "2<em>nd edition</em>")
         #expect(try html("&lt;b&gt;2&lt;/b&gt;") == "&lt;b&gt;2&lt;/b&gt;")
@@ -80,7 +117,7 @@ struct CSLRichNumberFormTests {
 
     @Test func richGeneratedNumbersReachEveryPublicationBackend() throws {
         let item = try CSLItem(fields:["id":.string("a"),"type":.string("book"),"edition":.string("<i>42</i>")])
-        let style = try CSLEnglishLabelTests().style(#"<number variable="edition" form="roman" text-case="uppercase"/>"#)
+        let style = try CSLEnglishLabelTests().style(#"<choose><if is-numeric="edition"><number variable="edition" form="roman" text-case="uppercase"/></if><else><text value="incorrect literal branch"/></else></choose>"#)
         let document = try CSLBlockLayoutTests().document([item],style:style)
         let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         for backend in [Backend.html5,.docbook5,.latex] {

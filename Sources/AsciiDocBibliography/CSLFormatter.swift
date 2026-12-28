@@ -1681,10 +1681,9 @@ private struct CSLFormatter {
         let selected = variables.first { !suppressedVariables.contains($0) && !value($0,item:item,short:node["form"] == "short").isEmpty }
         var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
         let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
-        // Interpret source markup before generating ordinal/Roman text, so
-        // generated locale terms stay literal and source digit fonts survive.
-        let deferredNumberForm = numericInput && !sortingNames &&
-            (node["form"] ?? "numeric") != "numeric" ? node["form"] : nil
+        // Interpret source markup before number formatting, so generated
+        // locale terms stay literal and source digit/separator fonts survive.
+        let deferredNumberForm = numericInput && !sortingNames ? node["form"] ?? "numeric" : nil
         if node.name == "number", let selected, deferredNumberForm == nil {
             let noun = selected == "locator" ? item.label : selected
             let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
@@ -1869,7 +1868,7 @@ private struct CSLFormatter {
                     }
                 }
             }
-            if attribute == "is-numeric" { tests += values.map { CSLNumber(value($0,item:item,short:false)) != nil } }
+            if attribute == "is-numeric" { tests += values.map { CSLNumber(CSLInputMarkup.plain(value($0,item:item,short:false))) != nil } }
             if attribute == "is-uncertain-date" {
                 tests += values.map { CSLDateUncertainty.isUncertain(catalog[item.id]?[$0]) }
             }

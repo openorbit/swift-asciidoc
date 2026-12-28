@@ -617,8 +617,14 @@ The interpreter supports:
   spacing, and non-page ranges use en dashes. Affixed tokens such as `D2` or
   `2nd` remain literal while bare integers transform individually. Leading zeros
   are preserved in numeric form. Nonnumeric content such as `2nd edition` stays
-  literal. Number macros used for sorting return numeric keys regardless of their
-  display form. This processing is shared by HTML, DocBook and native PDF.
+  literal. Supported rich-input tags and entities are interpreted once before
+  `is-numeric` tests the source's visible text, matching number-form eligibility.
+  Encoded tags, unknown/malformed markup and nonnumeric prose remain nonnumeric;
+  generated ordinal text and range abbreviation do not affect the condition.
+  Default/explicit numeric forms preserve source digit and separator fonts while
+  normalizing numeric-list spacing; leading zeros remain intact.
+  Number macros used for sorting return numeric keys regardless of their display
+  form. This processing is shared by HTML, DocBook and native PDF.
 - Numeric-list ampersands use the locale's `and` term in `symbol` form, with
   one space on each side. This applies to `number` output and recognized page
   and locator lists in text output, including Roman pages and rich input. Name
@@ -3738,6 +3744,25 @@ The pinned corpus is unchanged at 783 passed, 53 mismatch, 8 unsupported,
 These newly covered combinations are absent from the pinned fixtures; no baseline,
 fixture or comparator change is needed. The full Swift suite passes all 1,615
 tests.
+
+Numeric eligibility now reads supported input markup and entities consistently
+for `is-numeric` and number forms. A styled digit such as `<b>2</b>` previously
+received an ordinal/Roman form but could select a style's nonnumeric branch.
+It now selects the numeric branch. Nonnumeric prose, encoded tags and unknown or
+malformed markup remain nonnumeric, with no second markup/entity interpretation.
+Normal numeric output, including an omitted `form` attribute, now follows rich
+input parsing too, retaining zero padding and source digit/separator fonts.
+Range normalization and literal localized conjunctions keep their existing rules.
+
+Two further Swift Testing regressions exercise numeric conditions across edition,
+volume, page and locator variables; rich/decoded versus literal/malformed input;
+source preservation; default/explicit numeric forms; leading zeros and separator
+fonts; and literal symbols containing digits, markup-like text and entities.
+The publication-backend regression now takes its Roman-output branch through
+`is-numeric`, checking HTML, DocBook, LaTeX and native PDF. The pinned corpus
+remains at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors;
+all 845 observations and metadata are identical. No baseline, fixture or
+comparison-rule changes are needed. The full Swift suite passes all 1,617 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
