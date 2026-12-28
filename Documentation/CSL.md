@@ -1617,7 +1617,11 @@ The default LaTeX document template uses T1 font encoding for accented Latin
 text. Custom-text internal references use `\hyperref` and retain their semantic
 fonts; references without custom text keep numeric `\ref` behavior. CSL bibliography
 entries have individual hyperlink anchors whose label names match the citation
-targets exactly, including structured and margin-aligned entries.
+targets exactly, including structured and margin-aligned entries. Authored
+bibliography block titles and IDs are also preserved before the LaTeX entry list,
+including nonempty plain, aligned and structured layouts. Titles retain inline
+formatting and escaping; block destinations remain separate from entry destinations.
+Titles and IDs are optional and independent, with no automatic heading added.
 
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
 DocBook uses `link`, `bibliolist`, and `bibliomixed`; structured block entries use
@@ -3571,6 +3575,27 @@ The pinned corpus remains at 731 passed, 59 mismatch, 54 unsupported, 1 unadapte
 and 0 errors. All statuses, stages and compared output fingerprints are unchanged;
 missing-locale diagnostics include the new bundled choices. Source fixtures,
 the comparator and the observed baseline were not altered.
+
+Nonempty CSL bibliographies now retain their authored title and block anchor in
+LaTeX, matching the existing empty-bibliography path. Titles preserve inline
+formatting and escaping and appear once before the entry list. The block anchor
+is independent of entry destinations, and untitled/id-only cases remain valid;
+no automatic bibliography heading is introduced. Plain, flush-aligned,
+margin-aligned and structured layouts share this behavior.
+
+Two additional Swift Testing regressions exercise five bibliography layouts,
+including an all-omitted bibliography, and four title/anchor combinations.
+Checks cover title formatting/position, exact LaTeX link/label correspondence,
+existing HTML/DocBook output, and native PDF links that land on the bibliography
+heading. The full suite passes 1,590 tests. All five layouts pass real CLI HTML,
+DocBook, LaTeX and native PDF exports; native text extraction and two-pass
+pdfLaTeX retain the heading once and resolve bibliography-block references
+without undefined-reference markers.
+
+The pinned corpus remains at 731 passed, 59 mismatch, 54 unsupported, 1 unadapted
+and 0 errors. All 845 statuses, stages and compared output fingerprints are
+unchanged. Source fixtures, the comparator and the observed baseline were not
+altered.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
