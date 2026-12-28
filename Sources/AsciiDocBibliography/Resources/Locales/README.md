@@ -73,6 +73,18 @@ maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 - [`locales-nl-NL.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-nl-NL.xml)
   credits Rintze M. Zelle, K. Avonts, ZambiblasianOgre and H. Stroom.
 
+- [`locales-cs-CZ.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-cs-CZ.xml)
+  credits nosaal, Andrew Dunning, libora and Michal Hoftich.
+
+- [`locales-pl-PL.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-pl-PL.xml)
+  credits pAo, Michal, Pendzoncymisio, Natalia L and Kacper Kłosowski.
+
+- [`locales-sk-SK.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-sk-SK.xml)
+  credits Tomáš Ferianc, kohafan and Peter Kubala.
+
+- [`locales-tr-TR.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-tr-TR.xml)
+  credits ekizyener, Binici, cengiza, Muhammet Tarakçı, A. Harun Korkmaz and rmz-oz.
+
 All files retain their upstream attribution and revision metadata. The
 `SHA256SUMS` manifest records the bundled XML file bytes.
 
@@ -90,6 +102,9 @@ Language-only selections `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`, `el`,
 `ro`, `pt`, `zh` and `km` load `fr-FR`, `de-DE`, `da-DK`, `sv-SE`, `nb-NO`, `nn-NO`,
 `fi-FI`, `is-IS`, `el-GR`, `ro-RO`, `pt-PT`, `zh-CN` and `km-KH`, respectively.
 Language-only `es`, `it` and `nl` load `es-ES`, `it-IT` and `nl-NL`, respectively.
+Language-only `cs`, `pl`, `sk` and `tr` load `cs-CZ`, `pl-PL`, `sk-SK` and `tr-TR`.
+The pinned Slovak file retains English ordinal placeholders; callers can override
+those terms in their style or supply locale XML.
 `en` selects the project-authored `en-US` fallback. Arabic `ar` loads its
 language-level upstream file directly; canonical region selections such as
 `ar-EG` inherit from it. The resolved

@@ -1193,7 +1193,8 @@ The interpreter supports:
   British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
   `de-AT`, `de-CH`), Danish (`da-DK`), Swedish (`sv-SE`), Norwegian Bokmål
   (`nb-NO`), Norwegian Nynorsk (`nn-NO`), Finnish (`fi-FI`), Icelandic (`is-IS`),
-  Greek (`el-GR`), Romanian (`ro-RO`), Spanish (`es-ES`), Italian (`it-IT`),
+  Greek (`el-GR`), Romanian (`ro-RO`), Czech (`cs-CZ`), Polish (`pl-PL`),
+  Slovak (`sk-SK`), Turkish (`tr-TR`), Spanish (`es-ES`), Italian (`it-IT`),
   Dutch (`nl-NL`), Portuguese (`pt-PT`, `pt-BR`),
   Chinese (`zh-CN`, `zh-TW`), Khmer (`km-KH`) and Arabic (`ar`) load pinned, bundled locales from the
   [CSL project](https://citationstyles.org/), including their terms, date templates
@@ -1201,7 +1202,8 @@ The interpreter supports:
   3.0; provenance, attribution and the license text are bundled in
   [Resources/Locales](../Sources/AsciiDocBibliography/Resources/Locales/README.md).
   Language-only selections `en`, `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`,
-  `el`, `ro`, `es`, `it`, `nl`, `pt`, `zh` and `km` resolve to their primary dialect for loading and exact
+  `el`, `ro`, `cs`, `pl`, `sk`, `tr`, `es`, `it`, `nl`, `pt`, `zh` and `km` resolve
+  to their primary dialect for loading and exact
   in-style override matching, following
   [CSL locale fallback](https://docs.citationstyles.org/en/v1.0.2/specification.html#locale-fallback).
   `CSLStyle.locale` retains the requested selection. A supplied XML file may
@@ -1236,6 +1238,12 @@ The interpreter supports:
   separated by hyphens; day/month ranges retain the pinned template’s slash
   range delimiter. All three locales retain their own name-list terms and
   quotation marks. Their localized dates work with the bundled native fonts.
+  Czech dates retain ordinal dots and spaced numeric separators; Polish dates
+  retain padded numeric parts; Slovak text dates retain padded days; Turkish
+  month names and dotted/dotless-I casing follow locale and item language. The
+  pinned Slovak file still contains English ordinal placeholders. Style-local
+  ordinal terms or explicit locale XML can replace them without changing the
+  bundled source data.
 - The built-in English label vocabulary covers book, chapter, column, figure,
   folio, issue, line, note, opus, paragraph, part, section, sub-verbo and verse,
   alongside page and volume. Numeric metadata labels include chapter-number,
@@ -1604,6 +1612,12 @@ fonts and links, and literal whitespace is preserved. The diagnostic has no
 invented bibliography link. This is a whole-cluster diagnostic: an otherwise
 printed cluster does not gain a separate warning for an item that contributes
 no text. Individual bibliography-entry citation helpers remain raw output.
+
+The default LaTeX document template uses T1 font encoding for accented Latin
+text. Custom-text internal references use `\hyperref` and retain their semantic
+fonts; references without custom text keep numeric `\ref` behavior. CSL bibliography
+entries have individual hyperlink anchors whose label names match the citation
+targets exactly, including structured and margin-aligned entries.
 
 HTML uses semantic links and a bibliography layout with labels and hanging indents.
 DocBook uses `link`, `bibliolist`, and `bibliomixed`; structured block entries use
@@ -3526,6 +3540,37 @@ missing-locale diagnostics now include the new bundled choices. The localized-da
 fixtures embed their own date templates and still omit the required record type,
 so this runtime locale coverage does not change their explicit input rejections.
 Source fixtures, the comparator and the observed baseline were not altered.
+
+Czech, Polish, Slovak and Turkish now load unmodified bundled locale files from
+the existing pinned upstream revision, retaining source translator attribution,
+CC BY-SA 3.0 rights and SHA-256 inventory. Language aliases `cs`, `pl`, `sk` and
+`tr` select their primary dialects and support canonical regional fallback.
+Their date templates retain distinct padding, separators and month spellings;
+name conjunctions, abbreviation/role terms and quote rules use the locale data.
+The pinned Slovak file still has English ordinal placeholders, which remain
+explicitly documented and can be replaced by style-local ordinal terms or caller
+locale XML. Turkish casing follows the item language with the selected locale
+as fallback, including dotted/dotless I and English item overrides.
+
+Six additional bibliography regressions cover 24 date forms for language/dialect
+selections, names and plural role labels, ordinal data/overrides, Turkish casing,
+regional and explicit locale precedence, quotes, source isolation and every
+publication backend. CLI verification exposed two existing LaTeX emission issues:
+OT1 fonts decomposed Czech accented letters in PDF extraction, and custom citation
+text used numeric references with padded label names. The default template now
+uses T1, custom labels use `\hyperref`, and CSL entries get individual anchors
+with exact target names. Numeric references without custom text remain unchanged.
+An additional core renderer regression covers formatted/escaped custom labels and
+numeric references, and bibliography tests check link/anchor correspondence.
+
+The full suite passes 1,588 tests and all 27 bundled locale checksums match.
+Each language passes real CLI HTML, DocBook, LaTeX and native PDF exports;
+native extraction and two-pass pdfLaTeX retain the dates, accented edition terms
+and Turkish dotless I. LaTeX citations resolve without undefined-reference markers.
+The pinned corpus remains at 731 passed, 59 mismatch, 54 unsupported, 1 unadapted
+and 0 errors. All statuses, stages and compared output fingerprints are unchanged;
+missing-locale diagnostics include the new bundled choices. Source fixtures,
+the comparator and the observed baseline were not altered.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

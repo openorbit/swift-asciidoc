@@ -1,6 +1,7 @@
 
 \documentclass{article}
 
+\usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{graphicx}
 \usepackage[normalem]{ulem} % Breakable underline decoration

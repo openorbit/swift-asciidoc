@@ -51,6 +51,16 @@ struct ExternalEmissionTemplatesTests {
     }
 
     @Test
+    func latexCustomReferenceLabelsLinkWithoutAddingCounterText() {
+        let output = LatexInlineRenderer().render([
+            .xref(target:.init(raw:"entry"),text:[.emphasis([.text("Edition & date",span:nil)],span:nil)],span:nil),
+            .text(" / ",span:nil),
+            .xref(target:.init(raw:"section"),text:[],span:nil)
+        ],context:.init())
+        #expect(output == #"\hyperref[entry]{\textit{Edition \& date}} / \ref{section}"#)
+    }
+
+    @Test
     func docbookDocumentEscapesTitleForXMLProcessors() throws {
         let templates = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

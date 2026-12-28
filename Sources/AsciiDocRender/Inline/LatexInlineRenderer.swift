@@ -64,9 +64,10 @@ public struct LatexInlineRenderer: AdocInlineRenderer {
             out += "}"
 
         case .xref(let target, let text, _):
-            out += "\\ref{\(latexEscape(target.raw))}"
-            if !text.isEmpty {
-                out += "{"
+            if text.isEmpty {
+                out += "\\ref{\(latexEscape(target.raw))}"
+            } else {
+                out += "\\hyperref[\(latexEscape(target.raw))]{"
                 text.forEach { render(node: $0, into: &out, style:style) }
                 out += "}"
             }
