@@ -1681,8 +1681,10 @@ private struct CSLFormatter {
         let selected = variables.first { !suppressedVariables.contains($0) && !value($0,item:item,short:node["form"] == "short").isEmpty }
         var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
         let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
-        let deferredNumberForm = numericInput && !sortingNames && style.root["page-range-format"] != nil &&
-            ["page","locator"].contains(selected ?? "") && (node["form"] ?? "numeric") != "numeric" ? node["form"] : nil
+        // Interpret source markup before generating ordinal/Roman text, so
+        // generated locale terms stay literal and source digit fonts survive.
+        let deferredNumberForm = numericInput && !sortingNames &&
+            (node["form"] ?? "numeric") != "numeric" ? node["form"] : nil
         if node.name == "number", let selected, deferredNumberForm == nil {
             let noun = selected == "locator" ? item.label : selected
             let form = sortingNames ? "numeric" : node["form"] ?? "numeric"
@@ -1714,7 +1716,8 @@ private struct CSLFormatter {
             }
             if let form = deferredNumberForm, let number = CSLNumber(plain) {
                 let noun = selected == "locator" ? item.label : selected
-                edits = number.rangeFormattedEdits(in:plain,edits:edits,form:form,gender:style.localeRules.genders[noun],locale:style.localeRules)
+                edits = number.rangeFormattedEdits(in:plain,edits:edits,form:form,gender:style.localeRules.genders[noun],locale:style.localeRules,
+                                                  preserveRangeHyphens:selected == "page")
             }
             // Compute both edits from the source: a locale range term
             // may itself contain an ampersand, and must stay literal.

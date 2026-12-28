@@ -42,9 +42,30 @@ struct CSLNumber {
     /// coordinates in the original input. Locale delimiter/symbol text is never
     /// parsed for digits, and unchanged digits retain their rich formatting.
     func rangeFormattedEdits(in text: String, edits: [CSLPageRanges.Edit], form: String,
-                             gender: String?, locale: CSLLocaleRules) -> [CSLPageRanges.Edit] {
+                             gender: String?, locale: CSLLocaleRules, preserveRangeHyphens: Bool = false) -> [CSLPageRanges.Edit] {
         let expression = try! NSRegularExpression(pattern:#"\p{L}*[0-9]+\p{L}*"#)
         var result = edits
+        func separator(_ span: Range<String.Index>, symbol: Character, replacement: String) {
+            let start = text.distance(from:text.startIndex,to:span.lowerBound)
+            let end = text.distance(from:text.startIndex,to:span.upperBound)
+            let index = text.distance(from:text.startIndex,to:text[span].firstIndex(of:symbol)!)
+            // Remove padding independently so the separator keeps its own font.
+            if start < index { result.append(.init(range:start..<index,replacement:"")) }
+            result.append(.init(range:index..<(index+1),replacement:replacement))
+            if index+1 < end { result.append(.init(range:(index+1)..<end,replacement:"")) }
+        }
+        // Range edits already chosen by the page/locator rules take priority.
+        // Other numeric ranges still normalize spacing and use an en dash;
+        // a page field without page-range-format retains its source hyphen.
+        let ranges = try! NSRegularExpression(pattern:#"\s*[-–]\s*"#)
+        for match in ranges.matches(in:text,range:NSRange(text.startIndex...,in:text)) {
+            guard let span = Range(match.range,in:text) else { continue }
+            let range = text.distance(from:text.startIndex,to:span.lowerBound)..<text.distance(from:text.startIndex,to:span.upperBound)
+            guard !edits.contains(where:{ $0.range.overlaps(range) }) else { continue }
+            let symbol: Character = text[span].contains("-") ? "-" : "–"
+            let delimiter = preserveRangeHyphens ? String(symbol) : "–"
+            separator(span,symbol:symbol,replacement:delimiter)
+        }
         for match in expression.matches(in:text,range:NSRange(text.startIndex...,in:text)) {
             guard let span = Range(match.range,in:text) else { continue }
             let start = text.distance(from:text.startIndex,to:span.lowerBound)
@@ -86,7 +107,8 @@ struct CSLNumber {
         let separators = try! NSRegularExpression(pattern:#"\s*,\s*|^\s+|\s+$"#)
         for match in separators.matches(in:text,range:NSRange(text.startIndex...,in:text)) {
             guard let span = Range(match.range,in:text) else { continue }
-            result.append(.init(range:text.distance(from:text.startIndex,to:span.lowerBound)..<text.distance(from:text.startIndex,to:span.upperBound),replacement:text[span].contains(",") ? ", " : ""))
+            if text[span].contains(",") { separator(span,symbol:",",replacement:", ") }
+            else { result.append(.init(range:text.distance(from:text.startIndex,to:span.lowerBound)..<text.distance(from:text.startIndex,to:span.upperBound),replacement:"")) }
         }
         return result
     }

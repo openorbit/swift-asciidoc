@@ -659,6 +659,13 @@ The interpreter supports:
   delimiters and symbols remain literal even when they contain digits, markup
   characters or hyphens. Numeric conditions, sorting, contextual plurality and
   source records keep their original interpretation and values.
+  Ordinal, long-ordinal and Roman forms also operate on rich numeric content in
+  editions, volumes and other number variables, including pages without a range
+  format. Source digits are parsed before generated number text is inserted, so
+  locale ordinal terms stay literal rather than being parsed as input markup.
+  Suffixes inherit the last digit's font and word/Roman replacements inherit the
+  first digit's font. Case protection and the separator's own font survive list
+  spacing changes. Textual values and encoded tags retain their literal behavior.
 - Citation-item locator strings use a derived view with leading/trailing
   whitespace removed, including tabs, line breaks and nonbreaking edge spaces.
   An empty result counts as no locator for display, variable/type conditions,
@@ -3710,6 +3717,27 @@ and HTML, DocBook, LaTeX and native PDF output. The numeric-field superscript
 fixture remains a recorded mismatch against its escaped-markup expectation;
 existing rich numeric output behavior is retained. The full Swift suite passes
 all 1,608 tests.
+
+Number-form generation now follows input-markup parsing for ordinal,
+long-ordinal and Roman output across number variables. Previously, styled digits
+outside the explicit page-range-format path could remain unconverted, and an
+ordinal term containing markup-like text could be reinterpreted as input markup.
+Generated terms now enter as literal text. Ordinal suffixes retain the last
+source digit's font; word/Roman replacements retain the first source digit's
+font. Number-list separators retain their own fonts while surrounding padding
+is removed. Source values, numeric macro sorting, nonnumeric prose and encoded
+tags retain their existing handling. Existing page/locator range decisions and
+literal locale delimiters take precedence over general range normalization.
+
+Seven additional Swift Testing regressions exercise rich and plain numeric lists,
+source-digit fonts and case protection, literal generated terms, variable-specific
+range policies, out-of-range values, nonnumeric and encoded input, numeric
+macro sorting, source preservation and HTML/DocBook/LaTeX/native PDF output.
+The pinned corpus is unchanged at 783 passed, 53 mismatch, 8 unsupported,
+1 unadapted and 0 errors: all 845 observations and report metadata are identical.
+These newly covered combinations are absent from the pinned fixtures; no baseline,
+fixture or comparator change is needed. The full Swift suite passes all 1,615
+tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
