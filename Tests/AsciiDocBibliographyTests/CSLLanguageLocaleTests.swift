@@ -47,13 +47,13 @@ struct CSLLanguageLocaleTests {
         let exact = #"<locale xml:lang="fr-FR"><terms><term name="editor">style</term></terms></locale>"#
         #expect(try output(style(#"<text term="editor"/>"#,extra:exact,external:external)).citations[0].plainText() == "style")
     }
-    @Test func unrelatedOrSecondaryLocaleXMLAndUnavailableLocalesStillFail() throws {
+    @Test func unrelatedOrSecondaryLocaleXMLAndUnsupportedTagsStillFail() throws {
         let rule = #"<text variable="title"/>"#
         for tag in ["de-DE","fr-CA"] {
             let external = "<locale xmlns=\"http://purl.org/net/xbiblio/csl\" xml:lang=\"\(tag)\"/>"
             #expect(throws:CSLError.self) { try style(rule,external:external) }
         }
-        for language in ["fr-Latn-CA","de-CH-x-private","zz",""] {
+        for language in ["fr-Latn-CA","de-CH-x-private","zz_XX",""] {
             #expect(throws:CSLError.self) { try style(rule,language:language) }
         }
     }

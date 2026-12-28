@@ -79,9 +79,9 @@ The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 782 |
+| Passed | 783 |
 | Output mismatch | 53 |
-| Explicitly unsupported | 9 |
+| Explicitly unsupported | 8 |
 | Fixture protocol not adapted | 1 |
 | Unexpected error | 0 |
 

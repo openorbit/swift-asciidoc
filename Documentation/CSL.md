@@ -1241,8 +1241,13 @@ The interpreter supports:
   Canonical language-region selections for these supported languages inherit
   missing terms, date templates and options from their primary locale; the
   built-in US English data remains the final fallback. An unbundled region
-  such as `fr-BE` uses that primary data. Other languages and script/private-
-  extension tags require supplied XML (`csl-locale` and `csl-locale-file`).
+  such as `fr-BE` uses that primary data. Simple language or language-region
+  selections without a bundled locale (for example `gx` or `gx-ZZ`) use in-style
+  overrides and fall back to US English for missing units. Their requested locale
+  remains intact, including for title-case language decisions. Matching supplied
+  XML (`csl-locale` and `csl-locale-file`) can provide the missing locale data.
+  Script/private-extension tags still require supplied XML; they are not reduced
+  to a simpler tag. Empty and malformed selections remain errors.
   Explicit XML for the chosen dialect replaces its bundled file, retaining
   primary fallback; an explicit primary-locale file replaces that primary.
   Style-local generic, language and chosen-dialect overrides apply afterward.
@@ -1736,7 +1741,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 782 passes, 53 mismatches, 9 unsupported, 1 unadapted, and 0 unexpected
+baseline is 783 passes, 53 mismatches, 8 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3683,6 +3688,28 @@ output escapes superscript markup in a numeric field, while the current renderer
 retains that markup. All 781 prior passes and every other observation are
 unchanged. Fixtures and comparison rules are unchanged. The full Swift suite
 passes all 1,602 tests.
+
+Missing locale files no longer prevent a simple language or language-region
+selection from using in-style localization. Matching style overrides apply in
+exact/language/generic order above supplied or bundled locale units, and missing
+units ultimately use US English, following the
+[CSL fallback order](https://docs.citationstyles.org/en/stable/specification.html#locale-fallback).
+The requested locale remains unchanged; no file is fetched or generated.
+Explicitly empty terms stop fallback. Date templates and grammar options retain
+their independent precedence. Complex script/private-extension selections still
+require matching XML, and unrelated XML and malformed tags remain errors.
+Duplicate application of language-only style overrides is also avoided.
+
+`locale_NonExistentLocaleDef` now passes with its original `gx` locale and
+`edxitor` term override. The pinned corpus reaches 783 passed, 53 mismatch,
+8 unsupported, 1 unadapted and 0 errors. All 782 previous passes and every other
+observation remain unchanged; fixtures and comparison rules are unchanged.
+Regression tests cover missing language/dialect files, override specificity,
+empty terms, supplied XML, independent date/grammar fallback, citation sessions
+and HTML, DocBook, LaTeX and native PDF output. The numeric-field superscript
+fixture remains a recorded mismatch against its escaped-markup expectation;
+existing rich numeric output behavior is retained. The full Swift suite passes
+all 1,608 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

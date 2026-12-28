@@ -60,8 +60,8 @@ struct CSLDialectLocaleTests {
         let generic = #"<locale><terms><term name="editor">generic</term></terms></locale><locale xml:lang="fr-FR"><terms><term name="editor">primary style</term></terms></locale>"#
         #expect(try output(style(#"<text term="editor"/>"#,extra:generic)).citations[0].plainText() == "generic")
     }
-    @Test func unsupportedTagsAndUnknownPrimaryLanguagesStillFail() {
-        for locale in ["zz-ZZ","fr-Latn-CA","en-US-x-sort-ja-alalc97","de-DE&#xA;"] {
+    @Test func unsupportedComplexTagsAndMalformedSelectionsStillFail() {
+        for locale in ["zz_ZZ","fr-Latn-CA","en-US-x-sort-ja-alalc97","de-DE&#xA;"] {
             #expect(throws:CSLError.self) { try style(#"<text variable="title"/>"#,locale:locale) }
         }
     }

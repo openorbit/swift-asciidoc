@@ -49,7 +49,7 @@ struct CSLBritishLocaleTests {
         let external = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="en-GB"><terms><term name="editor">custom</term></terms></locale>"#
         #expect(try output(style(#"<text term="editor"/>"#,external:external)).citations[0].plainText() == "custom")
         #expect(throws:CSLError.self) { try style(#"<text variable="title"/>"#,external:external.replacingOccurrences(of:"en-GB",with:"en-US")) }
-        #expect(throws:CSLError.self) { try style(#"<text variable="title"/>"#,locale:"zz-ZZ") }
+        #expect(try output(style(#"<text term="editor"/>"#,locale:"zz-ZZ")).citations[0].plainText() == "editor")
     }
     @Test func americanEnglishSelectionRetainsExistingDates() throws {
         for locale in ["en","en-US"] {

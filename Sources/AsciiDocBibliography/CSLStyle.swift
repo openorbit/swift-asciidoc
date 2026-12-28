@@ -88,7 +88,7 @@ public struct CSLStyle: Sendable {
         var localeRules = CSLLocaleRules()
         let language = dialect.split(separator:"-").first.map(String.init) ?? dialect
         let primary = Self.primaryDialects[language]
-        let regionSelection = dialect.range(of:#"\A[a-z]{2,3}-[A-Z]{2}\z"#,options:.regularExpression) != nil
+        let simpleSelection = dialect.range(of:#"\A[a-z]{2,3}(?:-[A-Z]{2})?\z"#,options:.regularExpression) != nil
         var localeSources: [CSLNode] = []
         let selectedLocale: CSLNode?
         if let localeXML {
@@ -97,7 +97,9 @@ public struct CSLStyle: Sendable {
             selectedLocale = node
         } else if Self.bundledLocales.contains(dialect) {
             selectedLocale = try Self.bundledLocale(dialect)
-        } else if dialect == "en-US" || (regionSelection && primary != nil) {
+        } else if simpleSelection {
+            // Missing locale files do not block in-style localization. Each
+            // missing unit falls through the primary dialect to US English.
             selectedLocale = nil
         } else {
             throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.sorted().joined(separator:", ")). Language aliases: \(Self.primaryDialects.keys.sorted().joined(separator:", ")).")
@@ -114,7 +116,9 @@ public struct CSLStyle: Sendable {
         }
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.
-        for language in [nil, dialect.split(separator:"-").first.map(String.init), Optional(dialect)] {
+        var overrideLanguages: [String?] = [nil, language]
+        if dialect != language { overrideLanguages.append(dialect) }
+        for language in overrideLanguages {
             for node in root.children where node.name == "locale" && node["xml:lang"] == language {
                 try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
             }

@@ -2351,9 +2351,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "5f5ba151975a97cc",
       "id" : "locale_NonExistentLocaleDef",
-      "stage" : "style",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "15aaa8d9484acb70",
