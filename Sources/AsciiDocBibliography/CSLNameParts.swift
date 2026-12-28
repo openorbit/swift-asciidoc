@@ -21,7 +21,7 @@ enum CSLNameParts {
             }
             if names != values { fields[variable] = .array(names); changed = true }
         }
-        return changed ? try CSLItem(fields:fields,validation:.allowMissingType) : item
+        return changed ? try CSLItem(fields:fields,validation:.allowMissingOrEmptyType) : item
     }
 
     /// Chinese/Japanese abbreviation terms attach without an invented space.

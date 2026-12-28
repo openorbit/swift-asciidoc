@@ -45,6 +45,8 @@ public struct CSLItem: Codable, Equatable, Sendable {
         case strict
         /// Accept legacy/partial records without inventing a record type.
         case allowMissingType
+        /// Also accept an explicitly empty type, preserving the original field.
+        case allowMissingOrEmptyType
     }
     public static let validationUserInfoKey = CodingUserInfoKey(rawValue:"AsciiDocBibliography.CSLItem.validation")!
     public private(set) var fields: [String: CSLValue]
@@ -54,7 +56,10 @@ public struct CSLItem: Codable, Equatable, Sendable {
     public init(fields: [String: CSLValue], validation: Validation) throws {
         guard let id = fields["id"]?.scalar, !id.isEmpty,
               !id.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }),
-              fields["type"].map({ $0.string?.isEmpty == false }) ?? (validation == .allowMissingType) else {
+              fields["type"].map({ value in
+                  guard let type = value.string else { return false }
+                  return !type.isEmpty || validation == .allowMissingOrEmptyType
+              }) ?? (validation != .strict) else {
             throw CSLError("CSL items need a nonempty string/numeric id and a string type.")
         }
         for field in ["author", "editor", "translator"] {
@@ -77,7 +82,7 @@ public struct CSLItem: Codable, Equatable, Sendable {
         var c = encoder.singleValueContainer(); try c.encode(fields)
     }
     public var id: String { fields["id"]!.scalar! }
-    /// Empty only for explicitly accepted untyped records; the source field stays absent.
+    /// Empty only for explicitly accepted untyped records; the source field stays unchanged.
     public var type: String { fields["type"]?.string ?? "" }
     public var categories: [String] { fields["categories"]?.array?.compactMap(\.string) ?? [] }
     public subscript(_ field: String) -> CSLValue? { fields[field] }

@@ -37,6 +37,35 @@ struct CSLUntypedRecordTests {
             #expect(throws:CSLError.self) { try CSLItem(fields:invalid,validation:.allowMissingType) }
         }
     }
+    @Test func emptyTypesRequireTheirOwnCompatibilityPolicyAndRoundTripUnchanged() throws {
+        var fields = fields(); fields["type"] = .string("")
+        #expect(throws:CSLError.self) { try CSLItem(fields:fields) }
+        #expect(throws:CSLError.self) { try CSLItem(fields:fields,validation:.allowMissingType) }
+        let item = try CSLItem(fields:fields,validation:.allowMissingOrEmptyType)
+        #expect(item.type.isEmpty && item["type"] == .string("") && item.fields == fields)
+        let data = try JSONEncoder().encode([item])
+        #expect(throws:CSLError.self) { try CSLSource(name:"strict",data:data) }
+        #expect(try CSLSource(name:"legacy",data:data,validation:.allowMissingOrEmptyType).items == [item])
+        #expect(try JSONDecoder().decode([[String:CSLValue]].self,from:data)[0]["type"] == .string(""))
+        #expect(try CSLItem(fields:self.fields(),validation:.allowMissingOrEmptyType)["type"] == nil)
+        for value in [CSLValue.null,.bool(false),.number(1),.array([]),.object([:])] {
+            var invalid = fields; invalid["type"] = value
+            #expect(throws:CSLError.self) { try CSLItem(fields:invalid,validation:.allowMissingOrEmptyType) }
+        }
+        for field in ["id","author","categories"] {
+            var invalid = fields; invalid[field] = field == "id" ? .string("") : .string("invalid")
+            #expect(throws:CSLError.self) { try CSLItem(fields:invalid,validation:.allowMissingOrEmptyType) }
+        }
+    }
+    @Test func emptyTypesSurviveDateAndAutomaticNameProjectionsWithoutAcquiringAType() throws {
+        var fields = fields(raw:true); fields["type"] = .string("")
+        fields["author"] = .array([.object(["family":.string("van Gray"),"given":.string("Ada")])])
+        let item = try CSLItem(fields:fields,validation:.allowMissingOrEmptyType)
+        let rule = #"<names variable="author"><name/></names><date variable="issued" form="text" prefix=" | "/><choose><if type="book"><text value="invented"/></if></choose><text variable="type" prefix="bad"/>"#
+        let style = try CSLStyle(xml:"<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout>\(rule)</layout></citation></style>",nameParsing:.automatic)
+        #expect(try style.format(items:[item],citations:[.init(items:[.init(id:"a")])],linkCitations:false).citations[0].plainText() == "Ada van Gray | April 10, 1998")
+        #expect(item.fields == fields)
+    }
     @Test(arguments:[false,true])
     func untypedStructuredAndRawDatesRenderAllSixLocalizedForms(_ raw: Bool) throws {
         let source = try CSLItem(fields:fields(raw:raw),validation:.allowMissingType), original = source.fields
@@ -51,8 +80,11 @@ struct CSLUntypedRecordTests {
         let source = try CSLItem(fields:fields(),validation:.allowMissingType)
         #expect(try CSLEnglishLabelTests().style(rule).format(items:[source],citations:[.init(items:[.init(id:"a")])]).citations[0].plainText() == "untyped absent")
     }
-    @Test func untypedDatesReachEveryPublicationBackend() throws {
-        let source = try CSLItem(fields:fields(raw:true),validation:.allowMissingType)
+    @Test(arguments:[false,true])
+    func untypedDatesReachEveryPublicationBackend(_ emptyType: Bool) throws {
+        var fields = fields(raw:true)
+        if emptyType { fields["type"] = .string("") }
+        let source = try CSLItem(fields:fields,validation:.allowMissingOrEmptyType)
         let selected = try CSLEnglishLabelTests().style(#"<date variable="issued" form="text"/>"#)
         let document = try CSLBlockLayoutTests().document([source],style:selected)
         let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -61,6 +93,6 @@ struct CSLUntypedRecordTests {
             #expect(output.contains("April 10, 1998"))
         }
         #expect(String(decoding:try NativePDFRenderer().render(document).layoutJSON,as:UTF8.self).contains("April 10, 1998"))
-        #expect(source["type"] == nil && source["issued"]?.object?["date-parts"] == nil)
+        #expect(source["type"] == (emptyType ? .string("") : nil) && source["issued"]?.object?["date-parts"] == nil)
     }
 }

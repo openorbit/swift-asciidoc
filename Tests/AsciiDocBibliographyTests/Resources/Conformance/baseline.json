@@ -1910,9 +1910,10 @@
       "status" : "unsupported"
     },
     {
+      "actualFingerprint" : "ed36c2965566ee81",
       "id" : "flipflop_Apostrophes",
-      "stage" : "input",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "24e9fbade7a5a26e",
@@ -1969,9 +1970,10 @@
       "status" : "passed"
     },
     {
+      "actualFingerprint" : "3c1642c41921c07e",
       "id" : "flipflop_NumericField",
-      "stage" : "input",
-      "status" : "unsupported"
+      "stage" : "comparison",
+      "status" : "mismatch"
     },
     {
       "actualFingerprint" : "5fa38f9a3f31830f",

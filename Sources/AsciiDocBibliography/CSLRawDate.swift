@@ -49,6 +49,6 @@ enum CSLRawDate {
             if parsed.qualified, date["circa"] == nil { date["circa"] = .bool(true) }
             fields[variable] = .object(date); changed = true
         }
-        return changed ? try CSLItem(fields:fields,validation:.allowMissingType) : item
+        return changed ? try CSLItem(fields:fields,validation:.allowMissingOrEmptyType) : item
     }
 }

@@ -52,9 +52,10 @@ content. Both style classes are tested as supplied. All input items remain
 registered through `includeUncited`. Supported transaction fixtures replay through `CSLCitationSession`; competing
 transaction/cluster inputs remain unadapted.
 
-Legacy fixture input uses the public `CSLItem.Validation.allowMissingType`
+Legacy fixture input uses the public `CSLItem.Validation.allowMissingOrEmptyType`
 mode and `CSLStyle.NameParsing.automatic`. Missing types stay absent rather than
-being assigned a fallback type; malformed present types still fail. Automatic
+being assigned a fallback type; explicit empty strings remain empty, and null or
+non-string types still fail. Automatic
 name parsing uses a derived view and respects explicit name opt-outs, particle
 fields and literal institutions. Normal library imports and name parsing retain
 their strict/explicit defaults. These options let the adapter exercise legacy
@@ -78,9 +79,9 @@ The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 781 |
-| Output mismatch | 52 |
-| Explicitly unsupported | 11 |
+| Passed | 782 |
+| Output mismatch | 53 |
+| Explicitly unsupported | 9 |
 | Fixture protocol not adapted | 1 |
 | Unexpected error | 0 |
 

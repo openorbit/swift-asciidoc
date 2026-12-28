@@ -165,7 +165,7 @@ enum CSLConformance {
             stage = "input"
             let items = try fixture.input.map { value -> CSLItem in
                 guard let fields = value.object else { throw NotAdapted(message:"A fixture item is not an object.") }
-                return try .init(fields:fields,validation:.allowMissingType)
+                return try .init(fields:fields,validation:.allowMissingOrEmptyType)
             }
             stage = "format"
             let actual: String

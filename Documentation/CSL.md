@@ -104,6 +104,13 @@ set `decoder.userInfo[CSLItem.validationUserInfoKey]` to
 `CSLItem.Validation.allowMissingType`; encoding retains the original absent field.
 Raw-date projection and all renderers preserve this untyped state.
 
+For legacy records containing `"type": ""`, select
+`CSLItem.Validation.allowMissingOrEmptyType` instead. It accepts both absent and
+empty string types and retains that distinction when encoding. Null and non-string
+types, invalid IDs and malformed name/category fields remain errors. Neither
+compatibility mode invents a fallback type. Automatic name parsing and raw-date
+projection preserve the accepted source type unchanged.
+
 `cite:[key]`, `cite:[one,two]`, and `cite:[key(pages)]` use the macro syntax of
 [asciidoctor-bibtex](https://github.com/asciidoctor-contrib/asciidoctor-bibtex).
 Parentheses introduce a page locator; commas inside that locator stay together.
@@ -1729,7 +1736,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 781 passes, 52 mismatches, 11 unsupported, 1 unadapted, and 0 unexpected
+baseline is 782 passes, 53 mismatches, 9 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3660,6 +3667,22 @@ advances from missing-type rejection to a mismatch involving a spaced apostrophe
 The adapter selects the public legacy modes; fixtures, style XML, source records
 and the output comparator are unchanged. No type or particle metadata is inserted
 into the original records to obtain these passes.
+
+Legacy records with an explicitly empty type now have a separate public import
+policy, `CSLItem.Validation.allowMissingOrEmptyType`. The existing strict and
+missing-only policies retain their validation behavior. Empty string types are
+preserved through JSON round trips, raw-date projection and automatic name
+parsing; neither missing nor empty types acquire a fallback record category.
+Null/non-string types and malformed IDs, names and categories remain errors.
+The same accepted records reach HTML, DocBook, LaTeX and native PDF output.
+
+The corpus now reaches 782 passed, 53 mismatch, 9 unsupported, 1 unadapted and
+0 errors. `flipflop_Apostrophes` passes after import; `flipflop_NumericField`
+advances from input rejection to an honest output mismatch: its legacy expected
+output escapes superscript markup in a numeric field, while the current renderer
+retains that markup. All 781 prior passes and every other observation are
+unchanged. Fixtures and comparison rules are unchanged. The full Swift suite
+passes all 1,602 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
