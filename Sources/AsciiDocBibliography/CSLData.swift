@@ -41,11 +41,20 @@ public indirect enum CSLValue: Codable, Equatable, Sendable {
 
 /// CSL-JSON fields stay structured, including names, date ranges, and extensions.
 public struct CSLItem: Codable, Equatable, Sendable {
+    public enum Validation: Sendable, Equatable {
+        case strict
+        /// Accept legacy/partial records without inventing a record type.
+        case allowMissingType
+    }
+    public static let validationUserInfoKey = CodingUserInfoKey(rawValue:"AsciiDocBibliography.CSLItem.validation")!
     public private(set) var fields: [String: CSLValue]
     public init(fields: [String: CSLValue]) throws {
+        try self.init(fields:fields,validation:.strict)
+    }
+    public init(fields: [String: CSLValue], validation: Validation) throws {
         guard let id = fields["id"]?.scalar, !id.isEmpty,
               !id.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }),
-              let type = fields["type"]?.string, !type.isEmpty else {
+              fields["type"].map({ $0.string?.isEmpty == false }) ?? (validation == .allowMissingType) else {
             throw CSLError("CSL items need a nonempty string/numeric id and a string type.")
         }
         for field in ["author", "editor", "translator"] {
@@ -61,13 +70,15 @@ public struct CSLItem: Codable, Equatable, Sendable {
         self.fields = fields
     }
     public init(from decoder: any Decoder) throws {
-        try self.init(fields: decoder.singleValueContainer().decode([String: CSLValue].self))
+        try self.init(fields: decoder.singleValueContainer().decode([String: CSLValue].self),
+                      validation:decoder.userInfo[Self.validationUserInfoKey] as? Validation ?? .strict)
     }
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.singleValueContainer(); try c.encode(fields)
     }
     public var id: String { fields["id"]!.scalar! }
-    public var type: String { fields["type"]!.string! }
+    /// Empty only for explicitly accepted untyped records; the source field stays absent.
+    public var type: String { fields["type"]?.string ?? "" }
     public var categories: [String] { fields["categories"]?.array?.compactMap(\.string) ?? [] }
     public subscript(_ field: String) -> CSLValue? { fields[field] }
 }
@@ -76,8 +87,15 @@ public struct CSLSource: Sendable {
     public var name: String
     public var items: [CSLItem]
     public init(name: String, data: Data) throws {
+        try self.init(name:name,data:data,validation:.strict)
+    }
+    public init(name: String, data: Data, validation: CSLItem.Validation) throws {
         self.name = name
-        do { items = try JSONDecoder().decode([CSLItem].self, from: data) }
+        do {
+            let decoder = JSONDecoder()
+            decoder.userInfo[CSLItem.validationUserInfoKey] = validation
+            items = try decoder.decode([CSLItem].self, from: data)
+        }
         catch { throw CSLError("Invalid CSL-JSON source \(name): \(error.localizedDescription)") }
     }
     public init(name: String, items: [CSLItem]) { self.name = name; self.items = items }

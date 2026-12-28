@@ -77,7 +77,11 @@ extension CSLStyle {
                        includeBibliography: Bool = true, linkCitations: Bool = true,
                        destination: @escaping (String) -> String = { $0 }) throws -> CSLResult {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
-        let displayItems = try items.map(CSLRawDate.project)
+        let variables = nameParsing == .automatic ? nameVariables : []
+        let displayItems = try items.map { item in
+            let dated = try CSLRawDate.project(item)
+            return variables.isEmpty ? dated : try CSLNameParts.project(dated,variables:variables)
+        }
         var formatter = CSLFormatter(style:self,items:displayItems,destination:destination,catalog:Dictionary(uniqueKeysWithValues:displayItems.map { ($0.id,$0) }))
         return try formatter.format(citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations)
     }

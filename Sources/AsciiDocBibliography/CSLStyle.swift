@@ -35,6 +35,13 @@ public struct CSLStyle: Sendable {
     let localeRules: CSLLocaleRules
     public let locale: String
     public let citationClass: CitationClass
+    public enum NameParsing: Sendable, Equatable {
+        /// Infer particles only when the name explicitly opts in.
+        case explicit
+        /// Infer particles in legacy names unless the name explicitly opts out.
+        case automatic
+    }
+    public let nameParsing: NameParsing
     public var hasBibliography: Bool { bibliography != nil }
     public var alignment: AdocBibliographyPresentation.Alignment? { bibliography?["second-field-align"].flatMap(AdocBibliographyPresentation.Alignment.init(rawValue:)) }
     public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
@@ -48,6 +55,11 @@ public struct CSLStyle: Sendable {
     /// Resolve a dependent style's parent URI through caller-supplied data.
     /// The resolver is called once, only for dependent styles; no I/O is implicit.
     public init(xml: String, locale: String? = nil, localeXML: String? = nil, parentStyleResolver: ((String) throws -> String)? = nil) throws {
+        try self.init(xml:xml,locale:locale,localeXML:localeXML,nameParsing:.explicit,parentStyleResolver:parentStyleResolver)
+    }
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing,
+                parentStyleResolver: ((String) throws -> String)? = nil) throws {
+        self.nameParsing = nameParsing
         root = try Self.resolvedRoot(xml:xml,parentStyleResolver:parentStyleResolver)
         guard root.name == "style", root["version"] == "1.0",
               let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),
@@ -311,6 +323,18 @@ public struct CSLStyle: Sendable {
         for child in node.children { try checkMacros(child, stack: stack, checked: &checked) }
     }
     static let nameOptions: Set<String> = ["and","delimiter","delimiter-precedes-last","delimiter-precedes-et-al","et-al-use-last","initialize-with","initialize","name-as-sort-order","sort-separator","form","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
+
+    var nameVariables: Set<String> {
+        var result: Set<String> = ["author","editor","translator"]
+        func visit(_ node: CSLNode) {
+            if node.name == "names" || node.name == "key", let variables = node["variable"] {
+                result.formUnion(variables.split(whereSeparator:\.isWhitespace).map(String.init))
+            }
+            for child in node.children { visit(child) }
+        }
+        visit(root)
+        return result
+    }
 
     static let inheritedNameOptions = nameOptions.subtracting(["form","delimiter"]).union(["name-form","name-delimiter","names-delimiter"])
 

@@ -92,6 +92,18 @@ Formatting consumes the supported fields without converting metadata into
 AsciiDoc source, so a title containing `*` or `&` stays literal text. Missing
 bibliographic fields remain missing; records are not dropped for lacking a title.
 
+Library callers importing legacy or partial records can explicitly use
+`CSLItem(fields: fields, validation: .allowMissingType)` or
+`CSLSource(name: name, data: data, validation: .allowMissingType)`. This accepts
+an absent `type` without adding one to the source. `CSLItem.type` returns an empty
+string for those records, type conditions match no real type, and the `type`
+variable remains absent. An explicitly empty, null or non-string type is still
+rejected, as are invalid IDs and malformed name/category fields. Standard imports
+and direct `JSONDecoder` use remain strict. To decode an untyped record explicitly,
+set `decoder.userInfo[CSLItem.validationUserInfoKey]` to
+`CSLItem.Validation.allowMissingType`; encoding retains the original absent field.
+Raw-date projection and all renderers preserve this untyped state.
+
 `cite:[key]`, `cite:[one,two]`, and `cite:[key(pages)]` use the macro syntax of
 [asciidoctor-bibtex](https://github.com/asciidoctor-contrib/asciidoctor-bibtex).
 Parentheses introduce a page locator; commas inside that locator stay together.
@@ -292,7 +304,8 @@ The interpreter supports:
   such as `d’Wade` or `al-One` therefore sorts using the particle/family boundary,
   without inserting a space into the displayed name. Both direct and macro
   keys follow this rule, including ascending/descending and short-form keys.
-  Raw-family particle extraction remains opt-in through `parse-names`; explicit
+  Raw-family particle extraction remains opt-in through per-name `parse-names`
+  or the caller-selected automatic name-parsing mode; explicit
   particle fields, including empty strings, keep their existing priority.
 - Et-al abbreviation requires both a minimum list length and a retained-name
   count after inheritance and local overrides. A lone `et-al-min` does not
@@ -844,7 +857,8 @@ The interpreter supports:
 - Optional personal-name particle inference is enabled per name with `parse-names`:
   boolean `true`, numeric `1`, or string `"true"`/`"1"`. It derives lowercase
   family prefixes before an uppercase family component and trailing lowercase
-  given-name words as particle fields, including apostrophe/hyphen boundaries.
+  given-name words as particle fields, including apostrophe/hyphen boundaries
+  and dotted family prefixes such as `v.d.` and `v.`.
   Explicit particle strings, including empty strings, take precedence.
   All-lowercase families, markup-bearing fields, comma-delimited
   given names and literal institutions are not heuristically split into particles.
@@ -852,6 +866,15 @@ The interpreter supports:
   [input-rescue extension](https://github.com/Juris-M/citeproc-js/blob/master/attic/citeproc-doc.rst#input-data-rescue),
   separate from CSL's structured-name rules. Both direct and macro sorts use
   the same derived view; the original records and flags remain intact.
+  Library callers can select `CSLStyle(xml: xml, nameParsing: .automatic)` to
+  infer particles by default for legacy name data. The normal `.explicit` mode
+  retains the per-name opt-in policy. Automatic parsing operates on a derived
+  catalog view shared by names, direct/macro sorts, label generation, repeat
+  identity, ambiguity probes, sessions and publication backends. It includes
+  custom variables called by `names` or name sort keys. Per-name opt-outs,
+  explicit particle strings (including empty strings), protected family wrappers
+  and literal institutions retain precedence. Temporary default flags are not
+  stored in source data, and the original records remain unchanged.
 - Matching outer straight double quotes in a plain `family` value are a legacy
   protection marker for the entire surname. The derived view removes the pair
   with `parse-names` absent or enabled, without requiring particle inference.
@@ -1706,7 +1729,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 731 passes, 59 mismatches, 54 unsupported, 1 unadapted, and 0 unexpected
+baseline is 781 passes, 52 mismatches, 11 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -3596,6 +3619,47 @@ The pinned corpus remains at 731 passed, 59 mismatch, 54 unsupported, 1 unadapte
 and 0 errors. All 845 statuses, stages and compared output fingerprints are
 unchanged. Source fixtures, the comparator and the observed baseline were not
 altered.
+
+Date/name conformance now uses explicit public compatibility options for legacy
+input. `CSLItem.Validation.allowMissingType` accepts an absent record type without
+adding one; malformed present types and other invalid shapes remain rejected.
+Normal imports and decoding stay strict. Existing initializer signatures remain
+available, including initializer function references. Encoding and opt-in decoding preserve
+untyped records exactly, and raw-date projection retains their absent type.
+Type-dependent branches match no invented type. This lets all 39 localized-date
+fixtures reach the formatter using their original records and embedded templates.
+
+`CSLStyle.NameParsing.automatic` supplies a legacy default for particle inference
+in a derived catalog view. The default `.explicit` policy is unchanged.
+Per-name opt-outs, explicit particles, quoted family protection and literal names
+retain precedence. The shared view reaches direct/macro sorts, custom name
+variables, label generation, repeat identity, ambiguity probes, sessions and all
+publication backends without rewriting source data. Dotted family prefixes such
+as `v.d.` and `v.` now split correctly while spaces after apostrophes retain their
+existing meaning.
+
+Ten new Swift Testing regressions cover strict/compatible imports and round trips,
+malformed values, absent type conditions, structured/raw date templates, source
+isolation, automatic/default name policies, opt-outs, null literal fields, dotted
+particles and font scopes, protected names, custom variables, sessions and all
+publication backends. The full suite passes 1,600 tests.
+
+The corpus gains 50 passes, reaching 781 passed, 52 mismatch, 11 unsupported,
+1 unadapted and 0 errors. Date-family results are now 100 passed and 1 unsupported
+(previously 61/40); the remaining rejection involves invalid/legacy month codes.
+Name-family results are 107 passed and 4 mismatches (previously 101/10).
+Hyphenated and apostrophe particle cases, name sorting and particle font scopes
+now pass. Related `bugreports_parseName` and `sort_LeadingApostropheOnNameParticle`
+also pass. The four remaining name mismatches concern cite grouping, an empty
+combined editor/translator term, and older translator abbreviations.
+
+All 731 previous passes are unchanged. Outside the 51 reviewed transitions,
+all statuses, stages and compared output remain unchanged. Those transitions
+comprise 50 passes and `bugreports_SingleQuote`, which
+advances from missing-type rejection to a mismatch involving a spaced apostrophe.
+The adapter selects the public legacy modes; fixtures, style XML, source records
+and the output comparator are unchanged. No type or particle metadata is inserted
+into the original records to obtain these passes.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

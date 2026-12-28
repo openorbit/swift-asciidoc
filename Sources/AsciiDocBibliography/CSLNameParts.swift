@@ -4,6 +4,26 @@ import Foundation
 
 /// Structured particles remain distinct from the family name for display and sorting.
 enum CSLNameParts {
+    /// Apply a caller-selected legacy default in a derived catalog view. Explicit
+    /// per-name flags and structured particles remain authoritative.
+    static func project(_ item: CSLItem, variables: Set<String>) throws -> CSLItem {
+        var fields = item.fields, changed = false
+        for variable in variables {
+            guard let values = fields[variable]?.array else { continue }
+            let names = values.map { value -> CSLValue in
+                guard var source = value.object,
+                      source["literal"]?.string == nil, source["parse-names"] == nil,
+                      source["family"]?.string != nil || source["given"]?.string != nil else { return value }
+                source["parse-names"] = .bool(true)
+                var name = parsed(source)
+                name.removeValue(forKey:"parse-names")
+                return .object(name)
+            }
+            if names != values { fields[variable] = .array(names); changed = true }
+        }
+        return changed ? try CSLItem(fields:fields,validation:.allowMissingType) : item
+    }
+
     /// Chinese/Japanese abbreviation terms attach without an invented space.
     /// A term's supplied leading whitespace is already its own separator.
     /// Explicit name delimiters are selected separately by the name-list rules.
@@ -56,7 +76,7 @@ enum CSLNameParts {
         if !protectedFamily, source["non-dropping-particle"]?.string == nil,
            let raw = source["family"]?.string, !raw.contains("<") {
             let family = raw.trimmingCharacters(in:.whitespacesAndNewlines)
-            let expression = try! NSRegularExpression(pattern:#"^((?:['’]?[\p{Ll}\p{M}]+(?:['’\-]|\s+))+)(?=\p{Lu})"#)
+            let expression = try! NSRegularExpression(pattern:#"^((?:['’]?[\p{Ll}\p{M}]+(?:['’\-]|\.\s*|\s+))+)(?=\p{Lu})"#)
             if let match = expression.firstMatch(in:family,range:NSRange(family.startIndex...,in:family)),
                let prefix = Range(match.range(at:1),in:family) {
                 name["non-dropping-particle"] = .string(String(family[prefix]).trimmingCharacters(in:.whitespacesAndNewlines))

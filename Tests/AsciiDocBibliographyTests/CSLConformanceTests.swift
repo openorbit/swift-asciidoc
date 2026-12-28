@@ -33,14 +33,16 @@ struct CSLConformanceAdapterTests {
         #expect(try CSLHTMLComparison.canonical("A.") != CSLHTMLComparison.canonical("A"))
         #expect(try CSLHTMLComparison.canonical("<span class=\"one\">A</span>") != CSLHTMLComparison.canonical("<span class=\"two\">A</span>"))
     }
-    @Test func unsupportedStylesAreNotPassesAndMissingInputIsNotInvented() throws {
+    @Test func unsupportedStylesAreNotPassesAndLegacyMissingTypesAreNotInvented() throws {
         let unsupported = try fixture(expected:"A",rule:"<text variable=\"title\" font-variant=\"petite-caps\"/>")
         let result = CSLConformance.run(id:"format_unsupportedVariant",data:unsupported)
         #expect(result.status == .unsupported && result.stage == "style")
         #expect(result.actual == nil)
-        let missing = try fixture(expected:"A",item:["id":.string("one"),"title":.string("A")])
-        let rejected = CSLConformance.run(id:"input_noType",data:missing)
-        #expect(rejected.status == .unsupported && rejected.stage == "input")
+        let fields: [String:CSLValue] = ["id":.string("one"),"title":.string("A")]
+        #expect(throws:CSLError.self) { try CSLItem(fields:fields) }
+        let rule = #"<choose><if type="book"><text value="invented book"/></if><else><text variable="title"/></else></choose>"#
+        let missing = try fixture(expected:"A",rule:rule,item:fields)
+        #expect(CSLConformance.run(id:"input_noType",data:missing).status == .passed)
     }
     @Test func malformedTransactionsAndUnsupportedCitationItemProtocolsAreVisible() throws {
         let stateful = try fixture(expected:"A",extra:["citations":.array([.array([])])])

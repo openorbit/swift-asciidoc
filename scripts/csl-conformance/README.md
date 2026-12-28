@@ -49,7 +49,16 @@ with numeric/string locators, prefixes, suffixes, and line-separated results.
 Only bibliography-mode fixtures request bibliography rendering; citation-mode
 fixtures use the original citation layout without evaluating optional bibliography
 content. Both style classes are tested as supplied. All input items remain
-registered through `includeUncited`. Incremental fixture protocols remain separate until the processor exposes the required state API.
+registered through `includeUncited`. Supported transaction fixtures replay through `CSLCitationSession`; competing
+transaction/cluster inputs remain unadapted.
+
+Legacy fixture input uses the public `CSLItem.Validation.allowMissingType`
+mode and `CSLStyle.NameParsing.automatic`. Missing types stay absent rather than
+being assigned a fallback type; malformed present types still fail. Automatic
+name parsing uses a derived view and respects explicit name opt-outs, particle
+fields and literal institutions. Normal library imports and name parsing retain
+their strict/explicit defaults. These options let the adapter exercise legacy
+date/name fixtures without editing fixture records or styles.
 
 Comparison preserves text, punctuation, significant whitespace, entry/label
 boundaries, tags, and attributes. It decodes XML entities and treats `<i>/<em>`
@@ -65,14 +74,14 @@ canonical HTML for mismatches. Override the destination with `--report`.
 ## Current observed baseline
 
 Pinned upstream revision: `6eefc5b07c6969ab8999e48542acbcc131cba864`.
-The macOS run on 2026-12-17 observed all 845 machine fixtures:
+The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 485 |
-| Output mismatch | 72 |
-| Explicitly unsupported | 280 |
-| Fixture protocol not adapted | 8 |
+| Passed | 781 |
+| Output mismatch | 52 |
+| Explicitly unsupported | 11 |
+| Fixture protocol not adapted | 1 |
 | Unexpected error | 0 |
 
 The initial guard-limited baseline had 0 passes. Style-class and optional
