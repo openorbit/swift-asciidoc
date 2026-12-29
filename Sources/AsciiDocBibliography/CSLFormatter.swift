@@ -99,6 +99,10 @@ private enum CSLBibliographyNameIdentity: Equatable {
         if CSLInputFlag.isTrue(parsed["comma-suffix"]), !(parsed["suffix"]?.string ?? "").isEmpty {
             identity["comma-suffix"] = .bool(true)
         }
+        if CSLNameParts.staticOrdering(parsed), !CSLNameParts.familyFirst(parsed),
+           !(parsed["family"]?.string ?? "").isEmpty, !(parsed["given"]?.string ?? "").isEmpty {
+            identity["static-ordering"] = .bool(true)
+        }
         // Family-only names are also a common encoding of institutions. Match
         // that exact text against literal names without collapsing personal parts.
         if identity.count == 1, let family = identity["family"]?.string { return ["literal":.string(family)] }
@@ -2137,7 +2141,7 @@ private struct CSLFormatter {
         return result
     }
     func invertedName(_ value: [String:CSLValue], options: [String:String], index: Int) -> Bool {
-        options["form"] != "short" && !CSLNameParts.familyFirst(value) && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty &&
+        options["form"] != "short" && !CSLNameParts.familyFirst(value) && !CSLNameParts.staticOrdering(value) && value["literal"]?.string == nil && !(value["family"]?.string ?? "").isEmpty &&
             (options["name-as-sort-order"] == "all" || (index == 0 && options["name-as-sort-order"] == "first"))
     }
     mutating func recordGivenName(_ value: [String:CSLValue], name: CSLNode, options: [String:String], slot: CSLGivenSlot, index: Int, item: CSLCitationItem, current: CSLFragment) throws {
@@ -2211,6 +2215,15 @@ private struct CSLFormatter {
         givenPart = try decorated(givenPart,node:.init(name:"name-part",attributes:attributes(givenRule,affixes:false)),item:item)
         let droppingPart = try part(dropping,givenRule)
         let suffixPart = try part(suffix,nil)
+        if CSLNameParts.staticOrdering(value) {
+            let surname = try affixed(combine([particlePart,familyPart]),familyRule)
+            let personal = try affixed(combine([givenPart,droppingPart]),givenRule)
+            var result = combine([surname,personal])
+            if !suffix.isEmpty {
+                result = join([result,suffixPart],delimiter:CSLInputFlag.isTrue(value["comma-suffix"]) ? ", " : " ")
+            }
+            return result
+        }
         if inverted {
             let demote = particleDemotion == "display-and-sort"
             let surname = try affixed(combine(demote ? [familyPart] : [particlePart,familyPart]),familyRule)

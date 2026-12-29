@@ -112,6 +112,12 @@ enum CSLNameParts {
         return name
     }
 
+    /// An explicit name-order hint is independent of script recognition and
+    /// does not disable the style's ordinary initialization of romanized names.
+    static func staticOrdering(_ name: [String:CSLValue]) -> Bool {
+        name["literal"]?.string == nil && CSLInputFlag.isTrue(name["static-ordering"])
+    }
+
     /// Recognize unambiguously East Asian structured names without inferring
     /// order from the processor locale or a romanized spelling.
     static func familyFirst(_ name: [String:CSLValue]) -> Bool {
@@ -154,8 +160,9 @@ enum CSLNameParts {
         if !short, let initializeWith {
             given = CSLNameInitialization.format(given,with:initializeWith,initialize:initialize,hyphenate:hyphenate)
         }
-        return [demotion == "never" ? joined([particle,family],tightParticles:false) : family,
-                joined([dropping,demotion == "never" ? "" : particle],tightParticles:false),
+        let keepParticle = demotion == "never" || staticOrdering(name)
+        return [keepParticle ? joined([particle,family],tightParticles:false) : family,
+                joined([dropping,keepParticle ? "" : particle],tightParticles:false),
                 short ? "" : given,short ? "" : CSLInputMarkup.plain(name["suffix"]?.string ?? "")].map(comparisonText)
     }
     /// Ignore punctuation after joining decoded comparison components. Sorting

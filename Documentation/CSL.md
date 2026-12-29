@@ -348,6 +348,20 @@ The interpreter supports:
   [CSL name-part order rules](https://docs.citationstyles.org/en/v1.0.2/specification.html#name-part-order).
   All publication backends receive the same semantic order; native PDF still
   requires fonts with glyph coverage for the supplied scripts.
+- Structured names can explicitly set the CSL-JSON `static-ordering` hint to
+  keep family-first order regardless of `name-as-sort-order`. It uses the same
+  bounded true encodings as other supported name flags. Unlike native-script
+  CJK recognition, the hint retains ordinary spacing and style-controlled given
+  name initialization (`Murakami H.` with `initialize-with=". "`). It does not
+  infer an order from the processor locale or a romanized spelling.
+  Non-dropping particles stay with the family in display and sorting; dropping particles,
+  suffixes and name-part formatting/affixes remain visible in their own scopes.
+  Short form still prints only the family and non-dropping particle. Literal
+  institutions keep their literal handling. Equivalent flag types share repeat
+  identity; a flag that changes a personal name's effective order distinguishes
+  it from the ordinary order. Source JSON remains unchanged. This implements the
+  [explicit fixed-order input hint](https://github.com/zotero/citeproc-js/blob/master/attic/citeproc-doc.rst#non-byzantine-names),
+  without adding multilingual transliteration or locale-based order guessing.
 - `name form="count"` (also inherited via `name-form`) returns the number of
   rendered names after et-al truncation, including a retained last name but not
   et-al terms or ellipses. Empty lists remain empty and allow substitutes or
@@ -3790,6 +3804,29 @@ LaTeX and native PDF output. The pinned corpus remains at 783 passed,
 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845 observations and
 metadata are identical. No baseline, fixture or comparator changes are needed.
 The full Swift suite passes all 1,622 tests.
+
+Structured personal names now honor an explicit `static-ordering` flag. This
+keeps the family first without applying a style's inversion separator or
+non-dropping-particle demotion. Romanized names retain ordinary spacing and
+style-controlled initialization; existing native-script CJK recognition retains
+its separate unspaced/uninitialized behavior. Particles, suffixes and name-part
+fonts/affixes are preserved, and short form retains the family selection.
+No processor-locale order guessing or multilingual transliteration is added.
+
+Direct and macro sorts keep non-dropping particles with a fixed-order family's
+primary key. Repeat-name identity canonicalizes equivalent true encodings,
+distinguishes order-changing hints, and ignores hints that do not alter an
+already recognized CJK name's order. Given-name disambiguation and citation
+session edits retain the fixed order. Seven additional Swift Testing regressions
+cover true/false flags, initialization, short form, native/literal names,
+particles/suffixes and part formatting, direct/macro sorts in both directions,
+all four repeat-name rules, disambiguation/session edits, source preservation
+and HTML, DocBook, LaTeX and native PDF output.
+
+The pinned fixtures contain no explicit static-order flags. The corpus remains
+at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
+observations and metadata are identical. No baseline, fixture or comparator
+changes are needed. The full Swift suite passes all 1,629 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
