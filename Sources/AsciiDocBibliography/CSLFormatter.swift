@@ -94,8 +94,11 @@ private enum CSLBibliographyNameIdentity: Equatable {
     static func canonicalName(_ source: [String:CSLValue]) -> [String:CSLValue] {
         let parsed = CSLNameParts.parsed(source)
         if let literal = parsed["literal"]?.string { return ["literal":.string(literal)] }
-        let parts: Set<String> = ["family","given","suffix","dropping-particle","non-dropping-particle","comma-suffix"]
-        let identity = parsed.filter { parts.contains($0.key) && $0.value != .string("") && ($0.key != "comma-suffix" || $0.value == .bool(true)) }
+        let parts: Set<String> = ["family","given","suffix","dropping-particle","non-dropping-particle"]
+        var identity = parsed.filter { parts.contains($0.key) && $0.value != .string("") }
+        if CSLInputFlag.isTrue(parsed["comma-suffix"]), !(parsed["suffix"]?.string ?? "").isEmpty {
+            identity["comma-suffix"] = .bool(true)
+        }
         // Family-only names are also a common encoding of institutions. Match
         // that exact text against literal names without collapsing personal parts.
         if identity.count == 1, let family = identity["family"]?.string { return ["literal":.string(family)] }
@@ -2217,7 +2220,7 @@ private struct CSLFormatter {
         }
         var surname = combine([droppingPart,particlePart,familyPart])
         if !suffix.isEmpty {
-            surname = join([surname,suffixPart],delimiter:value["comma-suffix"] == .bool(true) ? ", " : " ")
+            surname = join([surname,suffixPart],delimiter:CSLInputFlag.isTrue(value["comma-suffix"]) ? ", " : " ")
         }
         return try combine([affixed(givenPart,givenRule),affixed(surname,familyRule)])
     }

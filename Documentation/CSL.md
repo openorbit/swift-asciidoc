@@ -917,6 +917,13 @@ The interpreter supports:
   suffix extraction. Display, initialization, part affixes, direct/macro sorts
   and repeated-author identity share this preparation, without changing source
   CSL-JSON or inferring new name text.
+- The `comma-suffix` name flag accepts Boolean `true`, numeric `1`, and strings
+  `"true"`/`"1"` (case-insensitive), matching the existing `parse-names` and date
+  `circa` flag interpretation. Missing, null, false/zero, empty and other values
+  do not request a comma. Explicit flags still override suffix rescue.
+  Repeated-author identity compares equivalent true encodings as one choice;
+  a comma flag without a nonempty suffix does not distinguish an otherwise
+  identical name. Source fields and their JSON types are preserved.
 - Personal-name display normalizes straight apostrophes adjacent to letters to
   typographic apostrophes, including given names and explicit particles. Literal
   institutions retain their supplied text; markup tag attributes are not edited.
@@ -3763,6 +3770,26 @@ The publication-backend regression now takes its Roman-output branch through
 remains at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors;
 all 845 observations and metadata are identical. No baseline, fixture or
 comparison-rule changes are needed. The full Swift suite passes all 1,617 tests.
+
+Personal-name `comma-suffix` flags now honor Boolean, numeric-1 and string
+true/1 encodings consistently with existing `parse-names` and date `circa`
+flags. Previously only the Boolean encoding supplied the comma. A shared bounded
+flag reader preserves the established parsing/date behavior; it does not apply
+general string or nonzero-number truthiness. Explicit false flags remain
+independent of inferred legacy suffix syntax, and source fields retain their
+original values and JSON types.
+
+Repeated-author identity now canonicalizes equivalent true flags and ignores a
+comma hint when no suffix exists. This keeps repeat markers stable across flag
+encodings and avoids treating a meaningless comma hint as a personal-name
+component on a family-only institution. Actual comma/no-comma suffix choices
+remain distinct. Five additional Swift Testing regressions cover accepted and
+false/unsupported flags, JSON round trips, suffix-rescue precedence, all four
+repeat-name rules, citation-session edits, source preservation and HTML, DocBook,
+LaTeX and native PDF output. The pinned corpus remains at 783 passed,
+53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845 observations and
+metadata are identical. No baseline, fixture or comparator changes are needed.
+The full Swift suite passes all 1,622 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

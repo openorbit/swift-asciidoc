@@ -40,7 +40,7 @@ enum CSLNameParts {
     /// Optional input rescue is a derived view, never a rewrite of CSL-JSON.
     static func parsed(_ source: [String:CSLValue]) -> [String:CSLValue] {
         let flag = source["parse-names"]
-        let enabled = flag == .bool(true) || flag == .number(1) || ["true","1"].contains(flag?.string?.lowercased() ?? "")
+        let enabled = CSLInputFlag.isTrue(flag)
         guard source["literal"]?.string == nil, flag == nil || enabled else { return source }
         var name = source
         // An explicit legacy quote wrapper protects the entire surname even
