@@ -1058,7 +1058,10 @@ The interpreter supports:
   compact date ranges. Shared year/month fields appear once, and the largest
   differing rendered part selects its `range-delimiter` (en dash by default).
   Part formatting and locale display order are preserved; unequal-precision
-  endpoints retain their full available fields. Day/month validation rejects unusable values.
+  endpoints retain their full available fields and use the same part-specific
+  delimiter selection as equal-precision ranges. Localized template delimiters,
+  date-call overrides, literal delimiter text and explicitly empty delimiters
+  apply in both cases. Day/month validation rejects unusable values.
 - Structured two-ended ranges recognize an all-zero endpoint (`[0]`, `[0,0]`
   or `[0,0,0]`, including string zeros) as an unknown boundary: `[[1987], [0]]`
   and `[[1987], [0,0]]` render `1987–`, while `[[0], [1987]]` renders
@@ -3991,6 +3994,25 @@ sessions and HTML, DocBook, LaTeX and native PDF output. The pinned corpus remai
 at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
 observations and report metadata are identical. No baseline, fixture or
 comparison-rule changes are needed. The full Swift suite passes all 1,661 tests.
+
+Mixed-precision finite date ranges now honor the largest differing rendered
+part's `range-delimiter`, as equal-precision ranges already do. Previously the
+unequal-precision branch always inserted an en dash. For example, a custom year
+delimiter can render `2000 / 2001-5`; when the years match, the month's delimiter
+instead renders `2000 through 2000-5`. Both endpoints retain their full available
+fields. Localized template rules, date-call overrides, display order, literal
+and explicitly empty delimiters and date-part formatting follow the shared
+selection. Default en-dash rendering, empty partial-output suppression, raw-date
+projection and chronological sort keys retain their established behavior.
+
+Five additional Swift Testing regressions exercise year/month/day differences,
+both precision orders, localized templates and overrides, part fonts, literal
+and empty delimiters, partial/default output, raw projection, direct/macro sorts,
+citation sessions, source preservation and HTML, DocBook, LaTeX and native PDF
+output. The pinned corpus remains at 783 passed, 53 mismatch, 8 unsupported,
+1 unadapted and 0 errors; all 845 observations and report metadata are identical.
+No baseline, fixture or comparison-rule changes are needed. The full Swift suite
+passes all 1,666 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

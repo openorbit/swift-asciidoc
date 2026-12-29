@@ -2383,19 +2383,23 @@ private struct CSLFormatter {
                 else { append(rangeDelimiter,to:&result) }
             }
         }
-        else if dateValues[0].count != dateValues[1].count {
-            result = join([try segment(0,indices),try segment(1,indices)],delimiter:"–")
-        } else {
+        else {
             let ranks = rules.map { ["year":0,"month":1,"day":2][$0["name"] ?? ""]! }
             let differing = ranks.filter { rank in
                 let a = rank < dateValues[0].count ? dateValues[0][rank] : nil
                 let b = rank < dateValues[1].count ? dateValues[1][rank] : nil
                 return a != b
             }.min()
-            if let differing {
+            let rangeDelimiter = differing.flatMap { rank in
+                rules.first { $0["name"] == ["year","month","day"][rank] }?["range-delimiter"]
+            } ?? "–"
+            if dateValues[0].count != dateValues[1].count {
+                // Preserve both endpoints' available fields while honoring the
+                // same part-specific delimiter as equal-precision ranges.
+                result = join([try segment(0,indices),try segment(1,indices)],delimiter:rangeDelimiter)
+            } else if let differing {
                 let varying = indices.filter { ranks[$0] >= differing }
                 let first = varying.min()!, last = varying.max()!
-                let rangeDelimiter = rules.first { $0["name"] == ["year","month","day"][differing] }?["range-delimiter"] ?? "–"
                 let middle = join([try segment(0,Array(first...last),trimSuffix:true),
                                    try segment(1,Array(first...last),trimPrefix:true)],delimiter:rangeDelimiter)
                 result = join([try segment(0,Array(0..<first)),middle,
