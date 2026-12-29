@@ -1270,7 +1270,10 @@ The interpreter supports:
   within the suffix remains in its supplied position. Both affix quote passes
   apply to note and in-text styles.
 - Locale terms, singular/plural labels, quotation marks, and inline term overrides.
-  US English (`en-US`, also selected by `en`) uses the project-authored fallback.
+  US English (`en-US`, also selected by `en`) loads the complete pinned vocabulary
+  as the final fallback for all locales. Established project-authored core terms,
+  their plural fallbacks and date templates retain priority for compatibility;
+  explicit locale XML and in-style definitions still override individual units.
   British English (`en-GB`), French (`fr-FR`, `fr-CA`), German (`de-DE`,
   `de-AT`, `de-CH`), Danish (`da-DK`), Swedish (`sv-SE`), Norwegian Bokmål
   (`nb-NO`), Norwegian Nynorsk (`nn-NO`), Finnish (`fi-FI`), Icelandic (`is-IS`),
@@ -1300,7 +1303,8 @@ The interpreter supports:
   Script/private-extension tags still require supplied XML; they are not reduced
   to a simpler tag. Empty and malformed selections remain errors.
   Explicit XML for the chosen dialect replaces its bundled file, retaining
-  primary fallback; an explicit primary-locale file replaces that primary.
+  primary fallback; an explicit non-US primary-locale file replaces that primary.
+  The complete English base remains available beneath supplied locale units.
   Style-local generic, language and chosen-dialect overrides apply afterward.
   Locale XML supports terms, date templates and both locale grammar options.
   Swedish uses symmetric right-hand quotation marks and `:a`/`:e` ordinals,
@@ -1347,7 +1351,10 @@ The interpreter supports:
   these defaults independently for each form.
   Term names/forms follow the [CSL term vocabulary](https://docs.citationstyles.org/en/stable/specification.html#appendix-ii-terms)
   with conventional [English locale spellings](https://github.com/citation-style-language/locales/blob/master/locales-en-US.xml).
-  This remains a subset of the full locale vocabulary.
+  The bundled US-English data supplies the remaining pinned vocabulary, including
+  compiler, curator, chair, host, organizer, performer and script-writer labels,
+  noun plurals, verb forms, type terms and reference vocabulary. Unknown terms
+  outside the supported data still report an explicit missing-term error.
 - Built-in English `no date` has distinct long (`no date`) and short (`n.d.`)
   forms. The interviewer noun form is intentionally empty; its verb form is
   `interview by`, also used by the normal `verb-short` fallback. Locale overrides
@@ -3890,6 +3897,31 @@ LaTeX and native PDF output. The pinned corpus remains at 783 passed,
 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845 observations and
 metadata are identical, including `date_EmptyStrings`. No baseline, fixture or
 comparison-rule changes are needed. The full Swift suite passes all 1,641 tests.
+
+The complete US-English locale vocabulary is now bundled unchanged at the same
+pinned locale revision as the other languages. It supplies missing standard
+contributor-role nouns, plurals and verb forms, type terms and reference
+vocabulary without requiring external locale XML. Existing project-authored
+core spellings, plural fallbacks and date templates retain priority for
+compatibility; explicit locale XML and in-style units continue to override each
+supplied definition normally. The complete base also fills missing units beneath
+other locale files and simple unbundled language selections.
+
+`locales-en-US.xml` has SHA-256
+`ac864c7c21166b4390d82c31792cdc509400727fa0060b43d8aa17e07f9cb079` and retains
+its upstream translator credits and CC BY-SA 3.0 notice. The locale README and
+root README document provenance/licensing, and all 28 bundled locale files match
+the updated SHA256SUMS manifest. No third-party parser or processor code is added.
+
+Six additional Swift Testing regressions cover role forms and contextual name
+labels, verb fallback, type/reference vocabulary, unknown-term errors, partial
+locale files, language aliases, explicit empty/style overrides, preserved core
+June/era spellings, higher-priority explicit replacements, instance isolation,
+citation sessions, source preservation and HTML, DocBook, LaTeX and native PDF
+output. The full Swift suite passes all 1,647 tests. The corpus remains at
+783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
+observations and report metadata are identical. No baseline, fixture or
+comparison-rule changes are needed.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

@@ -49,7 +49,7 @@ public struct CSLStyle: Sendable {
     public var entrySpacing: Double { Double(bibliography?["entry-spacing"] ?? "1")! }
 
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
-    static let bundledLocales: Set<String> = ["en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH","da-DK","sv-SE","nb-NO","nn-NO","fi-FI","is-IS","el-GR","ro-RO","pt-PT","pt-BR","zh-CN","zh-TW","km-KH","ar","es-ES","it-IT","nl-NL","cs-CZ","pl-PL","sk-SK","tr-TR"]
+    static let bundledLocales: Set<String> = ["en-US","en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH","da-DK","sv-SE","nb-NO","nn-NO","fi-FI","is-IS","el-GR","ro-RO","pt-PT","pt-BR","zh-CN","zh-TW","km-KH","ar","es-ES","it-IT","nl-NL","cs-CZ","pl-PL","sk-SK","tr-TR"]
     static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE","da":"da-DK","sv":"sv-SE","nb":"nb-NO","nn":"nn-NO","fi":"fi-FI","is":"is-IS","el":"el-GR","ro":"ro-RO","pt":"pt-PT","zh":"zh-CN","km":"km-KH","ar":"ar","es":"es-ES","it":"it-IT","nl":"nl-NL","cs":"cs-CZ","pl":"pl-PL","sk":"sk-SK","tr":"tr-TR"]
 
     /// Resolve a dependent style's parent URI through caller-supplied data.
@@ -89,12 +89,14 @@ public struct CSLStyle: Sendable {
         let language = dialect.split(separator:"-").first.map(String.init) ?? dialect
         let primary = Self.primaryDialects[language]
         let simpleSelection = dialect.range(of:#"\A[a-z]{2,3}(?:-[A-Z]{2})?\z"#,options:.regularExpression) != nil
-        var localeSources: [CSLNode] = []
+        var localeSources: [CSLNode] = [try Self.bundledLocale("en-US")]
         let selectedLocale: CSLNode?
         if let localeXML {
             let node = try CSLXML.parse(localeXML)
             guard node.name == "locale", node["xml:lang"] == locale || node["xml:lang"] == dialect else { throw CSLError("CSL locale XML must match \(locale).") }
             selectedLocale = node
+        } else if dialect == "en-US" {
+            selectedLocale = nil // The complete English base is already loaded.
         } else if Self.bundledLocales.contains(dialect) {
             selectedLocale = try Self.bundledLocale(dialect)
         } else if simpleSelection {
@@ -102,17 +104,30 @@ public struct CSLStyle: Sendable {
             // missing unit falls through the primary dialect to US English.
             selectedLocale = nil
         } else {
-            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.sorted().joined(separator:", ")). Language aliases: \(Self.primaryDialects.keys.sorted().joined(separator:", ")).")
+            throw CSLError("Supply locale XML for CSL locale \(locale). Built-in locales are en-US (en), \(Self.bundledLocales.filter({ $0 != "en-US" }).sorted().joined(separator:", ")). Language aliases: \(Self.primaryDialects.keys.sorted().joined(separator:", ")).")
         }
         // A dialect's missing units inherit from its primary locale. An
         // explicit dialect file replaces the bundled dialect, retaining this
-        // primary fallback; an explicit primary file replaces that primary.
-        if let primary, primary != dialect, Self.bundledLocales.contains(primary) {
+        // primary fallback; an explicit non-US primary file replaces that
+        // primary. The complete English base remains beneath all selections.
+        if let primary, primary != dialect, primary != "en-US", Self.bundledLocales.contains(primary) {
             localeSources.append(try Self.bundledLocale(primary))
         }
         if let selectedLocale { localeSources.append(selectedLocale) }
-        for node in localeSources {
+        for (index,node) in localeSources.enumerated() {
             try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
+            if index == 0 {
+                // Add the complete English vocabulary while retaining existing
+                // core spellings and date formats. Higher-priority locale files
+                // and in-style units can still replace each definition normally.
+                for (key,value) in Self.englishTerms {
+                    terms[key] = value
+                    if !key.hasSuffix(":plural"), Self.englishTerms[key+":plural"] == nil {
+                        terms[key+":plural"] = value
+                    }
+                }
+                dateFormats = Self.englishDates
+            }
         }
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.

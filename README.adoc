@@ -34,8 +34,8 @@ Project code is licensed under the Apache License, Version 2.0.
 Bundled third-party stylesheets and browser assets retain their own licenses;
 see <<bundled-stylesheets>>. Bundled native PDF fonts, hyphenation data, and
 `swift-pdf` retain their own licenses; see link:Documentation/NativePDF.md#provenance-and-licenses[native PDF provenance].
-The bundled CSL dialect locales are provided by the
-https://citationstyles.org/[CSL project] under CC BY-SA 3.0 Unported;
+The bundled CSL locales, including the complete US-English fallback vocabulary,
+are provided by the https://citationstyles.org/[CSL project] under CC BY-SA 3.0 Unported;
 link:Sources/AsciiDocBibliography/Resources/Locales/README.md[locale provenance and licensing]
 records the pinned source, contributor credits and accompanying license text.
 Derived Unicode superscript mappings retain the Unicode License v3;

@@ -5,6 +5,11 @@ The unmodified bundled locale files come from the
 maintained by the [CSL project](https://citationstyles.org/), pinned to commit
 [`1d8cae8dcf374f0afc637d4b2085ccba99efde97`](https://github.com/citation-style-language/locales/tree/1d8cae8dcf374f0afc637d4b2085ccba99efde97).
 
+- [`locales-en-US.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-en-US.xml)
+  credits Andrew Dunning, Sebastian Karcher, Rintze M. Zelle, Denis Meier and
+  Brenton M. Wiernik. Its complete term vocabulary supplies the final English
+  fallback. Existing project-authored core spellings and date templates retain
+  priority for compatibility; the bundled file itself is unmodified.
 - [`locales-en-GB.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-en-GB.xml)
   credits Andrew Dunning, Sebastian Karcher and Rintze M. Zelle.
 - [`locales-fr-FR.xml`](https://github.com/citation-style-language/locales/blob/1d8cae8dcf374f0afc637d4b2085ccba99efde97/locales-fr-FR.xml)
@@ -95,8 +100,11 @@ license applies to the locale data; the project's Swift implementation retains
 its own license. Redistribution must retain the locale attribution and license;
 adaptations of the locale data are subject to its ShareAlike terms.
 
-The project-authored en-US/en fallback remains in `CSLStyle.swift`. Explicit
-caller-supplied locale XML overrides bundled locale selection. Style-local
+The complete pinned en-US vocabulary is loaded as the final fallback for every
+locale. Project-authored core definitions in `CSLStyle.swift` retain their existing
+spellings, plural fallbacks and date templates. Newly available terms and forms
+come from the bundled US-English file. Explicit caller-supplied locale XML
+overrides each supplied unit normally. Style-local
 generic, language and dialect overrides are applied afterward.
 Language-only selections `fr`, `de`, `da`, `sv`, `nb`, `nn`, `fi`, `is`, `el`,
 `ro`, `pt`, `zh` and `km` load `fr-FR`, `de-DE`, `da-DK`, `sv-SE`, `nb-NO`, `nn-NO`,
@@ -105,8 +113,8 @@ Language-only `es`, `it` and `nl` load `es-ES`, `it-IT` and `nl-NL`, respectivel
 Language-only `cs`, `pl`, `sk` and `tr` load `cs-CZ`, `pl-PL`, `sk-SK` and `tr-TR`.
 The pinned Slovak file retains English ordinal placeholders; callers can override
 those terms in their style or supply locale XML.
-`en` selects the project-authored `en-US` fallback. Arabic `ar` loads its
-language-level upstream file directly; canonical region selections such as
+`en` selects the same complete `en-US` vocabulary with core compatibility
+definitions. Arabic `ar` loads its language-level upstream file directly; canonical region selections such as
 `ar-EG` inherit from it. The resolved
 primary dialect also selects exact in-style overrides, while the public locale
 selection remains unchanged. Explicit XML can match the requested language or
@@ -114,5 +122,7 @@ its resolved primary dialect. Region selections with a supported primary
 language inherit missing units from that primary. Bundled
 secondary files (en-GB, fr-CA, de-AT, de-CH, pt-BR and zh-TW), or explicit XML for the chosen
 dialect, override the primary data; explicit empty terms remain empty. A supplied
-primary-locale file replaces that primary rather than merging with its bundled
-copy. Other languages and script/private-extension tags require supplied XML.
+non-US primary-locale file replaces that primary rather than merging with its
+bundled copy; the complete English base remains available beneath replacements.
+Simple unbundled language/region selections use the English fallback;
+script/private-extension tags still require supplied XML.
