@@ -38,8 +38,8 @@ struct CSLRawLiteralDateTests {
         for malformed: CSLValue in [.string(""),.null,.array([.array([])])] {
             #expect(throws:CSLError.self) { try output(item(["date-parts":malformed,"raw":.string("Bogus Date")]),rule:rule) }
         }
-        let unrendered = try item(["date-parts":.array([.array([.string("bad")])]),"raw":.string("Bogus Date")])
-        #expect(try output(unrendered,rule:rule).bibliography[0].body.isEmpty)
+        let malformedYear = try item(["date-parts":.array([.array([.string("bad")])]),"raw":.string("Bogus Date")])
+        #expect(throws:CSLError.self) { try output(malformedYear,rule:rule) }
     }
     @Test func emptyPartsDoNotAcquireGuessedComponentsOrUncertainty() throws {
         let rule = #"<choose><if is-uncertain-date="issued"><text value="uncertain "/></if></choose><date variable="issued"><date-part name="year"/></date>"#

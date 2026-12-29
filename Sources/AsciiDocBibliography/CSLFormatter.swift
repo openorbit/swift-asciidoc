@@ -1000,7 +1000,11 @@ private struct CSLFormatter {
                     } else if let names = catalog[item.id]?[variable]?.array {
                         values.append(names.compactMap(\.object).flatMap { CSLNameParts.sortKey($0,demotion:particleDemotion) })
                     } else if let dates = catalog[item.id]?[variable]?.object?["date-parts"]?.array {
-                        let endpoints = dates.compactMap { $0.array?.compactMap { $0.scalar.flatMap(Int.init) } }
+                        guard dates.count <= 2 else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+                        let endpoints = try dates.map { endpoint -> [Int] in
+                            guard let parts = CSLDateContent.components(endpoint) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+                            return parts.compactMap { $0.scalar.flatMap(Int.init) }
+                        }
                         values.append(CSLDateSort.key(endpoints))
                     } else {
                         let text = CSLInputMarkup.plain(value(variable,item:item,short:false))
@@ -2263,9 +2267,9 @@ private struct CSLFormatter {
         var endpoints: [[CSLFragment]] = []
         var dateValues: [[Int]] = []
         for range in ranges {
-            guard var parts = range.array, (1...3).contains(parts.count) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
-            if parts.count == 1, let year = parts[0].scalar.flatMap(Int.init),
-               CSLDateSort.isOpen([year],endpointCount:ranges.count) {
+            guard var parts = CSLDateContent.components(range) else { throw CSLError("Invalid CSL date-parts in \(item.id).") }
+            let suppliedValues = parts.compactMap { $0.scalar.flatMap(Int.init) }
+            if CSLDateSort.isOpen(suppliedValues,endpointCount:ranges.count) {
                 dateValues.append([0])
                 endpoints.append(rules.map { _ in .init() })
                 continue

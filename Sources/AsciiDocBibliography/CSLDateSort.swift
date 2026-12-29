@@ -4,9 +4,10 @@ import Foundation
 
 /// Chronological keys keep signed years separate from localized display text.
 enum CSLDateSort {
-    /// Zero is an unknown boundary only in an explicitly two-ended range.
+    /// A completely zero endpoint is an unknown boundary only in an explicitly
+    /// two-ended range. Legacy input may pad its missing month/day with zero.
     static func isOpen(_ parts: [Int], endpointCount: Int) -> Bool {
-        endpointCount == 2 && parts == [0]
+        endpointCount == 2 && (1...3).contains(parts.count) && parts.allSatisfy { $0 == 0 }
     }
 
     static func key(_ endpoints: [[Int]], selected: Set<Int> = [0,1,2]) -> [String] {

@@ -6,6 +6,16 @@ import Foundation
 enum CSLDateContent {
     static let variables: Set<String> = ["accessed","available-date","event-date","issued","original-date","submitted"]
 
+    /// Legacy optional month/day fields may be trailing empty strings. Other
+    /// noninteger components must not disappear and change endpoint precision
+    /// or turn malformed data into an apparently open, all-zero boundary.
+    static func components(_ value: CSLValue) -> [CSLValue]? {
+        guard var parts = value.array, (1...3).contains(parts.count) else { return nil }
+        while parts.last == .string("") { parts.removeLast() }
+        guard !parts.isEmpty, parts.allSatisfy({ $0.scalar.flatMap(Int.init) != nil }) else { return nil }
+        return parts
+    }
+
     /// An explicit literal remains authoritative, including an empty literal.
     /// Unparsed raw text is a display fallback only when no populated structured
     /// date is supplied. Do not mask malformed structures or infer chronology.

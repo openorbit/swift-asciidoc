@@ -1051,9 +1051,11 @@ The interpreter supports:
   differing rendered part selects its `range-delimiter` (en dash by default).
   Part formatting and locale display order are preserved; unequal-precision
   endpoints retain their full available fields. Day/month validation rejects unusable values.
-- Structured two-ended ranges recognize `[0]` (numeric or string zero) as an
-  unknown endpoint: `[[1987], [0]]` renders `1987–`, and `[[0], [1987]]` renders
-  `–1987`. The visible endpoint retains its locale format and styling. The
+- Structured two-ended ranges recognize an all-zero endpoint (`[0]`, `[0,0]`
+  or `[0,0,0]`, including string zeros) as an unknown boundary: `[[1987], [0]]`
+  and `[[1987], [0,0]]` render `1987–`, while `[[0], [1987]]` renders
+  `–1987`. Partially nonzero endpoints remain finite. The visible endpoint
+  retains its locale format and styling. The
   largest visible date part supplies the range delimiter; boundary part affixes
   are trimmed while date-level affixes remain. Entirely unknown ranges, or
   selections with no visible concrete part, produce no naked range delimiter.
@@ -1062,6 +1064,11 @@ The interpreter supports:
   finite ends. Entirely unknown ranges have empty keys and sort last in either
   direction. These rules apply to direct and macro citation/bibliography keys.
   Source metadata is preserved; general EDTF string parsing remains separate.
+  Legacy trailing empty month/day strings are normalized as missing components
+  in the derived date view. Empty years, interior empty strings and noninteger
+  components fail explicitly when rendered or used as a date sort key, rather
+  than being dropped and changing endpoint positions or open-bound status.
+  Imported arrays retain their original values and padding.
 - Date calls with no renderable selected parts still count as variable calls,
   so enclosing groups suppress their descriptive text and affixes. This includes
   missing months/days, empty literal dates and empty localized month/season
@@ -3857,6 +3864,32 @@ metadata and HTML, DocBook, LaTeX and native PDF output. The pinned corpus
 remains at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors;
 all 845 observations and metadata are identical. No baseline, fixture or
 comparison-rule changes are needed. The full Swift suite passes all 1,635 tests.
+
+Structured two-ended date ranges now recognize padded all-zero bounds such as
+`[0,0]` and `[0,0,0]`, including string zeros, alongside the existing `[0]`.
+Previously the padding reached month/day validation and failed. Display, part
+selection, literal range delimiters, chronological sort keys and entirely unknown
+ranges now share the same open-bound interpretation. Standalone year zero stays
+finite, and nonzero components do not become an unknown bound.
+
+Date endpoint preparation now preserves legacy trailing empty optional fields
+while rejecting noninteger components, empty years and interior empty fields.
+Rendering and direct date sorting use the same validated components instead of
+silently dropping values and shifting their positions or open-bound meaning.
+This deliberately tightens the former behavior for a nonnumeric structured year,
+which could previously disappear into empty output; raw/literal prose support is
+unchanged, and populated malformed parts do not fall back to raw prose.
+The normalized view leaves imported arrays intact and gives year-only precision
+to legacy empty-month/day records, including their explicit season fallback.
+
+Six additional Swift Testing regressions cover numeric/string padding, source
+preservation, trailing empty fields, entirely unknown ranges, standalone zero,
+malformed inputs in rendering and direct/macro sorts, ascending/descending
+unbounded ordering, citation sessions, named-season ranges and HTML, DocBook,
+LaTeX and native PDF output. The pinned corpus remains at 783 passed,
+53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845 observations and
+metadata are identical, including `date_EmptyStrings`. No baseline, fixture or
+comparison-rule changes are needed. The full Swift suite passes all 1,641 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
