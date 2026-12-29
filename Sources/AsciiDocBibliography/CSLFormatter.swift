@@ -2270,9 +2270,16 @@ private struct CSLFormatter {
                 endpoints.append(rules.map { _ in .init() })
                 continue
             }
+            var literalSeason: String?
             if parts.count == 1, let value = date["season"] {
-                guard let season = value.scalar.flatMap(Int.init), (1...4).contains(season) else { throw CSLError("Invalid CSL season in \(item.id).") }
-                parts.append(.string(String(20+season)))
+                if let season = value.scalar.flatMap(Int.init) {
+                    guard (1...4).contains(season) else { throw CSLError("Invalid CSL season in \(item.id).") }
+                    parts.append(.string(String(20+season)))
+                } else if let label = value.string, !label.isEmpty {
+                    // A named season is explicit input text, not a calendar
+                    // month or a locale term. Keep the sort precision at year.
+                    literalSeason = label
+                } else { throw CSLError("Invalid CSL season in \(item.id).") }
             }
             var values = parts.compactMap { $0.scalar.flatMap(Int.init) }
             if values.count > 1, let season = CSLSeasons.index(values[1]) { values[1] = 20+season }
@@ -2280,6 +2287,10 @@ private struct CSLFormatter {
             var fragments: [CSLFragment] = []
             for rule in rules {
                 guard let index = ["year":0,"month":1,"day":2][rule["name"] ?? ""] else { throw CSLError("Invalid CSL date rule.") }
+                if index == 1, let label = literalSeason {
+                    fragments.append(.init(nodes:[.text(label,span:nil)],variable:true,present:true))
+                    continue
+                }
                 guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { fragments.append(.init()); continue }
                 var text = raw
                 let season = index == 1 ? CSLSeasons.index(number) : nil

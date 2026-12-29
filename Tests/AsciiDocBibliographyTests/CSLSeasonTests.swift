@@ -74,7 +74,7 @@ struct CSLSeasonTests {
         }
     }
     @Test func invalidFallbackSeasonsAndUnknownMonthCodesFailExplicitly() throws {
-        for season in [CSLValue.number(0),.number(5),.number(Decimal(string:"1.5")!),.bool(true),.string("Spring")] {
+        for season in [CSLValue.number(0),.number(5),.number(Decimal(string:"1.5")!),.bool(true),.string("")] {
             #expect(throws:CSLError.self) { try result(date([[2000]],season:season)) }
         }
         for month in [0,17,20,25] {

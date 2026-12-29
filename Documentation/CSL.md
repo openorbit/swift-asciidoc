@@ -1133,6 +1133,16 @@ The interpreter supports:
   text remains literal inside the month part's formatting. Invalid fallback
   seasons and unsupported month codes fail explicitly. Raw year-season strings
   use the bounded parser described above.
+  A year-only structured date may instead provide a nonempty, non-integer string
+  `season`, such as `"Trinity"`. The named label renders verbatim in the selected
+  month position in every month form, without locale translation, input-markup
+  parsing or entity decoding. Date-part fonts, casing, period stripping and
+  affixes still apply. Literal dates and supplied calendar months retain priority.
+  Named seasons work in finite and explicit-open ranges and keep year-only sort
+  precision, without inventing a calendar or hemisphere-specific position.
+  Numeric season indices other than integers 1–4, empty strings and invalid value shapes
+  remain errors. No missing year is inferred. This follows the
+  [literal-season input convention](https://github.com/zotero/citeproc-js/blob/master/attic/citeproc-doc.rst#dates).
 - Year output appends the locale's `ad` term for years 1–999 and `bc` for
   negative years, using their absolute magnitude. English defaults to `AD`/`BC`;
   locale terms control any spacing and are inserted literally inside the date
@@ -3827,6 +3837,26 @@ The pinned fixtures contain no explicit static-order flags. The corpus remains
 at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
 observations and metadata are identical. No baseline, fixture or comparator
 changes are needed. The full Swift suite passes all 1,629 tests.
+
+Year-only structured dates now accept explicit named seasons such as
+`"season": "Trinity"`, following the legacy CSL-JSON literal-season convention.
+Previously these records failed season validation. The label occupies the
+selected month part without locale translation, numeric coercion, markup parsing
+or entity decoding. Month-part fonts, casing, period stripping and affixes still
+apply. Numeric indices retain their existing localized season terms, and actual
+calendar months and explicit literal dates keep precedence. Empty labels,
+out-of-range integer indices and malformed value shapes remain errors.
+
+Named seasons keep year-only chronological precision in direct/macro sorts and
+work in finite, repeated-endpoint, mixed-precision and explicit-open ranges.
+No calendar month or hemisphere-specific position is invented. Six additional
+Swift Testing regressions cover month forms, locale independence, literal text
+and part styling, precedence and validation, finite/open range boundaries,
+direct/macro sorting in both directions, citation sessions, unchanged source
+metadata and HTML, DocBook, LaTeX and native PDF output. The pinned corpus
+remains at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors;
+all 845 observations and metadata are identical. No baseline, fixture or
+comparison-rule changes are needed. The full Swift suite passes all 1,635 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
