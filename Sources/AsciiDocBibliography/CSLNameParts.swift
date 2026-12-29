@@ -96,20 +96,20 @@ enum CSLNameParts {
         return name
     }
 
-    static func display(_ source: [String:CSLValue]) -> [String:CSLValue] {
-        var name = parsed(source)
-        guard name["literal"]?.string == nil else { return name }
-        for field in ["given","family","dropping-particle","non-dropping-particle","suffix"] {
-            guard let text = name[field]?.string else { continue }
-            var chars = Array(text), inTag = false
-            for i in chars.indices {
-                if chars[i] == "<" { inTag = true }
-                if !inTag && chars[i] == "'" && ((i > 0 && chars[i-1].isLetter) || (i+1 < chars.count && chars[i+1].isLetter)) { chars[i] = "’" }
-                if chars[i] == ">" { inTag = false }
+    /// Compute display-only punctuation edits over decoded, visible personal
+    /// name text, including boundaries between rich-text leaves. Literal tag
+    /// spellings remain protected; source fields and sort keys are independent.
+    static func apostropheEdits(_ text: String) -> [Int:String] {
+        let chars = Array(text)
+        var edits: [Int:String] = [:], inTag = false
+        for i in chars.indices {
+            if chars[i] == "<" { inTag = true }
+            if !inTag && chars[i] == "'" && ((i > 0 && chars[i-1].isLetter) || (i+1 < chars.count && chars[i+1].isLetter)) {
+                edits[i] = "’"
             }
-            name[field] = .string(String(chars))
+            if chars[i] == ">" { inTag = false }
         }
-        return name
+        return edits
     }
 
     /// An explicit name-order hint is independent of script recognition and

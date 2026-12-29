@@ -943,9 +943,13 @@ The interpreter supports:
   a comma flag without a nonempty suffix does not distinguish an otherwise
   identical name. Source fields and their JSON types are preserved.
 - Personal-name display normalizes straight apostrophes adjacent to letters to
-  typographic apostrophes, including given names and explicit particles. Literal
-  institutions retain their supplied text; markup tag attributes are not edited.
-  Display transformation and punctuation normalization in comparison keys are
+  typographic apostrophes, including given names and explicit particles. This
+  operates after entity decoding over visible rich text: `O&#39;Vale` and
+  `O<b>'</b>Vale` receive the same punctuation as `O'Vale`, retaining the
+  apostrophe's font and case-protection offsets. Literal institutions retain
+  their supplied text; markup tag attributes and literal tag spellings are not
+  edited. Entity decoding runs once. Display transformation and punctuation
+  normalization in comparison keys are
   independent; the source data stays unchanged.
   Inferred particles use the same initialization, demotion, part-formatting and
   affix rules as supplied particles in HTML, DocBook and native PDF.
@@ -3967,6 +3971,26 @@ DocBook, LaTeX and native PDF output. The pinned corpus remains at 783 passed,
 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845 observations and
 report metadata are identical. No baseline, fixture or comparison-rule changes
 are needed. The full Swift suite passes all 1,655 tests.
+
+Personal-name apostrophe normalization now runs after input entity decoding,
+over visible rich text and before initialization, name-part case formatting and
+quote pairing. Previously it edited raw field strings, so encoded apostrophes
+and apostrophes isolated in font spans could miss the existing display policy.
+`O&#39;Vale`, `O&apos;Vale` and `O<b>'</b>Vale` now use the same typographic
+apostrophe as `O'Vale`, retaining the apostrophe's own font. Case-protection
+positions, combining marks, explicit particles/suffixes and initialization remain
+scoped to their original content. Literal institutions, numeric apostrophes,
+literal tag spellings, one-pass entity decoding and caller-owned records retain
+their established behavior. Comparison keys remain independent of typography.
+
+Six additional Swift Testing regressions exercise equivalent entity spellings,
+natural/inverted display, rich boundaries and combining marks, case protection,
+initialization, explicit particles and suffixes, literal institutions, escaped
+tag/ampersand handling, direct/macro sorts, given-name disambiguation, citation
+sessions and HTML, DocBook, LaTeX and native PDF output. The pinned corpus remains
+at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
+observations and report metadata are identical. No baseline, fixture or
+comparison-rule changes are needed. The full Swift suite passes all 1,661 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

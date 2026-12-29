@@ -1621,7 +1621,7 @@ private struct CSLFormatter {
         }
         return try renderParts(CSLInputQuotes.parse(text),depth:quoteDepth)
     }
-    func richLiteral(_ text: String, proseTypography: Bool = false) throws -> CSLFragment {
+    func richLiteral(_ text: String, proseTypography: Bool = false, personalName: Bool = false) throws -> CSLFragment {
         func renderParts(_ parts: [CSLInputMarkup.Part]) throws -> CSLFragment {
             try join(parts.map { part in
                 switch part {
@@ -1646,6 +1646,9 @@ private struct CSLFormatter {
             },delimiter:"")
         }
         var value = try renderParts(CSLInputMarkup.parse(text))
+        if personalName {
+            value.nodes = CSLWordCase.rewrite(value.nodes,edits:CSLNameParts.apostropheEdits(value.plain),protectedCase:&value.protectedCase)
+        }
         if proseTypography { value.nodes = CSLTextTypography.apostrophes(value.nodes) }
         return quoteDepth > 0 || proseTypography ? try quotedInput(value,depth:quoteDepth) : value
     }
@@ -2074,7 +2077,7 @@ private struct CSLFormatter {
         var rendered: [CSLFragment] = [], inverted: [Bool] = []
         func plainName(_ text: String) -> CSLFragment { .init(nodes:[.text(text,span:nil)],variable:true,present:!text.isEmpty) }
         for (index,source) in values.enumerated() {
-            let value = CSLNameParts.display(source)
+            let value = CSLNameParts.parsed(source)
             let sourceIndex = abbreviate && useLast && index == values.count-1 ? input.count-1 : index
             let slot = CSLGivenSlot(role:role,index:sourceIndex)
             let options = givenOptions(opts,minimum:expandedGivenForms[item.id]?[slot] ?? 0)
@@ -2195,8 +2198,8 @@ private struct CSLFormatter {
         }
         func part(_ text: String, _ rule: CSLNode?) throws -> CSLFragment {
             guard !text.isEmpty else { return .init() }
-            let value = try richLiteral(text)
-            return try decorated(value,node:.init(name:"name-part",attributes:attributes(rule,affixes:false)),item:item)
+            let input = try richLiteral(text,personalName:value["literal"]?.string == nil)
+            return try decorated(input,node:.init(name:"name-part",attributes:attributes(rule,affixes:false)),item:item)
         }
         if let literal = value["literal"]?.string { return try part(literal,familyRule) }
         guard value["family"]?.string != nil || value["given"]?.string != nil else { throw CSLError("CSL name in \(item.id) needs family, given or literal.") }
@@ -2212,7 +2215,7 @@ private struct CSLFormatter {
             return try join([surname,affixed(part(given,givenRule),givenRule)],delimiter:"")
         }
         if options["form"] == "short" { return try affixed(combine([particlePart,familyPart]),familyRule) }
-        var givenPart = try richLiteral(given)
+        var givenPart = try richLiteral(given,personalName:true)
         if !family.isEmpty, let terminator = options["initialize-with"] {
             givenPart.nodes = CSLNameInitialization.apply(givenPart.nodes,protectedCase:&givenPart.protectedCase,with:terminator,initialize:options["initialize"] != "false",hyphenate:style.root["initialize-with-hyphen"] != "false")
         }
