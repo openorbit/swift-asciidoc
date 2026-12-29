@@ -70,7 +70,10 @@ struct CSLLocaleRules: Sendable {
         if legacy {
             let digit = number % 10, teen = number % 100
             let index = (1...3).contains(digit) && !(11...13).contains(teen) ? digit : 4
-            return String(number)+(rules.first { $0["name"] == String(format:"ordinal-%02d",index) }?.text ?? "")
+            let candidates = rules.filter { $0["name"] == String(format:"ordinal-%02d",index) }
+            let matching = gender.flatMap { gender in candidates.first { $0["gender-form"] == gender } }
+            let selected = matching ?? candidates.first { $0["gender-form"] == nil }
+            return String(number)+(selected?.text ?? "")
         }
         var selected: (score:Int,text:String)?
         for rule in rules {

@@ -1169,6 +1169,12 @@ The interpreter supports:
   replace the suffix set atomically. `limit-day-ordinals-to-day-1` restricts ordinals
   to day 1, with other days rendered numerically. Inline and external locale XML
   share the same rules; generic/language/dialect precedence applies to options too.
+  The four-term CSL 1.0 suffix scheme uses the same grammatical-gender selection
+  as modern ordinals: prefer the target noun/month's variant, then the neuter
+  variant. An explicitly empty matching variant stops fallback. A missing variant
+  must not select another gender's suffix merely because it was declared first.
+  The legacy last-digit/teen routing remains unchanged, and long-ordinal fallback
+  beyond 10 shares the same behavior.
 - `punctuation-in-quote` places adjoining commas/periods inside or outside
   CSL-generated closing quotes. English defaults to inside; explicit locale
   overrides can select outside. Placement works through macros, parent affixes,
@@ -3922,6 +3928,23 @@ output. The full Swift suite passes all 1,647 tests. The corpus remains at
 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
 observations and report metadata are identical. No baseline, fixture or
 comparison-rule changes are needed.
+
+The automatically recognized four-term CSL 1.0 ordinal scheme now selects a
+target noun/month's grammatical-gender variant before its neuter fallback.
+Previously the first matching term name was used regardless of gender, making
+output depend on XML declaration order and potentially selecting another
+gender's suffix. Explicitly empty matching variants stop fallback; missing
+variants with no neuter definition add no suffix. Last-digit and teen routing
+remain unchanged. Date ordinals, number ordinals and long-ordinal fallback beyond
+10 share the corrected selection, without adding a processor compatibility mode.
+
+Four additional Swift Testing regressions exercise gender and declaration-order
+independence, neuter/missing/empty fallbacks, month genders, the first-day-only
+date option, long-ordinal fallback, rich-digit fonts, source preservation and
+HTML, DocBook, LaTeX and native PDF output. The pinned corpus remains at
+783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
+observations and report metadata are identical. No baseline, fixture or
+comparison-rule changes are needed. The full Swift suite passes all 1,651 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
