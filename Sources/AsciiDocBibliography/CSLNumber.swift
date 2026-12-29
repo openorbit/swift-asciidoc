@@ -70,15 +70,30 @@ struct CSLNumber {
             guard let span = Range(match.range,in:text) else { continue }
             let start = text.distance(from:text.startIndex,to:span.lowerBound)
             let end = text.distance(from:text.startIndex,to:span.upperBound)
-            let inner = edits.filter { !$0.range.isEmpty && $0.range.lowerBound >= start && $0.range.upperBound <= end }
+            var inner = edits.filter { !$0.range.isEmpty && $0.range.lowerBound >= start && $0.range.upperBound <= end }
             var chars = Array(text[span])
             for edit in inner.sorted(by:{ $0.range.lowerBound > $1.range.lowerBound }) {
                 chars.replaceSubrange((edit.range.lowerBound-start)..<(edit.range.upperBound-start),with:Array(edit.replacement))
             }
-            let value = String(chars)
+            var value = String(chars)
             guard let number = CSLNumber(value) else { continue }
             let formatted = number.formatted(form:form,variable:"page",gender:gender,locale:locale)
             guard formatted != value else { continue }
+            // Numeric conversion removes zero padding. Keep those deletions
+            // separate from the replacement so discarded zeros cannot supply
+            // the font of an ordinal's digits or a generated word/Roman form.
+            var retained = start
+            for edit in inner.sorted(by:{ $0.range.lowerBound < $1.range.lowerBound }) where edit.range.lowerBound == retained && edit.replacement.isEmpty {
+                retained = edit.range.upperBound
+            }
+            if String(text[span].dropFirst(retained-start)) == value,
+               value.allSatisfy({ $0.isASCII && $0.isNumber }) {
+                let padding = min(value.prefix(while:{ $0 == "0" }).count,value.count-1)
+                if padding > 0 {
+                    inner.append(.init(range:retained..<(retained+padding),replacement:""))
+                    value = String(value.dropFirst(padding))
+                }
+            }
             result.removeAll { !$0.range.isEmpty && $0.range.lowerBound >= start && $0.range.upperBound <= end }
             if formatted.hasPrefix(value) {
                 // Ordinal suffixes belong to the last retained digit. If range

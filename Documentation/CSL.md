@@ -685,7 +685,11 @@ The interpreter supports:
   locale ordinal terms stay literal rather than being parsed as input markup.
   Suffixes inherit the last digit's font and word/Roman replacements inherit the
   first digit's font. Case protection and the separator's own font survive list
-  spacing changes. Textual values and encoded tags retain their literal behavior.
+  spacing changes. When conversion removes zero padding, retained digits keep
+  their own fonts: `0<b>2</b>` becomes bold `2nd`, not an unstyled replacement
+  inherited from the discarded zero. Numeric forms and values outside a form's
+  conversion range retain their padding. Textual values and encoded tags retain
+  their literal behavior.
 - Citation-item locator strings use a derived view with leading/trailing
   whitespace removed, including tabs, line breaks and nonbreaking edge spaces.
   An empty result counts as no locator for display, variable/type conditions,
@@ -3945,6 +3949,24 @@ HTML, DocBook, LaTeX and native PDF output. The pinned corpus remains at
 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
 observations and report metadata are identical. No baseline, fixture or
 comparison-rule changes are needed. The full Swift suite passes all 1,651 tests.
+
+Converted zero-padded numeric values now preserve the formatting of retained
+source digits. Removing padding is recorded separately from ordinal suffix and
+word/Roman replacements, so discarded leading zeros do not supply their font.
+For example, `0<b>2</b>` renders as bold `2nd`; long ordinals and Roman forms
+inherit the first retained digit's formatting. This composes with existing page
+range abbreviation, case protection and literal locale-generated suffixes.
+Numeric forms, nonnumeric/overflow values and Roman values outside its conversion
+range keep their original padding and rich formatting. Source records remain
+unchanged.
+
+Four additional Swift Testing regressions cover mixed digit fonts, multiple/all
+zero padding, long-ordinal fallback, Roman conversion, literal locale suffixes,
+case protection, page ranges, conversion boundaries, citation sessions and HTML,
+DocBook, LaTeX and native PDF output. The pinned corpus remains at 783 passed,
+53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845 observations and
+report metadata are identical. No baseline, fixture or comparison-rule changes
+are needed. The full Swift suite passes all 1,655 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

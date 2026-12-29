@@ -26,6 +26,39 @@ struct CSLRichNumberFormTests {
         #expect(try html("<b>2</b>",attributes:#"text-case="uppercase""#) == "<strong>2ND</strong>")
     }
 
+    @Test func convertedZeroPaddingDoesNotSupplyTheRetainedDigitFonts() throws {
+        #expect(try html("0<b>2</b>") == "<strong>2nd</strong>")
+        #expect(try html("<b>0</b>3<i>21</i>") == "3<em>21st</em>")
+        #expect(try html("<b>00</b><i>0</i>") == "<em>0th</em>")
+        #expect(try html("<b>0</b>0<i>2</i>",form:"long-ordinal") == "<em>second</em>")
+        #expect(try html("<b>0</b><i>12</i>",form:"long-ordinal") == "<em>12th</em>")
+        #expect(try html("<b>0</b><i>12</i>",form:"roman") == "<em>xii</em>")
+        #expect(try html("<b>0</b><i>2</i>",attributes:#"text-case="uppercase""#) == "<em>2ND</em>")
+        #expect(try html("0<span class='nocase'>2</span>",attributes:#"text-case="uppercase""#) == "2nd")
+    }
+
+    @Test func zeroPaddingComposesWithPageRangeEditsAndLiteralLocaleSuffixes() throws {
+        let style = try CSLStyle(xml:#"<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text" page-range-format="minimal"><citation><layout><number variable="page" form="ordinal"/></layout></citation></style>"#)
+        let value = "0<b>321</b>-0<i>328</i>"
+        let item = try CSLItem(fields:["id":.string("a"),"type":.string("book"),"page":.string(value)])
+        let result = try style.format(items:[item],citations:[.init(items:[.init(id:"a")])],linkCitations:false)
+        #expect(HtmlInlineRenderer().render(result.citations[0],context:.init()) == "<strong>321st</strong>–<em>8th</em>")
+        #expect(item["page"] == .string(value))
+        let locale = #"<locale><terms><term name="ordinal">&lt;i&gt;e&lt;/i&gt;</term></terms></locale>"#
+        #expect(try html("<b>0</b><i>2</i>",extra:locale) == "<em>2&lt;i&gt;e&lt;/i&gt;</em>")
+    }
+
+    @Test func unchangedNumericFormsAndUnconvertibleValuesKeepTheirPadding() throws {
+        for form in ["numeric","roman"] {
+            #expect(try html("<b>00</b><i>0</i>",form:form) == "<strong>00</strong><em>0</em>")
+            #expect(try html("<b>0</b><i>4000</i>",form:form) == "<strong>0</strong><em>4000</em>")
+        }
+        for form in ["ordinal","long-ordinal","roman"] {
+            #expect(try html("<b>A0</b><i>2</i>",form:form) == "<strong>A0</strong><em>2</em>")
+            #expect(try html("<b>000</b>999999999999999999999999",form:form) == "<strong>000</strong>999999999999999999999999")
+        }
+    }
+
     @Test func plainAndRichNumericListsShareTheirNumberFormsAndSpacing() throws {
         for (form,expected) in [("ordinal","2nd, 3rd & 4th–5th"),("long-ordinal","second, third & fourth–fifth"),("roman","ii, iii & iv–v")] {
             let rich = try result(" <b>2</b> , <i>3</i>&4 - <sc>5</sc> ",form:form)
@@ -113,6 +146,25 @@ struct CSLRichNumberFormTests {
         let output = try style.format(items:items,citations:[.init(items:[.init(id:"a"),.init(id:"b")])],linkCitations:false)
         #expect(HtmlInlineRenderer().render(output.citations[0],context:.init()) == "<strong>second</strong>, <em>ninth</em>")
         #expect(items == original)
+    }
+
+    @Test func zeroPaddedOrdinalsReachSessionsAndEveryPublicationBackend() throws {
+        let source = try CSLItem(fields:["id":.string("a"),"type":.string("book"),"edition":.string("<b>00</b><i>2</i>")])
+        let original = source.fields
+        let style = try CSLEnglishLabelTests().style(#"<number variable="edition" form="ordinal"/>"#)
+        var session = try CSLCitationSession(style:style,items:[source],linkCitations:false)
+        let added = try session.update(id:"first",citation:.init(items:[.init(id:"a")]))
+        #expect(HtmlInlineRenderer().render(added.result.citations[0],context:.init()) == "<em>2nd</em>")
+        #expect(HtmlInlineRenderer().render(added.result.bibliography[0].body,context:.init()) == "<em>2nd</em>")
+        let document = try CSLBlockLayoutTests().document([source],style:style)
+        let root = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        for backend in [Backend.html5,.docbook5,.latex] {
+            let output = try DocumentRenderer(engine:StencilTemplateEngine(templateRoot:root.appendingPathComponent("Templates").path),config:.init(backend:backend)).render(document:document)
+            #expect(output.contains("2nd"))
+            #expect(!output.contains("002nd"))
+        }
+        #expect(String(decoding:try NativePDFRenderer().render(document).layoutJSON,as:UTF8.self).contains("2nd"))
+        #expect(source.fields == original)
     }
 
     @Test func richGeneratedNumbersReachEveryPublicationBackend() throws {
