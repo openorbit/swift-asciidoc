@@ -36,6 +36,7 @@ public struct CSLCitationSession: Sendable {
     public private(set) var order: [CSLCitationReference] = []
     public private(set) var result: CSLResult
     private var registered: [String:CSLCitation] = [:]
+    private var dependencies: [String:[String]] = [:]
     private let tracksFirstNoteReferences: Bool
     private let style: CSLStyle
     private let items: [CSLItem]
@@ -47,7 +48,7 @@ public struct CSLCitationSession: Sendable {
     public init(style: CSLStyle, items: [CSLItem], includeUncited: Bool = false,
                 includeBibliography: Bool = true, linkCitations: Bool = true,
                 destination: @escaping @Sendable (String) -> String = { $0 }) throws {
-        tracksFirstNoteReferences = style.citationClass == .note && style.citationUsesVariable("first-reference-note-number")
+        tracksFirstNoteReferences = (style.citationClass == .note || style.inputOptions.contains(.historicalFormatting)) && style.citationUsesVariable("first-reference-note-number")
         self.style = style; self.items = items; self.includeUncited = includeUncited
         self.includeBibliography = includeBibliography; self.linkCitations = linkCitations
         self.destination = destination
@@ -81,8 +82,28 @@ public struct CSLCitationSession: Sendable {
             citation.noteIndex = reference.noteIndex
             return citation
         }
-        let formatted = try style.format(items:items,citations:citations,includeUncited:includeUncited,
+        let snapshot = try style.formatForSession(items:items,citations:citations,includeUncited:includeUncited,
                                          includeBibliography:includeBibliography,linkCitations:linkCitations,destination:destination)
+        let formatted = snapshot.result
+        var invalidated = Set<String>()
+        if style.inputOptions.contains(.historicalFormatting) {
+            for id in Set(dependencies.keys).union(snapshot.dependencies.keys) where dependencies[id] != snapshot.dependencies[id] {
+                invalidated.insert(id)
+            }
+            // Legacy note disambiguation is recomputed when an item crosses
+            // between a single occurrence and subsequent citation contexts.
+            if style.citationClass == .note && style.citationUsesDisambiguation() {
+                func counts(_ refs: [CSLCitationReference], _ registry: [String:CSLCitation]) -> [String:Int] {
+                    var result: [String:Int] = [:]
+                    for ref in refs {
+                        for id in Set(registry[ref.id]!.items.map(\.id)) { result[id,default:0] += 1 }
+                    }
+                    return result
+                }
+                let old = counts(order,registered), new = counts(references,candidate)
+                for id in Set(old.keys).union(new.keys) where (old[id,default:0] < 2) != (new[id,default:0] < 2) { invalidated.insert(id) }
+            }
+        }
         var changedFirstNotes = Set<String>()
         if tracksFirstNoteReferences {
             let old = firstNotes(order,registered:registered), new = firstNotes(references,registered:candidate)
@@ -94,13 +115,13 @@ public struct CSLCitationSession: Sendable {
             let old = oldIndices[reference.id]
             let dependencyChanged = !changedFirstNotes.isEmpty && reference.noteIndex > 0 && candidate[reference.id]!.recordsHistory
                 && candidate[reference.id]!.items.contains { changedFirstNotes.contains($0.id) }
-            guard reference.id == editedID || old == nil || dependencyChanged || old.map({ previousVisible[$0] != visible[index] }) == true else { return nil }
+            guard reference.id == editedID || old == nil || dependencyChanged || candidate[reference.id]!.items.contains(where:{ invalidated.contains($0.id) }) || old.map({ previousVisible[$0] != visible[index] }) == true else { return nil }
             return .init(id:reference.id,index:index,inlines:visible[index])
         }
         let active = Set(references.map(\.id))
         let update = CSLCitationUpdate(order:references,result:formatted,changes:changes,
             removedIDs:order.map(\.id).filter { !active.contains($0) },bibliographyChanged:result.bibliography != formatted.bibliography)
-        registered = candidate; order = references; result = formatted
+        registered = candidate; order = references; result = formatted; dependencies = snapshot.dependencies
         return update
     }
     private func firstNotes(_ references: [CSLCitationReference], registered: [String:CSLCitation]) -> [String:Int] {

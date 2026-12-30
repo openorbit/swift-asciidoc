@@ -61,8 +61,18 @@ public struct CSLStyle: Sendable {
         public static let literalNumberMarkup = Self(rawValue:1 << 2)
         /// Extend nodecor font resets to protect the enclosed input's case.
         public static let nodecorProtectsCase = Self(rawValue:1 << 3)
+        /// Use historical title/sentence casing, retaining uppercase titles and lone Greek symbols.
+        public static let historicalTextCase = Self(rawValue:1 << 4)
+        /// Use a known base locale for well-formed private-use locale tags.
+        public static let privateLocaleFallback = Self(rawValue:1 << 5)
+        /// Import recognized newline-separated metadata directives from the note field.
+        public static let noteFieldDirectives = Self(rawValue:1 << 6)
+        /// Preserve the formatting conventions of the pinned citeproc fixture generation.
+        public static let historicalFormatting = Self(rawValue:1 << 7)
     }
     public let inputOptions: InputOptions
+    /// Caller-supplied additions to English title casing; canonicalized to lowercase.
+    public let additionalTitleStopWords: Set<String>
     public var hasBibliography: Bool { bibliography != nil }
     public var alignment: AdocBibliographyPresentation.Alignment? { bibliography?["second-field-align"].flatMap(AdocBibliographyPresentation.Alignment.init(rawValue:)) }
     public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
@@ -72,6 +82,20 @@ public struct CSLStyle: Sendable {
     static let boundedIntegerOptions = ["names-min","names-use-first","line-spacing","entry-spacing","et-al-min","et-al-use-first","et-al-subsequent-min","et-al-subsequent-use-first"]
     static let bundledLocales: Set<String> = ["en-US","en-GB","fr-FR","fr-CA","de-DE","de-AT","de-CH","da-DK","sv-SE","nb-NO","nn-NO","fi-FI","is-IS","el-GR","ro-RO","pt-PT","pt-BR","zh-CN","zh-TW","km-KH","ar","es-ES","it-IT","nl-NL","cs-CZ","pl-PL","sk-SK","tr-TR"]
     static let primaryDialects = ["en":"en-US","fr":"fr-FR","de":"de-DE","da":"da-DK","sv":"sv-SE","nb":"nb-NO","nn":"nn-NO","fi":"fi-FI","is":"is-IS","el":"el-GR","ro":"ro-RO","pt":"pt-PT","zh":"zh-CN","km":"km-KH","ar":"ar","es":"es-ES","it":"it-IT","nl":"nl-NL","cs":"cs-CZ","pl":"pl-PL","sk":"sk-SK","tr":"tr-TR"]
+
+    private static func privateLocaleBase(_ locale: String) -> String? {
+        let parts = locale.split(separator:"-",omittingEmptySubsequences:false).map(String.init)
+        guard let marker = parts.firstIndex(where:{ $0.lowercased() == "x" }), (1...2).contains(marker), marker+1 < parts.count,
+              parts[(marker+1)...].allSatisfy({ (1...8).contains($0.utf8.count) && $0.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) }),
+              (2...3).contains(parts[0].utf8.count), parts[0].allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
+        var base = parts[0].lowercased()
+        if marker == 2 {
+            guard parts[1].utf8.count == 2, parts[1].allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
+            base += "-"+parts[1].uppercased()
+        }
+        let dialect = primaryDialects[base] ?? base
+        return bundledLocales.contains(dialect) ? dialect : nil
+    }
 
     /// Resolve a dependent style's parent URI through caller-supplied data.
     /// The resolver is called once, only for dependent styles; no I/O is implicit.
@@ -92,9 +116,17 @@ public struct CSLStyle: Sendable {
     public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing = .explicit,
                 pageRangeNormalization: PageRangeNormalization = .whenFormatted, inputOptions: InputOptions,
                 parentStyleResolver: ((String) throws -> String)? = nil) throws {
+        try self.init(xml:xml,locale:locale,localeXML:localeXML,nameParsing:nameParsing,
+                      pageRangeNormalization:pageRangeNormalization,inputOptions:inputOptions,
+                      additionalTitleStopWords:[],parentStyleResolver:parentStyleResolver)
+    }
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing = .explicit,
+                pageRangeNormalization: PageRangeNormalization = .whenFormatted, inputOptions: InputOptions = [],
+                additionalTitleStopWords: Set<String>, parentStyleResolver: ((String) throws -> String)? = nil) throws {
         self.nameParsing = nameParsing
         self.pageRangeNormalization = pageRangeNormalization
         self.inputOptions = inputOptions
+        self.additionalTitleStopWords = Set(additionalTitleStopWords.map { $0.lowercased().replacingOccurrences(of:"’",with:"'") })
         root = try Self.resolvedRoot(xml:xml,parentStyleResolver:parentStyleResolver)
         guard root.name == "style", root["version"] == "1.0",
               let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),
@@ -111,6 +143,8 @@ public struct CSLStyle: Sendable {
         self.citationClass = citationClass
         let locale = locale ?? root["default-locale"] ?? "en-US"
         let dialect = Self.primaryDialects[locale] ?? locale
+        let privateBase = inputOptions.contains(.privateLocaleFallback) ? Self.privateLocaleBase(dialect) : nil
+        let lookupDialect = privateBase ?? dialect
         self.locale = locale
         var macros: [String: CSLNode] = [:]
         for macro in root.children where macro.name == "macro" {
@@ -121,7 +155,7 @@ public struct CSLStyle: Sendable {
         var terms = Self.englishTerms
         var dateFormats = Self.englishDates
         var localeRules = CSLLocaleRules()
-        let language = dialect.split(separator:"-").first.map(String.init) ?? dialect
+        let language = lookupDialect.split(separator:"-").first.map(String.init) ?? lookupDialect
         let primary = Self.primaryDialects[language]
         let simpleSelection = dialect.range(of:#"\A[a-z]{2,3}(?:-[A-Z]{2})?\z"#,options:.regularExpression) != nil
         var localeSources: [CSLNode] = [try Self.bundledLocale("en-US")]
@@ -130,10 +164,10 @@ public struct CSLStyle: Sendable {
             let node = try CSLXML.parse(localeXML)
             guard node.name == "locale", node["xml:lang"] == locale || node["xml:lang"] == dialect else { throw CSLError("CSL locale XML must match \(locale).") }
             selectedLocale = node
-        } else if dialect == "en-US" {
+        } else if lookupDialect == "en-US" {
             selectedLocale = nil // The complete English base is already loaded.
-        } else if Self.bundledLocales.contains(dialect) {
-            selectedLocale = try Self.bundledLocale(dialect)
+        } else if Self.bundledLocales.contains(lookupDialect) {
+            selectedLocale = try Self.bundledLocale(lookupDialect)
         } else if simpleSelection {
             // Missing locale files do not block in-style localization. Each
             // missing unit falls through the primary dialect to US English.
@@ -145,7 +179,7 @@ public struct CSLStyle: Sendable {
         // explicit dialect file replaces the bundled dialect, retaining this
         // primary fallback; an explicit non-US primary file replaces that
         // primary. The complete English base remains beneath all selections.
-        if let primary, primary != dialect, primary != "en-US", Self.bundledLocales.contains(primary) {
+        if let primary, (primary != lookupDialect || (privateBase != nil && localeXML != nil)), primary != "en-US", Self.bundledLocales.contains(primary) {
             localeSources.append(try Self.bundledLocale(primary))
         }
         if let selectedLocale { localeSources.append(selectedLocale) }
@@ -167,11 +201,16 @@ public struct CSLStyle: Sendable {
         // Apply generic overrides before language and exact-dialect overrides,
         // independently of their order in the style file.
         var overrideLanguages: [String?] = [nil, language]
-        if dialect != language { overrideLanguages.append(dialect) }
+        if lookupDialect != language { overrideLanguages.append(lookupDialect) }
+        if dialect != lookupDialect { overrideLanguages.append(dialect) }
         for language in overrideLanguages {
-            for node in root.children where node.name == "locale" && node["xml:lang"] == language {
+            for node in root.children where node.name == "locale" &&
+                (privateBase == nil ? node["xml:lang"] == language : node["xml:lang"]?.lowercased() == language?.lowercased()) {
                 try Self.readLocale(node, terms: &terms, dates: &dateFormats, localeRules: &localeRules)
             }
+        }
+        if inputOptions.contains(.historicalFormatting) {
+            terms = terms.mapValues { $0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty ? "" : $0 }
         }
         self.terms = terms
         self.dateFormats = dateFormats

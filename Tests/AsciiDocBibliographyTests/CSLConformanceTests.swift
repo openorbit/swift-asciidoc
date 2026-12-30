@@ -157,8 +157,8 @@ struct CSLConformanceAdapterTests {
         for value in malformed {
             #expect(CSLConformance.run(id:"integration_invalidProperties",data:try fixture(expected:"A",extra:["citations":.array([value])])).status == .unadapted)
         }
-        let competing = try fixture(expected:"A",extra:["citations":.array([transaction("c")]),"citation_items":.array([.array([.object(["id":.string("one")])])])])
-        #expect(CSLConformance.run(id:"integration_competingInputs",data:competing).status == .unadapted)
+        let competing = try fixture(expected:">>[0] A",extra:["citations":.array([transaction("c")]),"citation_items":.array([.array([.object(["id":.string("one")])])])])
+        #expect(CSLConformance.run(id:"integration_competingInputs",data:competing).status == .passed)
     }
     @Test func explicitClustersKeepLocatorsAndLineBoundaries() throws {
         let clusters: CSLValue = .array([.array([.object(["id":.string("one"),"locator":.number(7)])]),.array([.object(["id":.string("one"),"locator":.string("9–10")])])])

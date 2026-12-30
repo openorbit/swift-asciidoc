@@ -14,7 +14,7 @@ enum CSLWordCase {
         var protection = Set<Int>()
         return apply(nodes,protectedCase:&protection,form:form,stripPeriods:stripPeriods,locale:locale)
     }
-    static func apply(_ nodes: [AdocInline], protectedCase: inout Set<Int>, form: Form? = .title, stripPeriods: Bool = false, locale: Locale? = nil) -> [AdocInline] {
+    static func apply(_ nodes: [AdocInline], protectedCase: inout Set<Int>, form: Form? = .title, stripPeriods: Bool = false, locale: Locale? = nil, historical: Bool = false, additionalStopWords: Set<String> = []) -> [AdocInline] {
         var result = nodes
         if stripPeriods {
             let chars = Array(result.plainText())
@@ -42,9 +42,9 @@ enum CSLWordCase {
             defer { offset += count }
             return !protectedCase.contains(index) && !scalarProtection[offset..<(offset+count)].contains(true)
         }
-        return rewrite(result,edits:plan(chars,editable:editable,form:form,locale:locale),protectedCase:&protectedCase)
+        return rewrite(result,edits:plan(chars,editable:editable,form:form,locale:locale,historical:historical,additionalStopWords:additionalStopWords),protectedCase:&protectedCase)
     }
-    private static func plan(_ chars: [Character], editable: [Bool], form: Form, locale: Locale?) -> [Int:String] {
+    private static func plan(_ chars: [Character], editable: [Bool], form: Form, locale: Locale?, historical: Bool, additionalStopWords: Set<String>) -> [Int:String] {
         func upper(_ text: String) -> String { locale.map { text.uppercased(with:$0) } ?? text.uppercased() }
         func lower(_ text: String) -> String { locale.map { text.lowercased(with:$0) } ?? text.lowercased() }
         var words: [Range<Int>] = [], cursor = 0
@@ -78,6 +78,13 @@ enum CSLWordCase {
             return edits
         }
         if form == .sentence {
+            if historical {
+                var edits: [Int:String] = [:]
+                let first = words[0]
+                for index in chars.indices where editable[index] && !first.contains(index) { edits[index] = lower(String(chars[index])) }
+                if editable[first.lowerBound] { edits[first.lowerBound] = upper(String(chars[first.lowerBound])) }
+                return edits
+            }
             let hasLower = chars.indices.contains { editable[$0] && String(chars[$0]) != upper(String(chars[$0])) }
             var edits: [Int:String] = [:]
             if !hasLower {
@@ -101,13 +108,13 @@ enum CSLWordCase {
                     else { break }
                     phrase += lowercaseWords[j]
                 }
-                if CSLTitleCaseStopWords.entries.contains(phrase) {
+                if CSLTitleCaseStopWords.entries.contains(phrase) || additionalStopWords.contains(phrase) {
                     stops.formUnion(i...j)
                     if phrase.contains("-") { compoundStops.formUnion(i...j) }
                 }
             }
         }
-        let hasLower = chars.contains { String($0) != upper(String($0)) }
+        let hasLower = historical || chars.contains { String($0) != upper(String($0)) }
         var edits: [Int:String] = [:]
         for (i,range) in words.enumerated() {
             guard range.allSatisfy({ editable[$0] }) else { continue }
@@ -115,9 +122,15 @@ enum CSLWordCase {
             let before = i == 0 ? chars[..<range.lowerBound] : chars[words[i-1].upperBound..<range.lowerBound]
             let after = i+1 == words.count ? chars[range.upperBound...] : chars[range.upperBound..<words[i+1].lowerBound]
             let startsCompound = after.contains("-") && !before.contains("-") && !compoundStops.contains(i)
-            let initial = i == 0 || i == words.count-1 || before.contains(where:{ ":!?".contains($0) }) || before.contains(".") || startsCompound
+            let initial = i == 0 || i == words.count-1 || before.contains(where:{ ":!?".contains($0) }) || (!historical && before.contains(".")) || startsCompound
+            if historical {
+                let loneGreek = range.count == 1 && chars[range.lowerBound].unicodeScalars.count == 1 &&
+                    (0x0370...0x03FF).contains(chars[range.lowerBound].unicodeScalars.first!.value)
+                let canCapitalize = range.count > 1 || i == 0 || before.contains(where:{ ":!?".contains($0) }) || after.contains("-")
+                if loneGreek || !canCapitalize { continue }
+            }
             if stops.contains(i) && !initial {
-                for n in range { edits[n] = lower(String(chars[n])) }
+                if !historical { for n in range { edits[n] = lower(String(chars[n])) } }
             } else if !hasLower || word == lower(word) {
                 if !hasLower { for n in range { edits[n] = lower(String(chars[n])) } }
                 edits[range.lowerBound] = upper(String(chars[range.lowerBound]))

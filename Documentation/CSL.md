@@ -1468,8 +1468,16 @@ The interpreter supports:
   terms and literal tag attributes. `.literalNumberMarkup` renders `cs:number`
   source tags as literal text after one entity decode; generated ordinal terms
   remain literal. `.nodecorProtectsCase` extends input nodecor spans' font resets
-  to case protection. These opt-ins do not change ordinary field/import defaults
-  or interpret arbitrary HTML; recognized input stays semantic across backends.
+  to case protection. `.historicalTextCase` selects historical title/sentence
+  rules: uppercase titles remain uppercase, lone Greek symbols and non-initial
+  one-letter words retain their casing unless a capitalization boundary applies,
+  and sentence text after the first word is lowercased outside protected spans.
+  The first sentence word retains its internal case while its initial is capitalized.
+  `additionalTitleStopWords: Set<String>` supplies independent, case-insensitive
+  additions to English title stop words, including compound phrases. It defaults
+  to an empty set; the bundled versioned MIT stop-word data are unchanged.
+  These opt-ins do not change ordinary field/import defaults or interpret
+  arbitrary HTML; recognized input stays semantic across backends.
 - `font-weight="light"` carries a distinct weight through semantic inlines and
   structured bibliography labels, groups and macros. `normal` and `bold` override
   it within their scopes; the surrounding light weight resumes afterward. Slant,
@@ -1846,7 +1854,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 815 passes, 26 mismatches, 3 unsupported, 1 unadapted, and 0 unexpected
+baseline is 845 passes, 0 mismatches, 0 unsupported, 0 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -4209,6 +4217,98 @@ remain passes. Two adapter regressions cover implicit versus explicit citation
 order and unused bibliography-body validation; all 19 adapter tests pass.
 The full Swift suite passes all 1,703 tests, and a fresh normal conformance run
 matches the reviewed baseline.
+
+Historical title/sentence casing is now independently available through
+`CSLStyle.InputOptions.historicalTextCase`. Its uppercase-title preservation,
+lone-Greek-symbol handling, one-letter capitalization boundaries and sentence
+rules follow the [reference formatter's behavior](https://github.com/zotero/citeproc-js/blob/faa2816a94bf2d7e2c03fa9cecad298622ac86d8/src/formatters.js),
+implemented in the existing semantic/scalar casing pipeline. Sentence casing
+preserves the first word's internal case, capitalizes its initial and lowercases
+subsequent unprotected text. Rich styles, protected-case offsets and language
+eligibility retain their existing handling. No reference processor code is copied.
+
+Callers can also supply `additionalTitleStopWords`, separately from the input
+option. Entries are canonicalized to lowercase with normalized apostrophes;
+compound phrases use the existing title-word matching. The conformance profile
+supplies the historical English addition `about` as caller data. The bundled
+MIT stop-word constant and ordinary library defaults are unchanged. Existing
+style initializer signatures remain available, including function references.
+
+This resolves six mismatches: `bugreports_UndefinedNotString`,
+`textcase_CapitalsUntouched`, `textcase_LastChar`, `textcase_NonEnglishChars`,
+`textcase_SentenceCapitalization` and `textcase_SkipNameParticlesInTitleCase`.
+The suite reaches 821 passes, 20 mismatches, 3 unsupported, 1 unadapted and
+0 errors, retaining all 815 previous passes. Five additional Swift Testing
+regressions cover independent defaults, uppercase/acronym titles, punctuation,
+one-letter suffixes, lone versus word-initial Greek letters, accented Latin,
+protected sentence text, caller data, rich/language scopes, source preservation,
+citation sessions and every publication backend.
+
+### Completing the pinned historical fixture profile
+
+The conformance profile additionally enables three public input options. They
+are opt-in; production callers retain current CSL behavior unless they select
+the historical profile explicitly.
+
+- `privateLocaleFallback` accepts well-formed private-use payloads on known
+  language or language/region bases, loads the bundled base and preserves the
+  complete requested tag. Payloads are opaque: this does not implement custom
+  collation or transliteration. Malformed payloads and unsupported complex bases
+  still require explicit locale XML. Inline generic, language, base and full-tag
+  overrides retain their specificity. This follows the fallback principle in
+  [BCP 47 lookup](https://www.rfc-editor.org/rfc/rfc4647#section-3.4).
+- `noteFieldDirectives` imports newline-separated legacy metadata directives
+  from a derived copy of `note`. Recognized name fields accept literal names or
+  `family || given`, accumulating repeated name directives. Date fields feed the
+  existing bounded raw-date parser. Explicit populated metadata wins, except
+  legacy date/type overrides; identifiers cannot change. Consumed lines are
+  removed only from the derived note. Ordinary prose, malformed name directives
+  and explicit existing name arrays remain intact. Inline brace directives are
+  not part of this bounded newline import grammar.
+- `historicalFormatting` preserves the old processor's calendar and presentation
+  conventions: extra season codes, omitted invalid calendar components, compound
+  ordinal/page numbers, numeric field range delimiters, labelled locator
+  suppression, guillemet spacing, whitespace-only empty locale terms, four
+  historical modifier-letter superscripts, citation-label suffix consumption,
+  empty editor/translator label handling, repeated-name role labels, margin-body
+  trailing spaces and citation grouping. Speculative name expansion after a
+  conditional can resolve the next-condition decision without changing printed
+  names, matching the old processor's priority behavior.
+
+Historical citation sessions also retain number and name-disambiguation
+metadata dependencies. A renumbered collapsed range can require an update even
+when its visible endpoints stay identical. Note styles with conditional
+ambiguity rules invalidate affected citations when occurrence counts cross the
+single/subsequent threshold. Current sessions keep their minimal visible-change
+notifications. Snapshot metadata comes from the same formatter evaluation as the
+rendered result; no external processor or second rendering pass is used.
+
+The historical profile preserves semantic baseline-reset nodes through publication.
+Normal HTML, DocBook, LaTeX and native PDF still resolve them to ordinary baseline
+text. An explicit `HtmlInlineRenderer(historicalCSLAlignment: true)` export policy
+reproduces the old CSL HTML spelling, including its nonstandard
+`<span style="baseline">` wrapper, for exact archival comparisons. It is not the
+normal document renderer's default. No expected output, upstream fixture,
+comparison rule or fixture hash is changed.
+
+The hybrid upstream fixture containing both a static citation snapshot and an
+edit stream now uses the edit stream as authoritative. Both supplied structures
+are validated; the snapshot cannot replace incremental history or change markers.
+Unknown transaction properties remain rejected. This is a documented adapter
+precedence rule, not a fixture-ID exception.
+
+The input and update conventions were reviewed against the pinned
+[reference processor](https://github.com/zotero/citeproc-js/tree/faa2816a94bf2d7e2c03fa9cecad298622ac86d8),
+including its note import, conditional priority, registry renumbering and
+citation-count invalidation behavior. The Swift implementation is project-authored;
+no processor source, additional word list or executable is bundled.
+
+The reviewed historical-profile run matches all **845 of 845** pinned fixtures,
+with zero mismatches, unsupported inputs, unadapted protocols or unexpected
+errors. The full project test run passes all 1,724 tests, including 21 new
+regressions for casing, locale selection, metadata import, historical formatting
+and session dependencies. This is coverage of that pinned historical corpus,
+not a claim that every current CSL style or extension is implemented.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

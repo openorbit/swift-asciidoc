@@ -48,9 +48,12 @@ cluster containing all input items; `citation_items` provides explicit clusters,
 with numeric/string locators, prefixes, suffixes, and line-separated results.
 Only bibliography-mode fixtures request bibliography rendering; citation-mode
 fixtures use the original citation layout without evaluating optional bibliography
-content. Both style classes are tested as supplied. All input items remain
-registered through `includeUncited`. Supported transaction fixtures replay through `CSLCitationSession`; competing
-transaction/cluster inputs remain unadapted.
+content. Both style classes are tested as supplied. Static fixtures register all
+input items through `includeUncited`; transactions register their active cited
+items. Supported transaction fixtures replay through `CSLCitationSession`. When a fixture
+supplies both an edit stream and a static cluster snapshot, both structures are
+validated and the edit stream determines the result, preserving incremental
+history and change markers. Unknown transaction properties remain rejected.
 
 Legacy fixture input uses the public `CSLItem.Validation.allowMissingOrEmptyType`
 mode, `CSLStyle.NameParsing.automatic`, and
@@ -93,6 +96,24 @@ Explicit clusters retain their own order. The shared formatter registration-sort
 query does not render unused bibliography bodies. This resolves two further
 mismatches (813 → 815 passes), retaining every previous pass.
 
+The profile also opts into historical title/sentence casing and supplies
+`additionalTitleStopWords: ["about"]` through the public constructor. Casing
+retains uppercase titles, lone Greek symbols, historical one-letter boundaries
+and protected spans. The extra stop word is caller configuration; the versioned
+MIT stop-word list is unchanged. Normal defaults remain current CSL behavior.
+This resolves six further mismatches (815 → 821 passes) without losing prior passes.
+
+The completed profile also enables known-base private locale fallback, bounded
+newline note-field imports and historical formatting through public options.
+Historical formatting includes legacy calendars, compound numbers, role labels,
+conditional name priority and registry dependency notifications. The ordinary
+library defaults remain unchanged. The profile explicitly requests historical
+baseline HTML serialization through `HtmlInlineRenderer`; modern document
+renderers retain semantic baseline alignment. The nonstandard historical wrapper
+is documented rather than normalized away by the comparator. See
+[the implementation notes](../../Documentation/CSL.md#completing-the-pinned-historical-fixture-profile)
+for the precise boundaries, defaults and provenance.
+
 Comparison preserves text, punctuation, significant whitespace, entry/label
 boundaries, tags, and attributes. It decodes XML entities and treats `<i>/<em>`
 and `<b>/<strong>` as equivalent. Only pretty-print whitespace around block
@@ -111,20 +132,23 @@ The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 815 |
-| Output mismatch | 26 |
-| Explicitly unsupported | 3 |
-| Fixture protocol not adapted | 1 |
+| Passed | 845 |
+| Output mismatch | 0 |
+| Explicitly unsupported | 0 |
+| Fixture protocol not adapted | 0 |
 | Unexpected error | 0 |
 
 Historical page-range normalization resolves 17 mismatches (783 → 800 passes)
-and improves the page portion of `fullstyles_ABdNT`, which still differs in its
-issue range. All prior passes are retained. The remaining 36 mismatches,
+and improves the page portion of `fullstyles_ABdNT`, which then still differed
+in its issue range. All prior passes are retained. The remaining 36 mismatches,
 8 unsupported inputs/styles and 1 unadapted protocol were then still visible.
 Cache/registration adaptation adds 3 passes and exposes 2 apostrophe mismatches;
-historical English terms add 3 more passes. Historical input conventions then add seven further passes. The current
-26 mismatches, 3 unsupported inputs/styles and 1 unadapted protocol remain visible; a matching
-regression baseline does not mean those fixtures pass.
+historical English terms add 3 more passes. Historical input conventions add seven
+further passes, registration order adds two, and historical casing adds six. The
+completed historical profile resolves the remaining 24 cases, reaching 845/845
+passes. Fixture bytes, inventory hashes and comparison version 1 are unchanged.
+This covers the pinned corpus; it does not establish support for all current CSL
+styles or extensions.
 
 The initial guard-limited baseline had 0 passes. Style-class and optional
 bibliography handling produced 126 matches; name labels increased this to 147.
@@ -185,8 +209,9 @@ The transaction adapter now replays each edit through `CSLCitationSession`,
 including before/after citation IDs and their updated note numbers. It retains
 and compares the final changed/unchanged markers, indices and rendered output.
 Citation-mode transactions compare the final active citations; bibliography-mode
-transactions compare the active bibliography. Unknown properties/flags and
-competing `citations`/`citation_items` inputs remain unadapted.
+transactions compare the active bibliography. Unknown properties/flags remain
+unadapted. The later historical-profile completion documents the hybrid
+transaction/static-snapshot precedence rule.
 
 This adapts 42 more fixtures: ten match, 31 reach explicit CSL feature limits,
 and one exposes main-text-versus-note history behavior. The baseline reaches

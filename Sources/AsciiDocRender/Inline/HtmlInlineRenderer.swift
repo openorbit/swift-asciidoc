@@ -5,15 +5,23 @@
 
 import AsciiDocCore
 public struct HtmlInlineRenderer: AdocInlineRenderer {
+    /// Exact historical CSL markup for archival comparisons. The default
+    /// resolves baseline resets into correctly positioned HTML script scopes.
+    public var historicalCSLAlignment = false
     public var xrefResolver: XrefResolver?
 
     public init(xrefResolver: XrefResolver? = nil) {
         self.xrefResolver = xrefResolver
     }
 
+    public init(xrefResolver: XrefResolver? = nil, historicalCSLAlignment: Bool) {
+        self.xrefResolver = xrefResolver
+        self.historicalCSLAlignment = historicalCSLAlignment
+    }
+
     public func render(_ inlines: [AdocInline], context: InlineContext) -> String {
         var out = ""
-        for n in AdocInlineDecoration.resolved(AdocInlineAlignment.resolved(inlines)) {
+        for n in AdocInlineDecoration.resolved(historicalCSLAlignment ? inlines : AdocInlineAlignment.resolved(inlines)) {
             render(node: n, context: context, into: &out)
         }
         return out
@@ -35,6 +43,13 @@ public struct HtmlInlineRenderer: AdocInlineRenderer {
             }
             if change.smallCaps != nil && (next.smallCaps || style.smallCaps) { wrappers.append(("<span style=\"font-variant:\(next.smallCaps ? "small-caps" : "normal");\">","</span>")) }
             if change.underline != nil && next.underline { wrappers.append(("<span style=\"text-decoration:underline;\">","</span>")) }
+            if historicalCSLAlignment, let alignment = change.verticalAlignment {
+                switch alignment {
+                case .baseline: wrappers.append(("<span style=\"baseline\">","</span>"))
+                case .superscript: wrappers.append(("<sup>","</sup>"))
+                case .subscript: wrappers.append(("<sub>","</sub>"))
+                }
+            }
             for wrapper in wrappers { out += wrapper.0 }
             xs.forEach { render(node:$0,context:context,into:&out,style:next) }
             for wrapper in wrappers.reversed() { out += wrapper.1 }

@@ -117,8 +117,8 @@ enum CSLConformance {
                 }
             } else { clusters = nil }
             if let value = object["citations"], value != .bool(false), value != .null {
-                guard let transactions = value.array, !transactions.isEmpty, clusters == nil else {
-                    throw NotAdapted(message:"Citation transactions require a nonempty array without competing citation_items.")
+                guard let transactions = value.array, !transactions.isEmpty else {
+                    throw NotAdapted(message:"Citation transactions require a nonempty array.")
                 }
                 self.transactions = try transactions.map(Transaction.init)
             } else { transactions = nil }
@@ -161,10 +161,10 @@ enum CSLConformance {
             mode = object["mode"]?.string ?? "unknown"
             let fixture = try Fixture(object)
             stage = "style"
-            let initialStyle = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always,inputOptions:legacyInputOptions)
+            let initialStyle = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always,inputOptions:legacyInputOptions,additionalTitleStopWords:["about"])
             let style: CSLStyle
             if ["en","en-US"].contains(initialStyle.locale) {
-                style = try CSLStyle(xml:fixture.style,localeXML:legacyEnglishLocale,nameParsing:.automatic,pageRangeNormalization:.always,inputOptions:legacyInputOptions)
+                style = try CSLStyle(xml:fixture.style,localeXML:legacyEnglishLocale,nameParsing:.automatic,pageRangeNormalization:.always,inputOptions:legacyInputOptions,additionalTitleStopWords:["about"])
             } else { style = initialStyle }
             stage = "input"
             let items = try registeredItems(fixture.input)
@@ -205,7 +205,7 @@ enum CSLConformance {
             return observation(.error,reason:String(describing:error))
         }
     }
-    static let legacyInputOptions: CSLStyle.InputOptions = [.richStyleLiterals,.curveUnmatchedApostrophes,.literalNumberMarkup,.nodecorProtectsCase]
+    static let legacyInputOptions: CSLStyle.InputOptions = [.richStyleLiterals,.curveUnmatchedApostrophes,.literalNumberMarkup,.nodecorProtectsCase,.historicalTextCase,.privateLocaleFallback,.noteFieldDirectives,.historicalFormatting]
 
     /// Project-authored locale overlay for historical English contributor
     /// abbreviations used by the pinned suite. In-style terms still override it.
@@ -234,7 +234,7 @@ enum CSLConformance {
 
     private static func html(_ nodes: [AdocInline]) -> String {
         // Fixture output does not request the optional citation hyperlinks.
-        HtmlInlineRenderer().render(nodes,context:.init())
+        HtmlInlineRenderer(historicalCSLAlignment:true).render(nodes,context:.init())
     }
     private static func bibliography(_ result: CSLResult) -> String {
         let entries = result.visibleBibliography.map { entry in

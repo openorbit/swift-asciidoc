@@ -76,15 +76,33 @@ extension CSLStyle {
     public func format(items: [CSLItem], citations: [CSLCitation], includeUncited: Bool = false,
                        includeBibliography: Bool = true, linkCitations: Bool = true,
                        destination: @escaping (String) -> String = { $0 }) throws -> CSLResult {
+        try formatForSession(items:items,citations:citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations,destination:destination).result
+    }
+    func formatForSession(items: [CSLItem], citations: [CSLCitation], includeUncited: Bool,
+                          includeBibliography: Bool, linkCitations: Bool,
+                          destination: @escaping (String) -> String) throws -> (result:CSLResult, dependencies:[String:[String]]) {
         let displayItems = try preparedItems(items)
         var formatter = CSLFormatter(style:self,items:displayItems,destination:destination,catalog:Dictionary(uniqueKeysWithValues:displayItems.map { ($0.id,$0) }))
-        return try formatter.format(citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations)
+        let result = try formatter.format(citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations)
+        var dependencies: [String:[String]] = [:]
+        if inputOptions.contains(.historicalFormatting) {
+            for id in formatter.numbers.keys {
+                var values: [String] = []
+                if citationUsesVariable("citation-number") { values.append("number:\(formatter.numbers[id]!)") }
+                values += (formatter.expandedNameCounts[id] ?? [:]).map { "names:\($0.key):\($0.value)" }.sorted()
+                values += (formatter.expandedGivenForms[id] ?? [:]).map { "given:\($0.key.role):\($0.key.index):\($0.value)" }.sorted()
+                values.append("condition:\(formatter.disambiguationLevels[id,default:0])")
+                dependencies[id] = values
+            }
+        }
+        return (result,dependencies)
     }
     private func preparedItems(_ items: [CSLItem]) throws -> [CSLItem] {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
         let variables = nameParsing == .automatic ? nameVariables : []
         return try items.map { item in
-            let dated = try CSLRawDate.project(item)
+            let annotated = inputOptions.contains(.noteFieldDirectives) ? try CSLNoteFields.project(item) : item
+            let dated = try CSLRawDate.project(annotated)
             return variables.isEmpty ? dated : try CSLNameParts.project(dated,variables:variables)
         }
     }
@@ -244,6 +262,7 @@ private struct CSLFormatter {
     var substitutionDepth = 0
     var citationNumberOverride: String?
     var yearSuffixNumbers: [String:Int] = [:]
+    var historicalCollapsedGroups = Set<String>()
     var explicitYearSuffix = false
     var yearSuffixConsumed = false
     var yearSuffixOverride: String?
@@ -345,7 +364,7 @@ private struct CSLFormatter {
         order = try registeredOrder(order)
         try disambiguate(order)
         var rendered: [[AdocInline]] = []
-        for citation in citations { rendered.append(CSLUnicodeSuperscripts.publication(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex))) }
+        for citation in citations { rendered.append(publication(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex))) }
         guard includeBibliography, let bibliography = style.bibliography else { return .init(citations:rendered,bibliography:[]) }
         let layout = bibliography.child("layout")!
         var entries: [CSLFormattedEntry] = []
@@ -377,13 +396,18 @@ private struct CSLFormatter {
             } else { value = try render(layout,item:item,options:nameDefaults(bibliography)) }
             let empty = value.plain.isEmpty && value.label.plainText().isEmpty
             let omitted = !numbered && empty
+            if style.inputOptions.contains(.historicalFormatting), bibliography["second-field-align"] != nil {
+                let end = value.plain.count
+                let trimmed = value.plain.reversed().prefix(while:{ $0 == " " }).count
+                if trimmed > 0 { splice((end-trimmed)..<end,with:"",in:&value) }
+            }
             previousBibliographyNames = currentBibliographyNames
             renderingBibliography = false
             for index in parts.indices {
-                parts[index].label = CSLUnicodeSuperscripts.publication(parts[index].label)
-                parts[index].body = CSLUnicodeSuperscripts.publication(parts[index].body)
+                parts[index].label = publication(parts[index].label)
+                parts[index].body = publication(parts[index].body)
             }
-            entries.append(.init(id:id,label:CSLUnicodeSuperscripts.publication(value.label),body:CSLUnicodeSuperscripts.publication(value.nodes),citation:CSLUnicodeSuperscripts.publication(try renderCitation([item],linked:false)),parts:parts,isOmitted:omitted,diagnostic:numbered && empty ? .noPrintedForm(citationNumber:numbers[id]!) : nil))
+            entries.append(.init(id:id,label:publication(value.label),body:publication(value.nodes),citation:publication(try renderCitation([item],linked:false)),parts:parts,isOmitted:omitted,diagnostic:numbered && empty ? .noPrintedForm(citationNumber:numbers[id]!) : nil))
         }
         let omittedTargets: Set<String> = linkCitations ? Set(entries.filter(\.isOmitted).map { destination($0.id) }) : []
         if !omittedTargets.isEmpty {
@@ -393,6 +417,9 @@ private struct CSLFormatter {
             rendered = try rendered.map { try walk.nodes($0) }
         }
         return .init(citations:rendered,bibliography:entries)
+    }
+    func publication(_ nodes: [AdocInline]) -> [AdocInline] {
+        CSLUnicodeSuperscripts.publication(nodes,historical:style.inputOptions.contains(.historicalFormatting))
     }
     mutating func registeredOrder(_ ids: [String]) throws -> [String] {
         numbers = Dictionary(uniqueKeysWithValues:ids.enumerated().map { ($0.element,$0.offset+1) })
@@ -754,6 +781,16 @@ private struct CSLFormatter {
                 }
                 guard changed else { break }
                 groups = try ambiguityGroups(order)
+                if style.inputOptions.contains(.historicalFormatting) {
+                    // The historical processor retries higher-priority name
+                    // disambiguation after a conditional exposes new names.
+                    // Those speculative additions decide whether another
+                    // condition is necessary, but do not alter printed names.
+                    let names = expandedNameCounts, given = expandedGivenForms
+                    if addGiven { groups = try expandGivenNames(order,groups:groups) }
+                    if addNames { groups = try expandNames(order,groups:groups) }
+                    expandedNameCounts = names; expandedGivenForms = given
+                }
             }
         }
         if suffixes { assignYearSuffixes(order,groups:groups) }
@@ -1134,7 +1171,7 @@ private struct CSLFormatter {
         let firstNotes = items.map { item -> Int? in
             if probingAmbiguity { return probingNoteReferences ? firstCitedNote[item.id] : nil }
             if recordHistory, let number = item.firstReferenceNoteNumber { return number }
-            guard recordHistory, style.citationClass == .note, noteIndex > 0,
+            guard recordHistory, style.citationClass == .note || style.inputOptions.contains(.historicalFormatting), noteIndex > 0,
                   let first = firstCitedNote[item.id], first < noteIndex else { return nil }
             return first
         }
@@ -1243,7 +1280,10 @@ private struct CSLFormatter {
                 collapsed = true
             } else {
                 if collapsed, let after = style.citation["after-collapse-delimiter"] { separators[position] = after }
-                collapsed = false
+                collapsed = style.inputOptions.contains(.historicalFormatting) && !probingAmbiguity && input[index].citationGroupName.map(historicalCollapsedGroups.contains) == true
+            }
+            if collapsed, style.inputOptions.contains(.historicalFormatting), !probingAmbiguity, let name = input[index].citationGroupName {
+                historicalCollapsedGroups.insert(name)
             }
             previousYear = input[index].citationYear
             let source = items[order[index]]
@@ -1316,7 +1356,7 @@ private struct CSLFormatter {
                 fragment.renderedYearSuffix && fragment.citationYear != nil ? .dateOnly : nil
         }
         for index in fragments.indices {
-            if style.citationClass == .note {
+            if style.citationClass == .note || (style.inputOptions.contains(.historicalFormatting) && style.citation.child("sort") == nil) {
                 if index > 0, let name = groupName(fragments[index]),
                    name == groupName(fragments[index-1]) { groups[groups.count-1].append(index) }
                 else { groups.append([index]) }
@@ -1665,7 +1705,17 @@ private struct CSLFormatter {
         if personalName {
             value.nodes = CSLWordCase.rewrite(value.nodes,edits:CSLNameParts.apostropheEdits(value.plain),protectedCase:&value.protectedCase)
         }
-        if proseTypography { value.nodes = CSLTextTypography.apostrophes(value.nodes) }
+        if proseTypography {
+            value.nodes = CSLTextTypography.apostrophes(value.nodes)
+            if style.inputOptions.contains(.historicalFormatting) {
+                let chars = Array(value.plain)
+                for index in chars.indices.reversed() where chars[index] == " " {
+                    if (index > 0 && chars[index-1] == "«") || (index+1 < chars.count && chars[index+1] == "»") {
+                        splice(index..<(index+1),with:" ",in:&value)
+                    }
+                }
+            }
+        }
         return quoteDepth > 0 || proseTypography ? try quotedInput(value,depth:quoteDepth) : value
     }
     /// Match quote pairs over the visible field, not over individual rich-text
@@ -1710,11 +1760,15 @@ private struct CSLFormatter {
         return result
     }
     // Keep leaf formatting temporaries off every recursive container/macro frame.
-    func variableFragment(_ variable: String, node: CSLNode, item: CSLCitationItem) throws -> CSLFragment {
+    mutating func variableFragment(_ variable: String, node: CSLNode, item: CSLCitationItem) throws -> CSLFragment {
         var result = CSLFragment()
         let variables = variable.split(separator:" ").map(String.init)
         let selected = variables.first { !suppressedVariables.contains($0) && !value($0,item:item,short:node["form"] == "short").isEmpty }
         var text = selected.map { value($0,item:item,short:node["form"] == "short") } ?? ""
+        if node.name == "number", style.inputOptions.contains(.historicalFormatting),
+           let selected, let composite = CSLCompoundNumber.formatted(text,form:node["form"] ?? "numeric",variable:selected,locale:style.localeRules,terms:style.terms) {
+            return .init(nodes:[.text(composite,span:nil)],variable:true,present:true,renderedVariables:[selected])
+        }
         let numericInput = node.name == "number" && CSLNumber(CSLInputMarkup.plain(text)) != nil
         // Interpret source markup before number formatting, so generated
         // locale terms stay literal and source digit/separator fonts survive.
@@ -1732,6 +1786,9 @@ private struct CSLFormatter {
             result = try richLiteral(text,proseTypography: !sortingNames && node.name == "text" && selected.map(CSLTextTypography.proseVariables.contains) == true)
         }
         result.renderedYearSuffix = selected == "year-suffix" && !text.isEmpty
+        if selected == "citation-label", !text.isEmpty, style.inputOptions.contains(.historicalFormatting) {
+            yearSuffixConsumed = true
+        }
         if selected == "locator", quoteDepth == 0 { result = try quotedInput(result,depth:0) }
         if let selected, !sortingNames {
             let plain = result.plain
@@ -1740,6 +1797,9 @@ private struct CSLFormatter {
                 let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
                 let normalize = selected == "locator" || (selected == "page" && (format != nil || style.pageRangeNormalization == .always))
                 edits = CSLPageRanges.edits(plain,format:format,delimiter:try term("page-range-delimiter"),normalize:normalize)
+            }
+            if style.inputOptions.contains(.historicalFormatting), !["page","page-first","locator"].contains(selected), CSLNumber(plain) != nil {
+                edits = CSLPageRanges.edits(plain,format:nil,delimiter:try term("page-range-delimiter"),normalize:true)
             }
             if plain.contains("&"), node.name == "number" || ["page","locator"].contains(selected) {
                 let numeric = node.name == "number" && numericInput
@@ -1782,7 +1842,7 @@ private struct CSLFormatter {
         }
         return result
     }
-    func textFragment(_ node: CSLNode, item: CSLCitationItem) throws -> CSLFragment {
+    mutating func textFragment(_ node: CSLNode, item: CSLCitationItem) throws -> CSLFragment {
         if let variable = node["variable"] { return try variableFragment(variable,node:node,item:item) }
         if let name = node["term"] {
             let text = try term(name,form:node["form"] ?? "long",plural:["true","always"].contains(node["plural"] ?? "false"))
@@ -1813,6 +1873,8 @@ private struct CSLFormatter {
         case "label":
             let variable = node["variable"]!
             let raw = suppressedVariables.contains(variable) ? "" : value(variable,item:item,short:false)
+            if style.inputOptions.contains(.historicalFormatting), variable == "locator",
+               CSLCompoundNumber.hasExplicitLabel(raw) { return .init(variable:true) }
             if !raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
                 let plural = labelPlural(node,contextual:CSLPageFields.isPlural(raw,variable:variable,conjunction:termValue("and",form:"long",plural:false)))
                 let label = try term(variable == "locator" ? item.label : variable,form:node["form"] ?? "long",plural:plural)
@@ -1940,7 +2002,7 @@ private struct CSLFormatter {
             let rule = style.bibliography?["subsequent-author-substitute-rule"] ?? "complete-all"
             let wholeFallback: Bool
             if case .fallback = identity { wholeFallback = true } else { wholeFallback = false }
-            if identity == previousBibliographyNames && (rule == "complete-all" || wholeFallback) {
+            if identity == previousBibliographyNames && (rule == "complete-all" || wholeFallback) && (!style.inputOptions.contains(.historicalFormatting) || wholeFallback) {
                 let marker = style.bibliography!["subsequent-author-substitute"]!
                 result.nodes = [.text(marker,span:nil)]; result.protectedCase = []; storeBibliographyLabel(.init(),in:&result)
                 result.initialTerm = nil; result.closingQuote = nil; result.quoteBeforePunctuation = nil
@@ -1953,7 +2015,7 @@ private struct CSLFormatter {
         guard let identity, let previousIdentity = previousBibliographyNames,
               case .names(let current) = identity, case .names(let previous) = previousIdentity else { return [] }
         let rule = style.bibliography?["subsequent-author-substitute-rule"] ?? "complete-all"
-        if rule == "complete-each" {
+        if rule == "complete-each" || (rule == "complete-all" && style.inputOptions.contains(.historicalFormatting)) {
             return identity == previousIdentity ? current.map { Set($0.indices) } : []
         }
         guard rule == "partial-each" || rule == "partial-first" else { return [] }
@@ -2013,7 +2075,8 @@ private struct CSLFormatter {
         // Collapse only an exact editor/translator selection with identical
         // complete input lists, before any abbreviation or display conversion.
         if variables.count == 2, Set(variables) == ["editor","translator"],
-           lists.count == 2, lists[0].values == lists[1].values {
+           lists.count == 2, lists[0].values == lists[1].values,
+           !style.inputOptions.contains(.historicalFormatting) || !(termValue("editortranslator",form:node.child("label")?["form"] ?? "long",plural:false) ?? "").isEmpty {
             lists = [("editortranslator",lists[0].values,["editor","translator"])]
         }
         if probingAmbiguity && !sortingNames {
@@ -2118,7 +2181,11 @@ private struct CSLFormatter {
             formatted.variable = true; formatted.present = !formatted.empty
             rendered.append(formatted); inverted.append(invert)
         }
-        if !replacing.isEmpty, let marker = style.bibliography?["subsequent-author-substitute"] {
+        if style.inputOptions.contains(.historicalFormatting), replacing.count == rendered.count, !replacing.isEmpty,
+           (style.bibliography?["subsequent-author-substitute-rule"] ?? "complete-all") == "complete-all" {
+            rendered = [.init(nodes:[.text(style.bibliography!["subsequent-author-substitute"]!,span:nil)],variable:true,present:true)]
+            inverted = [false]
+        } else if !replacing.isEmpty, let marker = style.bibliography?["subsequent-author-substitute"] {
             for index in replacing where rendered.indices.contains(index) {
                 rendered[index] = .init(nodes:[.text(marker,span:nil)],variable:true,present:true)
             }
@@ -2129,10 +2196,12 @@ private struct CSLFormatter {
         func needsDelimiter(_ rule: String, count: Int, inverted: Bool) -> Bool {
             rule == "always" || (rule == "contextual" && count > 1) || (rule == "after-inverted-name" && inverted)
         }
-        if abbreviate && useLast {
+        let replacedWholeList = style.inputOptions.contains(.historicalFormatting) && !replacing.isEmpty && replacing.count == values.count &&
+            (style.bibliography?["subsequent-author-substitute-rule"] ?? "complete-all") == "complete-all"
+        if abbreviate && useLast && !replacedWholeList {
             let last = rendered.removeLast()
             list = rendered.isEmpty ? last : join([join(rendered,delimiter:delimiter),plainName(delimiter+"… "),last],delimiter:"")
-        } else if abbreviate {
+        } else if abbreviate && !replacedWholeList {
             list = join(rendered,delimiter:delimiter)
             let rule = node.child("et-al") ?? CSLNode(name:"et-al",attributes:[:])
             let termText = try term(rule["term"] ?? "et-al")
@@ -2318,7 +2387,7 @@ private struct CSLFormatter {
                 } else { throw CSLError("Invalid CSL season in \(item.id).") }
             }
             var values = parts.compactMap { $0.scalar.flatMap(Int.init) }
-            if values.count > 1, let season = CSLSeasons.index(values[1]) { values[1] = 20+season }
+            if values.count > 1, let season = CSLSeasons.index(values[1],historical:style.inputOptions.contains(.historicalFormatting)) { values[1] = 20+season }
             dateValues.append(values)
             var fragments: [CSLFragment] = []
             for rule in rules {
@@ -2329,7 +2398,7 @@ private struct CSLFormatter {
                 }
                 guard index < parts.count, let raw = parts[index].scalar, let number = Int(raw) else { fragments.append(.init()); continue }
                 var text = raw
-                let season = index == 1 ? CSLSeasons.index(number) : nil
+                let season = index == 1 ? CSLSeasons.index(number,historical:style.inputOptions.contains(.historicalFormatting)) : nil
                 let form = rule["form"] ?? (index == 2 ? "numeric" : "long")
                 if index == 0 {
                     if form == "short" {
@@ -2345,11 +2414,17 @@ private struct CSLFormatter {
                     if let season {
                         text = try term(String(format:"season-%02d",season),form:form == "short" ? "short" : "long")
                     } else {
-                        guard (1...12).contains(number) else { throw CSLError("Invalid CSL month in \(item.id).") }
+                        guard (1...12).contains(number) else {
+                            if style.inputOptions.contains(.historicalFormatting) { fragments.append(.init()); continue }
+                            throw CSLError("Invalid CSL month in \(item.id).")
+                        }
                         if form == "long" || form == "short" { text = try term(String(format:"month-%02d",number),form:form) }
                     }
                 }
-                if index == 2 && !(1...31).contains(number) { throw CSLError("Invalid CSL day in \(item.id).") }
+                if index == 2 && !(1...31).contains(number) {
+                    if style.inputOptions.contains(.historicalFormatting) { fragments.append(.init()); continue }
+                    throw CSLError("Invalid CSL day in \(item.id).")
+                }
                 if index == 2 && form == "ordinal" {
                     let month = parts.count > 1 ? parts[1].scalar.flatMap(Int.init) : nil
                     text = style.localeRules.day(number,month:month)
@@ -2510,7 +2585,7 @@ private struct CSLFormatter {
         }
         if let wordForm {
             let enabled = wordForm != .title || CSLWordCase.isEnglish(language:language,defaultLocale:style.root["default-locale"])
-            value.nodes = CSLWordCase.apply(value.nodes,protectedCase:&value.protectedCase,form:enabled ? wordForm : nil,stripPeriods:node["strip-periods"] == "true",locale:caseLocale)
+            value.nodes = CSLWordCase.apply(value.nodes,protectedCase:&value.protectedCase,form:enabled ? wordForm : nil,stripPeriods:node["strip-periods"] == "true",locale:caseLocale,historical:style.inputOptions.contains(.historicalTextCase),additionalStopWords:style.additionalTitleStopWords)
         }
         if node["font-style"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(italic:.off),span:nil)] }
         if node["font-weight"] == "normal" { value.nodes = [.styled(value.nodes,style:.init(bold:.off),span:nil)] }
