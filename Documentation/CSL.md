@@ -1057,9 +1057,11 @@ The interpreter supports:
 - Explicit year/month/day date-part rules, partial dates, literal dates, and
   compact date ranges. Shared year/month fields appear once, and the largest
   differing rendered part selects its `range-delimiter` (en dash by default).
-  Part formatting and locale display order are preserved; unequal-precision
-  endpoints retain their full available fields when selected parts differ and
-  use the same part-specific delimiter selection as equal-precision ranges.
+  Part formatting and locale display order are preserved. Endpoint precision is
+  compared over selected date parts: an omitted day does not prevent year/month
+  compaction. When a selected part is missing from one endpoint, the endpoints
+  retain their full available fields when selected values differ and use the
+  same part-specific delimiter selection as equal-precision ranges.
   When differences occur only in omitted parts, shared selected parts appear
   once: a year-only rendering of `[[2000], [2000, 5]]` is `2000`.
   Source range endpoints and direct/macro chronological sort keys are unchanged.
@@ -4086,6 +4088,25 @@ native PDF output. The pinned corpus remains at 783 passed, 53 mismatch,
 8 unsupported, 1 unadapted and 0 errors; all 845 observations and report metadata
 are identical. No baseline, fixture or comparison-rule changes are needed.
 The full Swift suite passes all 1,681 tests.
+
+Compact finite date ranges now compare endpoint precision over the selected
+date parts, rather than over every stored component. An omitted day no longer
+prevents a shared year from appearing once: a year/month selection of
+`[[2000, 5], [2000, 6, 2]]` renders `May–June 2000`, with the same fonts,
+affix trimming and range-delimiter rules as the equivalent year/month endpoints.
+This works in either endpoint order, localized text/numeric selections and
+structured season codes. A missing selected part still keeps both endpoints'
+full available fields, and a full-date request retains the supplied day.
+Source records and direct/macro chronological keys retain their original meaning.
+
+Five additional Swift Testing regressions exercise both precision orders,
+shared/differing years, localized selections and overrides, season codes, fonts,
+literal delimiters and affixes, truly unequal selected precision, raw projection,
+chronological sort precision, citation sessions and HTML, DocBook, LaTeX and
+native PDF output. The pinned corpus remains at 783 passed, 53 mismatch,
+8 unsupported, 1 unadapted and 0 errors; all 845 observations and report metadata
+are identical. No baseline, fixture or comparison-rule changes are needed.
+The full Swift suite passes all 1,686 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
