@@ -12,7 +12,14 @@ enum CSLDateSort {
 
     static func key(_ endpoints: [[Int]], selected: Set<Int> = [0,1,2]) -> [String] {
         guard let first = endpoints.first, !first.isEmpty else { return [] }
-        if endpoints.allSatisfy({ isOpen($0,endpointCount:endpoints.count) }) { return [] }
+        // Open-bound tags and ignored season components cannot supply a key
+        // when no selected chronological component remains. A real year zero
+        // still counts as a supplied year in a single finite date.
+        guard endpoints.contains(where:{ values in
+            guard !isOpen(values,endpointCount:endpoints.count) else { return false }
+            let seasonal = values.count > 1 && CSLSeasons.index(values[1]) != nil
+            return selected.contains { values.indices.contains($0) && ($0 == 0 || !seasonal) }
+        }) else { return [] }
         // Open bounds have separate tags outside the full finite signed range.
         func parts(_ values: [Int], end: Bool = false) -> [String] {
             if isOpen(values,endpointCount:endpoints.count) { return [end ? "2" : "0","0","0","0"] }

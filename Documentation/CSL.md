@@ -1176,8 +1176,13 @@ The interpreter supports:
   single date before a range. Direct variable keys use all supplied parts;
   date macros use only their rendered parts, including localized `date-parts`
   selections. Season components are ignored for chronological sorting, so they
-  do not impose a hemisphere-specific order. The same rules apply to citation
-  and bibliography sorts in either direction, and source records are unchanged.
+  do not impose a hemisphere-specific order. If a macro selects only ignored
+  season components and no calendar endpoint supplies a selected part, its key
+  is empty and sorts last in either direction. Open-bound tags cannot create a
+  key by themselves. Year-based keys retain the seasonal date's year, and
+  populated composite macros retain their other sort components.
+  The same rules apply to citation and bibliography sorts in either direction,
+  and source records are unchanged.
   Literal date text is not parsed; general EDTF handling remains follow-up work.
 - Ordinal days use locale suffix rules, month gender, whole-number/last-two-digit/
   last-digit matching, and the legacy CSL suffix scheme. Locale ordinal overrides
@@ -4036,6 +4041,27 @@ sessions and HTML, DocBook, LaTeX and native PDF output. The pinned corpus remai
 at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted and 0 errors; all 845
 observations and report metadata are identical. No baseline, fixture or
 comparison-rule changes are needed. The full Swift suite passes all 1,671 tests.
+
+Season-only date sort macros now produce empty keys when no selected
+chronological component remains after ignoring seasons. Previously month-only
+macros produced artificial zero-valued date keys, placing seasonal entries
+before calendar months in ascending sorts and separating them from other missing
+keys. Named seasons and both numeric season-code families now join missing keys
+at the end in either direction; secondary keys and source-order stability apply
+normally. The same check excludes season-associated day components and prevents
+open-bound tags from inventing a populated key. Year-based keys, standalone year
+zero and ranges with a selected calendar endpoint retain their existing keys.
+Composite macros retain their other populated components, and rendered seasonal
+dates remain unchanged.
+
+Five additional Swift Testing regressions exercise both directions, numeric and
+named seasons, selected days, open bounds, standalone year zero, mixed calendar
+endpoints, secondary/stable ordering, year-based keys, composite macros, source
+preservation, citation sessions and HTML, DocBook, LaTeX and native PDF output.
+The pinned corpus remains at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted
+and 0 errors; all 845 observations and report metadata are identical. No baseline,
+fixture or comparison-rule changes are needed. The full Swift suite passes all
+1,676 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
