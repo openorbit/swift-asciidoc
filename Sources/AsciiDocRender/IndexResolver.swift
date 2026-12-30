@@ -111,7 +111,7 @@ class IndexResolver {
         case .text:
             break
             
-        case .strong(let i, _), .emphasis(let i, _), .mono(let i, _), .superscript(let i, _), .subscript(let i, _), .mark(let i, _):
+        case .styled(let i, _, _), .strong(let i, _), .emphasis(let i, _), .mono(let i, _), .superscript(let i, _), .subscript(let i, _), .mark(let i, _):
             visit(inlines: i)
             
         case .link(_, let t, _), .xref(_, let t, _):

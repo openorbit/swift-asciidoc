@@ -127,6 +127,8 @@ private func stripSpans(_ inline: AdocInline) -> AdocInline {
     case .text(let value, _):
         return .text(value, span: nil)
 
+    case .styled(let children, let style, _):
+        return .styled(children.map(stripSpans),style:style,span:nil)
     case .strong(let children, _):
         return .strong(children.map(stripSpans), span: nil)
 

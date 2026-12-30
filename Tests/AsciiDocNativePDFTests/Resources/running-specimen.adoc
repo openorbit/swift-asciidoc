@@ -1,0 +1,64 @@
+= Running text and mirrored pages
+:imagesdir: Images
+:page.masters: {default:{size:"A5",duplex:true,margins:{top:"54pt",bottom:"48pt",inner:"64pt",outer:"32pt"}}}
+:counters: {chapters:{format:"{n}"}}
+:counter-map: {heading:"chapters"}
+
+A small book specimen with section context, Roman page labels, and margins that follow the binding edge.
+
+toc::[]
+
+The first page deliberately has no running header or footer. Contents entries still use the printed page labels and link to their physical destinations.
+
+pagebreak::[]
+
+[[foundations]]
+== Foundations
+
+The *inner margin* is wider than the outer margin. On this verso page it sits on the right, leaving the body aligned farther to the left. footnote:[The note and its return link move with the body frame.]
+
+* A list marker follows its text when the frame moves.
+* The <<running-context>> reference follows the target onto the next recto page.
+
+.Frame geometry
+[cols="1,1",options="header"]
+|===
+| Binding edge | Outer edge
+| 64 points | 32 points
+|===
+
+=== A section reached mid-page
+
+This heading changes the carried section context. It does not replace the header already chosen for this page. The chapter remains Foundations.
+
+pagebreak::[]
+
+[[running-context]]
+=== Running context
+
+A heading at the start of the page supplies the running section immediately. Here the recto header shows this section, while verso pages show the document title.
+
+.The same pipeline, another page
+image::pipeline-a.png[Pipeline,width=180]
+
+The figure, its caption, and all navigation destinations retain their spacing. Mirroring changes the horizontal origin without changing the line measure.
+
+[source,swift]
+----
+let labels = ["v", "vi", "vii", "viii"]
+let side = physicalPage.isMultiple(of: 2)
+----
+
+The _printed label_ does not determine the side of the sheet. This page is physically recto even though its label is vii.
+
+pagebreak::[]
+
+== A second chapter
+
+The top-level heading resets both chapter and section context. Page labels continue through the document. footnote:[Numbering restarts and automatic blank recto pages are later work.]
+
+A return to <<foundations>> checks that local destinations and outline entries share the same mirrored coordinate system as their text.
+
+The default page master supplies one body size for both sides. Headers and footers stay inside the reserved margins and long text receives an ellipsis.
+
+This completes a four-page sample of section-aware running content, generated contents, physical parity, and a continuous Roman sequence.

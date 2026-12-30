@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text" default-locale="en-US">
+  <info><title>Author and date regression</title><id>urn:asciidoc:regression:author-date</id><updated>2026-12-14T00:00:00Z</updated></info>
+  <macro name="author"><names variable="author"><name form="short" and="text"/><substitute><text variable="title"/></substitute></names></macro>
+  <citation><layout prefix="(" suffix=")" delimiter="; "><text macro="author"/><date variable="issued" prefix=", "><date-part name="year"/></date><group prefix=", " delimiter=" "><label variable="locator" form="short"/><text variable="locator"/></group></layout></citation>
+  <bibliography hanging-indent="true" entry-spacing="1"><sort><key variable="author"/><key variable="issued"/></sort><layout suffix="."><names variable="author" suffix=". "><name name-as-sort-order="all" initialize-with="." and="text"/></names><date variable="issued" prefix="(" suffix="). "><date-part name="year"/></date><text variable="title" font-style="italic"/><text variable="publisher" prefix=". "/></layout></bibliography>
+</style>

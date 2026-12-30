@@ -20,52 +20,39 @@ public enum XADAttributeValue: Sendable, Equatable {
         guard let first = trimmed.first, first == "{" || first == "[" else { return nil }
         guard let data = trimmed.data(using: .utf8) else { return nil }
 
-        var options: YYJSONSerialization.ReadingOptions = []
-        options.insert(.json5Allowed)
-
         do {
-            let obj = try YYJSONSerialization.jsonObject(with: data, options: options)
-            return XADAttributeValue.fromJSON(obj)
+            let value = try YYJSONValue(data: data, options: .json5)
+            return XADAttributeValue.fromJSON(value)
         } catch {
             return nil
         }
     }
 
-    static func fromJSON(_ value: Any) -> XADAttributeValue? {
-        switch value {
-        case let dict as [String: Any]:
+    private static func fromJSON(_ value: YYJSONValue) -> XADAttributeValue? {
+        // Read yyjson's type tags directly. Foundation's Any/NSNumber bridge
+        // can make numeric 0/1 look like Bool, and is unnecessary for this tree.
+        if let object = value.object {
             var mapped: [String: XADAttributeValue] = [:]
-            for (key, val) in dict {
-                if let converted = fromJSON(val) {
-                    mapped[key] = converted
-                } else {
-                    return nil
-                }
+            for (key, child) in object {
+                guard let converted = fromJSON(child) else { return nil }
+                mapped[key] = converted
             }
             return .dictionary(mapped)
-        case let array as [Any]:
+        }
+        if let array = value.array {
             var mapped: [XADAttributeValue] = []
             mapped.reserveCapacity(array.count)
-            for val in array {
-                guard let converted = fromJSON(val) else { return nil }
+            for child in array {
+                guard let converted = fromJSON(child) else { return nil }
                 mapped.append(converted)
             }
             return .array(mapped)
-        case let str as String:
-            return .string(str)
-        case let bool as Bool:
-            return .bool(bool)
-        case let int as Int:
-            return .number(Double(int))
-        case let double as Double:
-            return .number(double)
-        case let float as Float:
-            return .number(Double(float))
-        case is NSNull:
-            return .null
-        default:
-            return nil
         }
+        if let string = value.string { return .string(string) }
+        if let boolean = value.bool { return .bool(boolean) }
+        if let number = value.number { return .number(number) }
+        if value.isNull { return .null }
+        return nil
     }
 
 
@@ -97,6 +84,8 @@ package struct AttrEnv {
     private(set) var typedValues: [String: XADAttributeValue]
     private var scopeStack: [ScopeSnapshot]
     let xadOptions: XADOptions
+    // Parser context, restored at section boundaries; never a document attribute.
+    var bibliographySection = false
 
     private struct ScopeSnapshot {
         let values: [String: String?]
@@ -402,6 +391,9 @@ package extension AdocInline {
         case .strong(let inner, let span):
             let mapped = inner.map { $0.applyingAttributes(using: env) }
             return .strong(mapped, span: span)
+
+        case .styled(let inner, let style, let span):
+            return .styled(inner.map { $0.applyingAttributes(using:env) },style:style,span:span)
 
         case .emphasis(let inner, let span):
             let mapped = inner.map { $0.applyingAttributes(using: env) }

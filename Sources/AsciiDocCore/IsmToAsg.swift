@@ -306,6 +306,8 @@ public extension AdocInline {
                 location: span?.toASG()
             ))
 
+        case .styled(let xs, let style, let span):
+            return .span(.init(variant:.styled,form:.constrained,inlines:xs.toASGInlines(),location:span?.toASG(),style:style))
         case .emphasis(let xs, let span):
             return .span(.init(
                 variant: .emphasis,

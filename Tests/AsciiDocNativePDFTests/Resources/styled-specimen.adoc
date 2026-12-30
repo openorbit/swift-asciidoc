@@ -1,0 +1,27 @@
+= A document, styled
+:page.masters: {"default":{"size":"A5","margins":{"top":"18mm","right":"16mm","bottom":"18mm","left":"16mm"},"duplex":false}}
+:style: {"font":{"body":"Noto Serif","heading":"Noto Serif","mono":"Noto Sans Mono"},"size":{"body":"10pt","h1":"22pt","h2":"13pt"},"line":{"leading":1.45},"color":{"text":"#243447","muted":"#586579","accent":"#94552D"}}
+
+This page is rendered through the public document API. Its XAD style sets the body and heading sizes, line leading, and colors. Inline *emphasis*, _a quieter phrase_, and `monospace` still share the measured flow.
+
+== One resolved style
+
+Measurement, pagination, and painting receive the same resolved values. This paragraph uses ten point text and fourteen and a half point leading; the heading above uses thirteen point text.
+
+* A list inherits the body size.
+* Its marker gutter is measured at that size too.
+
+.A small sample
+----
+let result = try renderer.render(document)
+try result.data.write(to: outputURL)
+----
+
+[cols="1,2",options="header"]
+|===
+| Role | Result
+| Body | Ten point serif text
+| Code | Bundled monospace face
+|===
+
+The normal renderer emits just the supplied document. Headers, footers, and column rules are optional caller settings; specimen generation is a separate executable.

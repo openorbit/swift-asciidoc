@@ -1,0 +1,21 @@
+{
+  "badge.png": {
+    "dataFingerprint": "da4bd66c9012adde",
+    "maskFingerprint": "8204e85f8c972cba"
+  },
+  "pipeline-a.png": {
+    "dataFingerprint": "4ae9b94aac7b8bb2"
+  },
+  "pipeline-b.png": {
+    "dataFingerprint": "a806ff7b2c2ecab6"
+  },
+  "portrait.png": {
+    "dataFingerprint": "fe191729034769bb"
+  },
+  "unsupported-16bit.png": {
+    "dataFingerprint": "2a1e953c9f243b85"
+  },
+  "pipeline.jpg": {
+    "dataFingerprint": "680a555918f63723"
+  }
+}

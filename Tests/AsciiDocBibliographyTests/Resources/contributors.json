@@ -1,0 +1,5 @@
+[
+  {"id":"collection","type":"book","title":"Collected studies in document systems","editor":[{"given":"Ada","family":"Gray"},{"given":"Bo","family":"Chen"},{"given":"Cora","family":"Park"}],"issued":{"date-parts":[[2025]]}},
+  {"id":"translation","type":"book","title":"A portable publication guide","translator":[{"given":"Dana","family":"Lind"}],"issued":{"date-parts":[[2024]]}},
+  {"id":"corporate","type":"report","title":"Publication interface requirements","editor":[{"literal":"Standards & Research Group"}],"issued":{"date-parts":[[2026]]}}
+]

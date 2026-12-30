@@ -1,0 +1,13 @@
+= Author-date citations
+:csl-files: ["applicable.json", "references.json"]
+:csl-style: author-date.csl
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+
+== Reading in context
+
+The background studies cite:[paper,book] describe the publication process. The interface description cite:[interface(12–14)] adds an engineering perspective. The bibliography sorts by author, independently of citation order.
+
+[bibliography]
+== Bibliography
+
+bibliography::[]

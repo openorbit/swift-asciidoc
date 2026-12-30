@@ -1,0 +1,64 @@
+= Equations in native PDF
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+:counters: {eq:{start:1,format:"Equation {n}"}}
+:counter-map: {equation:"eq"}
+:objects: {equation:{caption:{position:"bottom",align:"center"}}}
+
+== Inline mathematics
+
+An inline equation such as $e^{i\pi}+1=0$ shares the text baseline. Its superscripts rise above the surrounding words, while $a_i^2+b_j^2=c_k^2$ places subscripts below it.
+
+Fractions need more room: $\frac{x^2+1}{1+\sqrt{y}}$ stays together when the paragraph wraps. The following line starts below its denominator rather than colliding with it. AsciiMath uses the same geometry: asciimath:[sqrt(frac(x_1^2,1+y))].
+
+== Display mathematics
+
+A complete equation is centered in the body region. Its caption stays with it, and references such as <<energy>> use the same object counter as other XAD content.
+
+[[energy]]
+.Mass and energy
+[stem]
+++++
+E=mc^2
+++++
+
+[[quadratic]]
+.The quadratic formula
+[latexmath]
+++++
+x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}
+++++
+
+pagebreak::[]
+
+== Operators and grouping
+
+Sums put their display limits above and below the operator. Integrals retain scripts at the side. Paired delimiters grow to surround a tall fraction.
+
+.A finite sum
+[stem]
+++++
+\sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+++++
+
+.A definite integral
+[stem]
+++++
+\int_0^1 x^2\,dx = \frac{1}{3}
+++++
+
+.Grouping a nested expression
+[stem]
+++++
+\left(\frac{\alpha+\beta}{1+\gamma^2}\right)^2=\frac{(\alpha+\beta)^2}{(1+\gamma^2)^2}
+++++
+
+== Equations in flowing content
+
+Table rows expand for their tallest formula. A note also reserves enough space for its equation.footnote:[For example, stem:[\frac{1}{1+x^2}] has an actual denominator below the baseline.]
+
+[cols="1,2",options="header"]
+|===
+| Syntax | Result
+| LaTeX | stem:[\frac{a_1^2}{1+b}]
+| AsciiMath | asciimath:[sqrt(frac(1,2))]
+|===

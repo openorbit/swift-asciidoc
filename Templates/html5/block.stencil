@@ -52,6 +52,40 @@
     <pre><code>{{ block.textPlain }}</code></pre>
   </div>
 
+{% elif block.kind == "list" and block.isEmptyBibliography %}
+  <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>{% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}</div>
+{% elif block.kind == "list" and block.isCSLBibliography %}
+  <div class="csl-bibliography" {% if block.id %}id="{{ block.id }}"{% endif %}>
+    {% if block.titleHTML %}<p class="block-title">{{ block.titleHTML }}</p>{% endif %}
+    {% if block.hasBibliographyParts or block.hasBibliographyMarginAlignment %}
+    <div style="display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:{% if block.hasBibliographyLabels %}.75em{% else %}0{% endif %}">
+    {% for item in block.items %}
+      <div class="csl-entry" style="display:contents;line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
+      {% if item.bibliographyParts %}
+      {% for part in item.bibliographyParts %}
+        {% if part.fullWidth %}<div class="{% if part.indented %}csl-indent{% elif part.flow %}csl-entry-body{% else %}csl-block{% endif %}" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1 / -1;{% if part.indented %}margin-left:2em;{% endif %}{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>
+        {% elif item.bibliographyMarginAligned %}<div class="csl-margin-row" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1 / -1;position:relative;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}"><span class="csl-left-margin" style="position:absolute;right:calc(100% + .75em);white-space:nowrap">{{ part.label }}</span><div class="csl-right-inline">{{ part.body }}</div></div>
+        {% else %}<div class="csl-left-margin" {% if part.first %}id="{{ item.id }}"{% endif %} style="grid-column:1;text-align:right;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.label }}</div><div class="csl-right-inline" style="grid-column:2;{% if part.last %}padding-bottom:{{ item.bibliographyEntrySpacing }}em{% endif %}">{{ part.body }}</div>{% endif %}
+      {% endfor %}
+      {% else %}
+        {% if item.bibliographyMarginAligned %}<div class="csl-margin-row" id="{{ item.id }}" style="grid-column:1 / -1;position:relative;padding-bottom:{{ item.bibliographyEntrySpacing }}em"><span class="csl-left-margin" style="position:absolute;right:calc(100% + .75em);white-space:nowrap">{{ item.bibliographyLabel }}</span><div class="csl-right-inline">{{ item.principalHTML }}</div></div>
+        {% elif item.bibliographyLabel %}<div class="csl-left-margin" id="{{ item.id }}" style="grid-column:1;text-align:right">{{ item.bibliographyLabel }}</div><div class="csl-right-inline" style="grid-column:2;padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.principalHTML }}</div>
+        {% else %}<div class="csl-entry-body" id="{{ item.id }}" style="grid-column:1 / -1;padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.principalHTML }}</div>{% endif %}
+      {% endif %}
+      </div>
+    {% endfor %}
+    </div>
+    {% else %}
+    <div {% if block.hasBibliographyLabels %}style="display:table;width:100%"{% endif %}>
+    {% for item in block.items %}
+      <div class="csl-entry" id="{{ item.id }}" style="{% if block.hasBibliographyLabels %}display:table-row;{% endif %}line-height:calc(1.5 * {{ item.bibliographyLineSpacing }})">
+        {% if block.hasBibliographyLabels %}<div class="csl-label" style="display:table-cell;text-align:right;padding-right:.75em;padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.bibliographyLabel }}</div>{% endif %}
+        <div class="csl-entry-body" style="{% if block.hasBibliographyLabels %}display:table-cell;{% elif item.bibliographyHangingIndent %}margin-left:1.5em;text-indent:-1.5em;{% endif %}padding-bottom:{{ item.bibliographyEntrySpacing }}em">{{ item.principalHTML }}</div>
+      </div>
+    {% endfor %}
+    </div>
+    {% endif %}
+  </div>
 {% elif block.kind == "list" %}
   <div class="block list-block {% if block.meta.roleClass %}{{ block.meta.roleClass }}{% endif %}" {% if block.id %}id="{{ block.id }}"{% endif %}>
     {% if block.titleHTML %}

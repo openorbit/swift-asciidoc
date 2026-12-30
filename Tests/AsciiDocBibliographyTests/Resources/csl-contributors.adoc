@@ -1,0 +1,24 @@
+= Contributor labels
+:csl-files: contributors.json
+:csl-style: contributors.csl
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+
+== Roles and plurality
+
+The collected studies cite:[collection] have three editors. The short citation keeps the plural label after shortening the names to one followed by et al.
+
+The guide cite:[translation] uses the translator role when no author or editor is present. The interface requirements cite:[corporate] have one corporate editor, whose ampersand stays literal text.
+
+.The label inherits the name variable
+[source,xml]
+----
+<names variable="editor">
+  <label form="verb" suffix=" "/>
+  <name/>
+</names>
+----
+
+[bibliography]
+== Bibliography
+
+bibliography::[]

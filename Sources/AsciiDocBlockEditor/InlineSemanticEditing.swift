@@ -146,7 +146,7 @@ extension AdocInline {
     var visibleText: String {
         switch self {
         case .text(let value, _), .passthrough(let value, _): return value
-        case .strong(let children, _), .emphasis(let children, _), .mono(let children, _),
+        case .styled(let children, _, _), .strong(let children, _), .emphasis(let children, _), .mono(let children, _),
              .mark(let children, _), .superscript(let children, _), .subscript(let children, _):
             return children.map(\.visibleText).joined()
         case .link(_, let children, _), .xref(_, let children, _):
@@ -163,6 +163,7 @@ extension AdocInline {
     var asciiDocSource: String {
         switch self {
         case .text(let value, _): return value
+        case .styled(let children, _, _): return children.map(\.asciiDocSource).joined()
         case .strong(let children, _): return "*\(children.map(\.asciiDocSource).joined())*"
         case .emphasis(let children, _): return "_\(children.map(\.asciiDocSource).joined())_"
         case .mono(let children, _): return "`\(children.map(\.asciiDocSource).joined())`"
@@ -190,6 +191,8 @@ extension AdocInline {
             guard NSMaxRange(range) <= (value as NSString).length else { return nil }
             return .text((value as NSString).replacingCharacters(in: range, with: replacement), span: nil)
 
+        case .styled(let children, let style, _):
+            return replacingChildren(children,range:range,replacement:replacement) { .styled($0,style:style,span:nil) }
         case .strong(let children, _):
             return replacingChildren(children, range: range, replacement: replacement) { .strong($0, span: nil) }
         case .emphasis(let children, _):
@@ -245,6 +248,8 @@ extension AdocInline {
             }
             return result
 
+        case .styled(let children, let style, _):
+            return wrappingChildren(children,range:range,markup:markup) { [.styled($0,style:style,span:nil)] }
         case .strong(let children, _):
             return wrappingChildren(children, range: range, markup: markup) { [.strong($0, span: nil)] }
         case .emphasis(let children, _):

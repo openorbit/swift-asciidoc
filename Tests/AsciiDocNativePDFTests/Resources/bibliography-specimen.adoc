@@ -1,0 +1,50 @@
+= Bibliographies and citations
+:page.masters: {default:{size:"A4",margins:{top:"18mm",bottom:"18mm",left:"18mm",right:"18mm"}}}
+
+== References in context
+
+See <<knuth:1984>> and <<lamport,LaTeX: a document preparation system>>. These forward citations resolve before layout. Repeating <<knuth:1984>> uses the same destination.
+
+Compare the numeric label <<lamport>> with the descriptive label <<bringhurst>>.
+
+[cols="1,2",options="header"]
+|===
+| Topic | Reading
+| Typesetting | <<knuth:1984>>
+| Document preparation | <<lamport>>
+| Typography | <<bringhurst>>
+|===
+
+Notes can cite the same works.footnote:[For the typographic background, see <<bringhurst>>. Citation links remain live inside notes.]
+
+[bibliography]
+== Bibliography
+
+* [[[knuth:1984,Knuth 1984]]] Donald E. Knuth. _The TeXbook_. Addison-Wesley, 1984. The first volume of _Computers & Typesetting_: a practical guide to mathematical documents.
+* [[[lamport,2]]] Leslie Lamport. _LaTeX: A Document Preparation System_. Second edition. Addison-Wesley, 1994. A structured approach to document preparation, with logical markup for chapters, equations, references, and indexes.
+* [[[bringhurst,Bringhurst]]] Robert Bringhurst. _The Elements of Typographic Style_. Fourth edition. Hartley & Marks, 2012. A reference for the proportions, rhythm, and detailed decisions that make long-form reading comfortable.
++
+This continuation paragraph is part of the same entry. It uses the same hanging indent without repeating the label, and can link to https://en.wikipedia.org/wiki/The_Elements_of_Typographic_Style[additional publication information].
+* [[[unicode,Unicode]]] The Unicode Consortium. _The Unicode Standard_. https://www.unicode.org/versions/[Versions and publication data]. Character identifiers such as `U+00C5` remain searchable in the PDF, alongside names such as Ångström and Müller.
+* An unanchored recommendation can appear in the same list. It shares the text column and keeps its source position, without acquiring an invented key or label.
+
+pagebreak::[]
+
+=== Further reading
+
+A subsection inherits the bibliography style. Its labels are measured together within this list. Ordinary citations, including <<knuth:1984>> and <<iso>>, still resolve across the page boundary.
+
+* [[[iso,ISO 32000]]] International Organization for Standardization. _Document management: Portable document format_. ISO 32000. The PDF specification describes the graphics model, embedded fonts, annotations, destinations, and document navigation used by this renderer.
+* [[[w3c,W3C]]] World Wide Web Consortium. _Extensible Markup Language (XML) 1.0_. Fifth edition, 2008. https://www.w3.org/TR/xml/[W3C Recommendation]. XML provides a useful interchange representation for semantic documents and for external publication pipelines.
+* [[[docbook,DocBook]]] Norman Walsh. _DocBook 5: The Definitive Guide_. O'Reilly Media. https://tdg.docbook.org/[Online reference]. A vocabulary for books, articles, and technical documentation, including bibliographies, cross-references, and structured front matter.
++
+Bibliographic data and final page layout have separate responsibilities. An import layer can eventually supply structured records and citation labels; the PDF renderer places the resulting semantic entries, measures their labels, and preserves their links.
+* [[[asciidoc,AsciiDoc]]] Eclipse AsciiDoc. _AsciiDoc Language Documentation_. https://docs.asciidoctor.org/asciidoc/latest/sections/bibliography/[Bibliography syntax]. Triple-bracket anchors provide a reference key and an optional label; a bibliography section can contain more than one list.
+
+== After the bibliography
+
+This ordinary section ends the inherited bibliography style. References to <<iso>> and <<docbook>> remain clickable, while the list below uses normal bullet markers.
+
+* Keep the authored order.
+* Preserve every entry and link.
+* Let the renderer measure the layout.

@@ -1,0 +1,83 @@
+= A document and its registries
+:imagesdir: Images
+:page.masters: {"default":{"size":"A4","margins":{"top":"22mm","right":"18mm","bottom":"20mm","left":"18mm"},"duplex":false}}
+:counters: {section:{within:"doc",start:1,format:"Section {n}"},figure:{within:"doc",start:1,format:"Figure {n}"},sample:{within:"section",start:1,format:"Listing {n}"},table:{within:"doc",start:1,format:"Table {n}"},requirement:{within:"doc",start:100,format:"R{n}"}}
+:counter-map: {heading:"section",figure:"figure",listing:"sample",table:"table",requirements:"requirement"}
+:counter-placement: {heading:"prefix","figure-caption":"prefix","listing-caption":"prefix","table-caption":"prefix"}
+:objects: {listing:{label:{show:false}}}
+
+toc::[]
+
+listof::figure[]
+
+listof::listing[]
+
+listof::table[]
+
+listof::requirements[title=Requirements]
+
+pagebreak::[]
+
+== Measuring the content
+
+The generated lists come from one registry. Sections, figures, listings, tables, and an authored collection retain independent counter policies. Every entry links to its final position and displays its final page number.
+
+[[flow-figure]]
+.Measuring before painting
+image::pipeline-a.png[Teal bars,240pt]
+
+=== Keeping semantic identities
+
+The source caption is still authored text. Its visible figure label comes from the figure counter. Cross-references use the same registry-derived label: xref:flow-figure[].
+
+.A short source sample
+----
+let result = try renderer.render(document)
+try result.data.write(to: outputURL)
+----
+
+The listing counter still exists when its visible caption label is hidden by the object policy. It therefore appears in the list of listings.
+
+.A measured table
+[cols="1,2",options="header"]
+|===
+| Item | Policy
+| Figure | Document counter
+| Listing | Section counter
+|===
+
+[collect=requirements,order=2]
+Preserve the authored order when assigning counters.
+
+[collect=requirements,order=1]
+Sort the generated collection by its explicit order.
+
+pagebreak::[]
+
+== Painting the result
+
+The figure and table counters continue across chapters. The listing counter resets at this top-level section, as defined by its XAD scope. Numbering is assigned once before the page-resolution passes.
+
+.A transparent badge
+image::badge.png[Badge,64pt]
+
+.Another source sample
+----
+// A new section, so the listing sequence starts again.
+let page = layout.pageCount
+----
+
+.Another measured table
+[cols="1,2",options="header"]
+|===
+| Role | Result
+| Counter | Stable label
+| Pagination | Final destination
+|===
+
+=== Checking the stable result
+
+Adding generated content can move the targets it describes. Layout therefore repeats until the target positions and entry geometry stabilize and every displayed page number matches its destination. A bounded pass limit prevents unresolved output.
+
+[collect=requirements,order=3]
+Keep page references consistent with the final layout.

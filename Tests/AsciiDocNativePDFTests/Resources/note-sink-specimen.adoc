@@ -1,0 +1,24 @@
+= Notes by chapter
+:page.masters: {default:{size:"A5",margins:{top:"48pt",bottom:"42pt",left:"30pt",right:"30pt"}}}
+:counters: {notes:{within:"section",start:0,format:"({n})"}}
+:counter-map: {footnote:"notes"}
+
+A forward named reference in the preamblefootnote:shared[] belongs to the preamble's numbering scope and collection.
+
+toc::[]
+
+== First chapter
+
+The definition arrives herefootnote:shared[The definition is shared, but section-scoped numbering assigns one identity per scope. This note contains *bold*, _italic_, `code`, and https://example.com[a source link]. Its number links back to the first reference in this collection.]. Its chapter begins again at zero.
+
+=== A nested section
+
+A repeated referencefootnote:shared[] shares the chapter's entry. A new notefootnote:[Nested sections remain inside the same top-level counter scope. This note takes the next value rather than resetting at every heading. The chapter sink collects the complete subtree, while the generated contents retains only semantic section headings. Both the displayed marker and the entry label use the configured format.] advances that chapter's counter.
+
+pagebreak::[]
+
+== Second chapter
+
+A new anonymous notefootnote:[The second chapter restarts the note counter at zero.] takes zero here. The named notefootnote:shared[] takes the next value in this scope, even though its definition first appeared earlier.
+
+The literal XAD chapter sink selects top-level section endnotes. Each collection sorts its own entries by number, and every reference targets the entry for its numbering scope. The shared body is emitted once per scope; its definition is not copied into generated contents.

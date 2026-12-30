@@ -1,0 +1,35 @@
+= Notes, collected
+:page.masters: {default:{size:"A5",margins:{top:"48pt",bottom:"42pt",left:"30pt",right:"30pt"}}}
+:imagesdir: Images
+
+Preamble notes have their own collection in section modefootnote:[This note belongs to the preamble. In document mode it joins the final collection instead.]. Both placements retain the same source numbering.
+
+toc::[]
+
+== Evidence
+
+A named reference may precede its definitionfootnote:shared[]. The reference links to the selected collection, while the entry's number returns to the first reference in that collection.
+
+The definition arrives herefootnote:shared[The shared note contains *bold*, _italic_, and `monospace` text, https://example.com[a source link], and xref:second[a forward section reference]. Named reuse keeps this number throughout the document.]. It is collected once in document mode, or once in each top-level section that references it.
+
+=== A longer note
+
+A long entryfootnote:[An endnote is part of the ordinary document flow. Its number occupies a measured gutter, and its body wraps to the text edge shared by the other entries in its collection. The first entry lines remain together, and later fragments follow the same widow and orphan rules as prose. The number is painted only once, while the body's styles and links retain their final positions. Source text remains in order when the entry crosses into the next column or page. The collection is inserted after semantic numbering and local reference labels have resolved. This prevents a generated contents pass from incrementing the source counters or creating additional notes. A section collection includes its nested subsections, so a note here remains with the complete Evidence section rather than creating a separate collection for every heading. Authored trailing page breaks remain after that collection and continue to advance the next section. A document collection instead follows all body content. These two policies share the same definitions and occurrence identities, but each reference points to the entry selected for its scope. The layout records every entry's source runs, rendered line indices, heading, scope, and reference IDs so that an independent PDF reader can verify complete source coverage and the final link destinations.] demonstrates normal text flow across a region boundary. This subsection belongs to the Evidence collection.
+
+pagebreak::[]
+
+[[second]]
+== Objects and reuse
+
+This section reuses the named notefootnote:shared[]. In section mode its local entry links back here; document mode keeps one shared entry for all of its references.
+
+[cols="1,2",options=header]
+|===
+| Object | Evidence
+| Table | A body cell can carry a notefootnote:[The table reference joins its section's collection. The row still uses its ordinary padding and repeated-header policy.].
+|===
+
+.Caption with a collected notefootnote:[The figure caption keeps its superscript reference, while its note body joins the selected collection. The picture no longer needs a note reservation at the bottom of its region.]
+image::badge.png[Transparent badge,width=100]
+
+The final body paragraph stays before the document collection. Synthetic Notes headings do not acquire semantic section counters or entries in the generated contents.

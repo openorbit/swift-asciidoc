@@ -25,17 +25,23 @@ func parseDirectivePayload(_ payload: String) -> (target: String, body: String?)
     )
 }
 
-func parseMacroAttributeList(_ body: String) -> [String: String] {
+func parseMacroAttributeList(_ body: String, positionalNames: [String] = []) -> [String: String] {
     var result: [String: String] = [:]
     var current = ""
     var inQuotes = false
     var quoteChar: Character? = nil
+    var escaped = false
+    var position = 0
 
     func flush() {
         let part = current.trimmingCharacters(in: .whitespacesAndNewlines)
         current = ""
-        guard !part.isEmpty else { return }
-        if let eq = part.firstIndex(of: "=") {
+        guard !part.isEmpty else {
+            if !positionalNames.isEmpty { position += 1 }
+            return
+        }
+        let quotedPositional = !positionalNames.isEmpty && (part.first == "\"" || part.first == "'")
+        if let eq = part.firstIndex(of: "="), !quotedPositional {
             let key = part[..<eq].trimmingCharacters(in: .whitespacesAndNewlines)
             let valueStart = part.index(after: eq)
             var value = part[valueStart...].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -48,14 +54,26 @@ func parseMacroAttributeList(_ body: String) -> [String: String] {
                 result[String(key)] = String(value)
             }
         } else {
-            result[part] = ""
+            if position < positionalNames.count {
+                var value = part
+                if value.count >= 2, (value.first == "\"" && value.last == "\"") || (value.first == "'" && value.last == "'") {
+                    value = String(value.dropFirst().dropLast())
+                }
+                // Explicit named values take precedence over positional ones.
+                if result[positionalNames[position]] == nil { result[positionalNames[position]] = value }
+                position += 1
+            } else {
+                result[part] = ""
+            }
         }
     }
 
     for ch in body {
         if inQuotes {
+            if escaped { current.append(ch); escaped = false; continue }
             if ch == "\\" {
                 current.append(ch)
+                escaped = true
                 continue
             }
             if let currentQuote = quoteChar, ch == currentQuote {
@@ -253,11 +271,20 @@ extension AdocParser {
         it: inout TokenIter,
         env: inout AttrEnv,
         warnings: inout [AdocWarning],
+        stopBeforeMetadata: Bool = false,
         stop: (Token) -> Bool
     ) -> [AdocBlock] {
         var blocks: [AdocBlock] = []
 
         while let tok = it.peek(), !stop(tok) {
+            if stopBeforeMetadata {
+                // A sibling/ancestor section may begin with an anchor, role,
+                // title, or attribute list. Leave that metadata for its caller
+                // so the section is parsed after the current scope has closed.
+                var upcoming = it
+                _ = consumeBlockMeta(it: &upcoming, env: env)
+                if let next = upcoming.peek(), stop(next) { break }
+            }
             let before = it.index
 
 
@@ -372,24 +399,62 @@ extension AdocParser {
             }
         }
 
-        var inner: AdocBlock?
-
-        // Lists / DLists: handled up front, since they consume multiple lines
-        switch tok.kind {
-        case .atxSection(let level, let titleRange):
+        // Section recursion must not retain the large dispatch frame used by
+        // leaf/container blocks on every heading level (notably in debug builds).
+        if case .atxSection(let level, let titleRange) = tok.kind {
             if let section = parseSection(from: tok, level: level, titleRange: titleRange,
-                                          it: &it, env: &env, warnings: &warnings) {
+                                          it: &it, env: &env, warnings: &warnings,
+                                          bibliographyStyle: meta.primaryStyle == "bibliography" || meta.roles.contains { $0.lowercased() == "bibliography" }) {
                 var block = AdocBlock.section(section)
                 meta.applyMeta(to: &block)
                 return block;
             } else {
                 return nil
             }
+        }
+        return parseNonSectionBlock(from: tok, meta: meta, it: &it, env: &env, warnings: &warnings)
+    }
+
+    private func parseNonSectionBlock(
+        from tok: Token,
+        meta: AdocBlockMeta,
+        it: inout TokenIter,
+        env: inout AttrEnv,
+        warnings: inout [AdocWarning]
+    ) -> AdocBlock? {
+        // Math fences contain raw source, including blank lines, metadata-like
+        // lines, and TeX commands. Do not send their body through inline parsing.
+        if let style = meta.primaryStyle, let mathKind = AdocMathKind(macroName: style),
+           case .blockFence(.passthrough, let length) = tok.kind {
+            it.consume()
+            var lines: [String] = []
+            var end = tok
+            var closed = false
+            while let next = it.peek() {
+                end = next; it.consume()
+                if case .blockFence(.passthrough, let closeLength) = next.kind, closeLength == length {
+                    closed = true; break
+                }
+                lines.append(it.rawLineText(of: next))
+            }
+            if !closed { warnings.append(.init(message: "Unterminated math block.", span: tok.range)) }
+            var block = AdocBlock.math(.init(kind: mathKind, body: lines.joined(separator: "\n"),
+                display: true, span: spanFromTokens(start: tok, end: end, it: it)))
+            meta.applyMeta(to: &block)
+            return block
+        }
+        var inner: AdocBlock?
+
+        // Lists / DLists: handled up front, since they consume multiple lines.
+        switch tok.kind {
         case .listItem:
             if let (key, listKind) = listDispatchInfo(from: tok) {
                 var stack: [ListMarkerKey] = [key]
-                let isBibliography = meta.primaryStyle == "bibliography"
-                if let list = parseList(
+                let unordered: Bool
+                if case .unordered = listKind { unordered = true } else { unordered = false }
+                let isBibliography = meta.primaryStyle == "bibliography" || meta.roles.contains { $0.lowercased() == "bibliography" } ||
+                    (env.bibliographySection && meta.primaryStyle == nil && unordered)
+                if var list = parseList(
                     for: key,
                     listKind: listKind,
                     it: &it,
@@ -398,6 +463,7 @@ extension AdocParser {
                     stack: &stack,
                     bibliographyStyle: isBibliography
                 ) {
+                    if isBibliography { list.meta.attributes["style"] = "bibliography" }
                     inner = .list(list)
                 } else {
                     // Make sure we always progress to avoid infinite loops
@@ -680,7 +746,8 @@ extension AdocParser {
                      }
                  }
 
-                 let macroAttrs = parseMacroAttributeList(payloadParts.body ?? "")
+                 let macroAttrs = parseMacroAttributeList(payloadParts.body ?? "",
+                     positionalNames: name == "image" ? ["alt", "width", "height"] : [])
                 let macro = AdocBlockMacro(
                      name: name,
                      target: payloadParts.target,

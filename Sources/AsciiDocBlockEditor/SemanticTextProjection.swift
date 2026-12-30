@@ -268,7 +268,7 @@ enum AdocSemanticProjectionBuilder {
             switch node {
             case .text(let value, _), .passthrough(let value, _):
                 result.append(NSAttributedString(string: value, attributes: baseStyle.attributes))
-            case .strong(let children, _), .emphasis(let children, _), .mono(let children, _),
+            case .styled(let children, _, _), .strong(let children, _), .emphasis(let children, _), .mono(let children, _),
                  .mark(let children, _), .superscript(let children, _), .subscript(let children, _):
                 appendInlineNodes(children, baseStyle: baseStyle, referenceHooks: referenceHooks, to: result)
             case .link(_, let children, _), .xref(_, let children, _):

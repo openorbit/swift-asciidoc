@@ -1,0 +1,135 @@
+= Code in the flow
+:page.masters: {"default":{"size":"A4","margins":{"top":"22mm","right":"18mm","bottom":"20mm","left":"18mm"},"duplex":false}}
+
+Verbatim content shares the page flow with ordinary prose. This specimen keeps *indentation*, _blank lines_, and repeated spaces while measuring text in the embedded `monospace` face. Long source lines wrap visually without becoming new source lines.
+
+.A small batch processor
+[source,swift]
+----
+struct Entry {
+    let identifier: String
+    let heading: String
+    let body: [String]
+}
+
+struct BatchResult {
+    var accepted: [Entry] = []
+    var rejected: [String] = []
+    var notes: [String] = []
+}
+
+func process(
+    entries: [Entry],
+    allowedIdentifiers: Set<String>
+) -> BatchResult {
+    var result = BatchResult()
+    var seen: Set<String> = []
+
+    for entry in entries {
+        guard !entry.identifier.isEmpty else {
+            result.rejected.append("An entry has no identifier.")
+            continue
+        }
+
+        guard allowedIdentifiers.contains(entry.identifier) else {
+            result.rejected.append("Identifier is outside the selected batch: " + entry.identifier)
+            continue
+        }
+
+        guard seen.insert(entry.identifier).inserted else {
+            result.rejected.append("Repeated identifier: " + entry.identifier)
+            continue
+        }
+
+        let heading = entry.heading.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !heading.isEmpty else {
+            result.rejected.append("A heading is required for entry " + entry.identifier)
+            continue
+        }
+
+        let body = entry.body.filter { line in
+            !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+
+        if body.isEmpty {
+            result.notes.append("Entry " + entry.identifier + " has a heading but no body.")
+        }
+
+        let accepted = Entry(
+            identifier: entry.identifier,
+            heading: heading,
+            body: body
+        )
+        result.accepted.append(accepted)
+    }
+
+    result.accepted.sort { lhs, rhs in
+        lhs.identifier < rhs.identifier
+    }
+
+    return result
+}
+
+func summary(_ result: BatchResult) -> String {
+    let accepted = result.accepted.count
+    let rejected = result.rejected.count
+    let notes = result.notes.count
+
+    return "Accepted: \(accepted), rejected: \(rejected), notes: \(notes)."
+}
+
+// Inline-looking text stays verbatim:
+let notation = "*literal stars* and _literal underscores_"
+let address = "https://example.invalid/a/long/path/that/must/wrap/without/losing/characters"
+----
+
+The caption stays with the start of the listing. Every shaded fragment has its own padding, and a small top-edge tick identifies a block continued from another region. Small bent arrows in the text gutter identify soft-wrapped source lines.
+
+.Aligned literal data
+....
+name	state	count
+alpha	ready	4
+beta	waiting	12
+
+    spaces remain visible
+    *not bold*  _not italic_
+
+workspace/
+    incoming/
+        entry-one.adoc
+        entry-two.adoc
+    reviewed/
+        accepted.adoc
+    output/
+        report.pdf
+        metrics.json
+
+[batch]
+name     = selected records
+mode     = review
+workers  = 4
+
+[output]
+format   = pdf
+fonts    = embedded
+columns  = 2
+
+[checks]
+geometry = enabled
+text     = enabled
+source   = preserved
+....
+
+* Code can also belong to a list item.
++
+[source,swift]
+----
+if entry.body.isEmpty {
+    print("No body for " + entry.identifier)
+}
+----
++
+This continuation paragraph returns to the item's text edge, outside the code padding. The next sibling receives its own marker.
+* Return to normal list text.
+
+The final paragraph leaves both the list and the code blocks. It uses the full column width again, with no inherited code padding or monospace formatting.

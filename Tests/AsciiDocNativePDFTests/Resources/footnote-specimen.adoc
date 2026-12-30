@@ -1,0 +1,41 @@
+= Notes in the flow
+:imagesdir: Images
+
+== References and definitions
+
+A reference can precede its definitionfootnote:shared[]. The marker is measured as superscript text, and the note reserves room in this column before the reference is accepted.
+
+An anonymous notefootnote:[This is an anonymous note with *bold*, _italic_, and `monospace` text. It wraps with a hanging indent, using the same fonts for measurement and painting.] demonstrates styled content. The body remains clear of the note area and its separating rule.
+
+Here is the named definitionfootnote:shared[This named note is numbered at its first reference. It appears once in each region that references it; its number links back to the first reference in that region.]. Repeated referencesfootnote:shared[] share one body in the current region.
+
+* A list item can carry a notefootnote:[The note belongs to the body column, rather than inheriting the list item's hanging indent.].
+* The following item remains part of the list and keeps its normal marker.
+
+[cols="1,2",options=header]
+|===
+| Object | Evidence
+| Table row | A measured cellfootnote:[A table note travels with its atomic row. Header rows can repeat, while notes in those headers are rejected until their continuation policy is defined.].
+|===
+
+columnbreak::[]
+
+== Reuse in another region
+
+The shared note appears againfootnote:shared[] in this region. A fresh anonymous notefootnote:[For background, see https://example.com[the linked source] and xref:final[the final section]. These annotations are measured inside the note body.] can itself contain a link and a forward cross-reference.
+
+.Caption with a notefootnote:[This figure's caption and note reserve their space together. The original PNG retains its transparency.]
+image::badge.png[Transparent badge,width=120]
+
+Ordinary prose continues below the figure. The lower note area is independent of the adjacent column, so a note here does not shorten text in a different region.
+
+A long paragraph explores the distinction between the principal reading flow and its supporting notes. Each reference introduces a local reservation, and only the reference lines accepted into a region contribute to that reservation. A reference that no longer fits moves with its note, while earlier lines can remain where they are. This avoids reserving empty note space in columns that contain no references.
+
+pagebreak::[]
+
+[[final]]
+== Across a page boundary
+
+The same named note retains its numberfootnote:shared[] across the page boundary. An additional notefootnote:[A note at the end of the document is flushed with the final body region. Its last line stays above the bottom margin, and the footer stays outside the note sink.] checks the final-region flush.
+
+Short notes stay intact. Long notes continue into subsequent regions, with their first fragment beside the reference. Chapter endnotes and the XAD layout DSL's full sink-placement policy remain later work.

@@ -1,0 +1,40 @@
+= Lists in the flow
+:page.masters: {"default":{"size":"A4","margins":{"top":"22mm","right":"18mm","bottom":"20mm","left":"18mm"},"duplex":false}}
+
+A list belongs to the same measured flow as ordinary prose. This specimen combines numbering, nested bullets, and continuation paragraphs in two columns. Its markers occupy a separate gutter, while the words share a stable text edge.
+
+== A useful sequence
+
+[start=8]
+. Begin with *semantic content*. The list starts at eight so that its markers soon change from one digit to two.
+. Measure the entire sequence before wrapping. The widest marker determines a shared gutter for every sibling item.
+. Keep the text edge steady. A longer number grows into the gutter rather than pushing only its own paragraph to the right.
++
+This second paragraph belongs to the same item. It aligns with the principal text and has no repeated number. Inline `code` and _emphasis_ remain available here.
+. Continue with a short instruction and a nested list.
+** A child gets its own gutter inside the parent's text region.
+** Its wrapped lines keep the same inset. A long explanation remains readable because continuation lines never slide underneath the bullet.
+*** A third level demonstrates that indentation follows the hierarchy rather than a fixed page coordinate.
+. Return to the parent's text edge for the next sibling.
+
+== One item can travel
+
+* The next item is deliberately long. A list item is not an indivisible box: its principal paragraph can continue through the remaining column space, enter the next column, and eventually reach another page. The bullet stays with its first line and is painted once. The rest of the text keeps its hanging indent wherever the item continues. The page compositor uses the narrower text region for every candidate line, including lines containing styled phrases or a word wider than the available measure. It does not measure a full-width paragraph and then shift it sideways. That distinction matters because an indentation changes the places where words wrap. It also means the flow can retain the original reading order while each region receives only the lines that fit. The same item can therefore cross a boundary without acquiring another bullet, losing a word, or invading the adjacent column. A continuation needs no invisible padding copied from the preceding page. Its position comes from the current column origin plus the item's measured inset. When the remaining paragraph would leave one line on its own, the compositor moves another line with it. These small rules make a long item behave like a paragraph with a marker, while keeping the hierarchy available for later layout work.
++
+This continuation paragraph remains part of that travelling item. Its first line starts at the same text edge, and its following lines follow the same measure. It can contain *bold text*, _italic text_, and `monospace` without affecting the marker's ownership. A reader should be able to select the whole passage and recover the same words in order.
+* A short sibling follows the long item. Its bullet returns, and its text uses the same inset.
+
+== An independent sequence
+
+. A new ordered list starts at one, independent of the earlier list.
+.. A nested ordered list also begins at one.
+.. A second nested instruction follows the first.
+. The parent numbering resumes at two.
+
+== Checks worth keeping
+
+* Marker ownership follows the item. A bullet belongs to its principal paragraph, while a continuation belongs to the same item without introducing another bullet. Nested children carry their own markers and retain their own text edges. Returning to a sibling restores the parent's indentation automatically.
+* The gutter is measured for the whole list. A three-digit number should not force only its own text farther into the column. Its siblings reserve the same space, even when their markers are shorter. A nested list makes that calculation again inside the available parent region.
+* The PDF must agree with the recorded flow. Extracted words should remain in source order, every marker should appear once, and no painted word should cross the column boundary. These checks complement the rendered specimen: a plausible page alone does not establish that its text is complete or correctly associated with its marker.
+
+The final paragraph leaves every list. It returns to the full column width and checks that indentation does not leak into unrelated text. The recorded layout identifies each item's marker, depth, and text bounds so those properties can be checked against the PDF itself.
