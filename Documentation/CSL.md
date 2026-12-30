@@ -1836,7 +1836,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 800 passes, 36 mismatches, 8 unsupported, 1 unadapted, and 0 unexpected
+baseline is 806 passes, 35 mismatches, 3 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -4138,6 +4138,32 @@ additional adapter regression verifies that the historical page behavior runs
 inside the formatter and that wrong dash punctuation still fails comparison.
 The full Swift suite passes all 1,691 tests, and a fresh normal conformance run
 matches the reviewed baseline.
+
+The conformance adapter now ports the upstream runner's registration protocol:
+missing item IDs use its JavaScript `"undefined"` cache key, the last record wins
+for duplicate keys, and deduplicated registration retains the last occurrence's
+position. Production imports still require valid explicit IDs. Null, empty and
+control-character IDs remain rejected, and retained records retain normal type
+validation. The adapter follows the
+[runner cache](https://github.com/Juris-M/citeproc-test-runner/blob/b1e72d5cb1363b7f4abbe1f6546c9e2c443db726/lib/sys.js)
+and [registry](https://github.com/zotero/citeproc-js/blob/faa2816a94bf2d7e2c03fa9cecad298622ac86d8/src/registry.js)
+semantics without copying or executing their code. Three newly adapted fixtures
+pass; two expose previously hidden apostrophe-rendering mismatches.
+
+The adapter also supplies a project-authored historical English locale overlay
+through the ordinary locale XML API for `en`/`en-US`. Singular short translator
+and editor/translator terms use `tran.` and `ed. & tran.`, with their existing
+plural forms. In-style overrides still win, other locales are unchanged, and
+normal library English terms retain their current spellings. This resolves three
+additional name/role-label mismatches. Fixture input/style bytes and the HTML
+comparison rules remain unchanged.
+
+The suite reaches 806 passes, 35 mismatches, 3 unsupported, 1 unadapted and
+0 errors, retaining all 800 previous passes. Three adapter regressions cover
+registration handles, numeric/string duplicate keys, replacement order,
+collisions and retained validation. Two more cover historical term data,
+plurality, in-style override precedence and isolation from other languages and
+normal library defaults. All 17 adapter tests pass.
 
 Upstream fixtures are not bundled as package/runtime resources.
 

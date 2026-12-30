@@ -28,6 +28,60 @@ struct CSLConformanceAdapterTests {
         #expect(try CSLHTMLComparison.canonical("1-3") != CSLHTMLComparison.canonical("1–3"))
     }
 
+    @Test func upstreamMissingIDsUseTheUndefinedRegistrationHandleOnlyInTheAdapter() throws {
+        let fields: [String:CSLValue] = ["type":.string("book"),"title":.string("A")]
+        #expect(throws:CSLError.self) { try CSLItem(fields:fields) }
+        let input: [CSLValue] = [.object(fields)]
+        let registered = try CSLConformance.registeredItems(input)
+        #expect(registered.map(\.id) == ["undefined"])
+        #expect(input == [.object(fields)])
+        #expect(CSLConformance.run(id:"input_missingID",data:try fixture(expected:"A",item:fields)).status == .passed)
+        let null = fields.merging(["id":.null],uniquingKeysWith:{ _,new in new })
+        #expect(CSLConformance.run(id:"input_nullID",data:try fixture(expected:"A",item:null)).status == .unsupported)
+    }
+
+    @Test func upstreamCacheReplacementAndDuplicateRegistrationKeepTheLastOccurrenceOrder() throws {
+        func record(_ id: CSLValue, _ title: String) -> CSLValue {
+            .object(["id":id,"type":.string("book"),"title":.string(title)])
+        }
+        let input = [record(.number(1),"Old"),record(.string("two"),"Middle"),record(.string("1"),"Replacement")]
+        let registered = try CSLConformance.registeredItems(input)
+        #expect(registered.map(\.id) == ["two","1"])
+        #expect(registered.map { $0["title"]?.string } == ["Middle","Replacement"])
+        let expected = "<div class=\"csl-bib-body\"><div class=\"csl-entry\">Middle</div><div class=\"csl-entry\">Replacement</div></div>"
+        let data = try fixture(expected:expected,mode:"bibliography",extra:["input":.array(input)])
+        #expect(CSLConformance.run(id:"input_duplicateIDs",data:data).status == .passed)
+        let collision: [CSLValue] = [.object(["type":.string("book"),"title":.string("Implicit")]),record(.string("undefined"),"Explicit")]
+        #expect(try CSLConformance.registeredItems(collision).map { $0["title"]?.string } == ["Explicit"])
+    }
+
+    @Test func overwrittenCacheRecordsDoNotRelaxValidationOfRetainedItems() throws {
+        let old: CSLValue = .object(["id":.string("a"),"type":.bool(false)])
+        let valid: CSLValue = .object(["id":.string("a"),"type":.string("book"),"title":.string("A")])
+        #expect(try CSLConformance.registeredItems([old,valid]).count == 1)
+        #expect(throws:CSLError.self) { try CSLConformance.registeredItems([valid,old]) }
+        #expect(throws:CSLError.self) { try CSLConformance.registeredItems([.object(["id":.string(""),"type":.string("book")])]) }
+        #expect(throws:CSLError.self) { try CSLConformance.registeredItems([.object(["id":.string("bad\nID"),"type":.string("book")])]) }
+    }
+
+    @Test func historicalEnglishTermsAreLocaleDataAndDoNotChangeLibraryDefaults() throws {
+        let fields: [String:CSLValue] = ["id":.string("one"),"type":.string("book"),"translator":.array([.object(["given":.string("John"),"family":.string("Doe")])])]
+        let rule = #"<names variable="translator"><name/><label form="short" prefix=", "/></names>"#
+        #expect(CSLConformance.run(id:"locale_legacyTranslator",data:try fixture(expected:"John Doe, tran.",rule:rule,item:fields)).status == .passed)
+        #expect(try CSLEnglishLabelTests().output(#"<text term="translator" form="short"/>"#) == "trans.")
+        let second: CSLValue = .object(["given":.string("Jane"),"family":.string("Roe")])
+        var plural = fields; plural["translator"] = .array(fields["translator"]!.array!+[second])
+        #expect(CSLConformance.run(id:"locale_legacyPlural",data:try fixture(expected:"John Doe, Jane Roe, trans.",rule:rule,item:plural)).status == .passed)
+    }
+
+    @Test func fixtureLocaleOverridesAndOtherLanguagesRetainTheirOwnTerms() throws {
+        for (locale,term,expected) in [("en-US",Optional("custom"),"custom"),("fr-FR",nil,"trad.")] {
+            let override = term.map { "<locale><terms><term name=\"translator\" form=\"short\">\($0)</term></terms></locale>" } ?? ""
+            let xml = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" default-locale=\"\(locale)\">\(override)<citation><layout><text term=\"translator\" form=\"short\"/></layout></citation></style>"
+            #expect(CSLConformance.run(id:"locale_legacyScope",data:try fixture(expected:expected,extra:["csl":.string(xml)])).status == .passed)
+        }
+    }
+
     @Test func bibliographyWrappersIgnoreIndentationButRetainEntriesAndLabels() throws {
         let expected = "<div class=\"csl-bib-body\">\n  <div class=\"csl-entry\">A</div>\n</div>"
         #expect(CSLConformance.run(id:"bibliography_wrapping",data:try fixture(expected:expected,mode:"bibliography")).status == .passed)

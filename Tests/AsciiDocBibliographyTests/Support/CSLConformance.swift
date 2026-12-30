@@ -161,12 +161,13 @@ enum CSLConformance {
             mode = object["mode"]?.string ?? "unknown"
             let fixture = try Fixture(object)
             stage = "style"
-            let style = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always)
+            let initialStyle = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always)
+            let style: CSLStyle
+            if ["en","en-US"].contains(initialStyle.locale) {
+                style = try CSLStyle(xml:fixture.style,localeXML:legacyEnglishLocale,nameParsing:.automatic,pageRangeNormalization:.always)
+            } else { style = initialStyle }
             stage = "input"
-            let items = try fixture.input.map { value -> CSLItem in
-                guard let fields = value.object else { throw NotAdapted(message:"A fixture item is not an object.") }
-                return try .init(fields:fields,validation:.allowMissingOrEmptyType)
-            }
+            let items = try registeredItems(fixture.input)
             stage = "format"
             let actual: String
             if let transactions = fixture.transactions {
@@ -202,6 +203,31 @@ enum CSLConformance {
             return observation(.error,reason:String(describing:error))
         }
     }
+    /// Project-authored locale overlay for historical English contributor
+    /// abbreviations used by the pinned suite. In-style terms still override it.
+    static let legacyEnglishLocale = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="en-US"><terms><term name="translator" form="short"><single>tran.</single><multiple>trans.</multiple></term><term name="editortranslator" form="short"><single>ed. &amp; tran.</single><multiple>eds. &amp; trans.</multiple></term></terms></locale>"#
+
+    /// Port the upstream runner's item cache and registry, not library import
+    /// defaults. Missing JS IDs use the "undefined" key; the cache and registry
+    /// retain the last value and last position for duplicate registration IDs.
+    static func registeredItems(_ input: [CSLValue]) throws -> [CSLItem] {
+        var records: [[String:CSLValue]] = []
+        var lastPosition: [String:Int] = [:]
+        for (index,value) in input.enumerated() {
+            guard var fields = value.object else { throw NotAdapted(message:"A fixture item is not an object.") }
+            if fields["id"] == nil { fields["id"] = .string("undefined") }
+            guard let id = fields["id"]?.scalar else {
+                throw CSLError("CSL items need a nonempty string/numeric id and a string type.")
+            }
+            records.append(fields)
+            lastPosition[id] = index
+        }
+        return try records.enumerated().compactMap { index,fields in
+            guard lastPosition[fields["id"]!.scalar!] == index else { return nil }
+            return try CSLItem(fields:fields,validation:.allowMissingOrEmptyType)
+        }
+    }
+
     private static func html(_ nodes: [AdocInline]) -> String {
         // Fixture output does not request the optional citation hyperlinks.
         HtmlInlineRenderer().render(nodes,context:.init())

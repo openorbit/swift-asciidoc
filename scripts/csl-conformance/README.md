@@ -64,6 +64,21 @@ fields and literal institutions. Normal library imports and name parsing retain
 their strict/explicit defaults. These options let the adapter exercise legacy
 date/name fixtures without editing fixture records or styles.
 
+The adapter also ports the upstream runner's registration cache: an absent ID
+uses the JavaScript `"undefined"` registration key, duplicate IDs use the last
+cached record, and registration order keeps the last occurrence. This is test
+protocol adaptation; production item/import validation is unchanged. Explicit
+null, empty and control-character IDs still fail. The behavior is documented in
+[the runner cache](https://github.com/Juris-M/citeproc-test-runner/blob/b1e72d5cb1363b7f4abbe1f6546c9e2c443db726/lib/sys.js)
+and [the processor registry](https://github.com/zotero/citeproc-js/blob/faa2816a94bf2d7e2c03fa9cecad298622ac86d8/src/registry.js).
+No upstream processor code is copied or executed.
+
+For `en`/`en-US`, the adapter supplies a project-authored historical English
+locale overlay: singular short `tran.` and `ed. & tran.`, retaining plural
+`trans.` and `eds. & trans.`. It uses the library's ordinary locale XML API;
+in-style definitions still win and other locales are unchanged. Normal library
+English terms retain their current spellings. No fixture stylesheet is rewritten.
+
 Comparison preserves text, punctuation, significant whitespace, entry/label
 boundaries, tags, and attributes. It decodes XML entities and treats `<i>/<em>`
 and `<b>/<strong>` as equivalent. Only pretty-print whitespace around block
@@ -82,16 +97,19 @@ The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 800 |
-| Output mismatch | 36 |
-| Explicitly unsupported | 8 |
+| Passed | 806 |
+| Output mismatch | 35 |
+| Explicitly unsupported | 3 |
 | Fixture protocol not adapted | 1 |
 | Unexpected error | 0 |
 
 Historical page-range normalization resolves 17 mismatches (783 → 800 passes)
 and improves the page portion of `fullstyles_ABdNT`, which still differs in its
 issue range. All prior passes are retained. The remaining 36 mismatches,
-8 unsupported inputs/styles and 1 unadapted protocol remain visible; a matching
+8 unsupported inputs/styles and 1 unadapted protocol were then still visible.
+Cache/registration adaptation adds 3 passes and exposes 2 apostrophe mismatches;
+historical English terms add 3 more passes. The current 35 mismatches,
+3 unsupported inputs/styles and 1 unadapted protocol remain visible; a matching
 regression baseline does not mean those fixtures pass.
 
 The initial guard-limited baseline had 0 passes. Style-class and optional
