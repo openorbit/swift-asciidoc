@@ -42,6 +42,13 @@ public struct CSLStyle: Sendable {
         case automatic
     }
     public let nameParsing: NameParsing
+    public enum PageRangeNormalization: Sendable, Equatable {
+        /// Current CSL: normalize pages when page-range-format is supplied.
+        case whenFormatted
+        /// Older citeproc styles normalize page delimiters without abbreviation.
+        case always
+    }
+    public let pageRangeNormalization: PageRangeNormalization
     public var hasBibliography: Bool { bibliography != nil }
     public var alignment: AdocBibliographyPresentation.Alignment? { bibliography?["second-field-align"].flatMap(AdocBibliographyPresentation.Alignment.init(rawValue:)) }
     public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
@@ -59,7 +66,14 @@ public struct CSLStyle: Sendable {
     }
     public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing,
                 parentStyleResolver: ((String) throws -> String)? = nil) throws {
+        try self.init(xml:xml,locale:locale,localeXML:localeXML,nameParsing:nameParsing,
+                      pageRangeNormalization:.whenFormatted,parentStyleResolver:parentStyleResolver)
+    }
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing = .explicit,
+                pageRangeNormalization: PageRangeNormalization,
+                parentStyleResolver: ((String) throws -> String)? = nil) throws {
         self.nameParsing = nameParsing
+        self.pageRangeNormalization = pageRangeNormalization
         root = try Self.resolvedRoot(xml:xml,parentStyleResolver:parentStyleResolver)
         guard root.name == "style", root["version"] == "1.0",
               let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),

@@ -53,7 +53,10 @@ registered through `includeUncited`. Supported transaction fixtures replay throu
 transaction/cluster inputs remain unadapted.
 
 Legacy fixture input uses the public `CSLItem.Validation.allowMissingOrEmptyType`
-mode and `CSLStyle.NameParsing.automatic`. Missing types stay absent rather than
+mode, `CSLStyle.NameParsing.automatic`, and
+`CSLStyle.PageRangeNormalization.always`. The explicit page policy matches the
+historical suite's delimiter normalization without changing current CSL defaults,
+endpoint digits, fixture bytes or comparison rules. Missing types stay absent rather than
 being assigned a fallback type; explicit empty strings remain empty, and null or
 non-string types still fail. Automatic
 name parsing uses a derived view and respects explicit name opt-outs, particle
@@ -79,11 +82,17 @@ The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 783 |
-| Output mismatch | 53 |
+| Passed | 800 |
+| Output mismatch | 36 |
 | Explicitly unsupported | 8 |
 | Fixture protocol not adapted | 1 |
 | Unexpected error | 0 |
+
+Historical page-range normalization resolves 17 mismatches (783 → 800 passes)
+and improves the page portion of `fullstyles_ABdNT`, which still differs in its
+issue range. All prior passes are retained. The remaining 36 mismatches,
+8 unsupported inputs/styles and 1 unadapted protocol remain visible; a matching
+regression baseline does not mean those fixtures pass.
 
 The initial guard-limited baseline had 0 passes. Style-class and optional
 bibliography handling produced 126 matches; name labels increased this to 147.

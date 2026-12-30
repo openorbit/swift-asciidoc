@@ -1712,7 +1712,7 @@ private struct CSLFormatter {
             var edits: [CSLPageRanges.Edit] = []
             if ["page","page-first","locator"].contains(selected) {
                 let format = (selected == "page" || (selected == "locator" && item.label == "page")) ? style.root["page-range-format"].flatMap(CSLPageRanges.Format.init(rawValue:)) : nil
-                let normalize = selected == "locator" || (selected == "page" && format != nil)
+                let normalize = selected == "locator" || (selected == "page" && (format != nil || style.pageRangeNormalization == .always))
                 edits = CSLPageRanges.edits(plain,format:format,delimiter:try term("page-range-delimiter"),normalize:normalize)
             }
             if plain.contains("&"), node.name == "number" || ["page","locator"].contains(selected) {

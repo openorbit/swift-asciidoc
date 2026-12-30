@@ -161,7 +161,7 @@ enum CSLConformance {
             mode = object["mode"]?.string ?? "unknown"
             let fixture = try Fixture(object)
             stage = "style"
-            let style = try CSLStyle(xml:fixture.style,nameParsing:.automatic)
+            let style = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always)
             stage = "input"
             let items = try fixture.input.map { value -> CSLItem in
                 guard let fields = value.object else { throw NotAdapted(message:"A fixture item is not an object.") }

@@ -20,6 +20,14 @@ struct CSLConformanceAdapterTests {
         #expect(result.status == .mismatch)
         #expect(result.expected == "A" && result.actual == "<em>A</em>")
     }
+    @Test func legacyPageNormalizationRunsInTheProcessorWithoutWeakeningComparison() throws {
+        let fields: [String:CSLValue] = ["id":.string("one"),"type":.string("book"),"page":.string("1-3")]
+        let rule = #"<text variable="page"/>"#
+        #expect(CSLConformance.run(id:"page_legacy",data:try fixture(expected:"1–3",rule:rule,item:fields)).status == .passed)
+        #expect(CSLConformance.run(id:"page_wrongPunctuation",data:try fixture(expected:"1-3",rule:rule,item:fields)).status == .mismatch)
+        #expect(try CSLHTMLComparison.canonical("1-3") != CSLHTMLComparison.canonical("1–3"))
+    }
+
     @Test func bibliographyWrappersIgnoreIndentationButRetainEntriesAndLabels() throws {
         let expected = "<div class=\"csl-bib-body\">\n  <div class=\"csl-entry\">A</div>\n</div>"
         #expect(CSLConformance.run(id:"bibliography_wrapping",data:try fixture(expected:expected,mode:"bibliography")).status == .passed)

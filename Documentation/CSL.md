@@ -668,7 +668,12 @@ The interpreter supports:
   identifiers and escaped hyphens are not abbreviated. The locale's
   `page-range-delimiter` is inserted once as literal text (English defaults to an
   en dash). Without the option, page fields retain their range punctuation;
-  locators normalize ranges even without abbreviation. Abbreviation applies only
+  locators normalize ranges even without abbreviation. Programmatic callers can
+  select `CSLStyle.PageRangeNormalization.always` with
+  `CSLStyle(xml: xml, pageRangeNormalization: .always)` for historical styles
+  that normalize page delimiters without `page-range-format`. This changes
+  delimiter presentation without inventing endpoint digits or abbreviating pages;
+  explicit formatting rules still apply. The default remains `.whenFormatted`. Abbreviation applies only
   to page fields and page locators, not other locator types or `page-first`.
   Both text rendering and the numeric form of `number` retain rich formatting and
   case protection. Ordinal, long-ordinal and Roman number forms apply after
@@ -1831,7 +1836,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 783 passes, 53 mismatches, 8 unsupported, 1 unadapted, and 0 unexpected
+baseline is 800 passes, 36 mismatches, 8 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -4107,6 +4112,32 @@ native PDF output. The pinned corpus remains at 783 passed, 53 mismatch,
 8 unsupported, 1 unadapted and 0 errors; all 845 observations and report metadata
 are identical. No baseline, fixture or comparison-rule changes are needed.
 The full Swift suite passes all 1,686 tests.
+
+To target the pinned historical conformance suite's page punctuation, the
+adapter now explicitly selects `CSLStyle.PageRangeNormalization.always`.
+The reusable library option normalizes page-range delimiters even without a
+`page-range-format`, using the existing range engine, locale terms, rich-text
+preservation and literal/escaped identifier rules. It does not abbreviate or
+expand endpoints unless the style requests a range format. Current CSL behavior
+remains the default (`.whenFormatted`), and issue/title fields, locators, first
+page extraction, numeric conditions, source records and sort keys keep their
+existing policies. All original initializer signatures remain available.
+
+This resolves 17 existing upstream output mismatches and corrects page
+punctuation in `fullstyles_ABdNT`, whose remaining difference is an issue range.
+The suite reaches 800 passes, 36 mismatches, 8 unsupported, 1 unadapted and
+0 errors. All 783 previous passes remain passes. The reviewed baseline records
+those 18 changed observations; fixture bytes and the comparison algorithm are
+unchanged. The remaining cases continue to be reported as failures to address.
+
+Four additional library regressions cover opt-in/default isolation, explicit
+formats, shortened endpoints, ordinal/numeric page forms, rich fonts, opaque
+locale delimiters, escapes and affixes, non-page fields, direct/macro sorts,
+source preservation, citation sessions and every publication backend. An
+additional adapter regression verifies that the historical page behavior runs
+inside the formatter and that wrong dash punctuation still fails comparison.
+The full Swift suite passes all 1,691 tests, and a fresh normal conformance run
+matches the reviewed baseline.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
