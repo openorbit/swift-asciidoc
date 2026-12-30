@@ -49,6 +49,20 @@ public struct CSLStyle: Sendable {
         case always
     }
     public let pageRangeNormalization: PageRangeNormalization
+    /// Independent opt-ins for historical citeproc input conventions.
+    public struct InputOptions: OptionSet, Sendable {
+        public let rawValue: UInt8
+        public init(rawValue: UInt8) { self.rawValue = rawValue }
+        /// Interpret cs:text value markup and balanced quotes as input syntax.
+        public static let richStyleLiterals = Self(rawValue:1 << 0)
+        /// Curve unpaired prose apostrophes, excluding measurement/tag syntax.
+        public static let curveUnmatchedApostrophes = Self(rawValue:1 << 1)
+        /// Render cs:number source tags literally after one entity decode.
+        public static let literalNumberMarkup = Self(rawValue:1 << 2)
+        /// Extend nodecor font resets to protect the enclosed input's case.
+        public static let nodecorProtectsCase = Self(rawValue:1 << 3)
+    }
+    public let inputOptions: InputOptions
     public var hasBibliography: Bool { bibliography != nil }
     public var alignment: AdocBibliographyPresentation.Alignment? { bibliography?["second-field-align"].flatMap(AdocBibliographyPresentation.Alignment.init(rawValue:)) }
     public var hangingIndent: Bool { bibliography?["hanging-indent"] == "true" }
@@ -72,8 +86,15 @@ public struct CSLStyle: Sendable {
     public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing = .explicit,
                 pageRangeNormalization: PageRangeNormalization,
                 parentStyleResolver: ((String) throws -> String)? = nil) throws {
+        try self.init(xml:xml,locale:locale,localeXML:localeXML,nameParsing:nameParsing,
+                      pageRangeNormalization:pageRangeNormalization,inputOptions:[],parentStyleResolver:parentStyleResolver)
+    }
+    public init(xml: String, locale: String? = nil, localeXML: String? = nil, nameParsing: NameParsing = .explicit,
+                pageRangeNormalization: PageRangeNormalization = .whenFormatted, inputOptions: InputOptions,
+                parentStyleResolver: ((String) throws -> String)? = nil) throws {
         self.nameParsing = nameParsing
         self.pageRangeNormalization = pageRangeNormalization
+        self.inputOptions = inputOptions
         root = try Self.resolvedRoot(xml:xml,parentStyleResolver:parentStyleResolver)
         guard root.name == "style", root["version"] == "1.0",
               let citationClass = root["class"].flatMap(CitationClass.init(rawValue:)),

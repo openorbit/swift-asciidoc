@@ -161,10 +161,10 @@ enum CSLConformance {
             mode = object["mode"]?.string ?? "unknown"
             let fixture = try Fixture(object)
             stage = "style"
-            let initialStyle = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always)
+            let initialStyle = try CSLStyle(xml:fixture.style,nameParsing:.automatic,pageRangeNormalization:.always,inputOptions:legacyInputOptions)
             let style: CSLStyle
             if ["en","en-US"].contains(initialStyle.locale) {
-                style = try CSLStyle(xml:fixture.style,localeXML:legacyEnglishLocale,nameParsing:.automatic,pageRangeNormalization:.always)
+                style = try CSLStyle(xml:fixture.style,localeXML:legacyEnglishLocale,nameParsing:.automatic,pageRangeNormalization:.always,inputOptions:legacyInputOptions)
             } else { style = initialStyle }
             stage = "input"
             let items = try registeredItems(fixture.input)
@@ -185,7 +185,9 @@ enum CSLConformance {
                     }.joined(separator:"\n")
                 } else { actual = bibliography(update.result) }
             } else {
-                let clusters = fixture.clusters ?? [.init(items:items.map { .init(id:$0.id) })]
+                let clusters: [CSLCitation]
+                if let supplied = fixture.clusters { clusters = supplied }
+                else { clusters = [.init(items:try style.registrationOrder(items:items).map { .init(id:$0) })] }
                 let result = try style.format(items:items,citations:clusters,includeUncited:true,
                                               includeBibliography:mode == "bibliography",linkCitations:false)
                 if mode == "citation" { actual = result.visibleCitations.map(html).joined(separator:"\n") }
@@ -203,6 +205,8 @@ enum CSLConformance {
             return observation(.error,reason:String(describing:error))
         }
     }
+    static let legacyInputOptions: CSLStyle.InputOptions = [.richStyleLiterals,.curveUnmatchedApostrophes,.literalNumberMarkup,.nodecorProtectsCase]
+
     /// Project-authored locale overlay for historical English contributor
     /// abbreviations used by the pinned suite. In-style terms still override it.
     static let legacyEnglishLocale = #"<locale xmlns="http://purl.org/net/xbiblio/csl" xml:lang="en-US"><terms><term name="translator" form="short"><single>tran.</single><multiple>trans.</multiple></term><term name="editortranslator" form="short"><single>ed. &amp; tran.</single><multiple>eds. &amp; trans.</multiple></term></terms></locale>"#

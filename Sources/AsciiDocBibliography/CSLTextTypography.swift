@@ -22,6 +22,19 @@ enum CSLTextTypography {
         }))
     }
 
+    /// Historical typography for unpaired quote-parser text segments. Numeric
+    /// measurement marks and literal tag attributes retain their source spelling.
+    static func unmatchedApostropheEdits(_ text: String) -> [Int:String] {
+        let chars = Array(text)
+        var edits: [Int:String] = [:], inTag = false
+        for index in chars.indices {
+            if chars[index] == "<" { inTag = true }
+            if !inTag, chars[index] == "'", index == 0 || !chars[index-1].isNumber { edits[index] = "’" }
+            if chars[index] == ">" { inTag = false }
+        }
+        return edits
+    }
+
     /// Recognize word boundaries over the visible field, then replace in one
     /// scalar pass. A replacement keeps the apostrophe's own font and span;
     /// its scalar/grapheme length and all protected-case offsets stay unchanged.

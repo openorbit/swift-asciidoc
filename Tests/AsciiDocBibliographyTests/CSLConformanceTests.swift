@@ -82,6 +82,24 @@ struct CSLConformanceAdapterTests {
         }
     }
 
+    @Test func defaultFixtureClustersUseRegistryOrderButExplicitClustersKeepTheirOrder() throws {
+        let xml = #"<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text"><citation><layout delimiter="; "><text variable="title"/></layout></citation><bibliography><sort><key variable="title"/></sort><layout><text variable="title"/></layout></bibliography></style>"#
+        let input: CSLValue = .array([.object(["id":.string("z"),"type":.string("book"),"title":.string("Zulu")]),.object(["id":.string("a"),"type":.string("book"),"title":.string("Alpha")])])
+        var extra: [String:CSLValue] = ["csl":.string(xml),"input":input]
+        #expect(CSLConformance.run(id:"citation_defaultRegistry",data:try fixture(expected:"Alpha; Zulu",extra:extra)).status == .passed)
+        extra["citation_items"] = .array([.array([.object(["id":.string("z")]),.object(["id":.string("a")])])])
+        #expect(CSLConformance.run(id:"citation_explicitOrder",data:try fixture(expected:"Zulu; Alpha",extra:extra)).status == .passed)
+    }
+
+    @Test func registrationOrderingDoesNotRenderUnusedBibliographyBodies() throws {
+        let xml = #"<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text"><citation><layout><text variable="title"/></layout></citation><bibliography><sort><key variable="title"/></sort><layout><date variable="issued"><date-part name="month"/></date></layout></bibliography></style>"#
+        let item = try CSLItem(fields:["id":.string("a"),"type":.string("book"),"title":.string("A"),"issued":.object(["date-parts":.array([.array([.number(2000),.number(0)])])])])
+        let style = try CSLStyle(xml:xml)
+        #expect(try style.registrationOrder(items:[item]) == ["a"])
+        #expect(throws:CSLError.self) { try style.format(items:[item],citations:[],includeUncited:true) }
+        #expect(CSLConformance.run(id:"citation_unusedBibliography",data:try fixture(expected:"A",extra:["csl":.string(xml)],item:item.fields)).status == .passed)
+    }
+
     @Test func bibliographyWrappersIgnoreIndentationButRetainEntriesAndLabels() throws {
         let expected = "<div class=\"csl-bib-body\">\n  <div class=\"csl-entry\">A</div>\n</div>"
         #expect(CSLConformance.run(id:"bibliography_wrapping",data:try fixture(expected:expected,mode:"bibliography")).status == .passed)

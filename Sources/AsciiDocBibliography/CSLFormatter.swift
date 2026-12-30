@@ -76,14 +76,23 @@ extension CSLStyle {
     public func format(items: [CSLItem], citations: [CSLCitation], includeUncited: Bool = false,
                        includeBibliography: Bool = true, linkCitations: Bool = true,
                        destination: @escaping (String) -> String = { $0 }) throws -> CSLResult {
+        let displayItems = try preparedItems(items)
+        var formatter = CSLFormatter(style:self,items:displayItems,destination:destination,catalog:Dictionary(uniqueKeysWithValues:displayItems.map { ($0.id,$0) }))
+        return try formatter.format(citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations)
+    }
+    private func preparedItems(_ items: [CSLItem]) throws -> [CSLItem] {
         guard Set(items.map(\.id)).count == items.count else { throw CSLError("Duplicate CSL item IDs.") }
         let variables = nameParsing == .automatic ? nameVariables : []
-        let displayItems = try items.map { item in
+        return try items.map { item in
             let dated = try CSLRawDate.project(item)
             return variables.isEmpty ? dated : try CSLNameParts.project(dated,variables:variables)
         }
-        var formatter = CSLFormatter(style:self,items:displayItems,destination:destination,catalog:Dictionary(uniqueKeysWithValues:displayItems.map { ($0.id,$0) }))
-        return try formatter.format(citations,includeUncited:includeUncited,includeBibliography:includeBibliography,linkCitations:linkCitations)
+    }
+    /// Registry order without rendering citation or bibliography bodies.
+    func registrationOrder(items: [CSLItem]) throws -> [String] {
+        let displayItems = try preparedItems(items)
+        var formatter = CSLFormatter(style:self,items:displayItems,destination:{ $0 },catalog:Dictionary(uniqueKeysWithValues:displayItems.map { ($0.id,$0) }))
+        return try formatter.registeredOrder(displayItems.map(\.id))
     }
 }
 
@@ -333,9 +342,7 @@ private struct CSLFormatter {
             }
         }
         if includeUncited { order += items.map(\.id).filter { seen.insert($0).inserted } }
-        numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
-        order = try sorted(order.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
-        numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
+        order = try registeredOrder(order)
         try disambiguate(order)
         var rendered: [[AdocInline]] = []
         for citation in citations { rendered.append(CSLUnicodeSuperscripts.publication(try renderCitation(citation.items,linked:includeBibliography && linkCitations && style.hasBibliography,recordHistory:citation.recordsHistory,noteIndex:citation.noteIndex))) }
@@ -387,6 +394,13 @@ private struct CSLFormatter {
         }
         return .init(citations:rendered,bibliography:entries)
     }
+    mutating func registeredOrder(_ ids: [String]) throws -> [String] {
+        numbers = Dictionary(uniqueKeysWithValues:ids.enumerated().map { ($0.element,$0.offset+1) })
+        let order = try sorted(ids.map { .init(id:$0) },by:style.bibliography?.child("sort"),options:style.bibliography.map(nameDefaults) ?? [:]).map(\.id)
+        numbers = Dictionary(uniqueKeysWithValues:order.enumerated().map { ($0.element,$0.offset+1) })
+        return order
+    }
+
     /// Keep block boundaries outside recursive inline rendering. Each displayed
     /// field still uses the normal formatter and repeated-name state exactly once.
     mutating func bibliographyParts(_ nodes: [CSLBibliographyLayoutNode], layout: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> [AdocBibliographyPart] {
@@ -1639,6 +1653,8 @@ private struct CSLFormatter {
                     }
                     switch kind {
                     case .nocase, .superscript, .subscript, .smallCaps: value.protectedCase.formUnion(0..<value.plain.count)
+                    case .nodecor:
+                        if style.inputOptions.contains(.nodecorProtectsCase) { value.protectedCase.formUnion(0..<value.plain.count) }
                     default: break
                     }
                     return value
@@ -1665,7 +1681,12 @@ private struct CSLFormatter {
         func renderParts(_ parts: [CSLInputQuotes.Part], depth: Int) throws -> CSLFragment {
             try join(parts.map { part in
                 switch part {
-                case .text(let text): return take(text.count)
+                case .text(let text):
+                    var value = take(text.count)
+                    if style.inputOptions.contains(.curveUnmatchedApostrophes) {
+                        value.nodes = CSLWordCase.rewrite(value.nodes,edits:CSLTextTypography.unmatchedApostropheEdits(text),protectedCase:&value.protectedCase)
+                    }
+                    return value
                 case .quote(let children,_,_):
                     let inner = depth % 2 == 1
                     let open = try term(inner ? "open-inner-quote" : "open-quote")
@@ -1683,7 +1704,7 @@ private struct CSLFormatter {
             },delimiter:"")
         }
         let parts = CSLInputQuotes.parse(input.plain)
-        guard parts.contains(where:{ if case .quote = $0 { return true }; return false }) else { return input }
+        guard style.inputOptions.contains(.curveUnmatchedApostrophes) || parts.contains(where:{ if case .quote = $0 { return true }; return false }) else { return input }
         var result = try renderParts(parts,depth:depth)
         result.nodes = CSLInlineBoundary.coalesced(result.nodes)
         return result
@@ -1704,7 +1725,12 @@ private struct CSLFormatter {
             let numberVariable = selected == "locator" && form == "numeric" ? "page" : selected
             text = CSLNumber(text)?.formatted(form:form,variable:numberVariable,gender:style.localeRules.genders[noun],locale:style.localeRules) ?? text
         }
-        result = try richLiteral(text,proseTypography: !sortingNames && node.name == "text" && selected.map(CSLTextTypography.proseVariables.contains) == true)
+        if node.name == "number", style.inputOptions.contains(.literalNumberMarkup) {
+            let decoded = CSLInputMarkup.decode(text)
+            result = .init(nodes:decoded.isEmpty ? [] : [.text(decoded,span:nil)])
+        } else {
+            result = try richLiteral(text,proseTypography: !sortingNames && node.name == "text" && selected.map(CSLTextTypography.proseVariables.contains) == true)
+        }
         result.renderedYearSuffix = selected == "year-suffix" && !text.isEmpty
         if selected == "locator", quoteDepth == 0 { result = try quotedInput(result,depth:0) }
         if let selected, !sortingNames {
@@ -1764,7 +1790,10 @@ private struct CSLFormatter {
             result.initialTerm = Array(text).firstIndex { String($0).uppercased() != String($0).lowercased() }
             return result
         }
-        if let text = node["value"], !text.isEmpty { return try literal(text) }
+        if let text = node["value"], !text.isEmpty {
+            if style.inputOptions.contains(.richStyleLiterals) { return try richLiteral(text,proseTypography:true) }
+            return try literal(text)
+        }
         return .init()
     }
     mutating func dateOrLabelFragment(_ node: CSLNode, item: CSLCitationItem, options: [String:String]) throws -> CSLFragment {

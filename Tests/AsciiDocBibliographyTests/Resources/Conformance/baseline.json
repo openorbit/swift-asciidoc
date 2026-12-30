@@ -139,10 +139,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "98f9a48c9bd06ed3",
+      "actualFingerprint" : "0e2da9561a7ecdbb",
       "id" : "bugreports_ChicagoAuthorDateLooping",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d21d9d4c2e83b2f0",
@@ -394,10 +394,10 @@
       "status" : "unsupported"
     },
     {
-      "actualFingerprint" : "7694b097748cc681",
+      "actualFingerprint" : "7210ebf923d79015",
       "id" : "bugreports_SingleQuote",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "6bba12566deba45f",
@@ -1689,10 +1689,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "409986c3d2ccd411",
+      "actualFingerprint" : "34e4fcd5fe53c84f",
       "id" : "disambiguate_InitializeWithButNoDisambiguation",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "3d1bf013e177d5d4",
@@ -1905,10 +1905,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "eaa7c1ac5f9dc07a",
+      "actualFingerprint" : "0154401980ff1c8e",
       "id" : "flipflop_ApostropheInsideTag",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "ed36c2965566ee81",
@@ -1917,10 +1917,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "24e9fbade7a5a26e",
+      "actualFingerprint" : "6cde99d18abfdfc2",
       "id" : "flipflop_BoldfaceNodeLevelMarkup",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "a22ae2657a507d3a",
@@ -1947,10 +1947,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "367963a64f10af66",
+      "actualFingerprint" : "080f885d00e2e9c6",
       "id" : "flipflop_ItalicsWithOkAndTextcase",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "c96d2d2e0acdb990",
@@ -1971,10 +1971,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "3c1642c41921c07e",
+      "actualFingerprint" : "feaee4c81fb6399a",
       "id" : "flipflop_NumericField",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "5fa38f9a3f31830f",
@@ -1983,10 +1983,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "714cb2228738fc6c",
+      "actualFingerprint" : "5c6b7e91f502313b",
       "id" : "flipflop_QuotesInFieldNotOnNode",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "d044622a887701c4",
@@ -2013,10 +2013,10 @@
       "status" : "passed"
     },
     {
-      "actualFingerprint" : "5fcb7dd4bc46dda5",
+      "actualFingerprint" : "4aff21247380a841",
       "id" : "flipflop_StartingApostrophe",
       "stage" : "comparison",
-      "status" : "mismatch"
+      "status" : "passed"
     },
     {
       "actualFingerprint" : "0060c094d4de514b",

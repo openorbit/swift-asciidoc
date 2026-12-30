@@ -79,6 +79,20 @@ locale overlay: singular short `tran.` and `ed. & tran.`, retaining plural
 in-style definitions still win and other locales are unchanged. Normal library
 English terms retain their current spellings. No fixture stylesheet is rewritten.
 
+The processor additionally receives explicit `CSLStyle.InputOptions` for rich
+style literals, unmatched prose apostrophes, literal number markup and nodecor
+case protection. Each option is independently available to library callers;
+normal defaults remain unchanged. Paired/generated locale quotes, measurements,
+literal tag attributes and one-pass entity decoding keep their own boundaries.
+These options resolve seven more mismatches, reaching 813 passes. No output
+postprocessing, fixture-specific exceptions or comparator relaxations are used.
+
+When no explicit citation clusters or transactions are supplied, default
+clusters use bibliography-sorted registration order, as in the upstream runner.
+Explicit clusters retain their own order. The shared formatter registration-sort
+query does not render unused bibliography bodies. This resolves two further
+mismatches (813 → 815 passes), retaining every previous pass.
+
 Comparison preserves text, punctuation, significant whitespace, entry/label
 boundaries, tags, and attributes. It decodes XML entities and treats `<i>/<em>`
 and `<b>/<strong>` as equivalent. Only pretty-print whitespace around block
@@ -97,8 +111,8 @@ The current checked baseline covers all 845 machine fixtures:
 
 | Outcome | Fixtures |
 | --- | ---: |
-| Passed | 806 |
-| Output mismatch | 35 |
+| Passed | 815 |
+| Output mismatch | 26 |
 | Explicitly unsupported | 3 |
 | Fixture protocol not adapted | 1 |
 | Unexpected error | 0 |
@@ -108,8 +122,8 @@ and improves the page portion of `fullstyles_ABdNT`, which still differs in its
 issue range. All prior passes are retained. The remaining 36 mismatches,
 8 unsupported inputs/styles and 1 unadapted protocol were then still visible.
 Cache/registration adaptation adds 3 passes and exposes 2 apostrophe mismatches;
-historical English terms add 3 more passes. The current 35 mismatches,
-3 unsupported inputs/styles and 1 unadapted protocol remain visible; a matching
+historical English terms add 3 more passes. Historical input conventions then add seven further passes. The current
+26 mismatches, 3 unsupported inputs/styles and 1 unadapted protocol remain visible; a matching
 regression baseline does not mean those fixtures pass.
 
 The initial guard-limited baseline had 0 passes. Style-class and optional

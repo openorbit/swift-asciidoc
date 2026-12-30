@@ -1434,7 +1434,7 @@ The interpreter supports:
   decimal/hex Unicode references allowed in XML once, after tag recognition:
   encoded tags stay literal. Unknown entities/tags/attributes and malformed recognized markup stay
   literal. Nesting is bounded to 64 levels; deeper input remains literal.
-  Source metadata is unchanged. Style literal values and citation prefixes/suffixes
+  Source metadata is unchanged. By default, style literal values and citation prefixes/suffixes
   retain their existing literal handling; name components use the shared semantic
   name renderer described above.
   `<sc>` and `<span style="font-variant:small-caps;">` input spans produce
@@ -1442,7 +1442,7 @@ The interpreter supports:
   decorations reverse independently against their inherited font state, even
   when the surrounding decoration is applied by a macro or parent element.
   Nested toggles restore the previous state. `<span class="nodecor">` resets
-  these three font properties in its own scope, without protecting text case.
+  these three font properties in its own scope, without protecting text case by default.
   Styles support `font-variant="small-caps"`/`"normal"` and individual
   `font-style="normal"`/`font-weight="normal"` resets; other font properties
   continue to inherit. Redundant resets emit no extra HTML/DocBook wrappers.
@@ -1460,6 +1460,16 @@ The interpreter supports:
   General HTML/CSS and additional font properties remain unsupported. Native PDF
   also supports script sizing/positioning and linked scripts; nested text scripts
   and proportional/monospace font combinations remain unsupported.
+- Historical input conventions can be selected independently through
+  `CSLStyle(xml: xml, inputOptions: [...])`; the default is an empty option set.
+  `.richStyleLiterals` interprets recognized input markup and balanced quotes in
+  `cs:text` values. `.curveUnmatchedApostrophes` curves unmatched prose apostrophes
+  after quote pairing, preserving numeric measurements, generated locale quote
+  terms and literal tag attributes. `.literalNumberMarkup` renders `cs:number`
+  source tags as literal text after one entity decode; generated ordinal terms
+  remain literal. `.nodecorProtectsCase` extends input nodecor spans' font resets
+  to case protection. These opt-ins do not change ordinary field/import defaults
+  or interpret arbitrary HTML; recognized input stays semantic across backends.
 - `font-weight="light"` carries a distinct weight through semantic inlines and
   structured bibliography labels, groups and macros. `normal` and `bold` override
   it within their scopes; the surrounding light weight resumes afterward. Slant,
@@ -1836,7 +1846,7 @@ verify its SHA-256 inventory, and compare the current results with the observed
 baseline. Reports distinguish passes, output mismatches, explicit processor
 rejections, fixture protocols not yet adapted, and unexpected errors. A matching
 baseline is a regression check, not a claim of full CSL compliance. The current
-baseline is 806 passes, 35 mismatches, 3 unsupported, 1 unadapted, and 0 unexpected
+baseline is 815 passes, 26 mismatches, 3 unsupported, 1 unadapted, and 0 unexpected
 errors. Accepting both style classes and citation-only styles exposes formatting
 cases previously blocked at loading. Contextual name labels add another 21 exact
 matches; localized date templates add 28 more and compact ranges add four.
@@ -4164,6 +4174,41 @@ registration handles, numeric/string duplicate keys, replacement order,
 collisions and retained validation. Two more cover historical term data,
 plurality, in-style override precedence and isolation from other languages and
 normal library defaults. All 17 adapter tests pass.
+
+The pinned suite now explicitly selects four independent historical input
+options: rich style literals, unmatched prose apostrophes, literal number markup
+and case-protecting nodecor spans. These are reusable `CSLStyle.InputOptions`,
+not fixture-name exceptions or comparator changes. Balanced quotes are handled
+before unmatched apostrophes, so custom locale quote terms remain unchanged;
+numeric measurement marks and literal tag attributes stay literal. Number markup
+has one entity decode, and generated locale terms are never reparsed as tags.
+All existing style initializer signatures and current defaults remain available.
+
+This resolves seven existing mismatches: `bugreports_SingleQuote`,
+`flipflop_ApostropheInsideTag`, `flipflop_BoldfaceNodeLevelMarkup`,
+`flipflop_ItalicsWithOkAndTextcase`, `flipflop_NumericField`,
+`flipflop_QuotesInFieldNotOnNode` and `flipflop_StartingApostrophe`.
+The suite reaches 813 passes, 28 mismatches, 3 unsupported, 1 unadapted and
+0 errors, retaining all 806 previous passes. Five additional library regressions
+cover independent opt-ins and default isolation, bounded markup/entity behavior,
+paired/custom quotes, measurements, case/font resets, generated terms, source
+preservation, citation sessions and every publication backend.
+
+Default fixture citation clusters now follow bibliography-sorted registry
+order, matching the upstream runner's construction when neither explicit clusters
+nor transactions are supplied. Explicit citation lists retain their given order.
+The formatter shares its existing input preparation and registration-sort path
+with an internal order-only query; obtaining registry order does not render an
+unused bibliography body. Public document formatting retains the same sorting
+and numbering algorithm.
+
+This resolves `bugreports_ChicagoAuthorDateLooping` and
+`disambiguate_InitializeWithButNoDisambiguation`, reaching 815 passes,
+26 mismatches, 3 unsupported, 1 unadapted and 0 errors. All 813 previous passes
+remain passes. Two adapter regressions cover implicit versus explicit citation
+order and unused bibliography-body validation; all 19 adapter tests pass.
+The full Swift suite passes all 1,703 tests, and a fresh normal conformance run
+matches the reviewed baseline.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
