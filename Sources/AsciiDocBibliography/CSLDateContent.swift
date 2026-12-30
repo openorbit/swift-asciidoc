@@ -40,7 +40,9 @@ enum CSLDateContent {
         if onlyEmptyRepresentations(date) { return true }
         // Auxiliary metadata such as circa does not supply a printable date.
         // Nonempty raw prose is retained by the literal display fallback.
-        return date["date-parts"] == .array([]) &&
+        let absentPartsWithOnlyMetadata = date["date-parts"] == nil &&
+            Set(date.keys).isSubset(of:["circa","literal","raw"])
+        return (date["date-parts"] == .array([]) || absentPartsWithOnlyMetadata) &&
             (date["raw"] == nil || date["raw"] == .string("")) &&
             (date["literal"] == nil || date["literal"] == .string(""))
     }

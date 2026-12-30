@@ -1103,7 +1103,11 @@ The interpreter supports:
   Empty representations test false in date-variable presence conditions; a
   populated date still tests true even when its selected month/day is absent.
   Auxiliary source metadata such as `circa` retains its existing presence and
-  uncertainty semantics but supplies no invented printable date. Empty direct
+  uncertainty semantics but supplies no invented printable date. An object
+  containing only `circa` and absent/empty `raw` or `literal` fields also renders
+  empty, without requiring an explicit `date-parts: []`. Nonempty date text and
+  structured dates retain their normal precedence; malformed representations
+  and season-only objects without a year remain errors. Empty direct
   and macro sort keys sort last in either direction, and empty date substitutes
   allow a later fallback. Imported fields are preserved across all backends.
 - Raw date objects support ASCII `YYYY`, `YYYY-MM`, `YYYY-MM-DD` and closed
@@ -4062,6 +4066,26 @@ The pinned corpus remains at 783 passed, 53 mismatch, 8 unsupported, 1 unadapted
 and 0 errors; all 845 observations and report metadata are identical. No baseline,
 fixture or comparison-rule changes are needed. The full Swift suite passes all
 1,676 tests.
+
+Dates containing only `circa` metadata now render as empty without requiring
+an explicit `date-parts: []`. The same applies when absent date parts accompany
+empty `raw`/`literal` strings. Previously a metadata-only object could abort
+rendering even though its equivalent with an empty parts array was supported.
+The flag retains its original source-presence and uncertainty semantics while
+supplying no invented date, part affixes or descriptive-group output. Empty
+substitutes allow a later fallback, and direct/macro sorts use missing keys.
+Nonempty raw/literal and structured dates retain their normal precedence;
+malformed representations, unknown date shapes and season-only objects without
+a year still fail explicitly. Imported values and their JSON types are preserved.
+
+Five additional Swift Testing regressions exercise all six date variables,
+true/false and other flag representations, empty representations, localized
+text/numeric formats, conditional behavior, sorting in both directions,
+substitution, malformed inputs, citation sessions and HTML, DocBook, LaTeX and
+native PDF output. The pinned corpus remains at 783 passed, 53 mismatch,
+8 unsupported, 1 unadapted and 0 errors; all 845 observations and report metadata
+are identical. No baseline, fixture or comparison-rule changes are needed.
+The full Swift suite passes all 1,681 tests.
 
 Upstream fixtures are not bundled as package/runtime resources.
 
