@@ -2393,9 +2393,9 @@ private struct CSLFormatter {
             let rangeDelimiter = differing.flatMap { rank in
                 rules.first { $0["name"] == ["year","month","day"][rank] }?["range-delimiter"]
             } ?? "–"
-            if dateValues[0].count != dateValues[1].count {
-                // Preserve both endpoints' available fields while honoring the
-                // same part-specific delimiter as equal-precision ranges.
+            if differing != nil, dateValues[0].count != dateValues[1].count {
+                // Preserve both endpoints' available fields when selected parts
+                // differ. Hidden precision alone must not repeat shared parts.
                 result = join([try segment(0,indices),try segment(1,indices)],delimiter:rangeDelimiter)
             } else if let differing {
                 let varying = indices.filter { ranks[$0] >= differing }
